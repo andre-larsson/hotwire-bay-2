@@ -228,7 +228,7 @@ function render() {
     const near = dist(p.x, p.y, P.x, P.y) < 260, bob = Math.sin(G.time * 2.4 + p.id) * 2;
     poiIcon(c, p.type, p.x, p.y - 30 + bob, 9);
     if (near) {
-      const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : POI[p.type].label;
+      const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : p.type === 'event' ? p.name : POI[p.type].label;
       c.font = '700 12px "Barlow Condensed", "Arial Narrow", sans-serif';
       const tw = c.measureText(txt).width + 10; c.fillStyle = 'rgba(20,21,26,.85)'; rr(c, p.x - tw / 2, p.y - 58 + bob, tw, 16, 3); c.fill();
       c.fillStyle = '#f4f1e6'; c.fillText(txt, p.x, p.y - 49.5 + bob);
@@ -256,7 +256,7 @@ function render() {
     c.globalAlpha = 0.34 * sun.night;
     const gl = glowSprite('rgba(255,190,110,1)');
     eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 120)) c.drawImage(gl, l.x - 110, l.y - 110, 220, 220); });
-    for (const p of W.pois) if (vis(p.x, p.y, 80)) { c.globalAlpha = 0.3 * sun.night; c.drawImage(glowSprite(p.type === 'hq' ? 'rgba(255,70,60,1)' : p.type === 'safehouse' || p.type === 'motel' ? 'rgba(80,230,150,1)' : p.type === 'contact' || p.type === 'phone' || p.type === 'race' ? 'rgba(255,205,60,1)' : 'rgba(90,150,255,1)'), p.x - 70, p.y - 70, 140, 140); }
+    for (const p of W.pois) if (vis(p.x, p.y, 80)) { c.globalAlpha = 0.3 * sun.night; c.drawImage(glowSprite(p.type === 'hq' ? 'rgba(255,70,60,1)' : p.type === 'safehouse' || p.type === 'motel' ? 'rgba(80,230,150,1)' : p.type === 'contact' || p.type === 'phone' || p.type === 'race' || p.type === 'event' ? 'rgba(255,205,60,1)' : 'rgba(90,150,255,1)'), p.x - 70, p.y - 70, 140, 140); }
   }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 

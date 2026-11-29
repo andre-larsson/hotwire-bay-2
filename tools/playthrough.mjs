@@ -1,5 +1,6 @@
-// Plays every job type to the end with a crude autopilot (teleports to markers, removes targets)
-// and reports whether each one paid out.   node tools/drive.mjs tools/playthrough.mjs [seed]
+// Plays every job type, every contact's big job and every landmark event to the end with a crude
+// autopilot (teleports to markers, removes targets) and reports whether each one paid out. Then checks
+// the takeover gate, the district bonus and the morning take.   node tools/drive.mjs tools/playthrough.mjs [seed]
 export default async ({ evaluate, sleep }) => {
   const seed = process.argv[3] || 'harbor';
   const ev = s => evaluate(`(() => { try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
@@ -27,6 +28,8 @@ export default async ({ evaluate, sleep }) => {
       else if (t === 'hit') { if (q.target) hurtPed(q.target, 9999, 'player'); else if (q.car) damageVehicle(q.car, 9999, 'player'); }
       else if (t === 'convoy') { if (q.stage === 0) { go(q.van.x + 120, q.van.y); if (q.t > 4) damageVehicle(q.van, 200, 'player'); } else if (m) { onFoot(); go(mx, my); } }
       else if (t === 'getaway') { needCar('sedan'); if (m) go(mx, my); }
+      else if (t === 'trial') { if (!P.veh || !!P.veh.t.boat !== q.boat) { onFoot(); const p = q.ev.pts[0], v = makeVehicle(q.boat ? 'speedboat' : 'sports', p.x, p.y, 0, {}); P.x = p.x; P.y = p.y; enterVehicle(v); } else if (q.stage !== 1 && m) go(mx, my); }
+      else if (t === 'derby') { needCar('suv'); if (q.stage === 0) go(mx, my); else if (q.stage === 2) for (const j of q.junk) if (!j.dead) { damageVehicle(j, 9999, 'player'); break; } }
     };
     return 1`);
   const run = async (name, startJs, maxS, tickMs) => {
@@ -58,7 +61,31 @@ export default async ({ evaluate, sleep }) => {
   const fares = await ev(`const n = S.stats.fares - cab0, e = G.quest ? G.quest.earned : 0; failQuest(''); return [n, e]`);
   if (!(fares[0] >= 2)) bad++;
   console.log((fares[0] >= 2 ? 'ok   ' : 'FAIL ') + 'cab      ', fares[0] + ' fares, $' + fares[1]);
-  if (!await run('takeover', `const d = W.districts[W.starter]; S.districts[d.id].inf = 100; const o = takeoverOffer(d); startQuest(o); return 1`, 40)) bad++;
-  console.log('owned', await ev(`return S.districts.filter(d => d.owned).length + ' district, perk points ' + S.perkPts + ', rank ' + S.rank`));
+  // contact storylines: the big job of every contact, taken from the offer its panel shows
+  for (const d of await ev(`return W.districts.map(d => ({ id: d.id, key: d.key }))`)) {
+    const ok = await run('big job', `const d = W.districts[${d.id}], poi = d.pois.contact[0]; onFoot(); P.x = poi.x; P.y = poi.y; S.districts[d.id].inf = 100; if (takeoverState(d).big) return 'big job already done'; const o = bigOffer(poi); if (!o) return 'no big job on offer'; startQuest(o); return 1`, 70);
+    const st = await ev(`const d = W.districts[${d.id}], t = takeoverState(d); return { big: t.big, again: !!bigOffer(d.pois.contact[0]), trust: TRUST[trust(d)] }`);
+    if (!ok || !st.big || st.again) bad++;
+    console.log((st.big && !st.again ? 'ok   ' : 'FAIL ') + '  ' + d.key.padEnd(12), JSON.stringify(st));
+  }
+  // landmark events: through every gate by teleport, then a time and a medal must be on record
+  for (const e of await ev(`return W.events.map(e => e.id)`)) {
+    const c0 = await ev(`const E = W.events.find(x => x.id === '${e}'), p = E.pts ? E.pts[0] : E; onFoot(); P.x = p.x; P.y = p.y; startEvent(E); return S.cash`);
+    for (let i = 0; i < 160 && await ev(`if (!G.quest) return false; auto(); return true`); i++) await sleep(250);
+    const r = await ev(`const E = W.events.find(x => x.id === '${e}'), m = medalOf(E), o = { best: m.best, medal: m.medal, paid: S.cash - ${c0}, open: !!G.quest, banner: document.querySelector('#banner h2').textContent + ' / ' + document.querySelector('#banner p').textContent }; if (G.quest) failQuest('test timeout'); return o`);
+    const ok = r.best > 0 && r.medal > 0 && r.paid > 0 && !r.open;
+    if (!ok) bad++;
+    console.log((ok ? 'ok   ' : 'FAIL ') + e.padEnd(9), JSON.stringify(r));
+    await sleep(300);
+  }
+  if (!await run('takeover', `const d = W.districts[W.starter], t = takeoverState(d); if (!t.inf || !t.big) return 'takeover not open: ' + JSON.stringify(t); const o = takeoverOffer(d); startQuest(o); return 1`, 40)) bad++;
+  console.log('owned', await ev(`return S.districts.filter(d => d.owned).length + ' district, perk points ' + S.perkPts + ', rank ' + S.rank + ', holds ' + JSON.stringify(HOLD) + ', bonus: ' + DKIND[W.districts[W.starter].key].perk`));
+  // the morning take pays for time on the street: one full day pays in full, and resting again pays nothing
+  const take = await ev(`onFoot(); if (G.quest) failQuest(''); const d = W.districts[W.starter], poi = d.pois.safehouse[0]; P.x = poi.x; P.y = poi.y;
+    const rest = () => { openPanel('safehouse', poi); panelAct('rest', 0); step(0.016); };
+    S.awake = FULL_DAY; const c0 = S.cash; rest(); const c1 = S.cash; rest(); rest(); return { first: c1 - c0, next: S.cash - c1, due: takeOf(d), holds: holds(d.key) }`);
+  const takeOk = take.first === take.due && take.next === 0 && take.holds === 1;
+  if (!takeOk) bad++;
+  console.log((takeOk ? 'ok   ' : 'FAIL ') + 'rest     ', JSON.stringify(take));
   console.log('errors:', await evaluate('JSON.stringify(window.__err || [])'), bad ? '· ' + bad + ' job(s) did not complete' : '· all jobs complete', '· seed ' + seed);
 };

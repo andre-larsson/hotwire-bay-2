@@ -1,7 +1,9 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Jobs. Contacts and payphones offer randomly generated work; each job type
-// has a generator (where, what, how much) and a small state machine.
+// has a generator (where, what, how much) and a small state machine. A contact
+// also has a storyline: trust grows with pull and ends in one big job. The
+// landmark events run as jobs too (trial and derby, at the end of QRUN).
 // ---------------------------------------------------------------------------
 const QT = {
   courier: { label: 'Courier',           rank: 1, base: 150, xp: 45 },
@@ -84,7 +86,7 @@ const QGEN = {
     o.text = stops.length + ' businesses in ' + d.name + ' owe ' + who + ' an envelope each. Any order, before the banks close.' + (lv >= 2 ? ' Some of them have hired help.' : '');
   },
   haul(o, poi, d, lv, who) {
-    const td = farDistrict(d), a = pickFront({ near: poi, min: 100, max: 700 }), b = pickFront({ d: td.id }), rd = roadDist(a.rx, a.ry, b.rx, b.ry), bus = rnd.chance(0.25);
+    const td = farDistrict(d), a = pickFront({ near: poi, min: 100, max: 700 }), b = pickFront({ d: td.id }), rd = roadDist(a.rx, a.ry, b.rx, b.ry), bus = !o.big && rnd.chance(0.25);
     o.data = { a, b, d: td.id, vtype: bus ? 'bus' : 'truck', time: Math.round(rd / 205 + 40), chase: lv >= 2 ? Math.min(3, 1 + (lv >> 1)) : 0 };
     o.travel = rd; o.title = bus ? 'The night bus' : 'Long haul';
     o.text = (bus ? 'A Bayliner full of people who paid cash has to be in ' : 'An Oxcart loaded with something heavy has to be in ') + td.name + ' on time. ' + who + ' left the keys in it. Keep it in one piece.' + (lv >= 2 ? ' Somebody else wants the load.' : '');
@@ -97,19 +99,19 @@ const QGEN = {
   },
   boost(o, poi, d, lv, who) {
     const td = otherDistrict(d), spot = td.spots.length ? rnd.pick(td.spots) : null, f = spot ? null : pickFront({ d: td.id });
-    const vtype = rnd.weighted([['sedan', 3], ['pickup', 2], ['van', 2], ['suv', 2], ['muscle', 1 + lv * 0.5], ['sports', 1 + lv * 1.1], ['super', lv >= 4 ? lv * 0.5 : 0]]), color = rnd.pick(CAR_COLORS);
+    const vtype = o.big ? 'super' : rnd.weighted([['sedan', 3], ['pickup', 2], ['van', 2], ['suv', 2], ['muscle', 1 + lv * 0.5], ['sports', 1 + lv * 1.1], ['super', lv >= 4 ? lv * 0.5 : 0]]), color = rnd.pick(CAR_COLORS);
     const x = spot ? spot.x : f.rx, y = spot ? spot.y : f.ry;
     let chop = null, bd = Infinity; for (const p of W.pois) if (p.type === 'chop') { const dd = dist(p.x, p.y, x, y); if (dd < bd) { bd = dd; chop = p; } }
-    o.data = { x, y, a: spot ? spot.a : (f.nx ? Math.PI / 2 : 0), vtype, color, d: td.id, guards: lv >= 2 ? rnd.int(1, Math.min(3, lv)) : 0, chop };
+    o.data = { x, y, a: spot ? spot.a : (f.nx ? Math.PI / 2 : 0), vtype, color, d: td.id, guards: o.big ? 3 : lv >= 2 ? rnd.int(1, Math.min(3, lv)) : 0, chop };
     o.travel = dist(poi.x, poi.y, x, y) * 1.3 + roadDist(x, y, chop.rx, chop.ry); o.mult = vtype === 'super' ? 2 : vtype === 'sports' ? 1.5 : 1;
     o.title = 'Boost a ' + VTYPES[vtype].name;
     o.text = 'A ' + COLOR_NAME[color] + ' ' + VTYPES[vtype].name + ' is parked in ' + td.name + '. ' + who + ' has a buyer. Deliver it to ' + chop.name + '. Scratches cost you.';
   },
   smuggle(o, poi, d, lv, who) {
-    const ms = W.moor.slice().sort((p, q) => dist(p.x, p.y, poi.x, poi.y) - dist(q.x, q.y, poi.x, poi.y)), a = ms[0];
+    const ms = W.moor.slice().sort((p, q) => dist(p.x, p.y, poi.x, poi.y) - dist(q.x, q.y, poi.x, poi.y)), a = ms[0], want = o.big ? 5 : 3;
     if (!a || dist(a.x, a.y, poi.x, poi.y) > 9000) return false;
     const crates = [];
-    for (let i = 0; i < 3; i++) { const w = waterSpot(a.x, a.y, 900, 2600 + lv * 300); if (w && crates.every(c => dist(c.x, c.y, w.x, w.y) > 400)) crates.push(w); }
+    for (let i = 0; i < want * 2 && crates.length < want; i++) { const w = waterSpot(a.x, a.y, 900, 2600 + lv * 300); if (w && crates.every(c => dist(c.x, c.y, w.x, w.y) > 400)) crates.push(w); }
     const drops = ms.filter(m => dist(m.x, m.y, a.x, a.y) > 1500), b = drops.length ? rnd.pick(drops.slice(0, 12)) : a;
     if (crates.length < 2) return false;
     let len = 0, cx = a.x, cy = a.y; for (const c of crates) { len += dist(cx, cy, c.x, c.y); cx = c.x; cy = c.y; } len += dist(cx, cy, b.x, b.y);
@@ -129,13 +131,13 @@ const QGEN = {
     o.text = td.gang.name[0].toUpperCase() + td.gang.name.slice(1) + ' park like they own ' + td.name + '. Wreck ' + n + ' of their rides. Ram them, shoot them, your call.';
   },
   turf(o, poi, d, lv) {
-    const td = rnd.chance(0.5) ? d : otherDistrict(d), f = pickFront({ d: td.id, near: poi, min: 500, max: 4000 }), n = 4 + Math.round(Math.min(lv, 5) * 1.5);
+    const td = o.big || rnd.chance(0.5) ? d : otherDistrict(d), f = pickFront({ d: td.id, near: poi, min: 500, max: 4000 }), n = 4 + Math.round(Math.min(lv, 5) * 1.5);
     o.data = { x: f.x, y: f.y, n, d: td.id };
     o.travel = dist(poi.x, poi.y, f.x, f.y) * 1.4; o.title = 'Clear-out';
     o.text = n + ' of ' + td.gang.name + ' are leaning on a block in ' + td.name + '. Persuade them to stop. Permanently.';
   },
   hit(o, poi, d, lv) {
-    const td = otherDistrict(d), f = pickFront({ d: td.id }), name = rnd.pick(NM.first) + ' ' + rnd.pick(NM.last), mobile = S.rank >= 6 && rnd.chance(0.35), guards = Math.min(4, 1 + lv);
+    const td = otherDistrict(d), f = pickFront({ d: td.id }), name = rnd.pick(NM.first) + ' ' + rnd.pick(NM.last), mobile = !o.big && S.rank >= 6 && rnd.chance(0.35), guards = o.big ? 5 : Math.min(4, 1 + lv);
     o.data = { x: f.x, y: f.y, rx: f.rx, ry: f.ry, d: td.id, name, mobile, guards };
     o.travel = dist(poi.x, poi.y, f.x, f.y) * 1.4; o.title = mobile ? 'Rolling takedown' : 'Takedown';
     o.text = mobile ? name + ' is driving around ' + td.name + ' like nothing happened. Stop the car for good.' : name + ' talked to the wrong people. Find them in ' + td.name + '. Expect ' + guards + ' bodyguard' + (guards > 1 ? 's' : '') + '.';
@@ -166,26 +168,55 @@ const QGEN = {
     o.text = 'Five laps of the oval against four ' + ['weekend drivers.', 'people who do this for a living.', 'of the fastest cars on the coast.'][cls] + ' Bring your own car. Top three get paid.';
   },
 };
+// ---- contact storylines -------------------------------------------------------
+// Trust follows pull: stranger, regular, trusted. The contact's big job (DKIND[..].big) makes you a
+// partner, and only a partner is handed the takeover. A contact pays 10% extra for their own trade,
+// and 10% more again for each level of trust.
+const TRUST = ['Stranger', 'Regular', 'Trusted', 'Partner'];
+const trust = d => { const s = S.districts[d.id]; return s.owned || s.big ? 3 : Math.min(2, Math.floor(s.inf / 34)); };
+const firstName = d => d.contact.name.split(' ')[0];
+function storyLine(d) {
+  const s = S.districts[d.id], K = DKIND[d.key], who = firstName(d), t = trust(d);
+  if (s.owned) return who + ' works for you now. ' + K.perk + ': ' + K.perkText;
+  if (s.big) return who + ' is in. ' + d.name + ' is there to be taken.';
+  return who + ' ' + K.story[t] + (s.inf >= 100 ? '' : ' ' + TRUST[t + 1] + ' at ' + (t < 2 ? (t + 1) * 34 + '% pull.' : '100% pull and one big job.'));
+}
+
 function genOffer(type, poi, extra) {
-  const d = poiDistrict(poi), lv = d.tier, who = poi.type === 'contact' ? d.contact.name.split(' ')[0] : poi.type === 'race' ? 'The steward' : 'The voice on the line';
-  const o = Object.assign({ id: _id++, type, src: poi.id, d: d.id, tier: d.tier, phone: poi.type === 'phone', label: QT[type].label, mult: 1, travel: 0 }, extra);
+  const d = poiDistrict(poi), big = !!(extra && extra.big), lv = d.tier + (big ? 2 : 0), who = poi.type === 'contact' ? firstName(d) : poi.type === 'race' ? 'The steward' : 'The voice on the line';
+  const o = Object.assign({ id: _id++, type, src: poi.id, d: d.id, tier: lv, phone: poi.type === 'phone', label: QT[type].label, mult: 1, travel: 0 }, extra);
   if (QGEN[type](o, poi, d, lv, who) === false) return null;
-  o.cash = Math.round((QT[type].base * (1 + Math.min(d.tier, 9) * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) / 10) * 10;
-  o.xp = Math.round(QT[type].xp * (1 + d.tier * 0.12));
-  o.inf = poi.type === 'race' ? 0 : o.phone ? 8 : rnd.int(18, 25);
+  o.own = poi.type === 'contact' && !big && DKIND[d.key].jobs.includes(type) ? 0.1 * (1 + trust(d)) : 0;
+  o.cash = Math.round((QT[type].base * (1 + Math.min(d.tier, 9) * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) * (1 + o.own) * (big ? 2.5 : 1) / 10) * 10;
+  o.xp = Math.round(QT[type].xp * (1 + d.tier * 0.12) * (big ? 2 : 1));
+  o.inf = poi.type === 'race' || big ? 0 : o.phone ? 8 : rnd.int(18, 25);
   if (type === 'circuit') { o.cash = Math.round(QT.circuit.base * o.mult / 10) * 10; o.xp = Math.round(QT.circuit.xp * (1 + o.cls)); }
+  if (big) { const K = DKIND[d.key]; o.label = 'Big job'; o.title = K.bigTitle; o.text = K.bigText + ' ' + o.text; }
   return o;
 }
 function boardOffers(poi) {
   const stamp = S.day * 4 + Math.floor((G.clock % 1440) / 360);
   let b = G.boards[poi.id];
   if (!b || b.stamp !== stamp) {
+    const open = Object.keys(QT).filter(t => QT[t].rank <= S.rank);
     let offers;
     if (poi.type === 'race') offers = [0, 1, 2].map(cls => genOffer('circuit', poi, { cls }));
-    else offers = rnd.shuffle(Object.keys(QT).filter(t => QT[t].rank <= S.rank)).slice(0, poi.type === 'contact' ? 4 : 2).map(t => genOffer(t, poi)).filter(Boolean).slice(0, poi.type === 'contact' ? 3 : 1);
-    b = G.boards[poi.id] = { stamp, offers };
+    else if (poi.type === 'contact') {   // up to two from the contact's own trade, then whatever else is going
+      const own = rnd.shuffle(DKIND[poiDistrict(poi).key].jobs.filter(t => open.includes(t))).slice(0, 2);
+      offers = own.concat(rnd.shuffle(open.filter(t => !own.includes(t)))).slice(0, 5).map(t => genOffer(t, poi)).filter(Boolean).slice(0, 3);
+    } else offers = rnd.shuffle(open).slice(0, 2).map(t => genOffer(t, poi)).filter(Boolean).slice(0, 1);
+    b = G.boards[poi.id] = { stamp, offers, big: null };
   }
   return b.offers;
+}
+// The big job of a contact, once pull is at 100%. It stays on offer until it is done.
+function bigOffer(poi) {
+  const d = poiDistrict(poi), s = S.districts[d.id];
+  if (poi.type !== 'contact' || s.owned || s.big || s.inf < 100) return null;
+  boardOffers(poi);
+  const b = G.boards[poi.id];
+  if (!b.big) for (const t of DKIND[d.key].big.concat('courier')) if ((b.big = genOffer(t, poi, { big: true }))) break;
+  return b.big;
 }
 function takeoverOffer(d) {
   return { id: _id++, type: 'takeover', src: -1, d: d.id, tier: d.tier, label: 'Takeover', title: 'Take ' + d.name, mult: 1,
@@ -194,7 +225,7 @@ function takeoverOffer(d) {
 }
 function takeoverState(d) {
   const s = S.districts[d.id], need = Math.min(RANKS.length - 1, d.tier + 1);
-  return { owned: s.owned, inf: s.inf >= 100, safe: !!S.safe[d.id], rank: S.rank >= need, need, ready: !s.owned && s.inf >= 100 && !!S.safe[d.id] && S.rank >= need };
+  return { owned: s.owned, inf: s.inf >= 100, big: !!s.big, safe: !!S.safe[d.id], rank: S.rank >= need, need, ready: !s.owned && s.inf >= 100 && !!s.big && !!S.safe[d.id] && S.rank >= need };
 }
 
 // ---- running a job ----------------------------------------------------------
@@ -202,10 +233,10 @@ function startQuest(o) {
   const q = Object.assign({}, o, { stage: 0, timer: 0, timed: false, markers: [], ents: [], obj: '', hud: '', t: 0, over: false });
   G.quest = q;
   const b = G.boards[o.src];
-  if (b) b.offers = b.offers.filter(x => x.id !== o.id);
+  if (b) { b.offers = b.offers.filter(x => x.id !== o.id); if (b.big === o) b.big = null; }
   QRUN[o.type].start(q);
   G.gpsT = 0; sfx('accept');
-  toast('Job started: ' + q.title);
+  toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);
 }
 function cleanupQuest(q) {
   for (const e of q.ents) {
@@ -220,20 +251,24 @@ function finishQuest(mult) {
   const q = G.quest;
   if (!q || q.over) return;
   q.over = true;
-  const cash = Math.round(q.cash * (mult || 1) / 5) * 5, ds = S.districts[q.d], d = W.districts[q.d], before = ds.inf;
+  const cash = Math.round(q.cash * (mult || 1) / 5) * 5, ds = S.districts[q.d], d = W.districts[q.d], before = ds.inf, t0 = trust(d), K = DKIND[d.key];
   cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
   addCash(cash); S.stats.jobs++;
   let extra = '';
   if (q.type === 'takeover') {
-    ds.owned = true; ds.inf = 100; S.perkPts++;
+    ds.owned = true; ds.inf = 100; S.perkPts++; countHolds();
     extra = d.name + ' is yours. +1 perk point';
     for (const p of G.peds) if (p.kind === 'gang') p.hostile = false;
+    setTimeout(() => toast(K.perk + ': ' + K.perkText, true), 3500);
+  } else if (q.big) {
+    ds.big = true; extra = firstName(d) + ' is in. ' + d.name + ' is there to be taken';
   } else if (!ds.owned && q.inf) {
     ds.inf = Math.min(100, ds.inf + q.inf);
     if (ds.inf > before) extra = '+' + (ds.inf - before) + '% pull in ' + d.name;
-    if (ds.inf >= 100 && before < 100) setTimeout(() => toast(d.name + ' is ripe. See ' + d.contact.name.split(' ')[0] + ' about a takeover.'), 3500);
+    if (ds.inf >= 100 && before < 100) setTimeout(() => toast(firstName(d) + ' has one big job for you: ' + K.bigTitle + '.', true), 3500);
+    else if (trust(d) > t0) setTimeout(() => toast(firstName(d) + ' ' + K.story[trust(d)], true), 3500);
   }
-  banner(q.type === 'takeover' ? 'DISTRICT TAKEN' : q.win || 'JOB DONE', fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' ? 'sign' : 'caution');
+  banner(q.type === 'takeover' ? 'DISTRICT TAKEN' : q.win || (q.big ? 'BIG JOB DONE' : 'JOB DONE'), fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' ? 'sign' : 'caution');
   sfx('win'); addXp(q.xp);
   if (q.type === 'takeover' && S.districts.every(x => x.owned) && !S.won) { S.won = true; setTimeout(() => openPanel('win'), 4200); }
   saveGame();
@@ -243,8 +278,8 @@ function failQuest(why) {
   if (!q || q.over) return;
   q.over = true; cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
   if (q.type === 'cab') { if (!P.dead) banner('SHIFT OVER', q.fares + ' fare' + (q.fares === 1 ? '' : 's') + ' · ' + fmtCash(q.earned), q.fares ? 'caution' : 'stop'); return; }
-  S.stats.failed++;
-  if (!P.dead) { banner('JOB FAILED', why, 'stop'); sfx('fail'); }
+  if (!q.ev) S.stats.failed++;
+  if (!P.dead) { banner(q.ev ? 'NO TIME' : 'JOB FAILED', why, 'stop'); sfx('fail'); }
 }
 function questEvent(ev, a) { const q = G.quest; if (q && !q.over && QRUN[q.type].event) QRUN[q.type].event(q, ev, a); }
 function stepQuest(dt) {
@@ -590,6 +625,106 @@ const QRUN = {
     },
   },
 };
+// ---- landmark events ------------------------------------------------------------
+// The courses and medal times are built with the world (genEvents). A run ends in recordEvent().
+function startEvent(ev) {
+  if (G.quest) return;
+  startQuest({ id: _id++, type: ev.kind === 'derby' ? 'derby' : 'trial', src: -1, d: W.starter, tier: 0, label: 'Landmark event', title: ev.title, mult: 1, cash: 0, xp: 0, inf: 0, ev, noGps: true, data: {} });
+}
+function finishEvent(q) {
+  if (q.over) return;
+  q.over = true; cleanupQuest(q); G.quest = null; G.gps = null;
+  recordEvent(q.ev, q.clock);
+}
+// The medal a run can still reach, for the HUD.
+const medalAim = (ev, secs) => { const m = medalFor(ev, secs); return m ? MEDALS[m].name.toLowerCase() + ' ' + fmtLap(ev.par[m - 1]) : 'no medal'; };
+// Holds the player on the line while the lights count down. True until GO.
+function eventCount(q, dt, aim) {
+  const v = P.veh;
+  if (!v) { q.stage = 0; return true; }
+  q.count -= dt; q.obj = 'Ready'; q.hud = q.count > 0.2 ? String(Math.ceil(q.count - 0.2)) : 'GO';
+  v.vx = v.vy = 0; v.speed = 0; v.x = q.sx; v.y = q.sy;
+  if (aim != null) v.a += clamp(angDiff(v.a, aim), -3.5 * dt, 3.5 * dt);
+  if (q.count > 0) return true;
+  q.stage = 2; q.clock = 0; q.car = v; banner('GO', '', 'sign'); sfx('accept');
+  return false;
+}
+Object.assign(QRUN, {
+  // a run against the clock through a list of points: the runway dash, the rim rally, the regatta
+  trial: {
+    start(q) {
+      const E = q.ev, p = E.pts[0];
+      q.boat = E.need === 'boat'; q.cp = 1;
+      // the regatta lends a jetski, moored off the lighthouse, if you did not come by boat
+      if (q.boat && !(P.veh && P.veh.t.boat) && !G.vehicles.some(v => v.t.boat && !v.npc && !v.wreck && dist(v.x, v.y, E.dock.x, E.dock.y) < 260)) makeVehicle('jetski', E.dock.x, E.dock.y, Math.atan2(p.y - E.dock.y, p.x - E.dock.x), { parked: true, owned: true });
+      q.markers = [mk(p.x, p.y, 'goal', q.boat ? 90 : 64)]; q.obj = q.boat ? 'Take a boat to the start buoy' : 'Bring a car to the start line';
+    },
+    next(q) {
+      const E = q.ev, p = E.pts[q.cp], n = E.pts[q.cp + 1], last = q.cp === E.pts.length - 1;
+      q.markers = [mk(p.x, p.y, 'goal', E.r)];
+      if (n) { const m = mk(n.x, n.y, 'goal', E.r * 0.6); m.dim = true; q.markers.push(m); }
+      q.obj = last ? 'The finish line' : (q.boat ? 'Buoy ' : 'Gate ') + q.cp + ' of ' + (E.pts.length - 2);
+    },
+    update(q, dt) {
+      const E = q.ev, pts = E.pts, v = P.veh, fit = !!v && !!v.t.boat === q.boat;
+      if (q.stage === 0) {
+        q.hud = v && !fit ? (q.boat ? 'This one needs a boat' : 'This one needs wheels') : '';
+        if (!fit || dist(P.x, P.y, pts[0].x, pts[0].y) > q.markers[0].r || Math.abs(v.speed) > (q.boat ? 120 : 40)) return;
+        q.stage = 1; q.count = 3.2; q.sx = v.x; q.sy = v.y; sfx('heat'); this.next(q);
+      }
+      if (q.stage === 1) { if (eventCount(q, dt, Math.atan2(pts[1].y - q.sy, pts[1].x - q.sx))) { if (q.stage === 0) this.start(q); return; } this.next(q); }
+      q.clock += dt;
+      if (q.clock > E.par[0] * 2.5) { failQuest('The marshal packed up the clock.'); return; }
+      if (awayCheck(q, dt, 10, 'You left your ride.')) return;
+      q.hud = fmtLap(q.clock) + ' · ' + medalAim(E, q.clock);
+      const m = q.markers[0];
+      if (dist(P.x, P.y, m.x, m.y) > m.r) return;
+      q.cp++; sfx('pick');
+      if (q.cp >= pts.length) finishEvent(q); else this.next(q);
+    },
+    event(q, ev, a) { if (ev === 'vdead' && q.stage === 2 && a === q.car) failQuest(q.boat ? 'The boat is gone.' : 'Your ride is scrap.'); },
+  },
+  // The scrapyard: wreck every junker, by ramming, against the clock. They are let go two at a time, and
+  // the cage welded onto your car (q.cage, see damageVehicle) takes most of each hit.
+  derby: {
+    start(q) { const E = q.ev; q.markers = [mk(E.x, E.y, 'goal', 70)]; q.obj = 'Bring a car into the pit'; q.junk = []; },
+    grid(q) {
+      const E = q.ev, types = ['compact', 'sedan', 'pickup', 'compact', 'van', 'sedan'];
+      for (let tries = 0; q.junk.length < E.cars && tries < 80; tries++) {
+        const k = q.junk.length, a = k / E.cars * TAU + 0.6 + tries * 0.41, r = 300 + (tries % 4) * 45, x = E.x + Math.cos(a) * r, y = E.y + Math.sin(a) * r, tl = W.tileAt(x, y);
+        if (M_CAR[tl] || tl === T.WATER || pushOut(x, y, 30, M_CAR).hit || dist(x, y, P.x, P.y) < 160 || q.junk.some(j => dist(j.x, j.y, x, y) < 90)) continue;
+        const type = types[k % types.length], v = makeVehicle(type, x, y, Math.atan2(E.y - y, E.x - x), { q, parked: true, color: rnd.pick(['#8a5a3a', '#6b6e5a', '#7a4a3a', '#5c5f52']), tag: 'Junker', hp: VTYPES[type].hp * 0.4 });
+        v.maxHp = v.hp; q.junk.push(v); q.ents.push(v);
+      }
+    },
+    update(q, dt) {
+      const E = q.ev, v = P.veh;
+      if (q.stage === 0) {
+        q.hud = v && v.t.boat ? 'This one needs wheels' : '';
+        if (!reach(q.markers[0], true) || v.t.boat) return;
+        q.stage = 1; q.count = 3.2; q.sx = v.x; q.sy = v.y; q.markers = []; sfx('heat');
+        if (!q.junk.length) this.grid(q);
+      }
+      if (q.stage === 1) {
+        if (eventCount(q, dt)) { if (q.stage === 0) q.markers = [mk(E.x, E.y, 'goal', 70)]; return; }
+        q.noGuns = true; q.cage = 0.4; q.loose = 0;
+      }
+      q.clock += dt;
+      const alive = q.junk.filter(j => !j.dead && !j.gone && !j.wreck);
+      if (!alive.length) { finishEvent(q); return; }
+      // two more every nine seconds, or at once when nothing is left moving. They ram; nobody shoots.
+      while (q.loose < q.junk.length && (q.loose < 2 + 2 * Math.floor(q.clock / 9) || !alive.some(j => j.ai))) { const j = q.junk[q.loose++]; if (j.dead || j.wreck) continue; startChaser(j, q); j.ai.cd = 1e9; j.ai.direct = true; j.parked = false; }
+      if (q.clock > E.par[0] * 2) { failQuest('The crowd went home.'); return; }
+      q.markers = alive.map(j => mk(j.x, j.y, 'target', 30, j)); q.obj = 'Wreck the junkers: ' + alive.length + ' left';
+      if (awayCheck(q, dt, 10, 'You climbed out of the pit.')) return;
+      q.out = dist(P.x, P.y, E.x, E.y) > E.r ? (q.out || 0) + dt : 0;
+      if (q.out > 8) { failQuest('You left the yard.'); return; }
+      q.hud = q.out ? 'Back to the yard: ' + Math.ceil(8 - q.out) + ' s' : fmtLap(q.clock) + ' · ' + medalAim(E, q.clock);
+    },
+    event(q, ev, a) { if (ev === 'vdead' && q.stage === 2 && a === q.car) failQuest('Your ride is scrap.'); },
+  },
+});
+
 function startCab() {
   if (G.quest || !P.veh || P.veh.type !== 'taxi') return;
   const d = poiDistrict({ d: W.districtAt(P.x, P.y), x: P.x, y: P.y });

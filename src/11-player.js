@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9, shirt: '#f6c416', skin: '#d9a577', hair: '#2a211c', hat: '#c0392b' };
 const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9 };
-const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1 };
+const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
 
 function bindInput() {
   const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
@@ -62,6 +62,7 @@ function autoTarget() {
 }
 function tryFire(ang) {
   if (P.cd > 0 || P.swim) return;
+  if (G.quest && G.quest.noGuns) { P.cd = 1.5; toast('No guns in the pit.'); return; }
   const id = P.weapon, wd = WEAPONS[id];
   if (wd.melee) {
     if (P.veh) return;
@@ -150,11 +151,11 @@ function promptText() {
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
     if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
-    const t = { garage: 'Paint & Plates', chop: 'Sell this car', modshop: 'Tune this car', race: 'Enter a race', safehouse: S.safe[poi.d] ? 'Safehouse garage' : '' }[poi.type];
+    const t = { garage: 'Paint & Plates', chop: 'Sell this car', modshop: 'Tune this car', race: 'Enter a race', event: poi.name, safehouse: S.safe[poi.d] ? 'Safehouse garage' : '' }[poi.type];
     return t ? key + t : '';
   }
   const nv = nearVehicle();
-  if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], phone: 'Answer the payphone', hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
+  if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], phone: 'Answer the payphone', hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
   if (nv) return key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
@@ -231,7 +232,7 @@ function playerDown(kind) {
   stopRadio(); styleBreak();
   if (G.quest) failQuest(kind === 'ko' ? 'You went down.' : 'You got booked.');
   if (kind === 'ko') S.stats.kos++; else S.stats.busts++;
-  banner(kind === 'ko' ? 'KNOCKED OUT' : 'BOOKED', kind === 'ko' ? 'The clinic will bill you.' : 'They kept your ammo.', 'stop');
+  banner(kind === 'ko' ? 'KNOCKED OUT' : 'BOOKED', holds('downtown') ? 'Your friends downtown are making calls.' : kind === 'ko' ? 'The clinic will bill you.' : 'They kept your ammo.', 'stop');
   sfx('fail');
 }
 function clearStreets() {
@@ -243,9 +244,9 @@ function respawn() {
   const kind = P.deadKind, type = kind === 'ko' ? 'clinic' : 'precinct';
   let best = null, bd = Infinity;
   for (const p of W.pois) if (p.type === type) { const d = dist(p.x, p.y, P.x, P.y); if (d < bd) { bd = d; best = p; } }
-  const fee = Math.min(kind === 'ko' ? 600 : 1000, Math.round(S.cash * (kind === 'ko' ? 0.1 : 0.15)));
+  const friends = holds('downtown') > 0, fee = friends ? 0 : Math.min(kind === 'ko' ? 600 : 1000, Math.round(S.cash * (kind === 'ko' ? 0.1 : 0.15)));
   S.cash -= fee;
-  if (kind === 'bust') { for (const w of WORDER) if (S.ammo[w]) S.ammo[w] = 0; P.armor = 0; P.weapon = 'fist'; }
+  if (kind === 'bust' && !friends) { for (const w of WORDER) if (S.ammo[w]) S.ammo[w] = 0; P.armor = 0; P.weapon = 'fist'; }
   clearStreets();
   P.dead = false; P.hp = P.maxHp * (kind === 'ko' ? 0.6 : 1); P.x = best.x; P.y = best.y; P.veh = null; P.flash = 0; P.swim = false; P.breath = 1;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0;
@@ -266,7 +267,7 @@ function style(label, pts) {
 function styleBreak() { if (ST.pts >= 40 && !P.dead) floater(P.x, P.y - 34, 'Chain lost', '#ff8a80', 16); ST.pts = 0; ST.mult = 1; ST.t = 0; ST.label = ''; }
 function styleBank() {
   if (ST.pts >= 60) {
-    const pts = Math.round(ST.pts), cash = Math.max(5, Math.round(pts * 0.2 / 5) * 5), v = P.veh;
+    const pts = Math.round(ST.pts), cash = Math.max(5, Math.round(pts * 0.2 * (1 + holds('resort')) / 5) * 5), v = P.veh;
     addCash(cash); addXp(Math.round(pts / 90)); S.stats.style += pts; S.stats.bestChain = Math.max(S.stats.bestChain, pts);
     if (v && v.up.nos) v.nitro = Math.min(1, v.nitro + pts / 900);
     floater(P.x, P.y - 34, pts + ' style  +' + fmtCash(cash), '#ffe08a', 18); sfx('cash');
@@ -317,7 +318,7 @@ function copNear(rad) {
 function crime(amt, unseenChance, minLevel) {
   if (P.dead || G.state !== 'play') return;
   const rural = W.districtAt(P.x, P.y) < 0;
-  if (!copNear(480) && rnd() > unseenChance * (rural ? 0.4 : 1)) return;
+  if (!copNear(480) && rnd() > unseenChance * (rural ? 0.4 : 1) * Math.pow(0.67, holds('residential'))) return;
   addHeat(amt, minLevel);
 }
 function addHeat(amt, minLevel) {
@@ -337,7 +338,7 @@ function stepHeat(dt) {
   if (!seen) for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < eye && losClear(p.x, p.y, P.x, P.y)) { seen = true; break; }
   if (!seen) for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < eye - 30 && losClear(v.x, v.y, P.x, P.y)) { seen = true; break; }
   h.seen = seen;
-  if (seen) { h.lastX = P.x; h.lastY = P.y; h.unseen = 0; } else h.unseen += dt * (1 + 0.2 * S.perks.low);
+  if (seen) { h.lastX = P.x; h.lastY = P.y; h.unseen = 0; } else h.unseen += dt * (1 + 0.2 * S.perks.low + 0.25 * holds('oldtown'));
   const need = 7 + h.level * 4.5;
   h.evade = clamp(h.unseen / need, 0, 1);
   if (h.unseen >= need) {
@@ -356,7 +357,7 @@ function stepPolice(dt) {
   for (const v of G.vehicles) if (v.npc && v.ai) { if (v.ai.kind === 'police') n++; else if (v.ai.kind === 'pboat') nb++; }
   // patrol cars already nearby join in first
   for (const v of G.vehicles) if (n < 7 && v.npc && v.ai && v.ai.kind === 'traffic' && isCop(v) && dist(v.x, v.y, P.x, P.y) < 900) { startPolice(v); n++; }
-  if (wet && h.level >= 2 && nb < [0, 0, 1, 2, 2, 3][h.level]) {   // harbour patrol
+  if (wet && h.level >= (holds('village') ? 4 : 2) && nb < [0, 0, 1, 2, 2, 3][h.level]) {   // harbour patrol
     for (let k = 0; k < 12; k++) {
       const a = rnd() * TAU, r = G.viewR + rnd.range(150, 500), x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r;
       if (!waterAt(x, y) || !waterAt(x + 60, y) || !waterAt(x - 60, y) || !waterAt(x, y + 60) || !waterAt(x, y - 60)) continue;

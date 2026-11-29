@@ -118,7 +118,7 @@ function stepGps(dt) {
   G.gpsT -= dt;
   if (G.gpsT > 0) return;
   G.gpsT = 0.7;
-  if (d < 280 || (P.veh && P.veh.t.boat) || P.swim || W.tileAt(tx, ty) === T.WATER) { G.gps = null; return; }
+  if (d < 280 || (P.veh && P.veh.t.boat) || P.swim || W.tileAt(tx, ty) === T.WATER || (G.quest && G.quest.noGps)) { G.gps = null; return; }
   const r = routePts(P.x, P.y, tx, ty);
   G.gps = r ? { pts: r.pts } : null;
 }
@@ -136,7 +136,7 @@ function stepWorld(dt) {
   stepBullets(dt); stepPickups(dt); stepEffects(dt); stepSprays(dt);
 }
 function step(dt) {
-  G.time += dt; G.clock += dt;
+  G.time += dt; G.clock += dt; S.awake += dt;
   S.day = 1 + Math.floor(G.clock / 1440);
   const pd = Math.floor((G.clock - 360) / 1440);
   if (pd > G.payDay) { G.payDay = pd; dailyIncome(); }
@@ -226,4 +226,4 @@ function boot(data) {
 if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => { if (G.state === 'play') { saveGame(); return { save: S }; } return {}; });
 const _go = d => { const run = () => boot(d || {}); if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]).then(run, run); else run(); };
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(_go); else _go((window.claude && window.claude.hot && window.claude.hot.data) || {});
-window.__hb = { G, P, ST, get S() { return S; }, get W() { return W; }, startGame, openPanel, addHeat, genOffer, startQuest, finishQuest, failQuest, makeVehicle, makePed, enterVehicle, exitVehicle, damageVehicle, hurtPed, hurtPlayer, playerDown, saveGame, routePts, nearestEdge, startTraffic, storeCar, takeCar, buyUpgrade, startCab, poiDistrict, surfaceAt };
+window.__hb = { G, P, ST, get S() { return S; }, get W() { return W; }, startGame, openPanel, addHeat, genOffer, startQuest, finishQuest, failQuest, makeVehicle, makePed, enterVehicle, exitVehicle, damageVehicle, hurtPed, hurtPlayer, playerDown, saveGame, routePts, nearestEdge, startTraffic, storeCar, takeCar, buyUpgrade, startCab, poiDistrict, surfaceAt, bigOffer, takeoverOffer, startEvent, holds, countHolds, trust, dailyIncome };

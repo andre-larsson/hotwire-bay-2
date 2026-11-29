@@ -86,7 +86,7 @@ function makeVehicle(type, x, y, a, o) {
 
 function damageVehicle(v, amt, team) {
   if (v.wreck || v.gone) return;
-  if (v === P.veh) { amt *= 1 - 0.15 * S.perks.gear; questEvent('impact', amt); if (v.t.bike && amt > 5 && team !== 'player') hurtPlayer(amt * 0.5); if (amt > 6) styleBreak(); }
+  if (v === P.veh) { amt *= (1 - 0.15 * S.perks.gear) * (G.quest && G.quest.cage || 1); questEvent('impact', amt); if (v.t.bike && amt > 5 && team !== 'player') hurtPlayer(amt * 0.5); if (amt > 6) styleBreak(); }
   v.hp -= amt; if (amt > 2) v.flash = 0.12;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'traffic') v.ai.panic = 7;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'chaser') v.ai.angry = true;

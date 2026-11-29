@@ -112,7 +112,7 @@ function chaseDrive(v, dt, tx, ty, d, seen) {
   const ai = v.ai, i = v.in, pv = P.veh;
   if (ai.rev > 0) { ai.rev -= dt; i.thr = -1; i.steer = -ai.revSteer; i.hb = false; return 9; }
   let gx = tx, gy = ty;
-  const direct = d < 380 && losClear(v.x, v.y, tx, ty);
+  const direct = ai.direct || (d < 380 && losClear(v.x, v.y, tx, ty));   // ai.direct: never by road (the derby)
   if (!direct) {
     ai.pathT -= dt;
     if (ai.pathT <= 0 || !ai.pts) { ai.pathT = 1 + rnd() * 0.5; const r = routePts(v.x, v.y, tx, ty); ai.pts = r ? r.pts : [{ x: v.x, y: v.y }, { x: tx, y: ty }]; ai.pi = 1; }

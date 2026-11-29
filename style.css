@@ -160,6 +160,9 @@ h1 em { font-style: normal; color: var(--caution); }
 .row p { margin: 2px 0 0; color: var(--dim); font-size: 14px; }
 .offer { background: var(--asphalt-2); border-radius: 8px; padding: 12px 14px 12px; display: flex; flex-direction: column; gap: 5px; }
 .offer.take { background: transparent; border: 2px dashed var(--asphalt-3); }
+.offer.big { background: transparent; border: 2px solid var(--caution); }
+.story { margin: 0; font-size: 14.5px; color: #d9d7cf; max-width: 62ch; }
+.story b { font: 700 12px/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--caution); margin-right: 8px; }
 .offer p { margin: 0; font-size: 14.5px; color: #d9d7cf; max-width: 62ch; }
 .otop, .obot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .obot { margin-top: 4px; }

@@ -31,6 +31,9 @@ export default async ({ evaluate, sleep }) => {
   for (const k of ['contact', 'phone', 'hardware', 'garage', 'modshop', 'dealer', 'clinic', 'chop', 'safehouse', 'motel', 'race']) {
     check('panel ' + k, await ev(`const poi = W.pois.find(p => p.type === '${k}'); if (!poi) return 'none in this county'; h.openPanel(['contact', 'phone', 'race'].includes('${k}') ? 'jobs' : '${k}', poi); const n = document.querySelectorAll('#panel .btn').length; document.querySelector('#panel .x').click(); return n + ' buttons'`));
   }
+  // a contact at every level of trust, with the big job on offer at the end, and every landmark event
+  for (const inf of [0, 40, 70, 100]) check('trust ' + inf, await ev(`const poi = W.pois.find(p => p.type === 'contact'); S.districts[poi.d].inf = ${inf}; h.openPanel('jobs', poi); const t = document.querySelector('#panel .story').textContent, big = !!document.querySelector('#panel .offer.big'); document.querySelector('#panel .x').click(); return (big ? 'BIG JOB · ' : '') + t`));
+  for (const p of await ev(`return W.pois.filter(p => p.type === 'event').map(p => p.id)`)) check('panel event', await ev(`const poi = W.pois[${p}]; h.openPanel('event', poi); const t = document.querySelector('#panel h2').textContent, n = document.querySelectorAll('#panel .btn').length; document.querySelector('#panel .x').click(); return t + ' · ' + n + ' button'`));
   for (const tab of ['map', 'city', 'perks', 'record', 'help']) check('status ' + tab, await ev(`h.openPanel('status', null, '${tab}'); const n = document.getElementById('panel').textContent.length; document.querySelector('#panel .x').click(); return n + ' chars'`));
   // upgrades, garage
   check('garage', await ev(`const v = P.veh; h.buyUpgrade(v, 'nos'); h.buyUpgrade(v, 'eng'); const ok = h.storeCar(v); const poi = W.pois.find(p => p.type === 'safehouse'); const c = h.takeCar(0, poi); return { stored: ok, back: c.type, up: c.up }`));

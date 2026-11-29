@@ -24,6 +24,39 @@ const TOWN_KINDS = [
   { kind: 'farm',    w: 56, h: 44, coast: false, dt: 'oldtown',     label: 'Market town' },
   { kind: 'mining',  w: 56, h: 44, coast: false, dt: 'industrial',  label: 'Quarry town' },
 ];
+// What each kind of district is about. trades: what its contact does for a living. jobs: the work that
+// contact prefers to hand out. big: the job that ends the contact's storyline and opens the takeover
+// (the first type that can be generated here is used). story: one line per level of trust.
+// perk: what holding the district is worth besides the morning take.
+const DKIND = {
+  village: { trades: ['sells fish and favors', 'moves boats that were never registered', 'keeps the harbour master’s glass full'], jobs: ['courier', 'fare', 'smuggle'], big: ['smuggle'], bigTitle: 'The night tide',
+    bigText: 'A freighter is putting the whole season over the side in one night.', perk: 'Harbour friends', perkText: 'The harbour patrol stays in port until you reach four lights.',
+    story: ['is still deciding whether you can find the pier in the dark.', 'has started telling the boat crews your name.', 'says the freighter captains ask for you now. Something big is coming in.'] },
+  resort: { trades: ['runs the card tables behind the arcade', 'parks cars for people who tip in chips', 'sells the same beach house twice a summer'], jobs: ['fare', 'sprint', 'race'], big: ['race', 'sprint'], bigTitle: 'The Boardwalk Cup',
+    bigText: 'The summer crowd has money on one street race, and all of it is on you.', perk: 'High rollers', perkText: 'Style chains pay double cash.',
+    story: ['wants to see you drive before anybody important is watching.', 'has people asking who the new driver is.', 'is taking bets on you. The season ends with one race.'] },
+  farm: { trades: ['rents trucks by the hour, no paperwork', 'knows which weigh stations are asleep', 'buys whatever falls off a harvest'], jobs: ['courier', 'haul', 'rounds'], big: ['haul'], bigTitle: 'The harvest run',
+    bigText: 'One load, the whole year’s take, and everybody between here and the coast knows it is coming.', perk: 'Barn space', perkText: 'Four more garage bays.',
+    story: ['has seen drivers come and go. Show up on time.', 'has stopped counting the crates after you.', 'is loading everything onto one truck. It needs the right driver.'] },
+  mining: { trades: ['owns half the tow trucks in town', 'sells blasting caps by the box, cash only', 'keeps the quarry payroll honest, mostly'], jobs: ['haul', 'wreck', 'turf'], big: ['convoy', 'wreck', 'turf'], bigTitle: 'The quarry payroll',
+    bigText: 'The payroll goes out once a month, and this month it goes out heavy.', perk: 'Blasting licence', perkText: 'Grenades, launcher rounds and body armour cost half.',
+    story: ['does not talk much. The work does.', 'has started paying you before the job, which is new.', 'keeps looking at the payroll schedule when you walk in.'] },
+  industrial: { trades: ['fences car stereos', 'keeps the dock foremen paid', 'strips a car faster than it was built'], jobs: ['courier', 'haul', 'boost'], big: ['boost'], bigTitle: 'The showroom car',
+    bigText: 'There is a buyer for one particular car, and it is not parked on the street.', perk: 'Friends at the yard', perkText: 'The chop shop takes six cars a day and pays 25% more.',
+    story: ['needs cars more than conversation.', 'has stopped checking the cars you bring for scratches.', 'has a buyer for one particular car. It is not an easy one.'] },
+  commercial: { trades: ['runs numbers out of a laundromat', 'prints very convincing permits', 'collects for people who dislike collecting'], jobs: ['fare', 'rounds', 'getaway'], big: ['getaway'], bigTitle: 'The Friday job',
+    bigText: 'A crew is going in on payday and wants one driver it can trust.', perk: 'Trade discount', perkText: 'Shops, garages and clinics charge 10% less.',
+    story: ['keeps a ledger. You are not in it yet.', 'has moved you to the front of the ledger.', 'is planning something for payday and has stopped being subtle about it.'] },
+  oldtown: { trades: ['books fights at the cannery', 'settles old arguments for a fee', 'has an uncle on every corner'], jobs: ['courier', 'turf', 'hit'], big: ['hit', 'turf'], bigTitle: 'The old argument',
+    bigText: 'One name is left on a very old list, and that name has hired every gun it could find.', perk: 'Back alleys', perkText: 'You lose the police 25% sooner.',
+    story: ['trusts family first, and you are not family.', 'introduced you to an uncle. That means something here.', 'has one argument left to settle, and it is the oldest one.'] },
+  residential: { trades: ['knows which houses are empty in August', 'runs a car pool with one rule', 'hears everything said over a fence'], jobs: ['fare', 'rounds', 'turf'], big: ['turf'], bigTitle: 'Clean streets',
+    bigText: 'The whole crew meets on one block tonight. It will not happen twice.', perk: 'Quiet streets', perkText: 'Crimes with no police near are phoned in a third less often.',
+    story: ['waves from the porch and tells you nothing.', 'has started leaving the garage door open for you.', 'says the neighbours are ready, if somebody clears the corner first.'] },
+  downtown: { trades: ['launders money through three car parks', 'keeps a floor of lawyers and a floor of drivers', 'buys lunch for judges'], jobs: ['race', 'convoy', 'heist'], big: ['heist'], bigTitle: 'The Exchange job',
+    bigText: 'Every bank on the coast clears through one vault.', perk: 'Friends downtown', perkText: 'No fines or clinic bills, and a bust does not cost you your ammo.',
+    story: ['has an assistant who has an assistant. You have met neither.', 'took your call personally.', 'has the vault plans on the desk and one chair left at the table.'] },
+};
 const GANG_COLORS = ['#c2385a', '#7a4fd0', '#d97a1e', '#2a9d8f', '#3b6fd4', '#8a8d21', '#b0452c', '#4f9a3a', '#c24fa6', '#3a8fb0', '#a98a2a', '#6a6fd8'];
 const ROOF = {
   tower: ['#6f7f91', '#8a94a0', '#5c7186', '#7b8c8a', '#9aa3a8', '#566579'],

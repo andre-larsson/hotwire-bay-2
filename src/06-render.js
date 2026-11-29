@@ -14,6 +14,7 @@ const POI = {
   contact:   { c: '#f6c416', ink: '#14151a', label: 'Jobs' },
   phone:     { c: '#f6c416', ink: '#14151a', label: 'Payphone gig' },
   race:      { c: '#f4f1e6', ink: '#14151a', label: 'Race meet' },
+  event:     { c: '#f4f1e6', ink: '#14151a', label: 'Landmark event' },
   hardware:  { c: '#1d56b0', ink: '#ffffff', label: 'Hardware' },
   garage:    { c: '#1d56b0', ink: '#ffffff', label: 'Paint & Plates' },
   modshop:   { c: '#1d56b0', ink: '#ffffff', label: 'Speed shop' },
@@ -512,13 +513,14 @@ function poiIcon(c, type, x, y, s) {
   const p = POI[type];
   c.save(); c.translate(x, y);
   c.fillStyle = p.c; c.strokeStyle = p.ink; c.lineWidth = Math.max(1, s * 0.09);
-  if (type === 'contact' || type === 'phone' || type === 'race') { c.rotate(Math.PI / 4); rr(c, -s * 0.78, -s * 0.78, s * 1.56, s * 1.56, s * 0.2); c.fill(); rr(c, -s * 0.6, -s * 0.6, s * 1.2, s * 1.2, s * 0.12); c.stroke(); c.rotate(-Math.PI / 4); }
+  if (type === 'contact' || type === 'phone' || type === 'race' || type === 'event') { c.rotate(Math.PI / 4); rr(c, -s * 0.78, -s * 0.78, s * 1.56, s * 1.56, s * 0.2); c.fill(); rr(c, -s * 0.6, -s * 0.6, s * 1.2, s * 1.2, s * 0.12); c.stroke(); c.rotate(-Math.PI / 4); }
   else { rr(c, -s, -s, s * 2, s * 2, s * 0.3); c.fill(); rr(c, -s * 0.8, -s * 0.8, s * 1.6, s * 1.6, s * 0.18); c.stroke(); }
   c.fillStyle = p.ink; c.strokeStyle = p.ink; c.lineWidth = Math.max(1.2, s * 0.2); c.lineCap = 'round'; c.lineJoin = 'round';
   switch (type) {
     case 'contact': c.fillRect(-s * 0.1, -s * 0.5, s * 0.2, s * 0.6); c.beginPath(); c.arc(0, s * 0.38, s * 0.13, 0, TAU); c.fill(); break;
     case 'phone': c.beginPath(); c.arc(0, s * 0.2, s * 0.42, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); c.beginPath(); c.arc(0, s * 0.3, s * 0.1, 0, TAU); c.fill(); break;
     case 'race': for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) c.fillRect(-s * 0.42 + i * s * 0.28, -s * 0.42 + j * s * 0.28, s * 0.28, s * 0.28); break;
+    case 'event': c.beginPath(); c.arc(0, s * 0.08, s * 0.4, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(0, s * 0.08); c.lineTo(s * 0.2, -s * 0.12); c.moveTo(0, -s * 0.32); c.lineTo(0, -s * 0.56); c.stroke(); break;
     case 'clinic': c.fillRect(-s * 0.15, -s * 0.55, s * 0.3, s * 1.1); c.fillRect(-s * 0.55, -s * 0.15, s * 1.1, s * 0.3); break;
     case 'hardware': c.beginPath(); c.arc(0, 0, s * 0.42, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(-s * 0.65, 0); c.lineTo(s * 0.65, 0); c.moveTo(0, -s * 0.65); c.lineTo(0, s * 0.65); c.stroke(); break;
     case 'garage': c.beginPath(); c.moveTo(0, -s * 0.55); c.quadraticCurveTo(s * 0.55, s * 0.1, 0, s * 0.5); c.quadraticCurveTo(-s * 0.55, s * 0.1, 0, -s * 0.55); c.fill(); break;

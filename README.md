@@ -29,6 +29,20 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Seven new kinds of work.** Street races and a five-lap circuit at the
   speedway against AI drivers, smuggling runs by boat, long hauls between
   towns, convoy ambushes, a heist, and cab shifts in any Bay Cab.
+- **Contacts with a storyline.** Every contact has a trade that fits the
+  district (smuggling in the fishing village, hauls in the market town, a
+  vault downtown) and pays extra for it, more as trust grows from stranger to
+  regular to trusted. At 100% pull they offer one big job. Pull it off and the
+  takeover opens.
+- **Districts worth holding.** Each kind of district gives a standing
+  advantage on top of the morning take: four more garage bays, half-price
+  explosives, a chop shop that buys six cars a day, a harbour patrol that
+  stays in port, cheaper shops, quieter streets.
+- **Landmark events.** A runway dash at the airstrip, a rally in the rough
+  outside the quarry that ends with a jump over the pond, a regatta off the
+  lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.
+  Medals pay the first time you reach them, and the courses are part of the
+  seed.
 - **Harder police.** Interceptors on the highways, roadblocks, harbour patrol
   boats, and a helicopter at high heat. Trees hide you from the helicopter.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
@@ -38,7 +52,8 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 What it keeps from the first game: contacts and payphones with generated jobs,
 the five-level heat bar, ranks and perks, district pull, safehouses, takeovers
 (three waves and a boss), and the morning take from every district you hold.
-Hold all of them to win. The game saves in the browser (`localStorage`).
+The take is for the hours you spend on the street: a full day pays in full,
+and a night skipped by sleeping pays nothing extra. Hold all of them to win. The game saves in the browser (`localStorage`).
 
 ## Controls
 
@@ -68,18 +83,18 @@ They share one global scope, so there are no imports.
 | File | Contents |
 | --- | --- |
 | `01-util.js` | Maths, seeded random numbers, noise, a heap, name tables |
-| `02-terrain.js` | Tile types, the heightfield, the bay, where the towns go |
+| `02-terrain.js` | Tile types, district kinds, the heightfield, the bay, where the towns go |
 | `03-town.js` | Streets, blocks, lots and buildings of one town |
 | `04-roads.js` | The road graph: city streets, rural roads, routing queries |
-| `05-world.js` | Rural sites, details, points of interest, world queries |
+| `05-world.js` | Rural sites, details, points of interest, landmark courses, world queries |
 | `06-render.js` | Ground chunks, roofs, sprites, the map image |
 | `07-scene.js` | Drawing a frame: world, vehicles, people, lighting |
 | `08-vehicles.js` | Vehicle types, physics, collisions, effects |
 | `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
-| `12-jobs.js` | Job generators and their state machines |
-| `13-progress.js` | Ranks, perks, garage, upgrades, saving |
+| `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
+| `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
 | `14-ui.js` | HUD, radar, panels, map, tutorial |
 | `15-audio.js` | Synthesised sound and the car radio |
 | `16-main.js` | Game state, spawning, the loop, boot |
@@ -90,7 +105,8 @@ Tests (the browser ones need `google-chrome` on the path):
 node tools/test-world.mjs                       # generator checks on ten seeds, no browser
 node tools/test-world.mjs --png out harbor      # also writes a map image
 node tools/drive.mjs tools/smoke.mjs            # starts every job, opens every panel, maxes heat
-node tools/drive.mjs tools/playthrough.mjs      # plays every job type to the payout
+node tools/drive.mjs tools/playthrough.mjs      # plays every job, big job and landmark event to the payout
+node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
 node tools/serve.mjs                            # serves the folder at http://localhost:8080/
 ```

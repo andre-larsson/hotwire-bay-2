@@ -1,8 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // World generation, part 4: landmarks in the countryside, points of interest,
-// street furniture, stunt ramps and hidden tapes. Then generateWorld(), which
-// runs all four parts, and the collision and placement queries.
+// street furniture, stunt ramps, hidden tapes and the landmark events. Then
+// generateWorld(), which runs all the parts, and the collision and placement queries.
 // ---------------------------------------------------------------------------
 function genSites(g) {
   const { R, TW, TH, tiles, rmap, fill, get } = g, sites = g.sites;
@@ -294,6 +294,122 @@ function genDetail(g) {
   tapes.forEach((t, i) => { t.id = i; });
 }
 
+// ---- landmark events: a course and medal times for the airstrip, the quarry, the lighthouse and the
+// scrapyard. They come last and from their own random stream, so they cannot shift anything else in
+// the county, and a seed always gives the same courses (best times are kept per save).
+// par: seconds for bronze, silver and gold.
+const EVENT_PACE = { rally: [185, 255, 345], regatta: [170, 280, 360] };   // px/s that earn each medal, measured with tools/events.mjs
+function genEvents(g) {
+  const { TW, TH, tiles, rmap, sites } = g, R = makeRng((g.seed ^ 0x2f6e2b1) >>> 0), events = g.events = [];
+  const site = k => sites.find(s => s.kind === k), at = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, tx, ty });
+  const inMap = (x, y) => x >= 8 && y >= 8 && x < TW - 8 && y < TH - 8;
+  const land = (x, y) => { if (!inMap(x, y)) return false; const t = tiles[y * TW + x]; return t !== T.WATER && t !== T.BLDG && t !== T.ROCK && t !== T.BRIDGE && t !== T.DOCK; };
+  const sea = (x, y) => { if (!inMap(x, y)) return false; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (tiles[(y + dy) * TW + x + dx] !== T.WATER) return false; return true; };
+  // steps from one tile to every tile within rad that `ok` allows; -1 where there is no way
+  const flood = (sx, sy, rad, ok) => {
+    const x0 = sx - rad, y0 = sy - rad, w = rad * 2 + 1, d = new Int16Array(w * w).fill(-1), qu = [rad * w + rad];
+    d[qu[0]] = 0;
+    for (let k = 0; k < qu.length; k++) {
+      const i = qu[k], x = i % w, y = (i - x) / w;
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const nx = x + dx, ny = y + dy, j = ny * w + nx; if (nx < 0 || ny < 0 || nx >= w || ny >= w || d[j] >= 0 || !ok(nx + x0, ny + y0)) continue; d[j] = d[i] + 1; qu.push(j); }
+    }
+    return (x, y) => (x < x0 || y < y0 || x >= x0 + w || y >= y0 + w ? -1 : d[(y - y0) * w + x - x0]);
+  };
+  // The ground a vehicle can use within rad tiles of a point, and whether a straight line across it is clear.
+  const field = (cx, cy, rad, way) => {
+    const x0 = cx - rad, y0 = cy - rad, w = rad * 2 + 1, mask = new Uint8Array(w * w);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) mask[y * w + x] = way(x0 + x, y0 + y) ? 1 : 0;
+    const free = (x, y) => x >= x0 && y >= y0 && x < x0 + w && y < y0 + w && mask[(y - y0) * w + x - x0] === 1;
+    const los = (p, q) => { const k = Math.max(Math.abs(q.tx - p.tx), Math.abs(q.ty - p.ty)) * 2; for (let i = 0; i <= k; i++) if (!free(Math.round(p.tx + (q.tx - p.tx) * i / k), Math.round(p.ty + (q.ty - p.ty) * i / k))) return false; return true; };
+    return { free, los };
+  };
+  // A lap of n gates from st and back, with a clear straight line from each gate to the next, so the next
+  // gate is always where it looks to be and never behind a ridge or a headland. `spot` says where a gate
+  // may stand. Random walks that turn one way are tried, and the longest lap that closes wins.
+  // lo and hi: the length of a leg in tiles.
+  const lapOf = ({ free, los }, st, n, lo, hi, spot) => {
+    let best = null, bl = 0;
+    for (let t = 0; t < 240; t++) {
+      const lap = [st], turn = R.chance(0.5) ? 1 : -1;
+      let len = 0, a = R() * TAU;
+      for (let k = 0; k < n; k++) {
+        const cur = lap[lap.length - 1];
+        let nx = null;
+        for (let j = 0; j < 14 && !nx; j++) { const d = R.range(lo, hi), aa = a + R.range(-0.7, 0.7), c = at(Math.round(cur.tx + Math.cos(aa) * d), Math.round(cur.ty + Math.sin(aa) * d)); if (free(c.tx, c.ty) && spot(c.tx, c.ty) && los(cur, c) && lap.every(p => dist(p.x, p.y, c.x, c.y) > Math.min(8, lo) * TILE)) nx = c; }
+        if (!nx) break;
+        len += dist(cur.x, cur.y, nx.x, nx.y); lap.push(nx); a += turn * TAU / (n + 1);
+      }
+      const last = lap[lap.length - 1];
+      if (lap.length < 4 || !los(last, st)) continue;
+      len += dist(last.x, last.y, st.x, st.y);
+      if (len > bl) { bl = len; best = lap; }
+    }
+    return best ? { gates: best.slice(1), pts: [...best, st], len: bl } : null;
+  };
+  const par = (len, pace, extra) => pace.map(v => Math.round(len / v + extra));
+  const add = (kind, s, o) => { const ev = Object.assign({ id: kind, kind, site: sites.indexOf(s), n: events.length }, o); events.push(ev); g.pois.push({ id: g.pois.length, type: 'event', d: -1, x: ev.x, y: ev.y, rx: ev.x, ry: ev.y, nx: 0, ny: 1, name: ev.title, site: ev.site, ev: ev.n }); };
+  let s;
+
+  // airstrip: down the runway towards the ramp, round the far marker and back to the line
+  if ((s = site('airstrip'))) {
+    const y = (s.y0 + 3) * TILE, p = at(s.x0 + 15, s.y0 + 8), a = { x: (s.x0 + 7) * TILE, y }, b = { x: (s.x1 - 9) * TILE, y }, len = (b.x - a.x) * 2;
+    add('drag', s, { title: 'Runway dash', need: 'car', x: p.x, y: p.y, r: 130, pts: [a, b, a], len, par: [14.5, 11.5, 9.5],
+      text: 'A standing start, ' + Math.round(len / 20) + ' m of runway, round the far marker and back. It comes down to the car and to how late you brake. Too late, and the ramp at the end takes you.' });
+  }
+  // quarry: a lap of gates in the rough outside, then in through the gap and over the pond
+  if ((s = site('quarry'))) {
+    const my = (s.y0 + s.y1) >> 1, mx = (s.x0 + s.x1) >> 1, west = s.ex === s.x0, sg = west ? -1 : 1, ax = west ? s.x0 : s.x1 - 1;
+    // clear ground: outside the quarry, with nothing solid beside it
+    const clear = (x, y) => { if (x >= s.x0 - 2 && x < s.x1 + 2 && y >= s.y0 - 2 && y < s.y1 + 2) return false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!land(x + dx, y + dy)) return false; return true; };
+    const clearRun = k => { for (let j = 1; j <= k + 1; j++) for (let u = -1; u <= 1; u++) if (!land(ax + sg * j, my + u)) return false; return clear(ax + sg * k, my); };
+    let gate = null, jump = true;
+    for (let k = 9; k >= 6 && !gate; k--) if (clearRun(k)) gate = at(ax + sg * k, my);
+    if (!gate) {   // rock in the way of a straight run: start at the nearest clear ground outside, and leave out the jump
+      const fe = flood(ax, my, 16, land);
+      let bd = 1e9;
+      jump = false;
+      for (let dy = -16; dy <= 16; dy++) for (let dx = -16; dx <= 16; dx++) { const d = fe(ax + dx, my + dy); if (d >= 4 && d < bd && clear(ax + dx, my + dy)) { bd = d; gate = at(ax + dx, my + dy); } }
+    }
+    const F = field(mx, my, 90, clear), turf = (x, y) => !rmap[y * TW + x];
+    const laps = st => lapOf(F, st, 6, 12, 24, (x, y) => turf(x, y) && tiles[y * TW + x] !== T.FOREST) || lapOf(F, st, 5, 9, 20, turf) || lapOf(F, st, 4, 6, 15, turf) || lapOf(F, st, 3, 5, 12, turf);
+    let lap = gate && laps(gate);
+    if (!lap) {   // hemmed in by rock: the lap starts on the nearest clear ground that has room for one, and the jump is left out
+      const fe = flood(ax, my, 48, land), starts = [];
+      for (let dy = -48; dy <= 48; dy += 4) for (let dx = -48; dx <= 48; dx += 4) { const d = fe(ax + dx, my + dy); if (d >= 8 && clear(ax + dx, my + dy)) starts.push({ d, p: at(ax + dx, my + dy) }); }
+      starts.sort((p, q) => p.d - q.d);
+      jump = false;
+      for (let i = 0; i < starts.length && !lap; i += Math.max(1, starts.length >> 4)) { gate = starts[i].p; lap = laps(gate); }
+    }
+    if (lap) {
+      const end = at(mx + (west ? 5 : -6), my), run = jump ? Math.abs(end.tx - gate.tx) * TILE : 0, p = at(gate.tx, gate.ty + (land(gate.tx, gate.ty + 2) ? 2 : -2));
+      add('rally', s, { title: 'Diggings rally', need: 'car', x: p.x, y: p.y, r: 95, jump, pts: jump ? [...lap.pts, end] : lap.pts, len: lap.len + run, par: par(lap.len + run, EVENT_PACE.rally, 3),
+        text: lap.gates.length + ' gates in the rough outside the quarry' + (jump ? ', then in through the gap and over the pond to the line. Miss the ramp and the car is gone.' : ', and back to the start.') + ' Most cars are slow out here. A Sandflea or a Ridgeback is not.' });
+    }
+  }
+  // lighthouse: a lap of buoys on the water in front of the light
+  if ((s = site('lighthouse'))) {
+    const cx = (s.x0 + s.x1) >> 1, cy = (s.y0 + s.y1) >> 1, any = () => true;
+    let st = null, bd = 1e9;
+    for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) if (sea(cx + dx, cy + dy) && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; st = at(cx + dx, cy + dy); }
+    const F = st && field(st.tx, st.ty, 90, sea), laps = b => lapOf(F, b, 6, 14, 26, any) || lapOf(F, b, 5, 10, 20, any) || lapOf(F, b, 4, 7, 15, any) || lapOf(F, b, 3, 5, 12, any), p = at(s.x0 + 4, s.y0 + 4);
+    let lap = st && laps(st);
+    if (st && !lap) {   // a narrow inlet: start from the nearest water that has room for a lap
+      const fe = flood(st.tx, st.ty, 48, sea), starts = [];
+      for (let dy = -48; dy <= 48; dy += 4) for (let dx = -48; dx <= 48; dx += 4) { const d = fe(st.tx + dx, st.ty + dy); if (d >= 8) starts.push({ d, p: at(st.tx + dx, st.ty + dy) }); }
+      starts.sort((a, b) => a.d - b.d);
+      for (let i = 0; i < starts.length && !lap; i += Math.max(1, starts.length >> 4)) lap = laps(starts[i].p);
+    }
+    if (lap) add('regatta', s, { title: 'Lantern Point regatta', need: 'boat', x: p.x, y: p.y, r: 105, dock: { x: st.x, y: st.y }, pts: lap.pts, len: lap.len, par: par(lap.len, EVENT_PACE.regatta, 3),
+      text: lap.gates.length + ' buoys and back to the start, ' + (lap.len / 10000).toFixed(1) + ' km of open water. Bring a boat, or take the Skeeter that waits off the point.' });
+  }
+  // scrapyard: wreck the junkers before they wreck you
+  if ((s = site('scrapyard'))) {
+    const p = at(s.x0 + 11, s.y0 + 9);
+    add('derby', s, { title: 'Scrapyard derby', need: 'car', x: p.x, y: p.y, r: 760, cars: 6, par: [60, 38, 26],
+      text: 'Six junkers, let loose two at a time. Wreck them all by ramming, as fast as you can, and keep your own car running. They weld a cage on at the gate, so you take less than you give. No guns in the pit. Something heavy helps.' });
+  }
+}
+
 function generateWorld(seedText) {
   const seed = hashStr(String(seedText)) || 1, R = makeRng(seed), noise = valueNoise(seed), TW = WORLD_W, TH = WORLD_H, N = TW * TH;
   const g = { seed, R, noise, TW, TH, tiles: new Uint8Array(N), aux: new Uint8Array(N), dmap: new Int8Array(N).fill(-1), bmap: new Int16Array(N).fill(-1), rmap: new Uint8Array(N),
@@ -316,7 +432,7 @@ function generateWorld(seedText) {
   };
   genTerrain(g);
   for (const o of g.towns) genTown(g, o);
-  genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g);
+  genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g); genEvents(g);
 
   // ---- chunk lookup tables
   const CW = Math.ceil(TW / CH), CHH = Math.ceil(TH / CH);
@@ -342,7 +458,7 @@ function generateWorld(seedText) {
   const w = {
     seed, seedText: String(seedText), TW, TH, PW: TW * TILE, PH: TH * TILE, CW, CHH, tiles, aux, dmap, rmap, redge: g.redge, wdep: g.wdep, strips: g.strips, nodes: g.nodes, edges: g.edges, marks: g.marks,
     buildings, trees: g.trees, lamps: g.lamps, spots, props: g.props, pois: g.pois, districts: g.districts, fronts: g.fronts, blocks: g.blocks, towns: g.towns, sites: g.sites, tracks: g.tracks,
-    ramps: g.ramps, tapes: g.tapes, moor: g.moor, knock: g.knock, bay: g.bay, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
+    ramps: g.ramps, tapes: g.tapes, events: g.events, moor: g.moor, knock: g.knock, bay: g.bay, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
     cB, cT, cL, cS, cM, cP, cE, cK, cR,
     tile: get,
     tileAt: (px, py) => get(Math.floor(px / TILE), Math.floor(py / TILE)),

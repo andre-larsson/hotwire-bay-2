@@ -107,7 +107,6 @@ const NM = {
   gangB: ['Rats', 'Hands', 'Owls', 'Jackals', 'Tallymen', 'Magpies', 'Rooks', 'Vipers', 'Lanterns', 'Saints', 'Coyotes', 'Herons', 'Barons', 'Moths'],
   cargo: ['a crate of counterfeit perfume', 'six cases of unlabeled rum', 'a duffel of pager batteries', 'a cooler marked BAIT', 'a box of forged parking permits', 'a trunk of bootleg cassettes', 'a suspiciously heavy birdcage', 'a tray of “imported” watches', 'three unmarked hard drives', 'a wedding cake nobody ordered', 'a pallet of unstamped cigarettes', 'a tuba case that is not holding a tuba'],
   place: ['Bay Savings & Loan', 'the Golden Gull pawnshop', 'Tidewater Credit Union', 'the Lucky Tern casino cage', 'Harbor Mutual', 'the Brine Street jeweler'],
-  trade: ['runs numbers out of a laundromat', 'fences car stereos', 'owns half the tow trucks in town', 'books fights at the cannery', 'sells fish and favors', 'keeps the dock foremen paid', 'prints very convincing permits', 'moves boats that were never registered', 'rents trucks by the hour, no paperwork', 'knows which weigh stations are asleep'],
   motel: ['Starlite Motel', 'Sleepy Gull Motor Inn', 'The Vacancy', 'Milepost Motel', 'Dune Rest'],
   farm: ['Old Halloran Farm', 'Brandt Acres', 'Quince Orchard', 'Three Silo Farm', 'Reyes Ranch'],
 };

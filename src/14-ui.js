@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Interface: HUD, radar, toasts, banners, and the panels (jobs, shops,
-// garage, safehouse, map and status, pause, tutorial).
+// garage, safehouse, landmark events, map and status, pause, tutorial).
 // ---------------------------------------------------------------------------
 const $ = id => document.getElementById(id);
 const UI = { last: {}, panel: null, lastD: -2, signT: 0, bannerT: 0, radar: null, mapMode: 'region' };
@@ -127,13 +127,15 @@ function renderPanel() {
     else h += head(contact ? 'Contact · ' + d.name : 'Payphone · ' + where, contact ? d.contact.name : 'A voice with work', contact ? d.contact.name.split(' ')[0] + ' ' + d.contact.trade + ' and needs a driver.' : 'One gig per call. Pays a little extra, earns a little less pull.');
     h += '<div class="body">';
     if (!race) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
+    if (contact) h += '<p class="story"><b>' + TRUST[trust(d)] + '</b>' + esc(storyLine(d)) + '</p>';
     if (G.quest) h += '<div class="note">You are already on a job: <b>' + esc(G.quest.title) + '</b>. ' + btn('Walk away from it', 'abandon', '', false, 'ghost') + '</div>';
     if (contact && !ds.owned) {
-      const li = (ok, t) => '<li class="' + (ok ? 'ok' : '') + '">' + t + '</li>';
-      h += '<article class="offer take"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(2000 + 1500 * d.tier) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><ul class="check">' + li(tk.inf, '100% pull here (do jobs for this contact)') + li(tk.safe, 'Own the safehouse in this district') + li(tk.rank, 'Rank ' + tk.need + ' or higher') + '</ul><div class="obot"><span>Three waves and a boss. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !tk.ready || !!G.quest, 'primary') + '</div></article>';
+      const li = (ok, t) => '<li class="' + (ok ? 'ok' : '') + '">' + t + '</li>', K = DKIND[d.key], who = esc(firstName(d)), big = bigOffer(poi);
+      if (big) h += '<article class="offer big"><div class="otop"><span class="chip">' + who + '’s big job</span><span class="pay">' + fmtCash(big.cash) + '</span></div><h3>' + esc(big.title) + '</h3><p>' + esc(big.text) + '</p><div class="obot"><span>+' + big.xp + ' rep · opens the takeover · about ' + (big.travel / 10000).toFixed(1) + ' km</span>' + btn('Take job', 'take', 'big', !!G.quest, 'primary') + '</div></article>';
+      h += '<article class="offer take"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(2000 + 1500 * d.tier) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><ul class="check">' + li(tk.inf, '100% pull here (do jobs for this contact)') + li(tk.big, 'Pull off ' + who + '’s big job: ' + esc(K.bigTitle)) + li(tk.safe, 'Own the safehouse in this district') + li(tk.rank, 'Rank ' + tk.need + ' or higher') + '</ul><p>Holding it: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p><div class="obot"><span>Three waves and a boss. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !tk.ready || !!G.quest, 'primary') + '</div></article>';
     }
     if (!offers.length) h += '<p class="empty">Nothing else right now. Finish the job you took and there will be more.</p>';
-    for (const o of offers) h += '<article class="offer"><div class="otop"><span class="chip">' + esc(o.label) + '</span><span class="pay">' + fmtCash(o.cash) + '</span></div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><div class="obot"><span>+' + o.xp + ' rep' + (o.inf ? ' · +' + o.inf + '% pull' : '') + ' · about ' + (o.travel / 10000).toFixed(1) + ' km</span>' + btn(race ? 'Enter' : 'Take job', 'take', o.id, !!G.quest || (race && !P.veh), 'primary') + '</div></article>';
+    for (const o of offers) h += '<article class="offer"><div class="otop"><span class="chip">' + esc(o.label) + (o.own ? ' · ' + esc(firstName(d)) + '’s trade +' + Math.round(o.own * 100) + '%' : '') + '</span><span class="pay">' + fmtCash(o.cash) + '</span></div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><div class="obot"><span>+' + o.xp + ' rep' + (o.inf ? ' · +' + o.inf + '% pull' : '') + ' · about ' + (o.travel / 10000).toFixed(1) + ' km</span>' + btn(race ? 'Enter' : 'Take job', 'take', o.id, !!G.quest || (race && !P.veh), 'primary') + '</div></article>';
     if (race && !P.veh) h += '<p class="empty">Bring a car onto the marker to enter.</p>';
     const locked = Object.keys(QT).filter(t => QT[t].rank > S.rank && QT[t].rank < 50).sort((a, b) => QT[a].rank - QT[b].rank)[0];
     if (locked && !race) h += '<p class="empty">' + esc(QT[locked].label) + ' jobs open up at rank ' + QT[locked].rank + '.</p>';
@@ -143,10 +145,10 @@ function renderPanel() {
     for (const id of WORDER.slice(1)) {
       const w = WEAPONS[id], own = S.weapons[id];
       if (own && w.melee) h += row(w.name, 'Yours.', btn('Owned', 'x', '', true));
-      else if (own) h += row(w.name + ' <em>' + S.ammo[id] + (id === 'grenade' ? '' : ' rounds') + '</em>', '+' + Math.round(w.pack * (1 + 0.25 * S.perks.deep)) + (id === 'grenade' ? ' grenades' : ' rounds'), btn((id === 'grenade' ? 'More ' : 'Ammo ') + fmtCash(price(w.ammoPrice)), 'ammo', id, S.cash < price(w.ammoPrice)));
-      else h += row(w.name, S.rank < w.rank ? 'They do not know you well enough. Rank ' + w.rank + '.' : w.melee ? 'Never runs dry.' : 'Comes with ' + w.pack + (id === 'grenade' ? '.' : ' rounds.'), btn('Buy ' + fmtCash(price(w.price)), 'buyw', id, S.rank < w.rank || S.cash < price(w.price), 'primary'));
+      else if (own) h += row(w.name + ' <em>' + S.ammo[id] + (id === 'grenade' ? '' : ' rounds') + '</em>', '+' + Math.round(w.pack * (1 + 0.25 * S.perks.deep)) + (id === 'grenade' ? ' grenades' : ' rounds'), btn((id === 'grenade' ? 'More ' : 'Ammo ') + fmtCash(gearPrice(id, w.ammoPrice)), 'ammo', id, S.cash < gearPrice(id, w.ammoPrice)));
+      else h += row(w.name, S.rank < w.rank ? 'They do not know you well enough. Rank ' + w.rank + '.' : w.melee ? 'Never runs dry.' : 'Comes with ' + w.pack + (id === 'grenade' ? '.' : ' rounds.'), btn('Buy ' + fmtCash(gearPrice(id, w.price)), 'buyw', id, S.rank < w.rank || S.cash < gearPrice(id, w.price), 'primary'));
     }
-    h += row('Body armor <em>' + Math.round(P.armor) + '/100</em>', 'Soaks most of the damage until it is gone.', btn('Buy ' + fmtCash(price(400)), 'armor', '', P.armor >= 100 || S.cash < price(400)));
+    h += row('Body armor <em>' + Math.round(P.armor) + '/100</em>', 'Soaks most of the damage until it is gone.', btn('Buy ' + fmtCash(gearPrice('armor', 400)), 'armor', '', P.armor >= 100 || S.cash < gearPrice('armor', 400)));
     h += '</div>';
   } else if (pn.kind === 'garage') {
     const v = P.veh, fix = v ? price(Math.ceil((v.maxHp - v.hp) * 1.6)) : 0, spray = price(180 + 140 * G.heat.level);
@@ -175,7 +177,7 @@ function renderPanel() {
     const cost = price(Math.ceil((P.maxHp - P.hp) * 1.2));
     h += head('Clinic · ' + where, poi.name, 'Cash only. They have seen worse.') + '<div class="body">' + row('Get patched up', 'Health ' + Math.ceil(P.hp) + ' of ' + P.maxHp, btn(cost ? 'Heal ' + fmtCash(cost) : 'You are fine', 'heal', '', !cost || S.cash < cost, 'primary')) + '</div>';
   } else if (pn.kind === 'chop') {
-    const v = P.veh, val = v ? chopValue(v) : 0, left = 3 - S.chopN;
+    const v = P.veh, val = v ? chopValue(v) : 0, left = chopMax() - S.chopN;
     h += head('Chop shop · ' + where, poi.name, 'Paying extra today for: ' + VTYPES[G.hotType].name) + '<div class="body">';
     if (!v) h += '<p class="empty">Drive a car onto the marker to sell it.</p>';
     else if (!val) h += '<p class="empty">Nobody buys a ' + esc(v.t.name) + '. Too many questions.</p>';
@@ -190,29 +192,36 @@ function renderPanel() {
     if (!own) h += row('Buy this place', 'A bed, a garage and somewhere to lie low. You need one here before you can take ' + esc(d.name) + '.', btn('Buy ' + fmtCash(cost), 'buysafe', '', S.cash < cost, 'primary'));
     else {
       if (!v) h += row('Rest until morning', 'Full health, heat gone, game saved.' + (G.heat.seen ? ' Not with the police watching the door.' : ''), btn('Rest', 'rest', 0, G.heat.seen || !!G.quest, 'primary'));
-      h += '<p class="label">Garage · ' + S.garage.length + ' of ' + GARAGE_MAX + ' · shared by all your safehouses</p>';
-      if (v) h += row('Store the ' + esc(v.t.name), carLine(carRecord(v)) + '. It will be here, or at any other safehouse you own.', btn('Store', 'store', '', S.garage.length >= GARAGE_MAX || v.t.boat || isCop(v) || !!v.q, 'primary'));
+      h += '<p class="label">Garage · ' + S.garage.length + ' of ' + garageMax() + ' · shared by all your safehouses</p>';
+      if (v) h += row('Store the ' + esc(v.t.name), carLine(carRecord(v)) + '. It will be here, or at any other safehouse you own.', btn('Store', 'store', '', S.garage.length >= garageMax() || v.t.boat || isCop(v) || !!v.q, 'primary'));
       if (!S.garage.length) h += '<p class="empty">Empty. Drive a car onto the marker to keep it.</p>';
       S.garage.forEach((r, i) => { h += row(esc(VTYPES[r.type].name), carLine(r) + ' · condition ' + Math.ceil(r.hp / (VTYPES[r.type].hp * (1 + 0.25 * r.up.arm)) * 100) + '%', btn('Take out', 'takecar', i, !!v)); });
       if (!v) h += row('Perks', S.perkPts ? S.perkPts + ' point' + (S.perkPts > 1 ? 's' : '') + ' to spend' : 'Earn points by ranking up and taking districts.', btn('Open', 'status', 'perks'));
     }
     h += '</div>';
+  } else if (pn.kind === 'event') {
+    const ev = W.events[poi.ev], rec = medalOf(ev), v = P.veh, wrong = !!v && !!v.t.boat !== (ev.need === 'boat');
+    h += head('Landmark event · ' + W.sites[ev.site].name, ev.title, rec.medal ? MEDALS[rec.medal].name + ' medal · best ' + fmtLap(rec.best) : rec.best ? 'Best ' + fmtLap(rec.best) + ' · no medal yet' : 'No time set yet.') + '<div class="body"><p class="empty">' + esc(ev.text) + '</p>';
+    for (let m = 3; m >= 1; m--) h += row(MEDALS[m].name + ' <em>' + fmtLap(ev.par[m - 1]) + ' or better</em>', rec.medal >= m ? 'Won.' : fmtCash(MEDALS[m].cash) + ' and ' + MEDALS[m].xp + ' rep, the first time you reach it.', '<span class="tag ' + (rec.medal >= m ? 'own' : '') + '">' + (rec.medal >= m ? 'Won' : 'Open') + '</span>');
+    h += '<div class="menu">' + btn(rec.best ? 'Run it again' : 'Start', 'event', '', !!G.quest || wrong, 'primary go') + '</div>';
+    if (G.quest) h += '<p class="empty">Finish or abandon the job you are on first.</p>'; else if (wrong) h += '<p class="empty">' + (ev.need === 'boat' ? 'This one is run by boat.' : 'This one needs wheels.') + '</p>';
+    h += '</div>';
   } else if (pn.kind === 'status') {
     const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['help', 'Help']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''));
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
-    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
+    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
       for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) {
         const s = S.districts[D.id], tk = takeoverState(D);
-        h += '<div class="row"><div><h3>' + esc(D.name) + ' <em>' + esc(D.kind) + '</em></h3><p>' + (s.owned ? 'Yours. Pays ' + fmtCash(350 + 250 * D.tier) + ' every morning.' : 'Run by ' + esc(D.gang.name) + '. Contact: ' + esc(D.contact.name) + '. Takeover needs rank ' + tk.need + (S.safe[D.id] ? '' : ' and the safehouse (' + fmtCash(SAFE_PRICE[Math.min(D.tier, SAFE_PRICE.length - 1)]) + ')') + '.') + '</p><i class="meter"><b style="width:' + s.inf + '%"></b></i></div><span class="tag ' + (s.owned ? 'own' : '') + '">' + (s.owned ? 'Yours' : s.inf + '%') + '</span></div>';
+        h += '<div class="row"><div><h3>' + esc(D.name) + ' <em>' + esc(D.kind) + '</em></h3><p>' + (s.owned ? 'Yours. Pays ' + fmtCash(takeOf(D)) + ' every morning.' : 'Run by ' + esc(D.gang.name) + '. Contact: ' + esc(D.contact.name) + ' (' + TRUST[trust(D)].toLowerCase() + '). Takeover needs rank ' + tk.need + (tk.big ? '' : ', the contact’s big job') + (S.safe[D.id] ? '' : ' and the safehouse (' + fmtCash(SAFE_PRICE[Math.min(D.tier, SAFE_PRICE.length - 1)]) + ')') + '.') + '</p><p>' + (s.owned ? 'You hold' : 'Holding it') + ': <b>' + esc(DKIND[D.key].perk) + '</b>. ' + esc(DKIND[D.key].perkText) + '</p><i class="meter"><b style="width:' + s.inf + '%"></b></i></div><span class="tag ' + (s.owned ? 'own' : '') + '">' + (s.owned ? 'Yours' : s.inf + '%') + '</span></div>';
       }
     } else if (pn.tab === 'perks') {
       h += '<p class="empty">' + (S.perkPts ? 'You have <b>' + S.perkPts + '</b> perk point' + (S.perkPts > 1 ? 's' : '') + '.' : 'No points to spend. Rank up, take a district or find ten tapes.') + '</p>';
       for (const id in PERKS) { const lv = S.perks[id]; h += row(PERKS[id].name + ' <em>' + dots(lv, 3) + '</em>', PERKS[id].desc + ' per level', btn(lv >= 3 ? 'Maxed' : 'Learn', 'perk', id, lv >= 3 || S.perkPts < 1, 'primary')); }
     } else if (pn.tab === 'record') {
       const st = S.stats, own = S.districts.filter(x => x.owned).length;
-      const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
+      const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Landmark medals', W.events.filter(e => medalOf(e).medal).length + ' of ' + W.events.length + ' · ' + W.events.filter(e => medalOf(e).medal === 3).length + ' gold'], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
       h += '<dl class="stats">' + rows.map(r => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>';
     } else h += helpHtml();
     h += '</div>';
@@ -242,7 +251,9 @@ function helpHtml() {
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
     + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
     + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car.</p>'
-    + '<p><b>Taking the coast:</b> reach 100% pull in a district, buy its safehouse, hit the rank its contact asks for, then launch the takeover. Hold every district to win.</p>';
+    + '<p><b>Contacts:</b> each one has a trade and pays extra for it, more as they come to trust you. At 100% pull they offer one big job.</p>'
+    + '<p><b>Taking the coast:</b> reach 100% pull in a district, pull off its contact’s big job, buy its safehouse, hit the rank it asks for, then launch the takeover. Every district you hold pays each morning, for the hours you spent on the street, and each kind gives a standing advantage (see the Districts tab). Hold every district to win.</p>'
+    + '<p><b>Landmark events:</b> the airstrip, the quarry, the lighthouse and the scrapyard each run one against the clock. Bronze, silver and gold pay the first time you reach them.</p>';
 }
 
 // ---- tutorial: six short pages on the first new game, replayable from pause ---
@@ -295,14 +306,15 @@ function tutorialPages() {
         + item(num('↗'), 'Stunt ramps', 'Pink arrows on the radar. Hit one fast enough to clear the water behind it. ' + W.ramps.length + ' in this county.')
         + item(num('♪'), 'Hidden tapes', W.tapes.length + ' cassettes in corners worth finding. Every tenth one is worth a perk point.')
         + item(num('×'), 'Style', 'Drifts, near misses, jumps and flat-out runs build a chain that pays cash and refills nitro. A crash loses it.')
-        + item(ico('race'), 'The speedway', 'Circuit races whenever you like. There are street races too, from contacts.') },
+        + item(ico('race'), 'The speedway', 'Circuit races whenever you like. There are street races too, from contacts.')
+        + item(ico('event'), 'Landmark events', 'A runway dash, a rally at the quarry, a regatta at the lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.') },
     { title: 'Take the coast', sub: nd + ' districts, each run by a gang. Hold them all to win.',
       body: label('To take a district')
-        + item(num(1), 'Max your pull', 'Run jobs for its contact until pull reaches 100%.')
+        + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job.')
         + item(num(2), 'Own its safehouse ' + ico('safehouse'), 'Yours in ' + home + ' is free. The farther from home, the more they cost.')
         + item(num(3), 'Reach its rank', 'Each district asks for a rank. The Districts tab on the map screen lists them.')
         + item(num(4), 'Storm the rival HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves. The boss comes with the last one.')
-        + '<p>Every district you hold pays you each morning. You start in ' + home + ', the smallest. Downtown is the last.</p>' },
+        + '<p>A district you hold pays you each morning, for the hours you spent on the street. Each kind also gives a standing advantage: a bigger garage, cheaper shops, a quieter harbour. You start in ' + home + ', the smallest. Downtown is the last.</p>' },
   ];
 }
 function drawBigMap() {
@@ -350,20 +362,21 @@ function panelAct(act, arg) {
     case 'status': openPanel('status', null, arg); return;
     case 'tutorial': openTutorial(); return;
     case 'tpage': pn.page = +arg; renderPanel(); focusPanel(); sfx('ui'); return;
-    case 'take': { const o = arg === 'takeover' ? takeoverOffer(W.districts[poi.d]) : boardOffers(poi).find(x => String(x.id) === arg); if (o && !G.quest) { closePanel(); startQuest(o); } return; }
+    case 'take': { const o = arg === 'takeover' ? takeoverOffer(W.districts[poi.d]) : arg === 'big' ? bigOffer(poi) : boardOffers(poi).find(x => String(x.id) === arg); if (o && !G.quest) { closePanel(); startQuest(o); } return; }
+    case 'event': if (!G.quest) { closePanel(); startEvent(W.events[poi.ev]); } return;
     case 'abandon': failQuest('You walked away from it.'); if (pn.kind === 'pause') { closePanel(); return; } break;
     case 'cab': closePanel(); startCab(); return;
-    case 'buyw': { const w = WEAPONS[arg]; if (S.rank >= w.rank && spend(price(w.price))) { S.weapons[arg] = true; if (!w.melee) S.ammo[arg] += w.pack; P.weapon = arg; } break; }
-    case 'ammo': { const w = WEAPONS[arg]; if (spend(price(w.ammoPrice))) S.ammo[arg] += Math.round(w.pack * (1 + 0.25 * S.perks.deep)); break; }
-    case 'armor': if (P.armor < 100 && spend(price(400))) P.armor = 100; break;
+    case 'buyw': { const w = WEAPONS[arg]; if (S.rank >= w.rank && spend(gearPrice(arg, w.price))) { S.weapons[arg] = true; if (!w.melee) S.ammo[arg] += w.pack; P.weapon = arg; } break; }
+    case 'ammo': { const w = WEAPONS[arg]; if (spend(gearPrice(arg, w.ammoPrice))) S.ammo[arg] += Math.round(w.pack * (1 + 0.25 * S.perks.deep)); break; }
+    case 'armor': if (P.armor < 100 && spend(gearPrice('armor', 400))) P.armor = 100; break;
     case 'fix': if (v && spend(price(Math.ceil((v.maxHp - v.hp) * 1.6)))) { v.hp = v.maxHp; v.dead = false; v.fire = 0; } break;
     case 'spray': if (v && !G.heat.seen && spend(price(180 + 140 * G.heat.level))) { if (!FIXED_COLOR[v.type]) v.color = rnd.pick(CAR_COLORS.filter(c => c !== v.color)); G.heat.v = 0; G.heat.level = 0; G.heat.unseen = 0; closePanel(); toast('Fresh paint, clean plates. Nobody is looking for this car.'); saveGame(); return; } break;
     case 'upg': if (v) { buyUpgrade(v, arg); if (arg === 'nos') tip('nos', IN.touch ? 'Nitro fitted. Hold BOOST.' : 'Nitro fitted. Hold Shift.'); } break;
     case 'buycar': { const t = VTYPES[arg]; if (spend(price(t.value * 5 + 500))) { const tx = -poi.ny, ty = poi.nx; makeVehicle(arg, poi.rx + tx * 20, poi.ry + ty * 20, Math.atan2(ty, tx), { parked: true, owned: true }); closePanel(); toast('Your ' + t.name + ' is at the kerb. Store it at a safehouse to keep it.', true); saveGame(); return; } break; }
-    case 'store': if (v && storeCar(v)) toast('Stored. ' + S.garage.length + ' of ' + GARAGE_MAX + ' bays used.'); break;
+    case 'store': if (v && storeCar(v)) toast('Stored. ' + S.garage.length + ' of ' + garageMax() + ' bays used.'); break;
     case 'takecar': { const car = takeCar(+arg, poi); if (car) { closePanel(); toast('The ' + car.t.name + ' is out front.'); return; } break; }
     case 'heal': if (spend(price(Math.ceil((P.maxHp - P.hp) * 1.2)))) P.hp = P.maxHp; break;
-    case 'sell': if (v && S.chopN < 3) { const val = chopValue(v); exitVehicle(); v.gone = true; S.chopN++; S.stats.sold++; addCash(val); addXp(5); sfx('cash'); closePanel(); toast('Sold for ' + fmtCash(val) + '.'); saveGame(); return; } break;
+    case 'sell': if (v && S.chopN < chopMax()) { const val = chopValue(v); exitVehicle(); v.gone = true; S.chopN++; S.stats.sold++; addCash(val); addXp(5); sfx('cash'); closePanel(); toast('Sold for ' + fmtCash(val) + '.'); saveGame(); return; } break;
     case 'buysafe': { const d = W.districts[poi.d]; if (spend(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)])) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
     case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); closePanel(); saveGame(); toast('You slept. It is morning.'); return; }
     case 'perk': buyPerk(arg); break;

@@ -92,10 +92,10 @@ function genTown(g, o) {
   const mine = dregs.map((r, i) => {
     const id = districts.length, type = types[i];
     const d = {
-      id, type, town: o.id, name: g.pres[id % g.pres.length] + ' ' + R.pick(o.metro ? NM.dSuf[type] : NM.tSuf[o.kind]), x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1,
+      id, type, key: o.metro ? type : o.kind, town: o.id, name: g.pres[id % g.pres.length] + ' ' + R.pick(o.metro ? NM.dSuf[type] : NM.tSuf[o.kind]), x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1,
       cx: (r.x0 + r.x1) / 2 * TILE, cy: (r.y0 + r.y1) / 2 * TILE, tier: 0, kind: o.metro ? DTYPES[type].label : o.label,
       gang: { name: 'the ' + g.gA[id % g.gA.length] + ' ' + g.gB[id % g.gB.length], color: g.gcol[id % g.gcol.length] },
-      contact: { name: personName(R), trade: R.pick(NM.trade) },
+      contact: { name: personName(R), trade: R.pick(DKIND[o.metro ? type : o.kind].trades) },
       blocks: [], fronts: [], spots: [], pois: {}, nodeIds: [],
     };
     districts.push(d); o.districts.push(id);
