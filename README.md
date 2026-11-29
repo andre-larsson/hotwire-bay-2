@@ -1,0 +1,103 @@
+# Hotwire Bay 2
+
+A top-down open-world crime game for the browser, and the sequel to
+[Hotwire Bay](https://a403.space/hotwire-bay/). The first game was one island city. This one is
+a whole county: a city on a bay, four towns, highways and back roads between
+them, farms, forest, a quarry, an airstrip, a speedway, and open water you can
+cross by boat. Every seed builds a different county.
+
+Play it at <https://a403.space/hotwire-bay-2/>, or open `index.html` in a
+browser. There is nothing to install and no build step. It runs on desktop (keyboard and mouse) and on phones (touch).
+
+## What is new
+
+- **A map about nine times larger.** 640 × 448 tiles. One city of seven or so
+  districts and four one-district towns (fishing village, resort, farm town,
+  mining town), joined by a road network that is generated for each seed:
+  highways, winding back roads, dirt tracks, a bridge over the bay.
+- **Countryside.** Fields, forest, beaches, rock. Most cars are slow off the
+  road. A Ridgeback or a Sandflea is not. Along the roads: gas stations, a
+  motel, a scrapyard, farms, a quarry, an airstrip, marinas, a lighthouse.
+- **21 vehicles**, including motorbikes, a dune buggy, a bus, a tractor and
+  four kinds of boat. You can swim, for a while.
+- **Stunts and style.** 16 ramps over canals, rivers and the quarry pond.
+  Drifts, near misses, jumps and flat-out runs build a style chain that pays
+  cash and reputation and refills nitro. A crash loses the chain.
+- **Your own cars.** Store up to eight cars in a garage shared by all your
+  safehouses. A speed shop fits engine, tires, plating and nitro, and the
+  upgrades stay with the car. A dealer sells cars outright.
+- **Seven new kinds of work.** Street races and a five-lap circuit at the
+  speedway against AI drivers, smuggling runs by boat, long hauls between
+  towns, convoy ambushes, a heist, and cab shifts in any Bay Cab.
+- **Harder police.** Interceptors on the highways, roadblocks, harbour patrol
+  boats, and a helicopter at high heat. Trees hide you from the helicopter.
+- **More to break and find.** Street lamps, hydrants, bins and benches go
+  flying. 40 hidden tapes. Grenades and a baseball bat.
+- **Car radio.** Three synthesised stations.
+
+What it keeps from the first game: contacts and payphones with generated jobs,
+the five-level heat bar, ranks and perks, district pull, safehouses, takeovers
+(three waves and a boss), and the morning take from every district you hold.
+Hold all of them to win. The game saves in the browser (`localStorage`).
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `W A S D` or arrows | Walk or swim. In a car or boat: throttle, brake and steer |
+| Mouse | Aim. Left button punches or fires |
+| `E` or `F` | Get in or out, talk, shop |
+| `Space` | Handbrake in a car, fire on foot |
+| `Shift` | Sprint on foot. Nitro in a car that has it |
+| `Q`, mouse wheel, `1`–`8` | Switch weapon |
+| `R` | Next radio station |
+| `T` | Start a cab shift (in a Bay Cab) |
+| `H` | Horn |
+| `M` or `Tab` | Map and status (click the map to set a waypoint) |
+| `Esc` or `P` | Pause |
+
+On a touch screen, drag the left half of the screen to move or steer and use
+the buttons on the right.
+
+## Working on it
+
+The source is plain JavaScript with no dependencies and no build step.
+`index.html` loads the files in `src/` as classic scripts, in file-name order.
+They share one global scope, so there are no imports.
+
+| File | Contents |
+| --- | --- |
+| `01-util.js` | Maths, seeded random numbers, noise, a heap, name tables |
+| `02-terrain.js` | Tile types, the heightfield, the bay, where the towns go |
+| `03-town.js` | Streets, blocks, lots and buildings of one town |
+| `04-roads.js` | The road graph: city streets, rural roads, routing queries |
+| `05-world.js` | Rural sites, details, points of interest, world queries |
+| `06-render.js` | Ground chunks, roofs, sprites, the map image |
+| `07-scene.js` | Drawing a frame: world, vehicles, people, lighting |
+| `08-vehicles.js` | Vehicle types, physics, collisions, effects |
+| `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
+| `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
+| `11-player.js` | Input, the player, style chains, heat, police spawning |
+| `12-jobs.js` | Job generators and their state machines |
+| `13-progress.js` | Ranks, perks, garage, upgrades, saving |
+| `14-ui.js` | HUD, radar, panels, map, tutorial |
+| `15-audio.js` | Synthesised sound and the car radio |
+| `16-main.js` | Game state, spawning, the loop, boot |
+
+Tests (the browser ones need `google-chrome` on the path):
+
+```sh
+node tools/test-world.mjs                       # generator checks on ten seeds, no browser
+node tools/test-world.mjs --png out harbor      # also writes a map image
+node tools/drive.mjs tools/smoke.mjs            # starts every job, opens every panel, maxes heat
+node tools/drive.mjs tools/playthrough.mjs      # plays every job type to the payout
+node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
+node tools/serve.mjs                            # serves the folder at http://localhost:8080/
+```
+
+A push to `main` runs the syntax and generator checks and then publishes
+`index.html`, `style.css` and `src/` to GitHub Pages
+(`.github/workflows/pages.yml`).
+
+Add `--mobile --w 390 --h 844` to a `drive.mjs` run for a phone-sized touch
+page. In the browser console, `__hb` exposes the game state for debugging.

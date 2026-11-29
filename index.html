@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hotwire Bay 2</title>
+<meta name="description" content="A top-down open-world crime game. Every seed builds a different county: one city, four towns, highways, a bay.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="cv" tabindex="0" aria-label="The county, seen from above"></canvas>
+
+  <div id="hud" hidden>
+    <div id="hudL">
+      <div id="radarBox" class="sign plain"><canvas id="radar" width="300" height="300" aria-label="Radar"></canvas></div>
+      <div id="place" class="pill"><span id="district"></span><span id="clock"></span></div>
+      <div id="carBox" class="pill" hidden><span id="carName"></span><span id="carSpeed"></span><i id="carHp" class="bar"><b></b></i><i id="carNos" class="bar" hidden><b></b></i><span id="radioTxt" hidden></span></div>
+      <div id="toasts" role="status" aria-live="polite"></div>
+    </div>
+    <div id="hudR">
+      <div id="plate"><small>HOTWIRE BAY 2</small><span id="cash">$0</span></div>
+      <div id="heatWrap"><span id="heatTxt"></span><div id="heat" aria-label="Heat"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div id="bars"><i id="hpBar" class="bar"><b></b></i><i id="arBar" class="bar" hidden><b></b></i><i id="brBar" class="bar" hidden><b></b></i></div>
+      <div id="weapon" class="pill"></div>
+      <div id="rank" class="pill"><span id="rankTxt"></span><i id="xpBar" class="bar"><b></b></i></div>
+      <div id="hudBtns"><button id="btnMap" type="button">Map</button><button id="btnPause" type="button">Pause</button></div>
+    </div>
+    <div id="job" class="sign" hidden><span id="jobObj"></span><span id="jobTime"></span><span id="jobSub"></span></div>
+    <div id="sign" class="sign" hidden></div>
+    <div id="banner" hidden><h2></h2><p></p></div>
+    <div id="style" hidden><span id="styleLbl"></span><b id="stylePts"></b><i id="styleMul"></i></div>
+    <div id="prompt" hidden></div>
+  </div>
+
+  <div id="touch" hidden>
+    <div id="stickZone"><div id="stick" hidden><div id="knob"></div></div></div>
+    <button type="button" data-tb="wpn" id="tbWpn">SWAP</button>
+    <button type="button" data-tb="nos" id="tbNos" hidden>BOOST</button>
+    <button type="button" data-tb="hb" id="tbHb" hidden>BRAKE</button>
+    <button type="button" data-tb="act" id="tbAct">USE</button>
+    <button type="button" data-tb="fire" id="tbFire">FIRE</button>
+  </div>
+
+  <div id="overlay" hidden><div id="panel" class="sign" role="dialog" aria-modal="true"></div></div>
+
+  <div id="title">
+    <div class="gantry">
+      <div class="exit sign plain">Open-world crime · <b>new county every seed</b></div>
+      <div class="hero sign">
+        <h1>Hotwire<br>Bay <em>2</em></h1>
+        <p class="tag">The island was practice. This time it is the whole coast: one city, four towns, the highways between them and the water in front. Take all of it.</p>
+      </div>
+      <div class="start sign plain">
+        <button id="btnContinue" class="btn primary" type="button" hidden>Continue · <span></span></button>
+        <label for="seedIn">County seed (the map behind this sign)</label>
+        <div class="seedrow">
+          <input id="seedIn" type="text" maxlength="28" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <button id="btnDice" class="btn" type="button">Shuffle</button>
+        </div>
+        <button id="btnNew" class="btn primary" type="button">Start in this county</button>
+        <details>
+          <summary>Controls</summary>
+          <p><kbd>WASD</kbd> move or drive · <kbd>Mouse</kbd> aim and fire · <kbd>E</kbd> cars, boats, people, shops · <kbd>Space</kbd> handbrake · <kbd>Shift</kbd> sprint or nitro · <kbd>Q</kbd> weapon · <kbd>R</kbd> radio · <kbd>M</kbd> map · <kbd>Esc</kbd> pause.</p>
+          <p>Touch: drag the left half of the screen to move or steer, buttons on the right.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="src/01-util.js"></script>
+<script src="src/02-terrain.js"></script>
+<script src="src/03-town.js"></script>
+<script src="src/04-roads.js"></script>
+<script src="src/05-world.js"></script>
+<script src="src/06-render.js"></script>
+<script src="src/07-scene.js"></script>
+<script src="src/08-vehicles.js"></script>
+<script src="src/09-ai.js"></script>
+<script src="src/10-people.js"></script>
+<script src="src/11-player.js"></script>
+<script src="src/12-jobs.js"></script>
+<script src="src/13-progress.js"></script>
+<script src="src/14-ui.js"></script>
+<script src="src/15-audio.js"></script>
+<script src="src/16-main.js"></script>
+</body>
+</html>

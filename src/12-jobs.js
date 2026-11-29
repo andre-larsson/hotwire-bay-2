@@ -1,0 +1,597 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Jobs. Contacts and payphones offer randomly generated work; each job type
+// has a generator (where, what, how much) and a small state machine.
+// ---------------------------------------------------------------------------
+const QT = {
+  courier: { label: 'Courier',           rank: 1, base: 150, xp: 45 },
+  sprint:  { label: 'Street sprint',     rank: 1, base: 140, xp: 40 },
+  fare:    { label: 'Chauffeur',         rank: 1, base: 170, xp: 45 },
+  rounds:  { label: 'Collection rounds', rank: 2, base: 230, xp: 55 },
+  haul:    { label: 'Long haul',         rank: 2, base: 300, xp: 70 },
+  race:    { label: 'Street race',       rank: 2, base: 320, xp: 75 },
+  boost:   { label: 'Boost',             rank: 3, base: 330, xp: 70 },
+  smuggle: { label: 'Smuggling run',     rank: 3, base: 460, xp: 90 },
+  wreck:   { label: 'Wrecking crew',     rank: 4, base: 430, xp: 85 },
+  turf:    { label: 'Clear-out',         rank: 4, base: 480, xp: 95 },
+  hit:     { label: 'Takedown',          rank: 5, base: 580, xp: 110 },
+  convoy:  { label: 'Convoy ambush',     rank: 6, base: 900, xp: 150 },
+  getaway: { label: 'Getaway',           rank: 6, base: 820, xp: 150 },
+  heist:   { label: 'Heist',             rank: 7, base: 1900, xp: 260 },
+  circuit: { label: 'Circuit race',      rank: 99, base: 500, xp: 90 },   // only at the speedway
+};
+const COLOR_NAME = { '#c0392b': 'red', '#2e6fb5': 'blue', '#e8e4d8': 'white', '#2f3640': 'black', '#3f8f6b': 'green', '#d98a2b': 'orange', '#7b5ea7': 'purple', '#8c8f94': 'silver', '#16a3a8': 'teal', '#a33a5c': 'maroon' };
+const dn = id => (id >= 0 ? W.districts[id].name : 'the county');
+const mk = (x, y, k, r, e) => ({ x, y, k, r: r || 40, e: e || null });
+const reach = (m, needCar) => {
+  if (dist(P.x, P.y, m.x, m.y) > m.r) return false;
+  if (needCar && !P.veh) return false;
+  return !P.veh || Math.abs(P.veh.speed) < (needCar ? 40 : 110);
+};
+const otherDistrict = d => { const o = W.districts.filter(x => x.id !== d.id && Math.abs(x.tier - d.tier) <= 2); return o.length ? rnd.pick(o) : d; };
+const farDistrict = d => { const o = W.districts.filter(x => x.town !== d.town && Math.abs(x.tier - d.tier) <= 4); return o.length ? rnd.pick(o) : otherDistrict(d); };
+const poiDistrict = poi => { if (poi.d >= 0) return W.districts[poi.d]; let best = W.districts[0], bd = Infinity; for (const d of W.districts) { const dd = dist(d.cx, d.cy, poi.x, poi.y); if (dd < bd) { bd = dd; best = d; } } return best; };
+const RIVAL_CARS = [['compact', 'sedan', 'pickup'], ['sedan', 'muscle', 'compact'], ['muscle', 'sports', 'sedan'], ['sports', 'muscle', 'bike'], ['sports', 'super', 'muscle']];
+// A chain of road points from (x, y): pts for the rival drivers, cps for the checkpoints.
+function raceRoute(x, y, legs, legLen) {
+  let cur = nearestNode(x, y), prev = null, total = 0;
+  const cps = [{ x: cur.x, y: cur.y }], pts = [{ x: cur.x, y: cur.y }];
+  for (let i = 0; i < legs; i++) {
+    let len = 0, hop = 0;
+    while (len < legLen && hop++ < 10) {
+      const opts = cur.adj.filter(a => (!prev || a.to !== prev.id) && !a.e.spur), a = rnd.pick(opts.length ? opts : cur.adj);
+      spanPts(a.e, a.fwd ? 0 : a.e.len, a.fwd ? a.e.len : 0, pts);
+      prev = cur; cur = W.nodes[a.to]; len += a.len;
+    }
+    cps.push({ x: cur.x, y: cur.y }); total += len;
+  }
+  return { pts, cps, total };
+}
+function waterSpot(x, y, rMin, rMax) {
+  for (let i = 0; i < 200; i++) { const a = rnd() * TAU, r = rnd.range(rMin, rMax), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (waterAt(px, py) && waterAt(px + 90, py) && waterAt(px - 90, py) && waterAt(px, py + 90) && waterAt(px, py - 90) && W.tileAt(px, py) === T.WATER) return { x: px, y: py }; }
+  return null;
+}
+
+// ---- generators -------------------------------------------------------------
+const QGEN = {
+  courier(o, poi, d, lv, who) {
+    const far = S.rank >= 2 && rnd.chance(0.35), a = pickFront({ near: poi, min: 300, max: 1500 }), b = far ? pickFront({ d: farDistrict(d).id }) : pickFront({ near: a, min: 1500 + lv * 400, max: 2800 + lv * 800 });
+    const variant = S.rank >= 2 ? rnd.weighted([['plain', 5], ['hot', 2.5], ['fragile', 2.5]]) : 'plain', item = rnd.pick(NM.cargo), rd = roadDist(a.x, a.y, b.x, b.y);
+    o.data = { a, b, variant, item, time: Math.round(rd / (variant === 'fragile' ? 190 : 225) + 24) };
+    o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.mult = variant === 'plain' ? 1 : 1.35;
+    o.title = variant === 'hot' ? 'Hot parcel' : variant === 'fragile' ? 'Handle with care' : far ? 'Out-of-town delivery' : 'Courier run';
+    o.text = who + ' needs ' + item + ' moved from ' + dn(a.d) + ' to ' + dn(b.d) + '.' + (variant === 'hot' ? ' The cops are watching the pickup.' : variant === 'fragile' ? ' Every dent comes out of your cut.' : ' The clock starts at pickup.');
+  },
+  sprint(o, poi, d, lv) {
+    const r = raceRoute(poi.rx, poi.ry, 4 + Math.min(4, lv), 700);
+    o.data = { pts: r.cps, time: Math.round(r.total / (232 + lv * 12) + 7) };
+    o.travel = r.total; o.title = 'Street sprint';
+    o.text = (r.cps.length - 1) + ' checkpoints starting in ' + d.name + '. The clock starts at the first flag. Any car will do. A fast one will do better.';
+  },
+  fare(o, poi, d, lv) {
+    const a = pickFront({ near: poi, min: 300, max: 1400 }), b = pickFront({ near: a, min: 1600 + lv * 400, max: 3000 + lv * 700 }), who = rnd.pick(NM.first) + ' ' + rnd.pick(NM.last), rd = roadDist(a.rx, a.ry, b.rx, b.ry);
+    o.data = { a, b, who, time: Math.round(rd / 185 + 28) };
+    o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.title = 'A quiet ride';
+    o.text = who + ' needs a lift from ' + dn(a.d) + ' to ' + dn(b.d) + ' and does not want to be seen walking. Bring a car. Smooth driving earns a tip.';
+  },
+  rounds(o, poi, d, lv, who) {
+    const n = 3 + Math.min(2, lv), stops = [];
+    for (let g = 0; stops.length < n && g < 60; g++) { const f = pickFront({ d: d.id }); if (stops.every(s => dist(s.x, s.y, f.x, f.y) > 240)) stops.push(f); }
+    let len = 0, cx = poi.x, cy = poi.y; const left = stops.slice();
+    while (left.length) { left.sort((p, q) => dist(cx, cy, p.x, p.y) - dist(cx, cy, q.x, q.y)); const s = left.shift(); len += dist(cx, cy, s.x, s.y) * 1.35; cx = s.x; cy = s.y; }
+    o.data = { stops, time: Math.round(len / 150 + 13 * stops.length), resist: lv >= 2 };
+    o.travel = len; o.title = 'Collection rounds';
+    o.text = stops.length + ' businesses in ' + d.name + ' owe ' + who + ' an envelope each. Any order, before the banks close.' + (lv >= 2 ? ' Some of them have hired help.' : '');
+  },
+  haul(o, poi, d, lv, who) {
+    const td = farDistrict(d), a = pickFront({ near: poi, min: 100, max: 700 }), b = pickFront({ d: td.id }), rd = roadDist(a.rx, a.ry, b.rx, b.ry), bus = rnd.chance(0.25);
+    o.data = { a, b, d: td.id, vtype: bus ? 'bus' : 'truck', time: Math.round(rd / 205 + 40), chase: lv >= 2 ? Math.min(3, 1 + (lv >> 1)) : 0 };
+    o.travel = rd; o.title = bus ? 'The night bus' : 'Long haul';
+    o.text = (bus ? 'A Bayliner full of people who paid cash has to be in ' : 'An Oxcart loaded with something heavy has to be in ') + td.name + ' on time. ' + who + ' left the keys in it. Keep it in one piece.' + (lv >= 2 ? ' Somebody else wants the load.' : '');
+  },
+  race(o, poi, d, lv) {
+    const r = raceRoute(poi.rx, poi.ry, 6 + Math.min(4, lv >> 1), 1600);
+    o.data = { pts: r.pts, cps: r.cps, cars: RIVAL_CARS[Math.min(4, lv >> 1)], skill: 0.8 + Math.min(lv, 8) * 0.014 };
+    o.travel = r.total; o.title = 'Street race';
+    o.text = 'Three locals think they are fast. ' + (r.total / 10000).toFixed(1) + ' km through ' + d.name + ' and out the other side. First place pays 1.6×, third pays scraps, last pays nothing. Bring your own car.';
+  },
+  boost(o, poi, d, lv, who) {
+    const td = otherDistrict(d), spot = td.spots.length ? rnd.pick(td.spots) : null, f = spot ? null : pickFront({ d: td.id });
+    const vtype = rnd.weighted([['sedan', 3], ['pickup', 2], ['van', 2], ['suv', 2], ['muscle', 1 + lv * 0.5], ['sports', 1 + lv * 1.1], ['super', lv >= 4 ? lv * 0.5 : 0]]), color = rnd.pick(CAR_COLORS);
+    const x = spot ? spot.x : f.rx, y = spot ? spot.y : f.ry;
+    let chop = null, bd = Infinity; for (const p of W.pois) if (p.type === 'chop') { const dd = dist(p.x, p.y, x, y); if (dd < bd) { bd = dd; chop = p; } }
+    o.data = { x, y, a: spot ? spot.a : (f.nx ? Math.PI / 2 : 0), vtype, color, d: td.id, guards: lv >= 2 ? rnd.int(1, Math.min(3, lv)) : 0, chop };
+    o.travel = dist(poi.x, poi.y, x, y) * 1.3 + roadDist(x, y, chop.rx, chop.ry); o.mult = vtype === 'super' ? 2 : vtype === 'sports' ? 1.5 : 1;
+    o.title = 'Boost a ' + VTYPES[vtype].name;
+    o.text = 'A ' + COLOR_NAME[color] + ' ' + VTYPES[vtype].name + ' is parked in ' + td.name + '. ' + who + ' has a buyer. Deliver it to ' + chop.name + '. Scratches cost you.';
+  },
+  smuggle(o, poi, d, lv, who) {
+    const ms = W.moor.slice().sort((p, q) => dist(p.x, p.y, poi.x, poi.y) - dist(q.x, q.y, poi.x, poi.y)), a = ms[0];
+    if (!a || dist(a.x, a.y, poi.x, poi.y) > 9000) return false;
+    const crates = [];
+    for (let i = 0; i < 3; i++) { const w = waterSpot(a.x, a.y, 900, 2600 + lv * 300); if (w && crates.every(c => dist(c.x, c.y, w.x, w.y) > 400)) crates.push(w); }
+    const drops = ms.filter(m => dist(m.x, m.y, a.x, a.y) > 1500), b = drops.length ? rnd.pick(drops.slice(0, 12)) : a;
+    if (crates.length < 2) return false;
+    let len = 0, cx = a.x, cy = a.y; for (const c of crates) { len += dist(cx, cy, c.x, c.y); cx = c.x; cy = c.y; } len += dist(cx, cy, b.x, b.y);
+    o.data = { a, b, crates, time: Math.round(len / 150 + 70), hot: lv >= 2 };
+    o.travel = len + dist(poi.x, poi.y, a.x, a.y); o.title = 'Smuggling run';
+    o.text = crates.length + ' crates went over the side of a freighter last night. ' + who + ' wants them fished out and landed at another pier. Take any boat.' + (lv >= 2 ? ' The harbour patrol is also looking.' : '');
+  },
+  wreck(o, poi, d, lv) {
+    const td = otherDistrict(d), n = 3 + Math.min(3, lv), cars = [];
+    const sp = rnd.shuffle(td.spots.slice());
+    for (let i = 0; i < n; i++) {
+      if (sp[i]) cars.push({ x: sp[i].x, y: sp[i].y, a: sp[i].a, type: rnd.pick(['van', 'pickup', 'sedan', 'suv']) });
+      else { const f = pickFront({ d: td.id }); cars.push({ x: f.rx, y: f.ry, a: f.nx ? Math.PI / 2 : 0, type: rnd.pick(['van', 'pickup', 'sedan']) }); }
+    }
+    o.data = { cars, d: td.id, guards: Math.ceil(lv / 1.5), time: Math.round(85 + n * 32 + roadDist(poi.x, poi.y, cars[0].x, cars[0].y) / 190) };
+    o.travel = dist(poi.x, poi.y, cars[0].x, cars[0].y) * 1.4; o.title = 'Wrecking crew';
+    o.text = td.gang.name[0].toUpperCase() + td.gang.name.slice(1) + ' park like they own ' + td.name + '. Wreck ' + n + ' of their rides. Ram them, shoot them, your call.';
+  },
+  turf(o, poi, d, lv) {
+    const td = rnd.chance(0.5) ? d : otherDistrict(d), f = pickFront({ d: td.id, near: poi, min: 500, max: 4000 }), n = 4 + Math.round(Math.min(lv, 5) * 1.5);
+    o.data = { x: f.x, y: f.y, n, d: td.id };
+    o.travel = dist(poi.x, poi.y, f.x, f.y) * 1.4; o.title = 'Clear-out';
+    o.text = n + ' of ' + td.gang.name + ' are leaning on a block in ' + td.name + '. Persuade them to stop. Permanently.';
+  },
+  hit(o, poi, d, lv) {
+    const td = otherDistrict(d), f = pickFront({ d: td.id }), name = rnd.pick(NM.first) + ' ' + rnd.pick(NM.last), mobile = S.rank >= 6 && rnd.chance(0.35), guards = Math.min(4, 1 + lv);
+    o.data = { x: f.x, y: f.y, rx: f.rx, ry: f.ry, d: td.id, name, mobile, guards };
+    o.travel = dist(poi.x, poi.y, f.x, f.y) * 1.4; o.title = mobile ? 'Rolling takedown' : 'Takedown';
+    o.text = mobile ? name + ' is driving around ' + td.name + ' like nothing happened. Stop the car for good.' : name + ' talked to the wrong people. Find them in ' + td.name + '. Expect ' + guards + ' bodyguard' + (guards > 1 ? 's' : '') + '.';
+  },
+  convoy(o, poi, d, lv) {
+    const td = farDistrict(d), a = pickFront({ d: td.id }), b = pickFront({ d: farDistrict(td).id }), r = routePts(a.rx, a.ry, b.rx, b.ry);
+    if (!r || r.len < 4000) return false;
+    o.data = { pts: r.pts, a, b, escorts: Math.min(3, 1 + (lv >> 2)) + 1 };
+    o.travel = dist(poi.x, poi.y, a.x, a.y) + r.len * 0.4; o.title = 'Convoy ambush';
+    o.text = 'An armoured Haulier leaves ' + dn(a.d) + ' for ' + dn(b.d) + ' with the week’s take and ' + o.data.escorts + ' cars of muscle. Stop it before it arrives, and bring back the bag.';
+  },
+  getaway(o, poi, d) {
+    const a = pickFront({ near: poi, min: 600, max: 2600, bld: true }), b = pickFront({ near: a, min: 2600, max: 5200 }), place = rnd.pick(NM.place);
+    o.data = { a, b, place };
+    o.travel = dist(poi.x, poi.y, a.x, a.y) * 1.3 + roadDist(a.rx, a.ry, b.rx, b.ry); o.title = 'Getaway driver';
+    o.text = 'A crew is hitting ' + place + ' in ' + dn(a.d) + '. Pull up, wait for them, shake the police, then drop them at the hideout in ' + dn(b.d) + '.';
+  },
+  heist(o, poi, d) {
+    const td = otherDistrict(d), a = pickFront({ d: td.id, bld: true }), b = pickFront({ near: a, min: 3000, max: 7000 }), place = rnd.pick(NM.place);
+    o.data = { a, b, place };
+    o.travel = dist(poi.x, poi.y, a.x, a.y) + roadDist(a.rx, a.ry, b.rx, b.ry); o.title = 'The ' + place.replace(/^the /, '') + ' job';
+    o.text = 'Walk into ' + place + ' in ' + td.name + ', hold the room while the vault timer runs, lose the police, and bring the money to the drop in ' + dn(b.d) + '. Go in armed. Go in alone.';
+  },
+  circuit(o, poi, d, lv) {
+    const cls = o.cls || 0, tr = W.tracks[W.sites[poi.site].track];
+    o.data = { track: tr.id, laps: 5, cars: [['sedan', 'compact', 'pickup', 'muscle'], ['muscle', 'sports', 'sports', 'bike'], ['super', 'sports', 'super', 'muscle']][cls], skill: [0.74, 0.84, 0.92][cls] };
+    o.travel = tr.len * 5; o.mult = [1, 2.4, 5][cls]; o.title = ['Club night', 'Pro series', 'Masters'][cls];
+    o.text = 'Five laps of the oval against four ' + ['weekend drivers.', 'people who do this for a living.', 'of the fastest cars on the coast.'][cls] + ' Bring your own car. Top three get paid.';
+  },
+};
+function genOffer(type, poi, extra) {
+  const d = poiDistrict(poi), lv = d.tier, who = poi.type === 'contact' ? d.contact.name.split(' ')[0] : poi.type === 'race' ? 'The steward' : 'The voice on the line';
+  const o = Object.assign({ id: _id++, type, src: poi.id, d: d.id, tier: d.tier, phone: poi.type === 'phone', label: QT[type].label, mult: 1, travel: 0 }, extra);
+  if (QGEN[type](o, poi, d, lv, who) === false) return null;
+  o.cash = Math.round((QT[type].base * (1 + Math.min(d.tier, 9) * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) / 10) * 10;
+  o.xp = Math.round(QT[type].xp * (1 + d.tier * 0.12));
+  o.inf = poi.type === 'race' ? 0 : o.phone ? 8 : rnd.int(18, 25);
+  if (type === 'circuit') { o.cash = Math.round(QT.circuit.base * o.mult / 10) * 10; o.xp = Math.round(QT.circuit.xp * (1 + o.cls)); }
+  return o;
+}
+function boardOffers(poi) {
+  const stamp = S.day * 4 + Math.floor((G.clock % 1440) / 360);
+  let b = G.boards[poi.id];
+  if (!b || b.stamp !== stamp) {
+    let offers;
+    if (poi.type === 'race') offers = [0, 1, 2].map(cls => genOffer('circuit', poi, { cls }));
+    else offers = rnd.shuffle(Object.keys(QT).filter(t => QT[t].rank <= S.rank)).slice(0, poi.type === 'contact' ? 4 : 2).map(t => genOffer(t, poi)).filter(Boolean).slice(0, poi.type === 'contact' ? 3 : 1);
+    b = G.boards[poi.id] = { stamp, offers };
+  }
+  return b.offers;
+}
+function takeoverOffer(d) {
+  return { id: _id++, type: 'takeover', src: -1, d: d.id, tier: d.tier, label: 'Takeover', title: 'Take ' + d.name, mult: 1,
+    text: 'Storm the HQ of ' + d.gang.name + ', break their crew and put down whoever is in charge. ' + d.name + ' pays you every morning after that.',
+    cash: 2000 + 1500 * d.tier, xp: 300, inf: 0, data: { hq: d.pois.hq[0] } };
+}
+function takeoverState(d) {
+  const s = S.districts[d.id], need = Math.min(RANKS.length - 1, d.tier + 1);
+  return { owned: s.owned, inf: s.inf >= 100, safe: !!S.safe[d.id], rank: S.rank >= need, need, ready: !s.owned && s.inf >= 100 && !!S.safe[d.id] && S.rank >= need };
+}
+
+// ---- running a job ----------------------------------------------------------
+function startQuest(o) {
+  const q = Object.assign({}, o, { stage: 0, timer: 0, timed: false, markers: [], ents: [], obj: '', hud: '', t: 0, over: false });
+  G.quest = q;
+  const b = G.boards[o.src];
+  if (b) b.offers = b.offers.filter(x => x.id !== o.id);
+  QRUN[o.type].start(q);
+  G.gpsT = 0; sfx('accept');
+  toast('Job started: ' + q.title);
+}
+function cleanupQuest(q) {
+  for (const e of q.ents) {
+    if (e.q === q) e.q = null;
+    if (e.kind === 'vip' || e.kind === 'crew') { e.state = 'leave'; e.t = 0; pickWander(e); }
+    if (e.ai && (e.ai.kind === 'racer' || e.ai.kind === 'chaser')) { e.tag = ''; if (!e.wreck && !e.gone) toTraffic(e); }
+  }
+  for (let i = G.pickups.length - 1; i >= 0; i--) if (G.pickups[i].q === q) G.pickups.splice(i, 1);
+  q.markers = [];
+}
+function finishQuest(mult) {
+  const q = G.quest;
+  if (!q || q.over) return;
+  q.over = true;
+  const cash = Math.round(q.cash * (mult || 1) / 5) * 5, ds = S.districts[q.d], d = W.districts[q.d], before = ds.inf;
+  cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
+  addCash(cash); S.stats.jobs++;
+  let extra = '';
+  if (q.type === 'takeover') {
+    ds.owned = true; ds.inf = 100; S.perkPts++;
+    extra = d.name + ' is yours. +1 perk point';
+    for (const p of G.peds) if (p.kind === 'gang') p.hostile = false;
+  } else if (!ds.owned && q.inf) {
+    ds.inf = Math.min(100, ds.inf + q.inf);
+    if (ds.inf > before) extra = '+' + (ds.inf - before) + '% pull in ' + d.name;
+    if (ds.inf >= 100 && before < 100) setTimeout(() => toast(d.name + ' is ripe. See ' + d.contact.name.split(' ')[0] + ' about a takeover.'), 3500);
+  }
+  banner(q.type === 'takeover' ? 'DISTRICT TAKEN' : q.win || 'JOB DONE', fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' ? 'sign' : 'caution');
+  sfx('win'); addXp(q.xp);
+  if (q.type === 'takeover' && S.districts.every(x => x.owned) && !S.won) { S.won = true; setTimeout(() => openPanel('win'), 4200); }
+  saveGame();
+}
+function failQuest(why) {
+  const q = G.quest;
+  if (!q || q.over) return;
+  q.over = true; cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
+  if (q.type === 'cab') { if (!P.dead) banner('SHIFT OVER', q.fares + ' fare' + (q.fares === 1 ? '' : 's') + ' · ' + fmtCash(q.earned), q.fares ? 'caution' : 'stop'); return; }
+  S.stats.failed++;
+  if (!P.dead) { banner('JOB FAILED', why, 'stop'); sfx('fail'); }
+}
+function questEvent(ev, a) { const q = G.quest; if (q && !q.over && QRUN[q.type].event) QRUN[q.type].event(q, ev, a); }
+function stepQuest(dt) {
+  const q = G.quest;
+  if (!q) return;
+  q.t += dt;
+  if (q.timed) { q.timer -= dt; if (q.timer <= 0) { failQuest('Out of time.'); return; } }
+  QRUN[q.type].update(q, dt);
+}
+const awayCheck = (q, dt, limit, why) => { if (P.veh !== q.car) { q.away = (q.away || 0) + dt; q.hud = 'Get back in: ' + Math.ceil(limit - q.away) + ' s'; if (q.away > limit) failQuest(why); return true; } q.away = 0; q.hud = ''; return false; };
+function spawnChasers(q, n, tier) {
+  const cands = nodesInRing(P.x, P.y, G.viewR + 150, G.viewR + 800);
+  for (let i = 0; i < n && cands.length; i++) {
+    const nd = rnd.pick(cands), v = makeVehicle(rnd.pick(tier >= 5 ? ['muscle', 'sports', 'suv'] : ['sedan', 'suv', 'muscle']), nd.x + rnd.range(-20, 20), nd.y + rnd.range(-20, 20), Math.atan2(P.y - nd.y, P.x - nd.x), { color: '#26262b' });
+    startChaser(v, q); q.ents.push(v);
+  }
+}
+// Shared by the street race and the circuit: grid, countdown, places.
+function raceGrid(q, pts, loop, cars, skill, n) {
+  const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, names = rnd.shuffle(NM.first.slice());
+  q.rivals = [];
+  for (let i = 0; i < n; i++) {
+    const v = makeVehicle(cars[i % cars.length], pts[0].x + ux * (70 + i * 62) - uy * (i % 2 ? 22 : -22), pts[0].y + uy * (70 + i * 62) + ux * (i % 2 ? 22 : -22), Math.atan2(uy, ux), { q, tag: names[i], vip: true });
+    startRacer(v, pts, loop, skill + rnd.range(-0.03, 0.04)); q.rivals.push(v); q.ents.push(v);
+  }
+  q.pp = 0; q.place = 1; q.count = 0;
+}
+function racePlace(q, mine, total) {
+  let place = 1;
+  for (const v of q.rivals) { if (!v.ai || v.ai.kind !== 'racer') continue; const pr = v.ai.prog / total; if (pr > mine) place++; v.ai.band = clamp(1 + (mine - pr) * 2.2, 0.9, 1.1); }
+  q.place = place;
+  return place;
+}
+
+const QRUN = {
+  courier: {
+    start(q) { const D = q.data; q.markers = [mk(D.a.x, D.a.y, 'pickup')]; q.obj = 'Pick up the goods in ' + dn(D.a.d); },
+    update(q) {
+      const D = q.data;
+      if (q.stage === 0) {
+        if (!reach(q.markers[0])) return;
+        q.stage = 1; q.timer = D.time; q.timed = true; q.markers = [mk(D.b.x, D.b.y, 'goal')]; q.obj = 'Deliver to ' + dn(D.b.d); sfx('pick'); G.gpsT = 0;
+        if (D.variant === 'hot') { addHeat(2, 2); toast('That parcel is hot. Lose them and deliver.'); }
+        if (D.variant === 'fragile') q.cargo = 100;
+      } else {
+        if (D.variant === 'fragile') q.hud = 'Cargo ' + Math.ceil(q.cargo) + '%';
+        if (reach(q.markers[0])) finishQuest(D.variant === 'fragile' ? 0.5 + q.cargo / 200 : 1);
+      }
+    },
+    event(q, ev, a) { if (q.stage === 1 && q.data.variant === 'fragile' && (ev === 'impact' || ev === 'hurt')) { q.cargo -= a * (ev === 'impact' ? 1.7 : 1); if (q.cargo <= 0) failQuest('The cargo is in pieces.'); } },
+  },
+  sprint: {
+    start(q) { q.cp = 0; const p = q.data.pts[0]; q.markers = [mk(p.x, p.y, 'goal', 78)]; q.obj = 'Drive through the start flag'; },
+    update(q) {
+      const pts = q.data.pts, m = q.markers[0];
+      if (!P.veh) { q.hud = 'You need a car'; return; }
+      q.hud = '';
+      if (dist(P.x, P.y, m.x, m.y) > m.r) return;
+      q.cp++; sfx('pick'); G.gpsT = 0;
+      if (q.cp === 1) { q.timer = q.data.time; q.timed = true; }
+      if (q.cp >= pts.length) { finishQuest(1 + clamp(q.timer / q.data.time, 0, 0.4)); return; }
+      q.markers = [mk(pts[q.cp].x, pts[q.cp].y, 'goal', 78)]; q.obj = 'Checkpoint ' + q.cp + ' of ' + (pts.length - 1);
+    },
+  },
+  fare: {
+    start(q) { const D = q.data; q.vip = makePed('vip', D.a.x, D.a.y, { state: 'wait', q }); q.ents.push(q.vip); q.markers = [mk(D.a.rx, D.a.ry, 'pickup', 64)]; q.obj = 'Pick up ' + D.who + ' in ' + dn(D.a.d) + ' (bring a car)'; },
+    update(q, dt) {
+      const D = q.data;
+      if (q.stage === 0) {
+        if (P.veh && !P.veh.t.bike && !P.veh.t.boat && dist(P.x, P.y, q.vip.x, q.vip.y) < 95 && Math.abs(P.veh.speed) < 30) { q.vip.state = 'toCar'; q.vip.car = q.car = P.veh; q.stage = 1; q.obj = 'Wait for ' + D.who + ' to get in'; q.markers = []; }
+        else if (P.veh && P.veh.t.bike && dist(P.x, P.y, q.vip.x, q.vip.y) < 95) q.hud = 'Not on a bike'; else q.hud = '';
+      } else if (q.stage === 1) {
+        if (q.vip.boarded) { q.stage = 2; q.timer = D.time; q.timed = true; q.dmg = 0; q.markers = [mk(D.b.rx, D.b.ry, 'goal', 64)]; q.obj = 'Drive ' + D.who + ' to ' + dn(D.b.d); G.gpsT = 0; }
+      } else {
+        if (awayCheck(q, dt, 9, D.who + ' found another ride.')) return;
+        if (q.dmg > 0) q.hud = 'Tip at risk';
+        if (reach(q.markers[0], true)) { const s = sidePos(q.car, 1), p = makePed('vip', s.x, s.y, { state: 'leave' }); pickWander(p); finishQuest(1 + 0.4 * clamp(1 - q.dmg / 45, 0, 1)); }
+      }
+    },
+    event(q, ev, a) {
+      if (ev === 'impact' && q.stage === 2) q.dmg += a;
+      if (ev === 'kill' && a === q.vip) failQuest(q.data.who + ' is dead.');
+      if (ev === 'vdead' && a === q.car) failQuest('Your ride is scrap.');
+    },
+  },
+  rounds: {
+    start(q) { q.markers = q.data.stops.map(f => mk(f.x, f.y, 'pickup')); q.timer = q.data.time; q.timed = true; this.label(q); },
+    label(q) { q.obj = 'Collect the envelopes: ' + q.markers.length + ' left'; },
+    update(q) {
+      for (let i = q.markers.length - 1; i >= 0; i--) {
+        const m = q.markers[i];
+        if (!reach(m)) continue;
+        q.markers.splice(i, 1); sfx('cash'); floater(m.x, m.y - 20, 'Envelope', '#ffe08a', 17); G.gpsT = 0;
+        if (q.data.resist && rnd.chance(0.4)) { const g = spawnGang(2, m.x, m.y, q.d, q, q.tier, { hostile: true }); q.ents.push(...g); toast('They are not paying quietly.'); }
+      }
+      if (!q.markers.length) finishQuest(1); else this.label(q);
+    },
+  },
+  haul: {
+    start(q) { const D = q.data; q.car = makeVehicle(D.vtype, D.a.rx, D.a.ry, D.a.nx ? Math.PI / 2 : 0, { q, parked: true, owned: true }); q.ents.push(q.car); q.markers = [mk(0, 0, 'pickup', 40, q.car)]; q.obj = 'Get in the ' + q.car.t.name; q.cargo = 100; },
+    update(q, dt) {
+      const D = q.data, inCar = P.veh === q.car;
+      if (q.stage === 0) { if (!inCar) return; q.stage = 1; q.timer = D.time; q.timed = true; q.len0 = dist(P.x, P.y, D.b.rx, D.b.ry); G.gpsT = 0; }
+      if (awayCheck(q, dt, 14, 'You left the load by the road.')) { q.markers = [mk(0, 0, 'pickup', 40, q.car)]; return; }
+      q.markers = [mk(D.b.rx, D.b.ry, 'goal', 70)]; q.obj = 'Deliver the ' + q.car.t.name + ' to ' + dn(D.d); q.hud = 'Load ' + Math.ceil(q.cargo) + '%';
+      if (D.chase && !q.jumped && dist(P.x, P.y, D.b.rx, D.b.ry) < q.len0 * 0.6) { q.jumped = true; spawnChasers(q, D.chase, q.tier); toast('Company. They want the load.'); }
+      if (reach(q.markers[0], true)) { const v = q.car; exitVehicle(); v.q = null; finishQuest(0.5 + q.cargo / 200); }
+    },
+    event(q, ev, a) {
+      if (ev === 'vdead' && a === q.car) failQuest('The load is burning by the road.');
+      if (ev === 'impact' && q.stage === 1) { q.cargo -= a * 0.9; if (q.cargo <= 0) failQuest('There is nothing left to deliver.'); }
+    },
+  },
+  race: {
+    start(q) { const D = q.data; raceGrid(q, D.pts, false, D.cars, D.skill, 3); q.cp = 1; q.markers = [mk(D.pts[0].x, D.pts[0].y, 'goal', 80)]; q.obj = 'Bring a car to the start line'; },
+    update(q, dt) {
+      const D = q.data, pts = D.pts, cps = D.cps;
+      if (q.stage === 0) { if (!reach(q.markers[0], true) || P.veh.t.boat) return; q.stage = 1; q.count = 3.2; q.car = P.veh; q.markers = [mk(cps[1].x, cps[1].y, 'goal', 85)]; G.gpsT = 0; sfx('heat'); }
+      if (q.stage === 1) { q.count -= dt; q.obj = 'Ready'; q.hud = q.count > 0.2 ? String(Math.ceil(q.count - 0.2)) : 'GO'; if (q.count <= 0) { q.stage = 2; for (const v of q.rivals) if (v.ai) v.ai.go = true; banner('GO', '', 'sign'); sfx('accept'); } return; }
+      if (!P.veh) { q.away = (q.away || 0) + dt; q.hud = 'Get back in a car: ' + Math.ceil(12 - q.away) + ' s'; if (q.away > 12) failQuest('You walked off the race.'); return; }
+      q.away = 0;
+      while (q.pp < pts.length - 1 && dist(P.x, P.y, pts[q.pp + 1].x, pts[q.pp + 1].y) < Math.max(140, dist(P.x, P.y, pts[q.pp].x, pts[q.pp].y))) q.pp++;
+      const place = racePlace(q, q.pp / pts.length, pts.length), m = q.markers[0];
+      q.obj = 'Checkpoint ' + q.cp + ' of ' + (cps.length - 1); q.hud = ordinal(place) + ' of 4';
+      if (dist(P.x, P.y, m.x, m.y) < m.r) {
+        q.cp++; sfx('pick'); G.gpsT = 0;
+        if (q.cp >= cps.length) { const done = q.rivals.filter(v => v.ai && v.ai.done).length + 1; if (done >= 4) failQuest('Last place pays nothing.'); else { q.win = ordinal(done).toUpperCase() + ' PLACE'; if (done === 1) S.stats.wins++; finishQuest([1.6, 1, 0.5][done - 1]); } return; }
+        q.markers = [mk(cps[q.cp].x, cps[q.cp].y, 'goal', 85)];
+      }
+      if (q.rivals.every(v => !v.ai || v.ai.done || v.wreck || v.gone) && q.rivals.filter(v => v.ai && v.ai.done).length >= 3) failQuest('They are already at the bar.');
+    },
+  },
+  circuit: {
+    start(q) { const tr = W.tracks[q.data.track]; q.pts = tr.pts.slice(0, -1); raceGrid(q, q.pts, true, q.data.cars, q.data.skill, 4); q.markers = [mk(q.pts[0].x, q.pts[0].y, 'goal', 90)]; q.obj = 'Line up on the grid'; q.done = 0; },
+    update(q, dt) {
+      const pts = q.pts, n = pts.length, L = q.data.laps, total = n * L;
+      if (q.stage === 0) { if (!reach(q.markers[0], true)) return; q.stage = 1; q.count = 3.2; q.markers = []; sfx('heat'); }
+      if (q.stage === 1) { q.count -= dt; q.obj = 'Ready'; q.hud = q.count > 0.2 ? String(Math.ceil(q.count - 0.2)) : 'GO'; if (q.count <= 0) { q.stage = 2; q.pp = 0; for (const v of q.rivals) if (v.ai) v.ai.go = true; banner('GO', '', 'sign'); sfx('accept'); } return; }
+      if (!P.veh) { q.away = (q.away || 0) + dt; q.hud = 'Get back in a car: ' + Math.ceil(10 - q.away) + ' s'; if (q.away > 10) failQuest('You walked off the track.'); return; }
+      q.away = 0;
+      if (dist(P.x, P.y, pts[(q.pp + 1) % n].x, pts[(q.pp + 1) % n].y) < 135) { q.pp++; if (q.pp % n === 0 && q.pp < total) { sfx('pick'); floater(P.x, P.y - 40, 'Lap ' + (q.pp / n + 1), '#ffe08a', 18); } }
+      for (const v of q.rivals) if (v.ai && v.ai.kind === 'racer' && !v.ai.done && v.ai.prog >= total) { v.ai.done = true; q.done++; }
+      const place = racePlace(q, q.pp / total, total), nx = pts[(q.pp + 1) % n];
+      q.markers = [mk(nx.x, nx.y, 'goal', 60)]; q.markers[0].dim = true;
+      q.obj = 'Lap ' + Math.min(L, Math.floor(q.pp / n) + 1) + ' of ' + L; q.hud = ordinal(place) + ' of 5';
+      if (q.pp >= total) { const pl = q.done + 1; if (pl > 3) failQuest(ordinal(pl) + '. Only the top three get paid.'); else { q.win = ordinal(pl).toUpperCase() + ' PLACE'; if (pl === 1) S.stats.wins++; finishQuest([1, 0.5, 0.25][pl - 1]); } return; }
+      if (q.done >= 4) failQuest('They have all gone home.');
+    },
+  },
+  boost: {
+    start(q) {
+      const D = q.data;
+      q.car = makeVehicle(D.vtype, D.x, D.y, D.a, { q, parked: true, color: D.color }); q.ents.push(q.car);
+      if (D.guards) q.ents.push(...spawnGang(D.guards, D.x, D.y, D.d, q, q.tier));
+      q.markers = [mk(D.x, D.y, 'pickup', 40, q.car)]; q.obj = 'Steal the ' + COLOR_NAME[D.color] + ' ' + q.car.t.name + ' in ' + dn(D.d);
+    },
+    update(q) {
+      const D = q.data, inCar = P.veh === q.car;
+      if (q.stage === 0) { if (inCar) { q.stage = 1; G.gpsT = 0; if (rnd.chance(0.6)) { addHeat(1.2); toast('Car alarm. Somebody called it in.'); } } return; }
+      if (inCar) { q.markers = [mk(D.chop.rx, D.chop.ry, 'goal', 58)]; q.obj = 'Deliver it to ' + D.chop.name; q.hud = 'Condition ' + Math.ceil(q.car.hp / q.car.maxHp * 100) + '%'; }
+      else { q.markers = [mk(0, 0, 'pickup', 40, q.car)]; q.obj = 'Get back in the ' + q.car.t.name; }
+      if (inCar && reach(q.markers[0], true)) { const k = 0.45 + 0.55 * q.car.hp / q.car.maxHp, v = q.car; exitVehicle(); v.gone = true; finishQuest(k); }
+    },
+    event(q, ev, a) { if (ev === 'vdead' && a === q.car) failQuest('The car is scrap.'); },
+  },
+  smuggle: {
+    start(q) {
+      const D = q.data;
+      if (!D.a.v) { D.a.v = makeVehicle('speedboat', D.a.x, D.a.y, D.a.a, { parked: true, moor: D.a.id }); }
+      q.markers = [mk(D.a.x, D.a.y, 'pickup', 60)]; q.obj = 'Take a boat from the pier'; q.left = D.crates.length;
+    },
+    update(q) {
+      const D = q.data, boat = P.veh && P.veh.t.boat ? P.veh : null;
+      if (q.stage === 0) {
+        if (!boat) return;
+        q.stage = 1; q.car = boat; q.timer = D.time; q.timed = true;
+        for (const c of D.crates) G.pickups.push({ k: 'crate', x: c.x, y: c.y, life: 1e9, q, boat: true });
+        G.gpsT = 0;
+      }
+      if (q.stage === 1) { q.markers = G.pickups.filter(p => p.q === q).map(p => mk(p.x, p.y, 'pickup', 46)); q.obj = 'Fish out the crates: ' + q.left + ' left'; q.hud = boat ? '' : 'You need a boat'; return; }
+      q.markers = [mk(D.b.x, D.b.y, 'goal', 90)]; q.obj = 'Land the crates at the pier'; q.hud = boat ? '' : 'You need a boat';
+      if (boat && dist(P.x, P.y, D.b.x, D.b.y) < 90 && Math.abs(boat.speed) < 120) finishQuest(1);
+    },
+    event(q, ev, a) {
+      if (ev === 'pickup' && a.q === q) { q.left--; if (q.data.hot && q.left === q.data.crates.length - 1) { addHeat(2, 2); toast('Harbour patrol saw that.'); } if (q.left <= 0) { q.stage = 2; G.gpsT = 0; } }
+      if (ev === 'vdead' && q.stage >= 1 && a === P.veh) failQuest('The crates went down with the boat.');
+    },
+  },
+  wreck: {
+    start(q) {
+      const D = q.data, col = W.districts[D.d].gang.color;
+      q.cars = D.cars.map(c => makeVehicle(c.type, c.x, c.y, c.a, { q, parked: true, color: col }));
+      q.ents.push(...q.cars);
+      if (D.guards) q.ents.push(...spawnGang(D.guards, D.cars[0].x, D.cars[0].y, D.d, q, q.tier));
+      q.markers = q.cars.map(v => mk(v.x, v.y, 'target', 40, v)); q.timer = D.time; q.timed = true; q.obj = 'Wreck their rides in ' + dn(D.d) + ': ' + q.cars.length + ' left';
+    },
+    update() {},
+    event(q, ev, a) {
+      if (ev !== 'vdead') return;
+      const i = q.markers.findIndex(m => m.e === a);
+      if (i < 0) return;
+      q.markers.splice(i, 1); G.gpsT = 0;
+      if (!q.markers.length) finishQuest(1); else q.obj = 'Wreck their rides in ' + dn(q.data.d) + ': ' + q.markers.length + ' left';
+    },
+  },
+  turf: {
+    start(q) { const D = q.data; q.gang = spawnGang(D.n, D.x, D.y, D.d, q, q.tier); q.ents.push(...q.gang); q.markers = [mk(D.x, D.y, 'target', 70)]; q.obj = 'Clear out ' + W.districts[D.d].gang.name + ' in ' + dn(D.d); },
+    update(q) {
+      const alive = q.gang.filter(p => !p.dead && !p.gone), D = q.data;
+      if (!alive.length) { finishQuest(1); return; }
+      if (dist(P.x, P.y, D.x, D.y) < 560) { q.markers = alive.map(p => mk(p.x, p.y, 'target', 20, p)); q.obj = 'Clear them out: ' + alive.length + ' left'; }
+      else q.markers = [mk(D.x, D.y, 'target', 70)];
+    },
+  },
+  hit: {
+    start(q) {
+      const D = q.data;
+      if (D.mobile) {
+        const ne = nearestEdge(D.rx, D.ry, 600, true), fwd = rnd.chance(0.5), pt = edgeAt(ne.e, ne.s);
+        q.car = makeVehicle(rnd.pick(['sedan', 'sports', 'suv']), pt.x, pt.y, Math.atan2(pt.ty, pt.tx) + (fwd ? 0 : Math.PI), { q, vip: true, color: '#2f3640' });
+        startTraffic(q.car, ne.e, fwd, 0, ne.s); q.car.ai.cruise = 1.25; q.ents.push(q.car);
+        q.markers = [mk(pt.x, pt.y, 'target', 40, q.car)];
+      } else {
+        q.target = makePed('target', D.x, D.y, { q, state: 'guard', aggro: 150, hp: 110 + Math.min(q.tier, 6) * 22 }); q.ents.push(q.target);
+        q.ents.push(...spawnGang(D.guards, D.x, D.y, D.d, q, q.tier));
+        q.markers = [mk(D.x, D.y, 'target', 30, q.target)];
+      }
+      q.obj = 'Take down ' + D.name + ' in ' + dn(D.d);
+    },
+    update(q) { if (q.car && !q.target && q.car.ai && q.car.hp < q.car.maxHp) q.car.ai.panic = 5; },
+    event(q, ev, a) {
+      if (ev === 'kill' && a === q.target) finishQuest(1);
+      else if (ev === 'vdead' && a === q.car && !q.target) finishQuest(1);
+      else if (ev === 'enter' && a === q.car && !q.target) {
+        const s = sidePos(a, -1); q.target = makePed('target', s.x, s.y, { q, hostile: true, state: 'flee', fleeT: 2, fx: P.x, fy: P.y, hp: 90 });
+        q.ents.push(q.target); q.markers = [mk(s.x, s.y, 'target', 30, q.target)]; q.obj = q.data.name + ' is running. Finish it.';
+      }
+    },
+  },
+  convoy: {
+    start(q) {
+      const D = q.data, p0 = D.pts[0], p1 = D.pts[1], a = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      q.van = makeVehicle('van', p0.x, p0.y, a, { q, vip: true, color: '#2a2d38', hp: 520, tag: 'The take', tagCol: '#ffd84a' }); q.van.maxHp = 520;
+      startRacer(q.van, D.pts, false, 0.78); q.ents.push(q.van); q.escorts = [];
+      for (let i = 0; i < D.escorts; i++) { const v = makeVehicle(rnd.pick(['suv', 'sedan', 'muscle']), p0.x - Math.cos(a) * (70 + i * 64), p0.y - Math.sin(a) * (70 + i * 64), a, { color: '#26262b' }); startChaser(v, q); v.ai.guard = q.van; q.escorts.push(v); q.ents.push(v); }
+      q.markers = [mk(p0.x, p0.y, 'target', 40, q.van)]; q.obj = 'Stop the armoured van';
+    },
+    update(q) {
+      const van = q.van, d = dist(P.x, P.y, van.x, van.y);
+      if (q.stage === 0) {
+        if (!van.ai.go && (d < 1500 || q.t > 70)) van.ai.go = true;
+        if (d < 300 && !q.hot) { q.hot = true; for (const v of q.escorts) if (v.ai) v.ai.angry = true; toast('The escort has seen you.'); }
+        if (van.ai.done) failQuest('The convoy got through.');
+        q.hud = 'Van ' + Math.max(0, Math.ceil(van.hp / van.maxHp * 100)) + '%';
+      } else { q.hud = ''; if (!G.pickups.some(p => p.q === q)) failQuest('The bag is gone.'); }
+    },
+    event(q, ev, a) {
+      if (ev === 'vdead' && a === q.van && q.stage === 0) { q.stage = 1; const p = { k: 'bag', x: a.x + rnd.range(-30, 30), y: a.y + rnd.range(-30, 30), life: 150, q }; G.pickups.push(p); q.markers = [mk(p.x, p.y, 'pickup', 40)]; q.obj = 'Grab the bag'; addHeat(2, 2); for (const v of q.escorts) if (v.ai) v.ai.angry = true; }
+      if (ev === 'impact' && !q.hot && dist(P.x, P.y, q.van.x, q.van.y) < 200) q.hot = true;
+      if (ev === 'pickup' && a.q === q) finishQuest(1);
+    },
+  },
+  getaway: {
+    start(q) { const D = q.data; q.markers = [mk(D.a.rx, D.a.ry, 'goal', 64)]; q.obj = 'Bring a car to ' + D.place + ' in ' + dn(D.a.d); },
+    update(q, dt) {
+      const D = q.data;
+      if (q.stage === 0) {
+        if (!reach(q.markers[0], true)) return;
+        if (P.veh.t.bike || P.veh.t.boat) { q.hud = 'Three people will not fit on that'; return; }
+        q.car = P.veh; q.stage = 1; q.markers = []; q.obj = 'Keep the engine running'; sfx('heat');
+        q.crew = [0, 1].map(i => makePed('crew', D.a.x - D.a.nx * 6 + i * 12 * D.a.ny, D.a.y - D.a.ny * 6 + i * 12 * D.a.nx, { state: 'toCar', car: q.car, q }));
+        q.ents.push(...q.crew);
+        return;
+      }
+      if (awayCheck(q, dt, 10, 'The crew scattered without you.')) return;
+      if (q.stage === 1) { if (q.crew.every(c => c.boarded)) { q.stage = 2; addHeat(3, 3); q.obj = 'Lose the police'; } }
+      else if (q.stage === 2) { if (G.heat.v <= 0) { q.stage = 3; q.markers = [mk(D.b.rx, D.b.ry, 'goal', 64)]; q.obj = 'Drop the crew at the hideout in ' + dn(D.b.d); G.gpsT = 0; } }
+      else if (reach(q.markers[0], true)) finishQuest(1);
+    },
+    event(q, ev, a) {
+      if (ev === 'vdead' && a === q.car) failQuest('The getaway car is scrap.');
+      if (ev === 'kill' && q.crew && q.crew.includes(a)) failQuest('You lost one of the crew.');
+    },
+  },
+  heist: {
+    start(q) { const D = q.data; q.markers = [mk(D.a.x, D.a.y, 'goal', 46)]; q.obj = 'Walk into ' + D.place; q.prog = 0; },
+    update(q, dt) {
+      const D = q.data, d = dist(P.x, P.y, D.a.x, D.a.y);
+      if (q.stage === 0) { if (P.veh || d > 46) { q.hud = P.veh && d < 120 ? 'On foot' : ''; return; } q.stage = 1; addHeat(3, 3); sfx('heat'); toast('Alarm. Hold the room until the vault opens.'); q.markers = [mk(D.a.x, D.a.y, 'goal', 90)]; }
+      if (q.stage === 1) {
+        if (d < 90 && !P.veh) q.prog += dt / 26;
+        if (G.heat.v < 2.6) addHeat(0.4, 3);
+        q.obj = 'Hold the room'; q.hud = 'Vault ' + Math.floor(q.prog * 100) + '%' + (d < 90 && !P.veh ? '' : ' · get back inside');
+        if (q.prog >= 1) { q.stage = 2; q.markers = []; sfx('cash'); floater(P.x, P.y - 24, 'Vault open', '#ffe08a', 18); addHeat(1, 4); q.hud = ''; }
+        return;
+      }
+      if (q.stage === 2) { q.obj = 'Lose the police'; if (G.heat.v <= 0) { q.stage = 3; q.markers = [mk(D.b.x, D.b.y, 'goal', 50)]; G.gpsT = 0; } return; }
+      q.obj = 'Bring the money to the drop in ' + dn(D.b.d);
+      if (reach(q.markers[0])) { S.stats.heists++; finishQuest(1); }
+    },
+  },
+  cab: {
+    start(q) { q.car = P.veh; q.fares = 0; q.earned = 0; this.next(q); },
+    next(q) {
+      const a = pickFront({ near: P, min: 350, max: 1300 });
+      q.a = a; q.vip = makePed('vip', a.x, a.y, { state: 'wait', q, shirt: rnd.pick(SHIRT), hat: null }); q.ents.push(q.vip);
+      q.stage = 0; q.timed = true; q.timer = 40 + dist(P.x, P.y, a.x, a.y) / 120; q.markers = [mk(a.rx, a.ry, 'pickup', 64)]; q.obj = 'Fare waiting in ' + dn(a.d); G.gpsT = 0;
+    },
+    update(q, dt) {
+      if (awayCheck(q, dt, 8, '')) return;
+      q.hud = 'Fares ' + q.fares + ' · ' + fmtCash(q.earned);
+      if (q.stage === 0) { if (dist(P.x, P.y, q.vip.x, q.vip.y) < 95 && Math.abs(q.car.speed) < 30) { q.vip.state = 'toCar'; q.vip.car = q.car; q.stage = 1; q.markers = []; q.obj = 'Wait for the fare'; q.timed = false; } }
+      else if (q.stage === 1) {
+        if (!q.vip.boarded) return;
+        const b = pickFront({ near: q.a, min: 1400, max: 3600 }), rd = roadDist(q.a.rx, q.a.ry, b.rx, b.ry);
+        q.b = b; q.pay = Math.round((60 + rd * 0.045) * (1 + Math.min(q.fares, 8) * 0.1) / 5) * 5; q.stage = 2; q.timed = true; q.timer = rd / 190 + 20; q.markers = [mk(b.rx, b.ry, 'goal', 64)]; q.obj = 'Fare to ' + dn(b.d) + ' · ' + fmtCash(q.pay); G.gpsT = 0;
+      } else if (reach(q.markers[0], true)) {
+        const s = sidePos(q.car, 1), p = makePed('vip', s.x, s.y, { state: 'leave' }); pickWander(p);
+        q.fares++; q.earned += q.pay; addCash(q.pay); addXp(8); S.stats.fares++; sfx('cash'); floater(P.x, P.y - 30, '+' + fmtCash(q.pay), '#8ff0a8', 18);
+        this.next(q);
+      }
+    },
+    event(q, ev, a) { if (ev === 'vdead' && a === q.car) failQuest(''); if (ev === 'kill' && a === q.vip) failQuest(''); },
+  },
+  takeover: {
+    start(q) { const h = q.data.hq; q.markers = [mk(h.x, h.y, 'target', 70)]; q.obj = 'Storm the HQ of ' + W.districts[q.d].gang.name; q.wave = 0; q.gang = []; },
+    update(q) {
+      const h = q.data.hq, lv = Math.min(5, Math.ceil(q.tier / 2));
+      if (q.wave === 0) { if (dist(P.x, P.y, h.x, h.y) > 300) return; q.wave = 1; q.gang = spawnGang(5 + lv, h.x, h.y, q.d, q, lv, { hostile: true }); q.ents.push(...q.gang); toast('They know you are here.'); }
+      const alive = q.gang.filter(p => !p.dead && !p.gone);
+      if (!alive.length) {
+        q.wave++;
+        if (q.wave === 2) { const a = rnd() * TAU, s = freeSpotNear(h.x + Math.cos(a) * 320, h.y + Math.sin(a) * 320, 80); q.gang = spawnGang(4 + lv, s.x, s.y, q.d, q, lv + 1, { hostile: true }); q.ents.push(...q.gang); toast('Reinforcements.'); if (q.tier >= 4) spawnChasers(q, 1 + (q.tier >= 8 ? 1 : 0), q.tier); }
+        else if (q.wave === 3) {
+          const s = freeSpotNear(h.x, h.y, 60);
+          q.boss = makePed('target', s.x, s.y, { q, hostile: true, state: 'guard', boss: true, hp: 260 + 70 * lv, weapon: lv >= 2 ? 'smg' : 'shotgun', shirt: W.districts[q.d].gang.color, hat: '#e8c860', pref: 130, rateK: 1.5 });
+          q.gang = [q.boss, ...spawnGang(2, s.x, s.y, q.d, q, lv + 1, { hostile: true })]; q.ents.push(...q.gang); toast('The boss came out to settle it.');
+        } else { finishQuest(1); return; }
+        return;
+      }
+      q.markers = alive.map(p => mk(p.x, p.y, 'target', 20, p));
+      q.obj = (q.wave === 3 ? 'Finish the boss' : 'Wave ' + q.wave + ' of 3') + ': ' + alive.length + ' left';
+    },
+  },
+};
+function startCab() {
+  if (G.quest || !P.veh || P.veh.type !== 'taxi') return;
+  const d = poiDistrict({ d: W.districtAt(P.x, P.y), x: P.x, y: P.y });
+  startQuest({ id: _id++, type: 'cab', src: -1, d: d.id, tier: d.tier, label: 'Cab shift', title: 'Cab shift', mult: 1, cash: 0, xp: 0, inf: 0, data: {} });
+}

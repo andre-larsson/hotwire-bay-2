@@ -1,0 +1,410 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Interface: HUD, radar, toasts, banners, and the panels (jobs, shops,
+// garage, safehouse, map and status, pause, tutorial).
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const UI = { last: {}, panel: null, lastD: -2, signT: 0, bannerT: 0, radar: null, mapMode: 'region' };
+function setTxt(id, v) { if (UI.last[id] !== v) { UI.last[id] = v; $(id).textContent = v; } }
+function setVis(id, on) { if (UI.last['v_' + id] !== on) { UI.last['v_' + id] = on; $(id).hidden = !on; } }
+function setW(id, pct) { const v = Math.round(pct); if (UI.last['w_' + id] !== v) { UI.last['w_' + id] = v; $(id).firstElementChild.style.width = v + '%'; } }
+
+function toast(text, long) {
+  const box = $('toasts'), el = document.createElement('div');
+  el.className = 'toast'; el.textContent = text; box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, long ? 7500 : 4600);
+}
+function tip(id, text) { if (S.tips[id]) return; S.tips[id] = 1; toast(text, true); }
+function banner(title, sub, kind) {
+  const b = $('banner'); b.className = kind || 'caution';
+  b.querySelector('h2').textContent = title; b.querySelector('p').textContent = sub || '';
+  b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  UI.bannerT = title === 'GO' ? 1.2 : 4; UI.signT = 0; $('sign').hidden = true;
+}
+function setTouchUI(on) { $('touch').hidden = !on || G.state !== 'play'; document.body.classList.toggle('touching', on); }
+
+function updateHud(dt) {
+  const h = G.heat, v = P.veh;
+  setTxt('cash', fmtCash(S.cash));
+  setW('hpBar', P.hp / P.maxHp * 100); setW('arBar', P.armor); setVis('arBar', P.armor > 0);
+  setVis('brBar', P.breath < 0.995); setW('brBar', P.breath * 100);
+  const wd = WEAPONS[P.weapon]; setTxt('weapon', wd.name + (wd.melee ? '' : ' · ' + S.ammo[P.weapon]));
+  const nx = S.rank < RANKS.length ? RANKS[S.rank][0] : null, pv = RANKS[S.rank - 1][0];
+  setTxt('rankTxt', 'Rank ' + S.rank + ' · ' + rankName() + (S.perkPts ? ' · ' + S.perkPts + ' perk point' + (S.perkPts > 1 ? 's' : '') : ''));
+  setW('xpBar', nx ? (S.xp - pv) / (nx - pv) * 100 : 100);
+  const hk = h.level + (h.seen ? 's' : 'u') + Math.round(h.evade * 20);
+  if (UI.last.heat !== hk) {
+    UI.last.heat = hk; const el = $('heat');
+    el.className = h.level ? (h.seen ? 'hot' : 'cool') : '';
+    [...el.querySelectorAll('i')].forEach((l, i) => l.classList.toggle('on', i < h.level));
+    el.style.setProperty('--ev', (h.level && !h.seen ? h.evade * 100 : 0) + '%');
+    setTxt('heatTxt', h.level ? (h.seen ? 'Wanted' : 'Losing them') : '');
+  }
+  const d = W.districtAt(P.x, P.y), mins = Math.floor(G.clock) % 1440;
+  UI.placeT = (UI.placeT || 0) - dt;
+  if (UI.placeT <= 0) { UI.placeT = 0.4; setTxt('district', placeName(P.x, P.y)); }
+  setTxt('clock', 'Day ' + S.day + ' · ' + String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'));
+  if (d !== UI.lastD) {
+    UI.lastD = d;
+    if (d >= 0) { const D = W.districts[d], own = S.districts[d].owned; $('sign').innerHTML = '<small>Now entering</small><b>' + esc(D.name) + '</b><span>' + (own ? 'Your turf' : esc(D.kind) + ' · run by ' + esc(D.gang.name)) + '</span>'; $('sign').hidden = false; UI.signT = 3.6; }
+  }
+  if (UI.signT > 0) { UI.signT -= dt; if (UI.signT <= 0) $('sign').hidden = true; }
+  if (UI.bannerT > 0) { UI.bannerT -= dt; if (UI.bannerT <= 0) $('banner').hidden = true; }
+  setVis('carBox', !!v);
+  if (v) {
+    setTxt('carName', v.t.name); setTxt('carSpeed', Math.round(Math.abs(v.speed) * 0.36) + (v.t.boat ? ' kn' : ' km/h')); setW('carHp', clamp(v.hp / v.maxHp, 0, 1) * 100);
+    setVis('carNos', v.up.nos > 0); if (v.up.nos) setW('carNos', v.nitro * 100);
+    setVis('radioTxt', !!RADIO.on && S.music); if (RADIO.on) setTxt('radioTxt', '♪ ' + STATIONS[S.station].name);
+  }
+  const chain = ST.pts >= 20 && !!v;
+  setVis('style', chain);
+  if (chain) { setTxt('styleLbl', ST.label); setTxt('stylePts', String(Math.round(ST.pts))); setTxt('styleMul', '×' + ST.mult); }
+  const q = G.quest;
+  setVis('job', !!q);
+  if (q) { setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
+  const pr = promptText();
+  setVis('prompt', !!pr && !IN.touch); if (pr) setTxt('prompt', pr);
+  if (IN.touch) { setTxt('tbAct', v ? (pr ? 'USE' : 'EXIT') : pr ? (pr.includes('Jack') || pr.includes('Take the') ? 'DRIVE' : 'USE') : 'USE'); setVis('tbHb', !!v); setVis('tbNos', !!v && v.up.nos > 0); $('tbAct').classList.toggle('ready', !!pr || !!v); }
+  drawRadar();
+}
+
+function drawRadar() {
+  const c = UI.radar, s = 300, R = s / 2, v = P.veh, mk2 = MAPS / TILE;
+  UI.rz = lerp(UI.rz || 1900, v ? lerp(2100, 4200, clamp(Math.abs(v.speed) / 560, 0, 1)) : 1700, 0.05);
+  const sc = s / UI.rz;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#195a6c'; c.fillRect(0, 0, s, s);
+  c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.restore();
+  const X = x => R + (x - P.x) * sc, Y = y => R + (y - P.y) * sc;
+  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(246,196,22,.16)'; c.fillRect(X(d.x0 * TILE), Y(d.y0 * TILE), (d.x1 - d.x0) * TILE * sc, (d.y1 - d.y0) * TILE * sc); }
+  if (G.gps && G.gps.pts) { c.strokeStyle = '#f6c416'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
+  const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
+  const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
+  for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10) continue; poiIcon(c, p.type, px, py, is); }
+  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s) continue; c.save(); c.translate(px, py); c.rotate(r.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.fillStyle = '#ff8fd8'; c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -4.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.restore(); }
+  if (G.heat.level > 0) {
+    const on = Math.floor(G.time * 5) % 2;
+    for (const u of G.vehicles) if (u.npc && !u.wreck && isCop(u)) { c.fillStyle = on ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6, 0, TAU); c.fill(); }
+    for (const p of G.peds) if (!p.dead && isLaw(p)) { c.fillStyle = on ? '#4d8dff' : '#ff3b30'; c.beginPath(); c.arc(X(p.x), Y(p.y), 4, 0, TAU); c.fill(); }
+    if (G.heli) { const [hx, hy] = edge(G.heli.x, G.heli.y); c.strokeStyle = on ? '#ff3b30' : '#4d8dff'; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy, 8, 0, TAU); c.moveTo(hx - 11, hy); c.lineTo(hx + 11, hy); c.moveTo(hx, hy - 11); c.lineTo(hx, hy + 11); c.stroke(); }
+  }
+  for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = '#14151a'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
+  const blip = (x, y, col, r) => { const [bx, by] = edge(x, y); c.fillStyle = '#14151a'; c.beginPath(); c.arc(bx, by, r + 3, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); };
+  if (G.waypoint) blip(G.waypoint.x, G.waypoint.y, '#ffffff', 6);
+  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, m.k === 'target' ? '#ff5a4d' : m.k === 'pickup' ? '#ffd84a' : '#ff8fd8', 7 + Math.sin(G.time * 6) * 1.5);
+  c.save(); c.translate(R, R); c.rotate(P.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(15, 0); c.lineTo(-11, -11); c.lineTo(-5, 0); c.lineTo(-11, 11); c.closePath(); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-7, -7); c.lineTo(-3, 0); c.lineTo(-7, 7); c.closePath(); c.fill(); c.restore();
+}
+
+// ---- panels -----------------------------------------------------------------
+function openPanel(kind, poi, tab) {
+  UI.panel = { kind, poi: poi || null, tab: tab || 'map' };
+  G.paused = true; IN.k = {}; IN.mdown = false;
+  $('overlay').hidden = false; renderPanel(); sfx('ui'); focusPanel();
+}
+// Keyboard focus goes to the button marked .go, else the first button. Not on touch: it would pop up an outline.
+function focusPanel() { if (IN.touch) return; const p = $('panel'), f = p.querySelector('.go') || p.querySelector('button:not(.x)'); if (f) f.focus({ preventScroll: true }); }
+// A panel can carry `then`, which runs once when it closes (the tutorial uses it to start the welcome tips).
+function closePanel() { const pn = UI.panel; UI.panel = null; G.paused = false; $('overlay').hidden = true; IN.hit = {}; cv.focus && cv.focus(); if (pn && pn.then) pn.then(); }
+function openPoi(poi) {
+  if (poi.type === 'precinct') { toast(G.heat.level ? 'Walking into a precinct while wanted is a bold plan.' : 'The desk sergeant ignores you. For now.'); return; }
+  openPanel(poi.type === 'contact' || poi.type === 'phone' || poi.type === 'race' ? 'jobs' : poi.type, poi);
+}
+const head = (eyebrow, title, sub) => '<header><div><div class="eyebrow">' + esc(eyebrow) + '</div><h2>' + esc(title) + '</h2>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '</div><button class="x" data-act="close" aria-label="Close">&times;</button></header>';
+const foot = () => '<footer><span>Cash <b>' + fmtCash(S.cash) + '</b></span><span>Rank ' + S.rank + ' · ' + esc(rankName()) + '</span></footer>';
+const row = (title, desc, btn) => '<div class="row"><div><h3>' + title + '</h3><p>' + desc + '</p></div>' + btn + '</div>';
+const btn = (label, act, arg, off, cls) => '<button class="btn ' + (cls || '') + '" data-act="' + act + '" data-arg="' + (arg == null ? '' : arg) + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
+const dots = (n, max) => '●'.repeat(n) + '○'.repeat(max - n);
+const carLine = r => { const u = r.up, bits = Object.keys(UPGRADES).filter(k => u[k]).map(k => UPGRADES[k].name + ' ' + u[k]); return (COLOR_NAME[r.color] ? COLOR_NAME[r.color] + ' · ' : '') + (bits.length ? bits.join(' · ') : 'stock'); };
+
+function renderPanel() {
+  const pn = UI.panel, poi = pn.poi, d = poi ? poiDistrict(poi) : null, where = poi ? (poi.d >= 0 ? d.name : 'County') : '', el = $('panel');
+  let h = '';
+  el.className = 'sign ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
+  if (pn.kind === 'jobs') {
+    const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi), tk = takeoverState(d);
+    if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
+    else h += head(contact ? 'Contact · ' + d.name : 'Payphone · ' + where, contact ? d.contact.name : 'A voice with work', contact ? d.contact.name.split(' ')[0] + ' ' + d.contact.trade + ' and needs a driver.' : 'One gig per call. Pays a little extra, earns a little less pull.');
+    h += '<div class="body">';
+    if (!race) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
+    if (G.quest) h += '<div class="note">You are already on a job: <b>' + esc(G.quest.title) + '</b>. ' + btn('Walk away from it', 'abandon', '', false, 'ghost') + '</div>';
+    if (contact && !ds.owned) {
+      const li = (ok, t) => '<li class="' + (ok ? 'ok' : '') + '">' + t + '</li>';
+      h += '<article class="offer take"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(2000 + 1500 * d.tier) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><ul class="check">' + li(tk.inf, '100% pull here (do jobs for this contact)') + li(tk.safe, 'Own the safehouse in this district') + li(tk.rank, 'Rank ' + tk.need + ' or higher') + '</ul><div class="obot"><span>Three waves and a boss. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !tk.ready || !!G.quest, 'primary') + '</div></article>';
+    }
+    if (!offers.length) h += '<p class="empty">Nothing else right now. Finish the job you took and there will be more.</p>';
+    for (const o of offers) h += '<article class="offer"><div class="otop"><span class="chip">' + esc(o.label) + '</span><span class="pay">' + fmtCash(o.cash) + '</span></div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><div class="obot"><span>+' + o.xp + ' rep' + (o.inf ? ' · +' + o.inf + '% pull' : '') + ' · about ' + (o.travel / 10000).toFixed(1) + ' km</span>' + btn(race ? 'Enter' : 'Take job', 'take', o.id, !!G.quest || (race && !P.veh), 'primary') + '</div></article>';
+    if (race && !P.veh) h += '<p class="empty">Bring a car onto the marker to enter.</p>';
+    const locked = Object.keys(QT).filter(t => QT[t].rank > S.rank && QT[t].rank < 50).sort((a, b) => QT[a].rank - QT[b].rank)[0];
+    if (locked && !race) h += '<p class="empty">' + esc(QT[locked].label) + ' jobs open up at rank ' + QT[locked].rank + '.</p>';
+    h += '</div>';
+  } else if (pn.kind === 'hardware') {
+    h += head('Hardware · ' + where, poi.name, 'Nails, rope, and a back room.') + '<div class="body">';
+    for (const id of WORDER.slice(1)) {
+      const w = WEAPONS[id], own = S.weapons[id];
+      if (own && w.melee) h += row(w.name, 'Yours.', btn('Owned', 'x', '', true));
+      else if (own) h += row(w.name + ' <em>' + S.ammo[id] + (id === 'grenade' ? '' : ' rounds') + '</em>', '+' + Math.round(w.pack * (1 + 0.25 * S.perks.deep)) + (id === 'grenade' ? ' grenades' : ' rounds'), btn((id === 'grenade' ? 'More ' : 'Ammo ') + fmtCash(price(w.ammoPrice)), 'ammo', id, S.cash < price(w.ammoPrice)));
+      else h += row(w.name, S.rank < w.rank ? 'They do not know you well enough. Rank ' + w.rank + '.' : w.melee ? 'Never runs dry.' : 'Comes with ' + w.pack + (id === 'grenade' ? '.' : ' rounds.'), btn('Buy ' + fmtCash(price(w.price)), 'buyw', id, S.rank < w.rank || S.cash < price(w.price), 'primary'));
+    }
+    h += row('Body armor <em>' + Math.round(P.armor) + '/100</em>', 'Soaks most of the damage until it is gone.', btn('Buy ' + fmtCash(price(400)), 'armor', '', P.armor >= 100 || S.cash < price(400)));
+    h += '</div>';
+  } else if (pn.kind === 'garage') {
+    const v = P.veh, fix = v ? price(Math.ceil((v.maxHp - v.hp) * 1.6)) : 0, spray = price(180 + 140 * G.heat.level);
+    h += head('Garage · ' + where, poi.name, 'New colour, new numbers, no questions.') + '<div class="body">';
+    if (!v) h += '<p class="empty">Bring a car onto the marker.</p>';
+    else {
+      h += row('Repair the ' + esc(v.t.name), 'Condition ' + Math.ceil(v.hp / v.maxHp * 100) + '%', btn(fix ? 'Repair ' + fmtCash(fix) : 'No damage', 'fix', '', !fix || S.cash < fix));
+      h += row('Respray and swap plates', G.heat.level ? (G.heat.seen ? 'Not while the police can see you drive in.' : 'Clears your heat on the spot.') : 'You are not wanted. Purely cosmetic.', btn('Respray ' + fmtCash(spray), 'spray', '', G.heat.seen || S.cash < spray, G.heat.level ? 'primary' : ''));
+    }
+    h += '</div>';
+  } else if (pn.kind === 'modshop') {
+    const v = P.veh;
+    h += head('Speed shop · ' + where, poi.name, 'They do not ask where the car came from.') + '<div class="body">';
+    if (!v) h += '<p class="empty">Bring a car onto the marker. Upgrades stay with the car, so keep it in a safehouse garage.</p>';
+    else if (isCop(v)) h += '<p class="empty">They will not touch a police car.</p>';
+    else {
+      h += '<p class="empty">Working on your ' + esc(v.t.name) + '. Upgrades stay with this car. Park it in a safehouse garage to keep it.</p>';
+      for (const id in UPGRADES) { const lv = v.up[id], cost = upPrice(v, id); h += row(UPGRADES[id].name + ' <em>' + dots(lv, 3) + '</em>', UPGRADES[id].desc + '.', btn(lv >= 3 ? 'Maxed' : 'Fit ' + fmtCash(cost), 'upg', id, lv >= 3 || S.cash < cost, 'primary')); }
+    }
+    h += '</div>';
+  } else if (pn.kind === 'dealer') {
+    h += head('Car dealer · ' + where, poi.name, 'Paperwork included. It is even real.') + '<div class="body">';
+    for (const [type, rank] of DEALER_STOCK) { const t = VTYPES[type], cost = price(t.value * 5 + 500); h += row(t.name, S.rank < rank ? 'For customers they know. Rank ' + rank + '.' : Math.round(t.max * 0.36) + ' km/h · ' + (t.off >= 0.85 ? 'good off road' : t.grip >= 8.5 ? 'sharp handling' : t.hp >= 140 ? 'takes a beating' : 'gets you there') + '.', btn('Buy ' + fmtCash(cost), 'buycar', type, S.rank < rank || S.cash < cost, 'primary')); }
+    h += '</div>';
+  } else if (pn.kind === 'clinic') {
+    const cost = price(Math.ceil((P.maxHp - P.hp) * 1.2));
+    h += head('Clinic · ' + where, poi.name, 'Cash only. They have seen worse.') + '<div class="body">' + row('Get patched up', 'Health ' + Math.ceil(P.hp) + ' of ' + P.maxHp, btn(cost ? 'Heal ' + fmtCash(cost) : 'You are fine', 'heal', '', !cost || S.cash < cost, 'primary')) + '</div>';
+  } else if (pn.kind === 'chop') {
+    const v = P.veh, val = v ? chopValue(v) : 0, left = 3 - S.chopN;
+    h += head('Chop shop · ' + where, poi.name, 'Paying extra today for: ' + VTYPES[G.hotType].name) + '<div class="body">';
+    if (!v) h += '<p class="empty">Drive a car onto the marker to sell it.</p>';
+    else if (!val) h += '<p class="empty">Nobody buys a ' + esc(v.t.name) + '. Too many questions.</p>';
+    else h += row('Sell the ' + esc(v.t.name), 'Condition ' + Math.ceil(v.hp / v.maxHp * 100) + '%' + (v.type === G.hotType ? ' · on today’s list, pays 2.5×' : '') + ' · ' + left + ' more today', btn(left > 0 ? 'Sell ' + fmtCash(val) : 'Lot is full', 'sell', '', left <= 0, 'primary'));
+    h += '</div>';
+  } else if (pn.kind === 'motel') {
+    const cost = price(150);
+    h += head('Motel · ' + where, poi.name, 'Clean sheets, thin walls, no register.') + '<div class="body">' + row('Take a room until morning', 'Full health, heat gone, game saved.' + (G.heat.seen ? ' Not with the police watching the door.' : ''), btn('Rest ' + fmtCash(cost), 'rest', cost, G.heat.seen || !!G.quest || S.cash < cost, 'primary')) + '</div>';
+  } else if (pn.kind === 'safehouse') {
+    const own = S.safe[d.id], cost = SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)], v = P.veh;
+    h += head('Safehouse · ' + d.name, poi.name, own ? 'Yours. The lock even works.' : 'For sale by a motivated owner.') + '<div class="body">';
+    if (!own) h += row('Buy this place', 'A bed, a garage and somewhere to lie low. You need one here before you can take ' + esc(d.name) + '.', btn('Buy ' + fmtCash(cost), 'buysafe', '', S.cash < cost, 'primary'));
+    else {
+      if (!v) h += row('Rest until morning', 'Full health, heat gone, game saved.' + (G.heat.seen ? ' Not with the police watching the door.' : ''), btn('Rest', 'rest', 0, G.heat.seen || !!G.quest, 'primary'));
+      h += '<p class="label">Garage · ' + S.garage.length + ' of ' + GARAGE_MAX + ' · shared by all your safehouses</p>';
+      if (v) h += row('Store the ' + esc(v.t.name), carLine(carRecord(v)) + '. It will be here, or at any other safehouse you own.', btn('Store', 'store', '', S.garage.length >= GARAGE_MAX || v.t.boat || isCop(v) || !!v.q, 'primary'));
+      if (!S.garage.length) h += '<p class="empty">Empty. Drive a car onto the marker to keep it.</p>';
+      S.garage.forEach((r, i) => { h += row(esc(VTYPES[r.type].name), carLine(r) + ' · condition ' + Math.ceil(r.hp / (VTYPES[r.type].hp * (1 + 0.25 * r.up.arm)) * 100) + '%', btn('Take out', 'takecar', i, !!v)); });
+      if (!v) h += row('Perks', S.perkPts ? S.perkPts + ' point' + (S.perkPts > 1 ? 's' : '') + ' to spend' : 'Earn points by ranking up and taking districts.', btn('Open', 'status', 'perks'));
+    }
+    h += '</div>';
+  } else if (pn.kind === 'status') {
+    const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['help', 'Help']];
+    h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''));
+    h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
+    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
+    else if (pn.tab === 'city') {
+      for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) {
+        const s = S.districts[D.id], tk = takeoverState(D);
+        h += '<div class="row"><div><h3>' + esc(D.name) + ' <em>' + esc(D.kind) + '</em></h3><p>' + (s.owned ? 'Yours. Pays ' + fmtCash(350 + 250 * D.tier) + ' every morning.' : 'Run by ' + esc(D.gang.name) + '. Contact: ' + esc(D.contact.name) + '. Takeover needs rank ' + tk.need + (S.safe[D.id] ? '' : ' and the safehouse (' + fmtCash(SAFE_PRICE[Math.min(D.tier, SAFE_PRICE.length - 1)]) + ')') + '.') + '</p><i class="meter"><b style="width:' + s.inf + '%"></b></i></div><span class="tag ' + (s.owned ? 'own' : '') + '">' + (s.owned ? 'Yours' : s.inf + '%') + '</span></div>';
+      }
+    } else if (pn.tab === 'perks') {
+      h += '<p class="empty">' + (S.perkPts ? 'You have <b>' + S.perkPts + '</b> perk point' + (S.perkPts > 1 ? 's' : '') + '.' : 'No points to spend. Rank up, take a district or find ten tapes.') + '</p>';
+      for (const id in PERKS) { const lv = S.perks[id]; h += row(PERKS[id].name + ' <em>' + dots(lv, 3) + '</em>', PERKS[id].desc + ' per level', btn(lv >= 3 ? 'Maxed' : 'Learn', 'perk', id, lv >= 3 || S.perkPts < 1, 'primary')); }
+    } else if (pn.tab === 'record') {
+      const st = S.stats, own = S.districts.filter(x => x.owned).length;
+      const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
+      h += '<dl class="stats">' + rows.map(r => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>';
+    } else h += helpHtml();
+    h += '</div>';
+  } else if (pn.kind === 'pause') {
+    h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Tutorial', 'tutorial')
+      + (P.veh && P.veh.type === 'taxi' && !G.quest ? btn('Start a cab shift', 'cab') : '') + (G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the current job', 'abandon') : '')
+      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>';
+  } else if (pn.kind === 'win') {
+    h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
+  } else if (pn.kind === 'tutorial') {
+    const pages = tutorialPages(), n = pages.length, pg = clamp(pn.page || 0, 0, n - 1), p = pages[pg];
+    h += head('How to play · ' + (pg + 1) + ' of ' + n, p.title, p.sub) + '<div class="body tut">' + p.body + '</div>'
+      + '<footer class="tutnav">' + (pg ? btn('Back', 'tpage', pg - 1, false, 'ghost') : btn('Skip', 'close', '', false, 'ghost'))
+      + '<span class="dots" aria-hidden="true">' + pages.map((_, i) => '<i' + (i === pg ? ' class="on"' : '') + '></i>').join('') + '</span>'
+      + (pg < n - 1 ? btn('Next', 'tpage', pg + 1, false, 'primary go') : btn('Hit the street', 'close', '', false, 'primary go')) + '</footer>';
+  }
+  if (!['pause', 'win', 'tutorial'].includes(pn.kind)) h += foot();
+  el.innerHTML = h;
+  for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
+  if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
+}
+function helpHtml() {
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it'], ['Q, wheel, 1–8', 'Switch weapon'], ['R', 'Next radio station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
+    + '<p>On a touch screen: drag the left half of the screen to move or steer, and use the buttons on the right.</p>'
+    + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
+    + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
+    + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
+    + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car.</p>'
+    + '<p><b>Taking the coast:</b> reach 100% pull in a district, buy its safehouse, hit the rank its contact asks for, then launch the takeover. Hold every district to win.</p>';
+}
+
+// ---- tutorial: six short pages on the first new game, replayable from pause ---
+// "Seen" lives in its own key, not in the save, so starting a new county does not repeat it.
+const TUT_KEY = 'hotwire-bay-2-tutorial-v1';
+function tutSeen() { try { return !!localStorage.getItem(TUT_KEY); } catch (e) { return false; } }
+function openTutorial(then) {
+  openPanel('tutorial');
+  UI.panel.page = 0;
+  UI.panel.then = () => { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* storage may be unavailable */ } if (then) then(); };
+}
+// Built on every render, so it follows the current input (touch or keys) and the current world.
+function tutorialPages() {
+  const tc = IN.touch, use = tc ? 'USE' : 'E', home = esc(W.districts[W.starter].name), nd = W.districts.length;
+  const ico = t => '<canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>', blank = '<span class="ico"></span>';
+  const num = i => '<b class="num">' + i + '</b>', label = t => '<p class="label">' + t + '</p>';
+  const item = (lead, title, text) => '<div class="row">' + lead + '<div><h3>' + title + '</h3><p>' + text + '</p></div></div>';
+  const keys = rows => '<dl class="keys">' + rows.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>';
+  return [
+    { title: 'Getting around', sub: tc ? 'Touch controls' : 'Keyboard and mouse',
+      body: (tc
+        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
+        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q or wheel', 'Switch weapon'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
+        + '<p>When you can do something, a prompt near the bottom of the screen says what ' + use + ' will do.</p>' },
+    { title: 'Take any car. Or boat', sub: 'Everything with an engine is up for grabs.',
+      body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out. Boats wait at the piers. You can swim to one, but not far.</p>'
+        + item(ico('garage'), 'Paint &amp; Plates', 'Repairs and resprays. A respray clears your heat.')
+        + item(ico('modshop'), 'Speed shop', 'Engine, tires, plating and nitro. Upgrades stay with the car.')
+        + item(ico('safehouse'), 'Safehouse garage', 'Drive a car onto the marker of a safehouse you own to keep it.')
+        + item(ico('chop'), 'Chop shop', 'Buys stolen cars, three a day. One model pays 2.5× each day.')
+        + '<p>A burning car blows up a few seconds later, so get out. Cars sink in water.</p>' },
+    { title: 'Run jobs', sub: 'Jobs are how you earn everything.',
+      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Walk up and press ' + use + ' to see their work.')
+        + '<p>Follow the GPS line to each marker. Some jobs run on a timer, some bring the police, and some send you to the next town.</p>'
+        + label('Every job pays')
+        + item('', 'Cash', 'Buys weapons and armour at Hardware, cars at the dealer, upgrades, healing, and safehouses.')
+        + item('', 'Reputation', 'Raises your rank. Each rank gives a perk point and can unlock new jobs, weapons and cars.')
+        + item('', 'Pull', 'Your hold on the contact’s district. It counts toward taking the district over.') },
+    { title: 'Watch your heat', sub: 'The five lights under your cash, top right.',
+      body: '<p>Crimes near the police light them up. More lights bring more police: patrol cars, officers on foot, interceptors and roadblocks, armoured vans, a helicopter. On the water, the harbour patrol.</p>'
+        + label('To lose them')
+        + item(blank, 'Hide', 'Get out of their sight and stay there until the lights go out. Trees hide you from the helicopter.')
+        + item(ico('garage'), 'Respray', 'Drive into Paint &amp; Plates while nobody is watching.')
+        + item(ico('safehouse'), 'Rest', 'Sleep at a safehouse you own, or at the motel. It also heals you and saves the game.')
+        + label('If it goes wrong, the current job is lost')
+        + item(ico('clinic'), 'Knocked out', 'You wake at a clinic and pay the bill.')
+        + item(ico('precinct'), 'Booked', 'You pay a fine and lose your ammo and armour.') },
+    { title: 'The county', sub: 'One city, four towns, and a lot of road between them.',
+      body: '<p>Yellow lines on the map are highways. White ones are back roads. Brown ones are dirt tracks to farms, piers and the quarry. Off the road, most cars are slow. A Ridgeback or a Sandflea is not.</p>'
+        + item(num('↗'), 'Stunt ramps', 'Pink arrows on the radar. Hit one fast enough to clear the water behind it. ' + W.ramps.length + ' in this county.')
+        + item(num('♪'), 'Hidden tapes', W.tapes.length + ' cassettes in corners worth finding. Every tenth one is worth a perk point.')
+        + item(num('×'), 'Style', 'Drifts, near misses, jumps and flat-out runs build a chain that pays cash and refills nitro. A crash loses it.')
+        + item(ico('race'), 'The speedway', 'Circuit races whenever you like. There are street races too, from contacts.') },
+    { title: 'Take the coast', sub: nd + ' districts, each run by a gang. Hold them all to win.',
+      body: label('To take a district')
+        + item(num(1), 'Max your pull', 'Run jobs for its contact until pull reaches 100%.')
+        + item(num(2), 'Own its safehouse ' + ico('safehouse'), 'Yours in ' + home + ' is free. The farther from home, the more they cost.')
+        + item(num(3), 'Reach its rank', 'Each district asks for a rank. The Districts tab on the map screen lists them.')
+        + item(num(4), 'Storm the rival HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves. The boss comes with the last one.')
+        + '<p>Every district you hold pays you each morning. You start in ' + home + ', the smallest. Downtown is the last.</p>' },
+  ];
+}
+function drawBigMap() {
+  const cvs = $('bigmap'), wrap = cvs.parentElement, w = Math.round(Math.min(wrap.clientWidth, 900, Math.max(260, innerHeight - 350) * W.PW / W.PH)), hgt = Math.round(w * W.PH / W.PW), dpr = Math.min(devicePixelRatio || 1, 2);
+  cvs.width = w * dpr; cvs.height = hgt * dpr; cvs.style.width = w + 'px'; cvs.style.height = hgt + 'px';
+  const local = UI.mapMode === 'local', zoom = local ? 3.4 : 1, m = w / W.PW * zoom;   // world px -> canvas px
+  const ox = local ? clamp(P.x - w / m / 2, 0, W.PW - w / m) : 0, oy = local ? clamp(P.y - hgt / m / 2, 0, W.PH - hgt / m) : 0;
+  const c = cvs.getContext('2d'), mk2 = MAPS / TILE;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = true;
+  c.drawImage(mapCv, ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);
+  const X = x => (x - ox) * m, Y = y => (y - oy) * m;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const d of W.districts) {
+    const own = S.districts[d.id].owned, x = X(d.x0 * TILE), y = Y(d.y0 * TILE), dw = (d.x1 - d.x0) * TILE * m, dh = (d.y1 - d.y0) * TILE * m;
+    c.fillStyle = own ? 'rgba(246,196,22,.22)' : 'rgba(20,21,26,.1)'; c.fillRect(x, y, dw, dh);
+    c.strokeStyle = own ? '#f6c416' : 'rgba(20,21,26,.55)'; c.lineWidth = own ? 2.5 : 1; c.strokeRect(x + 1, y + 1, dw - 2, dh - 2);
+  }
+  if (G.gps && G.gps.pts) { c.strokeStyle = '#ff5fc0'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
+  const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
+  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
+  for (const r of W.ramps) { if (S.jumps[r.id]) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fill(); c.fillStyle = '#ff8fd8'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(-3.5, -4); c.lineTo(-3.5, 4); c.closePath(); c.fill(); c.restore(); }
+  const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = bg; rr(c, tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5, 3); c.fill(); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };
+  c.font = '700 ' + fs + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
+  // the whole-county view names the towns and the city; the close view names every district
+  for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? '#f6c416' : '#14151a', own ? '#14151a' : '#f4f1e6'); }
+  if (!local) { const o = W.towns[0], n = o.districts.filter(i => S.districts[i].owned).length; tag('THE CITY · ' + (n ? n + ' OF ' : '') + o.districts.length + ' DISTRICTS', X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#14151a', '#f4f1e6'); }
+  c.font = '600 ' + (fs - 1.5) + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
+  for (const s of W.sites) if (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#14151a');
+  if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = '#14151a'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = q.k === 'target' ? '#ff5a4d' : q.k === 'pickup' ? '#ffd84a' : '#ff8fd8'; c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
+  if (G.waypoint) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(G.waypoint.x), Y(G.waypoint.y), 7, 0, TAU); c.stroke(); }
+  c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
+  cvs.onclick = e => {
+    const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / m + ox, y = (e.clientY - r.top) / m + oy;
+    G.waypoint = G.waypoint && dist(G.waypoint.x, G.waypoint.y, x, y) < 14 / m ? null : { x, y, r: 40 };
+    G.gpsT = 0; stepGps(1); sfx('ui'); drawBigMap();
+  };
+}
+
+function panelAct(act, arg) {
+  const pn = UI.panel, poi = pn && pn.poi, v = P.veh;
+  switch (act) {
+    case 'close': closePanel(); return;
+    case 'tab': pn.tab = arg; break;
+    case 'mapmode': UI.mapMode = arg; break;
+    case 'status': openPanel('status', null, arg); return;
+    case 'tutorial': openTutorial(); return;
+    case 'tpage': pn.page = +arg; renderPanel(); focusPanel(); sfx('ui'); return;
+    case 'take': { const o = arg === 'takeover' ? takeoverOffer(W.districts[poi.d]) : boardOffers(poi).find(x => String(x.id) === arg); if (o && !G.quest) { closePanel(); startQuest(o); } return; }
+    case 'abandon': failQuest('You walked away from it.'); if (pn.kind === 'pause') { closePanel(); return; } break;
+    case 'cab': closePanel(); startCab(); return;
+    case 'buyw': { const w = WEAPONS[arg]; if (S.rank >= w.rank && spend(price(w.price))) { S.weapons[arg] = true; if (!w.melee) S.ammo[arg] += w.pack; P.weapon = arg; } break; }
+    case 'ammo': { const w = WEAPONS[arg]; if (spend(price(w.ammoPrice))) S.ammo[arg] += Math.round(w.pack * (1 + 0.25 * S.perks.deep)); break; }
+    case 'armor': if (P.armor < 100 && spend(price(400))) P.armor = 100; break;
+    case 'fix': if (v && spend(price(Math.ceil((v.maxHp - v.hp) * 1.6)))) { v.hp = v.maxHp; v.dead = false; v.fire = 0; } break;
+    case 'spray': if (v && !G.heat.seen && spend(price(180 + 140 * G.heat.level))) { if (!FIXED_COLOR[v.type]) v.color = rnd.pick(CAR_COLORS.filter(c => c !== v.color)); G.heat.v = 0; G.heat.level = 0; G.heat.unseen = 0; closePanel(); toast('Fresh paint, clean plates. Nobody is looking for this car.'); saveGame(); return; } break;
+    case 'upg': if (v) { buyUpgrade(v, arg); if (arg === 'nos') tip('nos', IN.touch ? 'Nitro fitted. Hold BOOST.' : 'Nitro fitted. Hold Shift.'); } break;
+    case 'buycar': { const t = VTYPES[arg]; if (spend(price(t.value * 5 + 500))) { const tx = -poi.ny, ty = poi.nx; makeVehicle(arg, poi.rx + tx * 20, poi.ry + ty * 20, Math.atan2(ty, tx), { parked: true, owned: true }); closePanel(); toast('Your ' + t.name + ' is at the kerb. Store it at a safehouse to keep it.', true); saveGame(); return; } break; }
+    case 'store': if (v && storeCar(v)) toast('Stored. ' + S.garage.length + ' of ' + GARAGE_MAX + ' bays used.'); break;
+    case 'takecar': { const car = takeCar(+arg, poi); if (car) { closePanel(); toast('The ' + car.t.name + ' is out front.'); return; } break; }
+    case 'heal': if (spend(price(Math.ceil((P.maxHp - P.hp) * 1.2)))) P.hp = P.maxHp; break;
+    case 'sell': if (v && S.chopN < 3) { const val = chopValue(v); exitVehicle(); v.gone = true; S.chopN++; S.stats.sold++; addCash(val); addXp(5); sfx('cash'); closePanel(); toast('Sold for ' + fmtCash(val) + '.'); saveGame(); return; } break;
+    case 'buysafe': { const d = W.districts[poi.d]; if (spend(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)])) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
+    case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); closePanel(); saveGame(); toast('You slept. It is morning.'); return; }
+    case 'perk': buyPerk(arg); break;
+    case 'sound': S.sound = !S.sound; auMute(); break;
+    case 'music': S.music = !S.music; if (S.music && P.veh) startRadio(); else stopRadio(); break;
+    case 'depth': S.depth = !S.depth; G.depthK = S.depth ? 1 : 0; break;
+    case 'quit': saveGame(); closePanel(); toTitle(); return;
+  }
+  renderPanel();
+}
+
+function bindUI() {
+  UI.radar = $('radar').getContext('2d');
+  $('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) panelAct(b.dataset.act, b.dataset.arg); });
+  // A stray tap outside should not throw away the win screen or the tutorial.
+  $('overlay').addEventListener('pointerdown', e => { if (e.target === $('overlay') && UI.panel && UI.panel.kind !== 'win' && UI.panel.kind !== 'tutorial') closePanel(); });
+  $('btnMap').addEventListener('click', () => openPanel('status', null, 'map'));
+  $('btnPause').addEventListener('click', () => openPanel('pause'));
+  addEventListener('keydown', e => {
+    if (G.state !== 'play' || (e.target && e.target.tagName === 'INPUT')) return;
+    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (UI.panel) closePanel(); else openPanel('pause'); e.preventDefault(); }
+    else if (e.code === 'KeyM' || e.code === 'Tab') { if (UI.panel && UI.panel.kind === 'status') closePanel(); else if (!UI.panel) openPanel('status', null, 'map'); e.preventDefault(); }
+    else if (UI.panel && UI.panel.kind === 'tutorial' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
+      // arrows only turn pages; they never skip or finish the tutorial by accident
+      const b = $('panel').querySelector(e.code === 'ArrowRight' ? '.go[data-act="tpage"]' : '[data-act="tpage"]:not(.go)');
+      if (b) b.click();
+    }
+  });
+  // title screen
+  const seedIn = $('seedIn');
+  let deb = 0;
+  seedIn.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(() => { if (G.state === 'title' && seedIn.value.trim()) loadWorld(seedIn.value.trim()); }, 400); });
+  $('btnDice').addEventListener('click', () => { seedIn.value = randomSeed(); loadWorld(seedIn.value); sfx('ui'); });
+  $('btnNew').addEventListener('click', () => { auInit(); startGame((seedIn.value.trim() || randomSeed()), null); });
+  $('btnContinue').addEventListener('click', () => { const s = readSave(); auInit(); if (s) startGame(s.seed, s); });
+  seedIn.addEventListener('keydown', e => { if (e.code === 'Enter') $('btnNew').click(); });
+}
+function randomSeed() { return (rnd.pick(NM.dPre) + '-' + rnd.pick(NM.gangB) + '-' + rnd.int(10, 99)).toLowerCase(); }
+function showTitle() {
+  const s = readSave(), c = $('btnContinue');
+  c.hidden = !s; $('btnNew').textContent = s ? 'Start over in this county' : 'Start in this county';
+  if (s) c.querySelector('span').textContent = 'day ' + s.day + ', rank ' + s.rank + ', ' + fmtCash(s.cash);
+  $('title').hidden = false; $('hud').hidden = true; $('touch').hidden = true; $('overlay').hidden = true;
+}

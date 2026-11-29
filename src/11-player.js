@@ -1,0 +1,404 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Player: input, walking, swimming, driving, shooting, style chains, heat
+// (police attention), getting knocked out or booked, and the camera.
+// ---------------------------------------------------------------------------
+const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9, shirt: '#f6c416', skin: '#d9a577', hair: '#2a211c', hat: '#c0392b' };
+const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9 };
+const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1 };
+
+function bindInput() {
+  const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+  addEventListener('keydown', e => {
+    if (typing(e)) return;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+    if (!e.repeat) IN.hit[e.code] = true;
+    IN.k[e.code] = true;
+  });
+  addEventListener('keyup', e => { IN.k[e.code] = false; });
+  addEventListener('blur', () => { IN.k = {}; IN.mdown = false; });
+  cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); IN.mx = e.clientX - r.left; IN.my = e.clientY - r.top; IN.aimT = G.time; });
+  cv.addEventListener('mousedown', e => { if (e.button !== 0 || performance.now() - IN.lastTouch < 1200) return; IN.mdown = true; if (IN.touch) { IN.touch = false; setTouchUI(false); } });
+  addEventListener('mouseup', e => { if (e.button === 0) IN.mdown = false; });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => { if (G.state === 'play' && !G.paused) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+
+  // touch: left half is a floating stick, buttons on the right
+  const stick = $('stick'), knob = $('knob'), zone = $('stickZone'), st = IN.stick;
+  const place = (x, y) => { stick.style.left = x + 'px'; stick.style.top = y + 'px'; stick.hidden = false; };
+  zone.addEventListener('pointerdown', e => { if (st.on) return; st.on = true; st.id = e.pointerId; st.ox = e.clientX; st.oy = e.clientY; st.x = st.y = 0; const r = zone.getBoundingClientRect(); place(e.clientX - r.left, e.clientY - r.top); knob.style.transform = ''; zone.setPointerCapture(e.pointerId); e.preventDefault(); });
+  zone.addEventListener('pointermove', e => { if (!st.on || e.pointerId !== st.id) return; let dx = e.clientX - st.ox, dy = e.clientY - st.oy; const d = Math.hypot(dx, dy), m = 46; if (d > m) { dx *= m / d; dy *= m / d; } st.x = dx / m; st.y = dy / m; knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
+  const end = e => { if (e.pointerId !== st.id) return; st.on = false; st.x = st.y = 0; stick.hidden = true; };
+  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+  for (const b of document.querySelectorAll('[data-tb]')) {
+    const id = b.dataset.tb;
+    b.addEventListener('pointerdown', e => { IN.tb[id] = true; IN.hit['tb_' + id] = true; b.classList.add('on'); e.preventDefault(); });
+    const up = () => { IN.tb[id] = false; b.classList.remove('on'); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+  }
+  addEventListener('touchstart', () => { IN.lastTouch = performance.now(); if (!IN.touch) { IN.touch = true; setTouchUI(true); } }, { passive: true });
+}
+const hitKey = (...codes) => codes.some(c => IN.hit[c]);
+
+function cycleWeapon(dir) {
+  const have = WORDER.filter(w => w === 'fist' || S.weapons[w]);
+  P.weapon = have[(have.indexOf(P.weapon) + dir + have.length) % have.length];
+  sfx('ui');
+}
+function autoTarget() {
+  let best = null, bs = 1e9;
+  for (const p of G.peds) {
+    if (p.dead) continue;
+    const d = dist(P.x, P.y, p.x, p.y);
+    if (d > 330) continue;
+    const threat = p.hostile || (isLaw(p) && G.heat.level > 0) || (G.quest && p.q === G.quest && p.kind !== 'vip' && p.kind !== 'crew');
+    if (!threat && Math.abs(angDiff(P.a, Math.atan2(p.y - P.y, p.x - P.x))) > 0.5) continue;
+    const s = d + (threat ? 0 : 400);
+    if (s < bs && losClear(P.x, P.y, p.x, p.y)) { bs = s; best = p; }
+  }
+  if (!best && G.quest) for (const m of G.quest.markers) if (m.e && m.k === 'target' && m.e.t && dist(P.x, P.y, m.e.x, m.e.y) < 330) best = m.e;
+  if (!best) for (const v of G.vehicles) if (v.npc && v.ai && v.ai.kind === 'chaser' && !v.wreck && dist(P.x, P.y, v.x, v.y) < 330) best = v;
+  return best ? Math.atan2(best.y - P.y, best.x - P.x) : null;
+}
+function tryFire(ang) {
+  if (P.cd > 0 || P.swim) return;
+  const id = P.weapon, wd = WEAPONS[id];
+  if (wd.melee) {
+    if (P.veh) return;
+    P.cd = wd.rate; P.punch = 0.15; sfx('swing');
+    for (const p of G.peds) {
+      if (p.dead || dist(P.x, P.y, p.x, p.y) > wd.range || Math.abs(angDiff(P.a, Math.atan2(p.y - P.y, p.x - P.x))) > 1.1) continue;
+      hurtPed(p, wd.dmg * (1 + 0.12 * S.perks.sharp), 'player'); p.x += Math.cos(P.a) * (id === 'bat' ? 14 : 7); p.y += Math.sin(P.a) * (id === 'bat' ? 14 : 7); sfx('punch'); if (id !== 'bat') break;
+    }
+    return;
+  }
+  if (P.veh && id !== 'pistol' && id !== 'smg') { P.cd = 0.6; toast('Only a pistol or SMG works from the driver’s seat.'); return; }
+  if (S.ammo[id] <= 0) { P.cd = 0.35; sfx('dry'); toast('Out of ' + wd.name.toLowerCase() + '.'); const alt = WORDER.slice().reverse().find(w => !WEAPONS[w].melee && w !== 'grenade' && S.weapons[w] && S.ammo[w] > 0); P.weapon = alt || (S.weapons.bat ? 'bat' : 'fist'); return; }
+  S.ammo[id]--; P.cd = wd.rate;
+  fire(P, wd, ang, 'player');
+  if (!wd.nade) { G.shake = Math.min(6, G.shake + (wd.pellets ? 4 : wd.rocket ? 5 : 1.2)); crime(0.3, 0.1); }
+}
+
+function nearPoi(rad) {
+  let best = null, bd = rad;
+  for (const p of W.pois) { const d = dist(P.x, P.y, p.x, p.y); if (d < bd && p.type !== 'hq') { bd = d; best = p; } }
+  return best;
+}
+function nearVehicle() {
+  let best = null, bd = 1e9;
+  for (const v of G.vehicles) { if (v.gone || v.wreck || v.fire > 0 || v.z > 0) continue; const d = dist(P.x, P.y, v.x, v.y) - v.t.len / 2; if (d < (v.t.boat ? 36 : 24) && d < bd) { bd = d; best = v; } }
+  return best;
+}
+function enterVehicle(v) {
+  if (v.npc) {
+    if (isCop(v)) {
+      crime(1.5, 1);
+      if (v.ai && !v.ai.deployed && !v.t.boat) { const s = sidePos(v, 1); makePed('cop', s.x, s.y, { home: v, state: 'chase' }); }
+    } else if (!v.vip && !v.t.boat) {
+      const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, {});
+      if (rnd.chance(0.2)) { d.state = 'brawl'; d.fleeT = 8; } else { d.state = 'flee'; d.fleeT = 8; d.fx = v.x; d.fy = v.y; }
+      crime(0.5, 0.3);
+    } else if (!v.vip) crime(0.4, 0.2);
+    S.stats.jacked++;
+  } else if (!v.owned) { S.stats.stolen++; if (isCop(v)) crime(1, 1); else crime(0.3, 0.06); }
+  if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }
+  if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }
+  v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
+  P.veh = v; P.swim = false; sfx('door');
+  questEvent('enter', v);
+  if (v.type === G.hotType && !G.quest) toast('The chop shop pays extra for a ' + v.t.name + ' today.');
+  if (v.type === 'taxi' && !G.quest) tip('cab', IN.touch ? 'This is a cab. Start a cab shift from the pause menu.' : 'This is a cab. Press T to start a cab shift.');
+  if (v.t.boat) tip('boat', 'Boats turn wide and stop slowly. Get out next to a dock or a beach, or you swim.');
+  else tip('drive', IN.touch ? 'Point the stick where you want to go. BRAKE is the handbrake.' : 'W/S throttle and brake, A/D steer, Space handbrake, E to get out.');
+  if (v.up.nos) tip('nos', IN.touch ? 'This car has nitro. Hold BOOST.' : 'This car has nitro. Hold Shift.');
+  startRadio();
+}
+function exitVehicle() {
+  const v = P.veh;
+  if (!v) return;
+  const sp = Math.abs(v.speed), c = Math.cos(v.a), s = Math.sin(v.a), k = v.t.wid / 2 + 13, hl = v.t.len / 2 + 12;
+  let spot = null;
+  const cands = [[s * k, -c * k], [-s * k, c * k], [-c * hl, -s * hl], [c * hl, s * hl]];
+  if (v.t.boat) for (const rr2 of [30, 46, 62]) for (let a = 0; a < 8; a++) cands.push([Math.cos(a * TAU / 8) * rr2, Math.sin(a * TAU / 8) * rr2]);
+  for (const o of cands) {
+    const x = v.x + o[0], y = v.y + o[1];
+    if (!M_PED[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_PED).hit) { spot = { x, y }; break; }
+  }
+  if (!spot) for (const o of cands) { const x = v.x + o[0], y = v.y + o[1]; if (!M_CAR[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_CAR).hit) { spot = { x, y }; break; } }   // into the water, then
+  if (!spot) spot = nearestLand(v.x, v.y);
+  P.veh = null; P.x = spot.x; P.y = spot.y; v.in.thr = 0; v.in.steer = 0; v.in.hb = true; v.in.nos = false;
+  sfx('door'); stopRadio(); styleBank();
+  if (sp > 150) { hurtPlayer(6 + sp * 0.05); toast('You bailed at speed.'); }
+  questEvent('exit', v);
+}
+function doAction() {
+  if (P.dead) return;
+  const poi = nearPoi(P.veh ? 58 : 40);
+  if (P.veh) {
+    if (poi && CAR_POI[poi.type] && Math.abs(P.veh.speed) < 70 && !P.veh.t.boat) { openPoi(poi); return; }
+    exitVehicle(); return;
+  }
+  const v = nearVehicle();
+  if (poi && !P.swim && !carFirst(v, poi)) { openPoi(poi); return; }
+  if (v) enterVehicle(v);
+}
+// A car parked beside a door: whichever you are standing closer to wins.
+const carFirst = (v, poi) => !!v && dist(P.x, P.y, v.x, v.y) - v.t.len / 2 < dist(P.x, P.y, poi.x, poi.y) - 10;
+function promptText() {
+  if (P.dead) return '';
+  const key = IN.touch ? '' : 'E — ';
+  const poi = nearPoi(P.veh ? 58 : 40);
+  if (P.veh) {
+    if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
+    const t = { garage: 'Paint & Plates', chop: 'Sell this car', modshop: 'Tune this car', race: 'Enter a race', safehouse: S.safe[poi.d] ? 'Safehouse garage' : '' }[poi.type];
+    return t ? key + t : '';
+  }
+  const nv = nearVehicle();
+  if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], phone: 'Answer the payphone', hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
+  if (nv) return key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
+  return '';
+}
+
+function stepPlayer(dt) {
+  P.cd -= dt; P.flash = Math.max(0, P.flash - dt * 1.3); P.punch = Math.max(0, P.punch - dt);
+  if (P.dead) return;
+  if (G.time - P.lastHurt > 7 && P.hp < P.maxHp * 0.4) P.hp = Math.min(P.maxHp * 0.4, P.hp + 4 * dt);
+  const k = IN.k, st = IN.stick;
+  const ax = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), ay = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
+  const sm = Math.hypot(st.x, st.y), stickOn = st.on && sm > 0.16;
+  const wx = G.cam.x + (IN.mx - G.vw / 2) / G.cam.zoom, wy = G.cam.y + (IN.my - G.vh / 2) / G.cam.zoom;
+  let firing = IN.mdown || IN.tb.fire || k.ControlLeft || k.ControlRight, aim;
+  if (P.veh) {
+    const v = P.veh;
+    let thr = -ay, steer = ax, hb = !!(k.Space || IN.tb.hb);
+    if (stickOn) {
+      const want = Math.atan2(st.y, st.x), d = angDiff(v.a, want);
+      if (Math.abs(d) > 2.4 && v.speed < 70) { thr = -sm; steer = clamp(-angDiff(v.a + Math.PI, want) * 2.2, -1, 1); }
+      else { steer = clamp(d * 2.2, -1, 1); thr = sm * (Math.abs(d) > 1.3 ? 0.55 : 1); }
+    }
+    v.in.thr = thr; v.in.steer = steer; v.in.hb = hb; v.in.nos = !!(k.ShiftLeft || k.ShiftRight || IN.tb.nos);
+    P.x = v.x; P.y = v.y; P.a = v.a; P.swim = false; P.breath = Math.min(1, P.breath + dt / 8);
+    S.stats.dist += Math.abs(v.speed) * dt; if (v.t.boat) S.stats.sea += Math.abs(v.speed) * dt;
+    if (hitKey('KeyH')) { sfx('horn'); alarm(v.x, v.y, 150, 'env'); }
+    if (hitKey('KeyR')) nextStation();
+    if (hitKey('KeyT') && v.type === 'taxi' && !G.quest) startCab();
+    aim = IN.touch ? autoTarget() : Math.atan2(wy - P.y, wx - P.x);
+    if (aim == null) aim = v.a;
+    if (firing && !IN.tb.hb) tryFire(aim);
+  } else {
+    let mx = stickOn ? st.x : ax, my = stickOn ? st.y : ay;
+    const m = Math.hypot(mx, my);
+    P.swim = W.tileAt(P.x, P.y) === T.WATER;
+    const sprint = !P.swim && m > 0.01 && (k.ShiftLeft || k.ShiftRight || (stickOn && sm > 0.93)) && P.stamina > 0.03;
+    const sp = (P.swim ? 66 : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1);
+    if (m > 0.01) {
+      mx /= m; my /= m;
+      const o = pushOut(clamp(P.x + mx * sp * dt, 90, W.PW - 90), clamp(P.y + my * sp * dt, 90, W.PH - 90), P.r, M_CAR);
+      P.x = o.x; P.y = o.y; P.moving = true; P.walk += sp * dt * 0.14;
+      if (sprint) P.stamina = Math.max(0, P.stamina - dt / (4 + S.perks.run * 1.5));
+    } else P.moving = false;
+    if (!sprint) P.stamina = Math.min(1, P.stamina + dt / 5);
+    if (P.swim) {
+      P.breath -= dt / (24 + 6 * S.perks.run);
+      if (P.breath <= 0) { P.breath = 0; hurtPlayer(11 * dt); }
+      if (rnd() < dt * 4 && m > 0.01) part('splash', P.x, P.y, (rnd() - 0.5) * 30, (rnd() - 0.5) * 30, 0.4, 2.5, '#e6f8f8', 1);
+      tip('swim', 'You can swim, slowly, and not for long. The bar under your health is your breath.');
+    } else P.breath = Math.min(1, P.breath + dt / 8);
+    if (IN.touch || G.time - IN.aimT > 4 && !IN.mdown) {
+      if (k.Space) firing = true;
+      aim = firing ? autoTarget() : null;
+      if (aim == null) aim = m > 0.01 ? Math.atan2(my, mx) : P.a;
+    } else aim = P.swim && m > 0.01 ? Math.atan2(my, mx) : Math.atan2(wy - P.y, wx - P.x);
+    P.a += clamp(angDiff(P.a, aim), -14 * dt, 14 * dt);
+    if (firing || k.Space) tryFire(P.a);
+  }
+  if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
+  for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
+  if (hitKey('KeyE', 'KeyF', 'Enter', 'tb_act')) doAction();
+}
+
+function hurtPlayer(dmg) {
+  if (P.dead || G.god) return;
+  if (P.armor > 0) { const ab = Math.min(P.armor, dmg * 0.7); P.armor -= ab; dmg -= ab; }
+  P.hp -= dmg; P.flash = Math.min(0.9, P.flash + 0.3 + dmg / 80); P.lastHurt = G.time;
+  questEvent('hurt', dmg);
+  if (P.hp <= 0) { P.hp = 0; playerDown('ko'); }
+}
+function playerDown(kind) {
+  if (P.dead) return;
+  P.dead = true; P.deadKind = kind; G.downT = 3.2;
+  if (P.veh) { const v = P.veh; P.veh = null; v.in.thr = 0; v.in.hb = true; v.in.nos = false; }
+  stopRadio(); styleBreak();
+  if (G.quest) failQuest(kind === 'ko' ? 'You went down.' : 'You got booked.');
+  if (kind === 'ko') S.stats.kos++; else S.stats.busts++;
+  banner(kind === 'ko' ? 'KNOCKED OUT' : 'BOOKED', kind === 'ko' ? 'The clinic will bill you.' : 'They kept your ammo.', 'stop');
+  sfx('fail');
+}
+function clearStreets() {
+  G.vehicles.length = 0; G.peds.length = 0; G.bullets.length = 0; G.pickups.length = 0; G.heli = null; G.sprays.length = 0;
+  for (const s of W.spots) s.v = null;
+  for (const m of W.moor) m.v = null;
+}
+function respawn() {
+  const kind = P.deadKind, type = kind === 'ko' ? 'clinic' : 'precinct';
+  let best = null, bd = Infinity;
+  for (const p of W.pois) if (p.type === type) { const d = dist(p.x, p.y, P.x, P.y); if (d < bd) { bd = d; best = p; } }
+  const fee = Math.min(kind === 'ko' ? 600 : 1000, Math.round(S.cash * (kind === 'ko' ? 0.1 : 0.15)));
+  S.cash -= fee;
+  if (kind === 'bust') { for (const w of WORDER) if (S.ammo[w]) S.ammo[w] = 0; P.armor = 0; P.weapon = 'fist'; }
+  clearStreets();
+  P.dead = false; P.hp = P.maxHp * (kind === 'ko' ? 0.6 : 1); P.x = best.x; P.y = best.y; P.veh = null; P.flash = 0; P.swim = false; P.breath = 1;
+  G.heat.v = 0; G.heat.level = 0; G.arrest = 0;
+  G.clock += kind === 'ko' ? 180 : 360;
+  G.cam.x = P.x; G.cam.y = P.y;
+  prewarm();
+  toast(kind === 'ko' ? best.name + ' patched you up' + (fee ? ' for ' + fmtCash(fee) + '.' : '.') : 'Released from ' + best.name + (fee ? '. Fine: ' + fmtCash(fee) + '.' : '.'));
+  saveGame();
+}
+
+// ---- style: drifts, near misses and air time build a chain that pays out ------
+const ST = { pts: 0, mult: 1, t: 0, label: '', driftT: 0, fastT: 0 };
+function style(label, pts) {
+  if (!P.veh || P.dead) return;
+  ST.pts += pts * ST.mult * (1 + 0.2 * S.perks.show); if (pts >= 40) ST.mult = Math.min(9, ST.mult + 1);
+  ST.t = 3.4; ST.label = label;
+}
+function styleBreak() { if (ST.pts >= 40 && !P.dead) floater(P.x, P.y - 34, 'Chain lost', '#ff8a80', 16); ST.pts = 0; ST.mult = 1; ST.t = 0; ST.label = ''; }
+function styleBank() {
+  if (ST.pts >= 60) {
+    const pts = Math.round(ST.pts), cash = Math.max(5, Math.round(pts * 0.2 / 5) * 5), v = P.veh;
+    addCash(cash); addXp(Math.round(pts / 90)); S.stats.style += pts; S.stats.bestChain = Math.max(S.stats.bestChain, pts);
+    if (v && v.up.nos) v.nitro = Math.min(1, v.nitro + pts / 900);
+    floater(P.x, P.y - 34, pts + ' style  +' + fmtCash(cash), '#ffe08a', 18); sfx('cash');
+  }
+  ST.pts = 0; ST.mult = 1; ST.t = 0; ST.label = '';
+}
+function stepStyle(dt) {
+  const v = P.veh;
+  if (v && !P.dead && v.z === 0) {
+    const sp = Math.abs(v.speed);
+    if (v.slip > (v.t.boat ? 150 : 95) && sp > 150 && (v.t.boat || surfaceAt(v.x, v.y) < 3)) {
+      ST.driftT += dt; ST.pts += (v.t.boat ? 25 : 55) * dt * ST.mult; ST.t = Math.max(ST.t, 1.7); ST.label = v.t.boat ? 'Powerslide' : 'Drift';
+      if (ST.driftT > 1.3) { ST.driftT = 0; ST.mult = Math.min(9, ST.mult + 1); }
+    } else ST.driftT = 0;
+    if (sp > v.t.max * 0.94 && sp > 400) { ST.fastT += dt; if (ST.fastT > 2.5) { ST.fastT = 0; style('Flat out', 60); } } else ST.fastT = 0;
+  }
+  if (ST.t > 0) { ST.t -= dt; if (ST.t <= 0) styleBank(); }
+}
+function stuntLanded(v, ok) {
+  const j = v.jump, d = dist(j.x0, j.y0, v.x, v.y), r = j.r;
+  if (!ok) { toast('Short by a car length. ' + Math.round(d / 10) + ' m.'); return; }
+  style('Air ' + Math.round(d / 10) + ' m', 80 + d * 0.5);
+  S.stats.air = Math.max(S.stats.air, d);
+  if (d >= r.need * 0.9 && !S.jumps[r.id]) {
+    S.jumps[r.id] = 1;
+    const n = S.jumps.filter(Boolean).length;
+    addCash(400); addXp(25); banner('STUNT JUMP', n + ' of ' + W.ramps.length + ' landed · ' + fmtCash(400), 'caution'); sfx('win');
+    if (n === W.ramps.length) { S.perkPts++; toast('Every jump in the county landed. +1 perk point.', true); }
+    saveGame();
+  }
+}
+function collectTape(t) {
+  S.tapes[t.id] = 1;
+  const n = S.tapes.filter(Boolean).length, big = n % 10 === 0;
+  addCash(big ? 2000 : 250); addXp(big ? 60 : 15); sfx(big ? 'rank' : 'win');
+  banner('TAPE FOUND', n + ' of ' + W.tapes.length + ' · ' + fmtCash(big ? 2000 : 250) + (big ? ' · +1 perk point' : ''), 'caution');
+  if (big) S.perkPts++;
+  saveGame();
+}
+
+// ---- heat: how badly the police want you ----------------------------------
+function copNear(rad) {
+  for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < rad) return true;
+  for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < rad) return true;
+  return false;
+}
+// A crime raises heat if an officer is close; otherwise only sometimes (someone phones it in).
+function crime(amt, unseenChance, minLevel) {
+  if (P.dead || G.state !== 'play') return;
+  const rural = W.districtAt(P.x, P.y) < 0;
+  if (!copNear(480) && rnd() > unseenChance * (rural ? 0.4 : 1)) return;
+  addHeat(amt, minLevel);
+}
+function addHeat(amt, minLevel) {
+  const h = G.heat, before = h.level;
+  if (h.v <= 0) { h.lastX = P.x; h.lastY = P.y; }
+  h.v = clamp(Math.max(h.v + amt, minLevel ? minLevel - 0.5 : 0), 0, 5);
+  h.level = Math.min(5, Math.ceil(h.v)); h.unseen = Math.min(h.unseen, 2);
+  if (h.level > before) { sfx('heat'); if (before === 0) tip('heat', 'The light bar shows your heat. Break line of sight until it fades, or respray at Paint & Plates.'); }
+}
+function stepHeat(dt) {
+  const h = G.heat;
+  G.arrest = Math.max(0, G.arrest - dt * 0.6);
+  if (h.v <= 0) { h.level = 0; h.seen = false; return; }
+  h.level = Math.min(5, Math.ceil(h.v));
+  const hidden = !P.veh && !P.swim && W.tileAt(P.x, P.y) === T.FOREST, eye = hidden ? 150 : 430;
+  let seen = !!(G.heli && G.heli.sees);
+  if (!seen) for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < eye && losClear(p.x, p.y, P.x, P.y)) { seen = true; break; }
+  if (!seen) for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < eye - 30 && losClear(v.x, v.y, P.x, P.y)) { seen = true; break; }
+  h.seen = seen;
+  if (seen) { h.lastX = P.x; h.lastY = P.y; h.unseen = 0; } else h.unseen += dt * (1 + 0.2 * S.perks.low);
+  const need = 7 + h.level * 4.5;
+  h.evade = clamp(h.unseen / need, 0, 1);
+  if (h.unseen >= need) {
+    const lv = h.level; h.v = 0; h.level = 0; h.unseen = 0; h.evade = 0;
+    addXp(6 * lv); S.stats.escapes++; toast('You lost them.'); sfx('pick'); if (P.veh) style('Clean getaway', 60 * lv);
+  }
+  if (G.arrest >= 1.3) playerDown('bust');
+}
+function stepPolice(dt) {
+  const h = G.heat;
+  G.polT -= dt; G.blockT -= dt;
+  if (h.level < 1 || G.polT > 0 || P.dead) return;
+  G.polT = 0.6;
+  const wet = P.swim || (P.veh && P.veh.t.boat);
+  let n = 0, nb = 0;
+  for (const v of G.vehicles) if (v.npc && v.ai) { if (v.ai.kind === 'police') n++; else if (v.ai.kind === 'pboat') nb++; }
+  // patrol cars already nearby join in first
+  for (const v of G.vehicles) if (n < 7 && v.npc && v.ai && v.ai.kind === 'traffic' && isCop(v) && dist(v.x, v.y, P.x, P.y) < 900) { startPolice(v); n++; }
+  if (wet && h.level >= 2 && nb < [0, 0, 1, 2, 2, 3][h.level]) {   // harbour patrol
+    for (let k = 0; k < 12; k++) {
+      const a = rnd() * TAU, r = G.viewR + rnd.range(150, 500), x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r;
+      if (!waterAt(x, y) || !waterAt(x + 60, y) || !waterAt(x - 60, y) || !waterAt(x, y + 60) || !waterAt(x, y - 60)) continue;
+      const v = makeVehicle('pboat', x, y, Math.atan2(P.y - y, P.x - x)); v.npc = true; v.siren = true; v.ai = { kind: 'pboat', avT: 0, av: 0, cd: 1.5, stuckT: 0 }; v.vx = Math.cos(v.a) * 150; v.vy = Math.sin(v.a) * 150;
+      break;
+    }
+  }
+  if (n >= (wet ? 2 : [0, 1, 2, 3, 5, 7][h.level])) return;
+  const pv = P.veh;
+  // a roadblock ahead, when you are running down a country road
+  if (h.level >= 3 && G.blockT <= 0 && pv && !pv.t.boat && Math.abs(pv.speed) > 240 && W.districtAt(P.x, P.y) < 0) {
+    const ne = nearestEdge(P.x, P.y, 160, true);
+    if (ne && ne.e.rural) {
+      const q0 = edgeAt(ne.e, ne.s), fwd = q0.tx * pv.vx + q0.ty * pv.vy >= 0, s = ne.s + (fwd ? 1 : -1) * rnd.range(1300, 1700);
+      if (s > 200 && s < ne.e.len - 200) {
+        const q = edgeAt(ne.e, s), bx = q.x, by = q.y, nx = -q.ty, ny = q.tx, ang = Math.atan2(ny, nx);
+        if (!onScreen(bx, by, 200)) {
+          for (const o of [-0.55, 0.55]) { const v = makeVehicle(h.level >= 4 ? 'swat' : 'police', bx + nx * ne.e.hw * TILE * o, by + ny * ne.e.hw * TILE * o, ang + (o > 0 ? 0 : Math.PI)); startPolice(v); v.ai.block = 22; }
+          G.blockT = 16; G.polT = 2;
+          return;
+        }
+      }
+    }
+    G.blockT = 3;
+  }
+  const cands = nodesInRing(P.x, P.y, G.viewR + 120, G.viewR + 700);
+  if (!cands.length) return;
+  const nd = rnd.pick(cands), r = routePts(nd.x, nd.y, P.x, P.y), nx = r && r.pts.length > 2 ? r.pts[2] : W.nodes[nd.adj[0].to];
+  const roll = rnd(), type = h.level >= 4 ? (roll < 0.35 ? 'swat' : roll < 0.7 ? 'pursuit' : 'police') : h.level === 3 && roll < 0.3 ? 'pursuit' : 'police';
+  const v = makeVehicle(type, nd.x, nd.y, Math.atan2(nx.y - nd.y, nx.x - nd.x));
+  startPolice(v); v.vx = Math.cos(v.a) * 200; v.vy = Math.sin(v.a) * 200;
+  G.polT = 2.4 - h.level * 0.3;
+}
+
+function stepCamera(dt) {
+  const cam = G.cam, v = P.veh, sp = v ? Math.hypot(v.vx, v.vy) : 0;
+  const base = Math.min(G.vw, G.vh) / (G.vw < 720 ? 560 : 700);
+  const tz = base * (v ? lerp(0.94, 0.56, clamp(sp / 620, 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : 1.04);
+  cam.zoom += (tz - cam.zoom) * Math.min(1, dt * 2);
+  const lx = v ? clamp(v.vx * 0.36, -230, 230) : Math.cos(P.a) * 34, ly = v ? clamp(v.vy * 0.36, -230, 230) : Math.sin(P.a) * 34;
+  cam.x += (P.x + lx - cam.x) * Math.min(1, dt * 4.5); cam.y += (P.y + ly - cam.y) * Math.min(1, dt * 4.5);
+  G.shake = Math.max(0, G.shake - dt * 30);
+  G.shx = (rnd() - 0.5) * G.shake; G.shy = (rnd() - 0.5) * G.shake;
+  G.viewR = Math.hypot(G.vw, G.vh) / 2 / cam.zoom;
+}
