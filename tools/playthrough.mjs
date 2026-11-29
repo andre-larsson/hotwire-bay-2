@@ -6,7 +6,8 @@ export default async ({ evaluate, sleep }) => {
   const ev = s => evaluate(`(() => { try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   await evaluate(`document.getElementById("seedIn").value=${JSON.stringify(seed)}; document.getElementById("btnNew").click()`);
   await sleep(800);
-  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel .x").click()');
+  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
   await ev(`G.god = true; S.rank = 12; S.cash = 5000; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
     window.go = (x, y) => { const v = P.veh; if (v) { v.x = x; v.y = y; v.vx = v.vy = 0; v.speed = 0; } P.x = x; P.y = y; };
     window.needCar = (type) => { if (P.veh && !P.veh.t.boat && !P.veh.t.bike) return P.veh; if (P.veh) exitVehicle(); const v = makeVehicle(type || 'sports', P.x, P.y, 0, {}); enterVehicle(v); return v; };

@@ -13,7 +13,8 @@ export default async ({ evaluate, sleep }) => {
   const ev = s => evaluate(`(() => { try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   await evaluate(`document.getElementById("seedIn").value=${JSON.stringify(seed)}; document.getElementById("btnNew").click()`);
   await sleep(800);
-  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel .x").click()');
+  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
   await ev(`G.god = true; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
     recordEvent = (e, secs) => { window.__t = secs; };
     // the bot: throttle down, steer at the first marker, handbrake when it is far off the nose

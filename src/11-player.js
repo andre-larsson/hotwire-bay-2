@@ -232,7 +232,7 @@ function playerDown(kind) {
   P.dead = true; P.deadKind = kind; G.downT = 3.2;
   if (P.veh) { const v = P.veh; P.veh = null; v.in.thr = 0; v.in.hb = true; v.in.nos = false; }
   stopRadio(); styleBreak();
-  if (G.quest) failQuest(kind === 'ko' ? 'You went down.' : 'You got booked.');
+  if (G.quest && G.quest.type !== 'intro') failQuest(kind === 'ko' ? 'You went down.' : 'You got booked.');   // the first day survives it
   if (kind === 'ko') S.stats.kos++; else S.stats.busts++;
   banner(kind === 'ko' ? 'KNOCKED OUT' : 'BOOKED', holds('downtown') ? 'Your friends downtown are making calls.' : kind === 'ko' ? 'The clinic will bill you.' : 'They kept your ammo.', 'stop');
   sfx('fail');

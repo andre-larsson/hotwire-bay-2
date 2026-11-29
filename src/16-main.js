@@ -140,7 +140,8 @@ function step(dt) {
   S.day = 1 + Math.floor(G.clock / 1440);
   const pd = Math.floor((G.clock - 360) / 1440);
   if (pd > G.payDay) { G.payDay = pd; dailyIncome(); }
-  if (P.dead) { G.downT -= dt; if (G.downT <= 0) respawn(); }
+  if (P.dead) { G.downT -= dt; if (G.downT <= 0) { if (G.retry) openRetry(); else respawn(); } }   // a failed job offers its checkpoint before the clinic does
+  else stepRetry(dt);
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);
@@ -164,7 +165,7 @@ function startGame(seedText, save) {
   else { G.vehicles = []; G.peds = []; G.bullets = []; G.pickups = []; G.particles = []; G.decals = []; G.floaters = []; G.sprays = []; for (const s of W.spots) { s.v = null; s.taken = false; } for (const m of W.moor) { m.v = null; m.taken = false; } for (const o of G.broken) o.dead = false; G.broken = []; }
   S = save || newSave(seedText);
   initProgress();
-  G.clock = S.clock; G.payDay = Math.floor((G.clock - 360) / 1440); G.time = 0; G.quest = null; G.boards = {}; G.gps = null; G.waypoint = null; G.heli = null; G.heliT = 0;
+  G.clock = S.clock; G.payDay = Math.floor((G.clock - 360) / 1440); G.time = 0; G.quest = null; G.retry = null; G.boards = {}; G.gps = null; G.waypoint = null; G.heli = null; G.heliT = 0;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'suv']);
   ST.pts = 0; ST.mult = 1; ST.t = 0;
   const h = W.home;
@@ -175,15 +176,9 @@ function startGame(seedText, save) {
   prewarm();
   if (!save) {   // a tired first car, parked on the pavement by your door
     const tx = -h.ny, ty = h.nx;
-    makeVehicle('compact', h.x + tx * 74, h.y + ty * 74, Math.atan2(ty, tx), { parked: true, owned: true, hp: 60, color: '#8c8f94' });
-    const hello = () => {
-      toast('Welcome to ' + dn(W.starter) + '. The grey Pip by your door is yours.', true);
-      setTimeout(() => tip('move', IN.touch ? 'Drag on the left to move. USE gets you into a car. FIRE throws a punch.' : 'WASD to move, mouse to aim, click to punch. E gets you into any car.'), 2500);
-      setTimeout(() => tip('jobs', 'Yellow diamonds on the radar are people with work. M opens the map of the whole county.'), 9000);
-    };
-    // First game in this browser: the tutorial comes first, and the welcome waits until it closes.
-    if (tutSeen()) hello(); else openTutorial(hello);
-  } else toast('Back in ' + dn(W.starter) + '. Day ' + S.day + '.');
+    openIntro(makeVehicle('compact', h.x + tx * 74, h.y + ty * 74, Math.atan2(ty, tx), { parked: true, owned: true, hp: 60, color: '#8c8f94' }));
+  } else if (!S.intro) openIntro();   // left before the first day was done: offer it again
+  else toast('Back in ' + dn(W.starter) + '. Day ' + S.day + '.');
   saveGame();
 }
 function toTitle() {

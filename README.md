@@ -59,7 +59,17 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   boats, and a helicopter at high heat. Trees hide you from the helicopter.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
-- **Car radio.** Three synthesised stations.
+- **Car radio.** Three synthesised stations. `R`, or a click on the station
+  name in the car box, moves to the next one.
+- **A first day.** A new game opens on a card that offers a guided first job:
+  walk to your car, drive to the contact, deliver a parcel with one light of
+  heat on it, go home and rest. Each step waits until you have done it. It
+  can be skipped, and played again from the pause menu.
+- **Retry.** A job that fails can be run again from its checkpoint: where you
+  took it, or where its clock started. You get back the car, health and ammo
+  you had there.
+- **No pay for hurting bystanders.** People on the pavement carry nothing, and
+  nobody who is run over drops cash.
 
 What it keeps from the first game: contacts and payphones with generated jobs,
 the five-level heat bar, ranks and perks, district pull, safehouses, takeovers
@@ -77,7 +87,7 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | `Space` | Handbrake in a car, fire on foot |
 | `Shift` | Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle |
 | `Q`, mouse wheel, `1`–`8` | Switch weapon |
-| `R` | Next radio station |
+| `R` | Next radio station (or click the station in the car box) |
 | `T` | Start a cab shift (in a Bay Cab) |
 | `H` | Horn, or the bell on a bicycle |
 | `M` or `Tab` | Map and status (click the map to set a waypoint) |
@@ -107,7 +117,7 @@ They share one global scope, so there are no imports.
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
-| `14-ui.js` | HUD, radar, panels, map, tutorial |
+| `14-ui.js` | HUD, radar, panels, map, first-day card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
 | `16-main.js` | Game state, spawning, the loop, boot |
 
@@ -118,6 +128,8 @@ node tools/test-world.mjs                       # generator checks on ten seeds,
 node tools/test-world.mjs --png out harbor      # also writes a map image
 node tools/drive.mjs tools/smoke.mjs            # starts every job, opens every panel, maxes heat
 node tools/drive.mjs tools/playthrough.mjs      # plays every job, big job and landmark event to the payout
+node tools/drive.mjs tools/intro.mjs             # plays the guided first day to the payout
+node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
 node tools/serve.mjs                            # serves the folder at http://localhost:8080/

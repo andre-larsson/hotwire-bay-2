@@ -5,7 +5,8 @@ export default async ({ evaluate, sleep }) => {
   const ev = s => evaluate(`(() => { const h = __hb, G = h.G, P = h.P, W = h.W, S = h.S; try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
-  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel .x").click()');
+  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
   await ev(`G.god = true; S.rank = 12; S.cash = 1e6; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   let fails = 0;
   const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };

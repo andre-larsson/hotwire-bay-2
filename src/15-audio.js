@@ -127,8 +127,12 @@ function stepRadio(now) {
 }
 function startRadio() { if (AU.ctx && S.music) { RADIO.on = true; RADIO.next = 0; RADIO.step = 0; } }
 function stopRadio() { RADIO.on = false; }
-function nextStation() {
-  if (!S.music) { toast('The radio is off. Turn it on in the pause menu.'); return; }
-  S.station = (S.station + 1) % STATIONS.length; RADIO.step = 0; RADIO.on = true;
-  toast('♪ ' + STATIONS[S.station].name); sfx('ui');
+// R, the radio row in the car box, or the pause menu (`quiet`: no toast behind the panel). With the radio
+// switched off, it switches it on instead.
+function nextStation(quiet) {
+  const v = P.veh, plays = !!v && !v.t.pedal;
+  if (!S.music) { S.music = true; if (plays) startRadio(); }
+  else { S.station = (S.station + 1) % STATIONS.length; RADIO.step = 0; if (plays) RADIO.on = true; }
+  if (!quiet) toast('♪ ' + STATIONS[S.station].name);
+  sfx('ui'); saveGame();
 }

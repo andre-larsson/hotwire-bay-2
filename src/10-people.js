@@ -165,16 +165,18 @@ function hurtPed(p, dmg, team, runover) {
     else if (p.kind === 'gang' || p.kind === 'target') { p.hostile = true; rally(p); }
     else if (p.hp > 0) { crime(0.35, 0.15); if (p.kind === 'civ') { if (!runover && rnd.chance(0.18)) { p.state = 'brawl'; p.fleeT = 7; } else { p.state = 'flee'; p.fleeT = 8; p.fx = P.x; p.fy = P.y; } } }
   }
-  if (p.hp <= 0) killPed(p, team);
+  if (p.hp <= 0) killPed(p, team, runover);
 }
-function killPed(p, team) {
+// Bystanders carry nothing worth taking, and nobody who was run over drops cash: hurting people on the
+// pavement never pays. Gang members and marked targets do drop it, when they go down in a fight.
+function killPed(p, team, runover) {
   p.dead = true; p.deadT = 0; p.moving = false; decal({ k: 1, x: p.x, y: p.y, r: 9 + rnd() * 5 });
   const drop = (k, o) => G.pickups.push(Object.assign({ k, x: p.x + rnd.range(-10, 10), y: p.y + rnd.range(-10, 10), life: 40 }, o));
   const lucky = 1 + 0.25 * S.perks.deep;
-  if (p.kind === 'civ') { if (rnd.chance(0.7)) drop('cash', { amt: Math.round(rnd.range(8, 45) * lucky) }); }
-  else if (p.kind === 'gang') { drop('cash', { amt: Math.round(rnd.range(30, 110) * lucky) }); if (p.weapon && rnd.chance(0.55)) drop('ammo', { w: p.weapon }); if (rnd.chance(0.2)) drop('med', {}); }
+  if (p.kind === 'civ') { /* nothing */ }
+  else if (p.kind === 'gang') { if (!runover) drop('cash', { amt: Math.round(rnd.range(30, 110) * lucky) }); if (p.weapon && rnd.chance(0.55)) drop('ammo', { w: p.weapon }); if (rnd.chance(0.2)) drop('med', {}); }
   else if (isLaw(p)) { if (rnd.chance(0.6)) drop('ammo', { w: p.weapon }); if (rnd.chance(p.kind === 'swat' ? 0.4 : 0.1)) drop('armor', {}); }
-  else if (p.kind === 'target') drop('cash', { amt: Math.round(rnd.range(150, 380) * lucky) });
+  else if (p.kind === 'target' && !runover) drop('cash', { amt: Math.round(rnd.range(150, 380) * lucky) });
   if (team === 'player') {
     S.stats.kills++;
     if (isLaw(p)) crime(1.6, 1, 3);

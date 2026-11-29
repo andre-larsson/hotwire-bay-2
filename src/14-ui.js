@@ -62,14 +62,15 @@ function updateHud(dt) {
     setTxt('carPct', Math.ceil(hp * 100) + '%'); setW('carHp', hp * 100);
     if (UI.last.carLvl !== lvl) { UI.last.carLvl = lvl; $('carBox').className = lvl; }
     const tank = v.up.nos > 0 || !!v.t.pedal; setVis('carNos', tank); setVis('nosLbl', tank); if (tank) { setTxt('nosTxt', v.t.pedal ? 'Legs' : 'Nitro'); setW('carNos', v.nitro * 100); }
-    setVis('radioTxt', !!RADIO.on && S.music); if (RADIO.on) setTxt('radioTxt', '♪ ' + STATIONS[S.station].name);
+    const radio = !v.t.pedal; setVis('radioBtn', radio); if (radio) { setTxt('radioTxt', S.music ? '♪ ' + STATIONS[S.station].name : '♪ Radio off'); setTxt('radioKey', !S.music ? 'On' : IN.touch ? 'Next' : 'R'); }
   }
   const chain = ST.pts >= 20 && !!v;
   setVis('style', chain);
   if (chain) { setTxt('styleLbl', ST.label); setTxt('stylePts', String(Math.round(ST.pts))); setTxt('styleMul', '×' + ST.mult); }
   const q = G.quest;
   setVis('job', !!q);
-  if (q) { setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
+  if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
+    setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
   const pr = promptText();
   setVis('prompt', !!pr && !IN.touch); if (pr) setTxt('prompt', pr);
   if (IN.touch) { setTxt('tbAct', v ? (pr ? 'USE' : 'EXIT') : pr ? (pr.includes('Jack') || pr.includes('Take the') ? 'DRIVE' : 'USE') : 'USE'); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal)); $('tbAct').classList.toggle('ready', !!pr || !!v); }
@@ -127,13 +128,20 @@ const carLine = r => { const u = r.up, bits = Object.keys(UPGRADES).filter(k => 
 function renderPanel() {
   const pn = UI.panel, poi = pn.poi, d = poi ? poiDistrict(poi) : null, where = poi ? (poi.d >= 0 ? d.name : 'County') : '', el = $('panel');
   let h = '';
-  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
+  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', retry: 'caution-top', intro: 'green-top', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
   if (pn.kind === 'jobs') {
     const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi), tk = takeoverState(d);
     if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
     else h += head(contact ? 'Contact · ' + d.name : 'Payphone · ' + where, contact ? d.contact.name : 'A voice with work', contact ? d.contact.name.split(' ')[0] + ' ' + d.contact.trade + ' and needs a driver.' : 'One gig per call. Pays a little extra, earns a little less pull.');
     h += '<div class="body">';
     if (!race) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
+    if (introMeet(poi)) {
+      const q = G.quest, first = esc(firstName(d));
+      h += '<p class="story"><b>Stranger</b>“So you are the new driver. Show me. This parcel goes across town, and it is a little warm, so keep clear of the police until they lose interest.”</p>'
+        + '<article class="offer big"><div class="otop"><span class="chip">First day</span><span class="pay">' + fmtCash(q.cash) + '</span></div><h3>A warm parcel</h3><p>Every job pays three things. <b>Cash</b> buys cars, weapons and safehouses. <b>Reputation</b> raises your rank. <b>Pull</b> is your hold on ' + first + '’s district, shown by the bar above.</p>'
+        + '<div class="obot"><span>' + (q.cash ? '+' + q.xp + ' rep · +' + q.inf + '% pull' : 'A second first day pays nothing') + '</span>' + btn('Take the parcel', 'introgo', '', false, 'primary go') + '</div></article></div>';
+      el.innerHTML = h + foot(); return;
+    }
     if (contact) h += '<p class="story"><b>' + TRUST[trust(d)] + '</b>' + esc(storyLine(d)) + '</p>';
     if (G.quest) h += '<div class="note">You are already on a job: <b>' + esc(G.quest.title) + '</b>. ' + btn('Walk away from it', 'abandon', '', false, 'ghost') + '</div>';
     if (contact && !ds.owned) {
@@ -199,7 +207,7 @@ function renderPanel() {
     h += head('Safehouse · ' + d.name, poi.name, own ? 'Yours. The lock even works.' : 'For sale by a motivated owner.') + '<div class="body">';
     if (!own) h += row('Buy this place', 'A bed, a garage and somewhere to lie low. You need one here before you can take ' + esc(d.name) + '.', btn('Buy ' + fmtCash(cost), 'buysafe', '', S.cash < cost, 'primary'));
     else {
-      if (!v) h += row('Rest until morning', 'Full health, heat gone, game saved.' + (G.heat.seen ? ' Not with the police watching the door.' : ''), btn('Rest', 'rest', 0, G.heat.seen || !!G.quest, 'primary'));
+      if (!v) h += row('Rest until morning', 'Full health, heat gone, game saved.' + (G.heat.seen ? ' Not with the police watching the door.' : ''), btn('Rest', 'rest', 0, G.heat.seen || (!!G.quest && !introRest()), 'primary' + (introRest() ? ' go' : '')));
       h += '<p class="label">Garage · ' + S.garage.length + ' of ' + garageMax() + ' · shared by all your safehouses</p>';
       if (v) h += row('Store the ' + esc(v.t.name), carLine(carRecord(v)) + '. It will be here, or at any other safehouse you own.', btn('Store', 'store', '', S.garage.length >= garageMax() || v.t.boat || isCop(v) || !!v.q, 'primary'));
       if (!S.garage.length) h += '<p class="empty">Empty. Drive a car onto the marker to keep it.</p>';
@@ -234,11 +242,25 @@ function renderPanel() {
     } else h += helpHtml();
     h += '</div>';
   } else if (pn.kind === 'pause') {
-    h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Tutorial', 'tutorial')
+    h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart'))
       + (P.veh && P.veh.type === 'taxi' && !G.quest ? btn('Start a cab shift', 'cab') : '') + (G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the current job', 'abandon') : '')
-      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>';
+      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + (S.music ? btn('Station: ' + STATIONS[S.station].name, 'station') : '') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
+  } else if (pn.kind === 'retry') {
+    const r = G.retry, cp = r.cp, car = cp.car ? VTYPES[cp.car.type].name : '', down = P.dead;
+    h += head(r.ev ? 'Event over' : 'Job failed', r.title, r.why || (down ? (P.deadKind === 'ko' ? 'You went down.' : 'You got booked.') : '')) + '<div class="body">'
+      + row('Try again', 'Back to ' + (cp.timed ? 'where the clock started' : 'where you took it') + (car ? ', in the ' + esc(car) : '') + ', with the health and ammo you had there. The police forget you.', btn('Retry', 'retry', '', false, 'primary go'))
+      + row('Let it go', down ? (P.deadKind === 'ko' ? 'Wake up at the clinic and pay the bill.' : 'Pay the fine at the precinct. They keep your ammo and armour.') : 'The job is gone. There is always more work.', btn(down ? 'Give up' : 'Let it go', 'close', '', false, 'ghost')) + '</div>';
+  } else if (pn.kind === 'intro') {
+    // The opening card. It has no close button: it goes away with one of its two answers.
+    const tc = IN.touch, d = W.districts[W.starter], first = esc(firstName(d));
+    const keys = tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
+    h += '<header><div><div class="eyebrow">Day ' + S.day + ' · seed ' + esc(W.seedText) + '</div><h2>First day in ' + esc(d.name) + '</h2><p class="sub">' + first + ' has an errand for a new driver.</p></div></header>'
+      + '<div class="body"><p>It takes about three minutes and shows you how the county works: your car, a job, the police and your safehouse.</p>'
+      + '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
+      + '<p>The dark card with the yellow edge always says what to do next.</p></div>'
+      + '<footer class="tutnav">' + btn('Skip it', 'introskip', '', false, 'ghost') + '<span></span>' + btn('Start the first day', 'introstart', '', false, 'primary go') + '</footer>';
   } else if (pn.kind === 'tutorial') {
     const pages = tutorialPages(), n = pages.length, pg = clamp(pn.page || 0, 0, n - 1), p = pages[pg];
     h += head('How to play · ' + (pg + 1) + ' of ' + n, p.title, p.sub) + '<div class="body tut">' + p.body + '</div>'
@@ -246,16 +268,17 @@ function renderPanel() {
       + '<span class="dots" aria-hidden="true">' + pages.map((_, i) => '<i' + (i === pg ? ' class="on"' : '') + '></i>').join('') + '</span>'
       + (pg < n - 1 ? btn('Next', 'tpage', pg + 1, false, 'primary go') : btn('Hit the street', 'close', '', false, 'primary go')) + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial'].includes(pn.kind)) h += foot();
+  if (!['pause', 'win', 'tutorial', 'intro'].includes(pn.kind)) h += foot();
   el.innerHTML = h;
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q, wheel, 1–8', 'Switch weapon'], ['R', 'Next radio station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q, wheel, 1–8', 'Switch weapon'], ['R', 'Next radio station. A click on the station name in the car box does the same'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
     + '<p>On a touch screen: drag the left half of the screen to move or steer, and use the buttons on the right.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
+    + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
     + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
     + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the rev bar under the speed shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold Shift to sprint until they give out.</p>'
@@ -265,15 +288,13 @@ function helpHtml() {
     + '<p><b>Landmark events:</b> the airstrip, the quarry, the lighthouse and the scrapyard each run one against the clock. Bronze, silver and gold pay the first time you reach them.</p>';
 }
 
-// ---- tutorial: six short pages on the first new game, replayable from pause ---
-// "Seen" lives in its own key, not in the save, so starting a new county does not repeat it.
-const TUT_KEY = 'hotwire-bay-2-tutorial-v1';
-function tutSeen() { try { return !!localStorage.getItem(TUT_KEY); } catch (e) { return false; } }
-function openTutorial(then) {
-  openPanel('tutorial');
-  UI.panel.page = 0;
-  UI.panel.then = () => { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* storage may be unavailable */ } if (then) then(); };
-}
+// ---- the full guide: six short pages, opened from the pause menu. New games start with the first day instead
+// (the 'intro' panel here, and the mission at the end of 12-jobs.js).
+function openTutorial() { openPanel('tutorial'); UI.panel.page = 0; }
+// Offered when a job fails. Closing it any other way than Retry lets the job go, and a player who is down
+// then wakes at the clinic or the precinct as usual.
+function openRetry() { openPanel('retry'); UI.panel.then = () => { G.retry = null; if (P.dead) respawn(); }; }
+function openIntro(car) { openPanel('intro'); UI.panel.car = car || null; }
 // Built on every render, so it follows the current input (touch or keys) and the current world.
 function tutorialPages() {
   const tc = IN.touch, use = tc ? 'USE' : 'E', home = esc(W.districts[W.starter].name), nd = W.districts.length;
@@ -307,7 +328,8 @@ function tutorialPages() {
         + item(blank, 'Hide', 'Get out of their sight and stay there until the lights go out. Trees hide you from the helicopter.')
         + item(ico('garage'), 'Respray', 'Drive into Paint &amp; Plates while nobody is watching.')
         + item(ico('safehouse'), 'Rest', 'Sleep at a safehouse you own, or at the motel. It also heals you and saves the game.')
-        + label('If it goes wrong, the current job is lost')
+        + label('If it goes wrong, you can retry the job or let it go')
+        + item(blank, 'Retry', 'A failed job starts again from where you took it, or from where its clock started.')
         + item(ico('clinic'), 'Knocked out', 'You wake at a clinic and pay the bill.')
         + item(ico('precinct'), 'Booked', 'You pay a fine and lose your ammo and armour.') },
     { title: 'The county', sub: 'One city, four towns, and a lot of road between them.',
@@ -370,10 +392,14 @@ function panelAct(act, arg) {
     case 'mapmode': UI.mapMode = arg; break;
     case 'status': openPanel('status', null, arg); return;
     case 'tutorial': openTutorial(); return;
+    case 'introstart': closePanel(); startIntro(pn.car); saveGame(); return;
+    case 'introskip': S.intro = 1; closePanel(); saveGame(); toast('Welcome to ' + dn(W.starter) + '. The grey Pip by your door is yours.', true); setTimeout(() => { if (G.state === 'play') toast('Yellow diamonds on the radar have work. The full guide is in the pause menu, under How to play.', true); }, 5000); return;
+    case 'retry': pn.then = null; closePanel(); retryQuest(); return;
+    case 'introgo': closePanel(); introTake(); return;
     case 'tpage': pn.page = +arg; renderPanel(); focusPanel(); sfx('ui'); return;
     case 'take': { const o = arg === 'takeover' ? takeoverOffer(W.districts[poi.d]) : arg === 'big' ? bigOffer(poi) : boardOffers(poi).find(x => String(x.id) === arg); if (o && !G.quest) { closePanel(); startQuest(o); } return; }
     case 'event': if (!G.quest) { closePanel(); startEvent(W.events[poi.ev]); } return;
-    case 'abandon': failQuest('You walked away from it.'); if (pn.kind === 'pause') { closePanel(); return; } break;
+    case 'abandon': failQuest('You walked away from it.', true); if (pn.kind === 'pause') { closePanel(); return; } break;
     case 'cab': closePanel(); startCab(); return;
     case 'buyw': { const w = WEAPONS[arg]; if (S.rank >= w.rank && spend(gearPrice(arg, w.price))) { S.weapons[arg] = true; if (!w.melee) S.ammo[arg] += w.pack; P.weapon = arg; } break; }
     case 'ammo': { const w = WEAPONS[arg]; if (spend(gearPrice(arg, w.ammoPrice))) S.ammo[arg] += Math.round(w.pack * (1 + 0.25 * S.perks.deep)); break; }
@@ -387,10 +413,11 @@ function panelAct(act, arg) {
     case 'heal': if (spend(price(Math.ceil((P.maxHp - P.hp) * 1.2)))) P.hp = P.maxHp; break;
     case 'sell': if (v && S.chopN < chopMax()) { const val = chopValue(v); exitVehicle(); v.gone = true; S.chopN++; S.stats.sold++; addCash(val); addXp(5); sfx('cash'); closePanel(); toast('Sold for ' + fmtCash(val) + '.'); saveGame(); return; } break;
     case 'buysafe': { const d = W.districts[poi.d]; if (spend(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)])) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
-    case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); closePanel(); saveGame(); toast('You slept. It is morning.'); return; }
+    case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); const first = introRest(); closePanel(); toast('You slept. It is morning.'); if (first) finishQuest(); saveGame(); return; }
     case 'perk': buyPerk(arg); break;
     case 'sound': S.sound = !S.sound; auMute(); break;
     case 'music': S.music = !S.music; if (S.music && P.veh) startRadio(); else stopRadio(); break;
+    case 'station': nextStation(true); break;
     case 'depth': S.depth = !S.depth; G.depthK = S.depth ? 1 : 0; break;
     case 'quit': saveGame(); closePanel(); toTitle(); return;
   }
@@ -401,12 +428,15 @@ function bindUI() {
   UI.radar = $('radar').getContext('2d');
   $('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) panelAct(b.dataset.act, b.dataset.arg); });
   // A stray tap outside should not throw away the win screen or the tutorial.
-  $('overlay').addEventListener('pointerdown', e => { if (e.target === $('overlay') && UI.panel && UI.panel.kind !== 'win' && UI.panel.kind !== 'tutorial') closePanel(); });
+  $('overlay').addEventListener('pointerdown', e => { if (e.target === $('overlay') && UI.panel && !['win', 'tutorial', 'intro'].includes(UI.panel.kind)) closePanel(); });
+  // The radio row in the car box. It must not keep the focus, or Space (the handbrake) would press it again.
+  $('radioBtn').addEventListener('pointerdown', e => e.preventDefault());
+  $('radioBtn').addEventListener('click', e => { e.currentTarget.blur(); nextStation(); });
   $('btnMap').addEventListener('click', () => openPanel('status', null, 'map'));
   $('btnPause').addEventListener('click', () => openPanel('pause'));
   addEventListener('keydown', e => {
     if (G.state !== 'play' || (e.target && e.target.tagName === 'INPUT')) return;
-    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (UI.panel) closePanel(); else openPanel('pause'); e.preventDefault(); }
+    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (!UI.panel) openPanel('pause'); else if (UI.panel.kind !== 'intro') closePanel(); e.preventDefault(); }
     else if (e.code === 'KeyM' || e.code === 'Tab') { if (UI.panel && UI.panel.kind === 'status') closePanel(); else if (!UI.panel) openPanel('status', null, 'map'); e.preventDefault(); }
     else if (UI.panel && UI.panel.kind === 'tutorial' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
       // arrows only turn pages; they never skip or finish the tutorial by accident

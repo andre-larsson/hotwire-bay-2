@@ -22,7 +22,7 @@ const QT = {
   heist:   { label: 'Heist',             rank: 7, base: 1900, xp: 260 },
   circuit: { label: 'Circuit race',      rank: 99, base: 500, xp: 90 },   // only at the speedway
 };
-const COLOR_NAME = { '#c0392b': 'red', '#2e6fb5': 'blue', '#e8e4d8': 'white', '#2f3640': 'black', '#3f8f6b': 'green', '#d98a2b': 'orange', '#7b5ea7': 'purple', '#8c8f94': 'silver', '#16a3a8': 'teal', '#a33a5c': 'maroon' };
+const COLOR_NAME = { '#e2574c': 'red', '#3f8fc4': 'blue', '#fff3dc': 'cream', '#3b3a5c': 'navy', '#4fae8a': 'green', '#f0a03c': 'orange', '#9a6fc0': 'purple', '#b9bcc4': 'silver', '#2fb6b0': 'teal', '#e36a9a': 'pink', '#8c8f94': 'grey' };   // every colour in CAR_COLORS, and the first car's grey
 const dn = id => (id >= 0 ? W.districts[id].name : 'the county');
 const mk = (x, y, k, r, e) => ({ x, y, k, r: r || 40, e: e || null });
 const reach = (m, needCar) => {
@@ -235,6 +235,7 @@ function startQuest(o) {
   const b = G.boards[o.src];
   if (b) { b.offers = b.offers.filter(x => x.id !== o.id); if (b.big === o) b.big = null; }
   QRUN[o.type].start(q);
+  q.offer = o; G.retry = null; checkpoint(q);
   G.gpsT = 0; sfx('accept');
   toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);
 }
@@ -254,6 +255,7 @@ function finishQuest(mult) {
   const cash = Math.round(q.cash * (mult || 1) / 5) * 5, ds = S.districts[q.d], d = W.districts[q.d], before = ds.inf, t0 = trust(d), K = DKIND[d.key];
   cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
   addCash(cash); S.stats.jobs++;
+  if (q.type === 'intro') introDone();
   let extra = '';
   if (q.type === 'takeover') {
     ds.owned = true; ds.inf = 100; S.perkPts++; countHolds();
@@ -268,24 +270,55 @@ function finishQuest(mult) {
     if (ds.inf >= 100 && before < 100) setTimeout(() => toast(firstName(d) + ' has one big job for you: ' + K.bigTitle + '.', true), 3500);
     else if (trust(d) > t0) setTimeout(() => toast(firstName(d) + ' ' + K.story[trust(d)], true), 3500);
   }
-  banner(q.type === 'takeover' ? 'DISTRICT TAKEN' : q.win || (q.big ? 'BIG JOB DONE' : 'JOB DONE'), fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' ? 'sign' : 'caution');
+  banner(q.type === 'takeover' ? 'DISTRICT TAKEN' : q.win || (q.big ? 'BIG JOB DONE' : 'JOB DONE'), q.type === 'intro' && !cash ? 'You know your way around' : fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' ? 'sign' : 'caution');
   sfx('win'); addXp(q.xp);
   if (q.type === 'takeover' && S.districts.every(x => x.owned) && !S.won) { S.won = true; setTimeout(() => openPanel('win'), 4200); }
   saveGame();
 }
-function failQuest(why) {
+// `final` is for a job the player walked away from: no retry is offered.
+function failQuest(why, final) {
   const q = G.quest;
   if (!q || q.over) return;
   q.over = true; cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
+  if (q.type === 'intro') { S.intro = 1; toast('First day skipped. The full guide is in the pause menu, under How to play.', true); saveGame(); return; }
   if (q.type === 'cab') { if (!P.dead) banner('SHIFT OVER', q.fares + ' fare' + (q.fares === 1 ? '' : 's') + ' · ' + fmtCash(q.earned), q.fares ? 'caution' : 'stop'); return; }
   if (!q.ev) S.stats.failed++;
+  if (!final && q.offer && q.ckpt) G.retry = { o: q.offer, cp: q.ckpt, title: q.title, why: why || '', ev: !!q.ev, t: 1.5 };
   if (!P.dead) { banner(q.ev ? 'NO TIME' : 'JOB FAILED', why, 'stop'); sfx('fail'); }
+}
+// ---- retry: a failed job can be run again from its checkpoint -----------------------
+// The checkpoint is the player (place, health, armour, ammo, car) when the job started. It is taken again
+// when the job's clock starts, so a timed job restarts where the timer began. The job itself is rebuilt
+// from its offer, and the streets are cleared, as they are after a night in the clinic.
+function checkpoint(q) {
+  const v = P.veh, own = v && v.q !== q;   // a car that belongs to the job comes back with the job, not with the player
+  q.ckpt = { x: P.x, y: P.y, a: v ? v.a : P.a, hp: P.hp, armor: P.armor, weapon: P.weapon, ammo: Object.assign({}, S.ammo), timed: q.timed, car: own ? carRecord(v) : null, jobCar: !!v && !own };
+}
+function stepRetry(dt) {
+  const r = G.retry;
+  if (!r || P.dead || G.quest) return;
+  r.t -= dt;
+  if (r.t <= 0 && !UI.panel) openRetry();
+}
+function retryQuest() {
+  const r = G.retry, cp = r && r.cp;
+  if (!r) return;
+  G.retry = null; clearStreets(); stopRadio(); styleBreak();
+  Object.assign(P, { x: cp.x, y: cp.y, a: cp.a, hp: Math.max(cp.hp, P.maxHp * 0.5), armor: cp.armor, weapon: cp.weapon, veh: null, dead: false, flash: 0, swim: false, breath: 1, stamina: 1 });
+  Object.assign(S.ammo, cp.ammo);
+  G.heat.v = 0; G.heat.level = 0; G.arrest = 0;
+  if (cp.car) { const v = makeVehicle(cp.car.type, cp.x, cp.y, cp.a, { color: cp.car.color, up: cp.car.up, hp: cp.car.hp, owned: true }); v.hp = Math.max(v.hp, v.maxHp * 0.5); enterVehicle(v); }
+  else if (cp.jobCar) { P.x += Math.cos(cp.a + Math.PI / 2) * 46; P.y += Math.sin(cp.a + Math.PI / 2) * 46; }
+  G.cam.x = P.x; G.cam.y = P.y;
+  startQuest(r.o);
+  prewarm();
 }
 function questEvent(ev, a) { const q = G.quest; if (q && !q.over && QRUN[q.type].event) QRUN[q.type].event(q, ev, a); }
 function stepQuest(dt) {
   const q = G.quest;
   if (!q) return;
   q.t += dt;
+  if (q.timed && !q.ckpt.timed) checkpoint(q);
   if (q.timed) { q.timer -= dt; if (q.timer <= 0) { failQuest('Out of time.'); return; } }
   QRUN[q.type].update(q, dt);
 }
@@ -730,3 +763,59 @@ function startCab() {
   const d = poiDistrict({ d: W.districtAt(P.x, P.y), x: P.x, y: P.y });
   startQuest({ id: _id++, type: 'cab', src: -1, d: d.id, tier: d.tier, label: 'Cab shift', title: 'Cab shift', mult: 1, cash: 0, xp: 0, inf: 0, data: {} });
 }
+
+// ---- the first day --------------------------------------------------------------
+// A guided first job, offered on a card when a new game starts (panel kind 'intro'). Each step waits for
+// the player to do the thing it names: walk, get in, drive, meet the contact, deliver a parcel with one
+// light of heat on it, go home and rest. It cannot be failed. A knock-out or an arrest leaves it running,
+// and only walking away from it ends it early. S.intro is 0 until it is finished or skipped.
+const INTRO_STEPS = 6;
+function startIntro(car) {
+  if (G.quest) return;
+  const d = W.districts[W.starter], who = d.pois.contact[0];
+  for (const k of ['move', 'jobs', 'drive', 'heat']) S.tips[k] = 1;   // the steps say all of this, so the one-time tips stay quiet
+  const again = S.intro === 1;   // replayed from the pause menu: it pays once only
+  startQuest({ id: _id++, type: 'intro', src: who.id, d: d.id, tier: 0, label: 'First day', title: 'First day in ' + d.name, mult: 1, cash: again ? 0 : 150, xp: again ? 0 : 45, inf: again ? 0 : 20, win: 'FIRST DAY DONE',
+    car: car || null, data: { who, name: firstName(d), drop: pickFront({ d: d.id, near: who, min: 600, max: 1400 }) } });
+}
+const introCar = q => (q.car && !q.car.wreck && !q.car.gone && G.vehicles.includes(q.car) ? q.car : null);
+// The contact shows the parcel, not the usual board, until the player has taken it.
+const introMeet = poi => { const q = G.quest; return !!(q && q.type === 'intro' && q.stage < 4 && poi === q.data.who); };
+const introRest = () => !!(G.quest && G.quest.type === 'intro' && G.quest.stage === 5);
+function introStage(q, s) {
+  const D = q.data, car = introCar(q), up = s > q.stage;
+  q.stage = s; G.gpsT = 0;
+  q.markers = s < 2 ? (car ? [mk(car.x, car.y, 'pickup', 40, car)] : []) : s === 2 ? [mk(D.who.x, D.who.y, 'goal', 130)] : s === 3 ? [mk(D.who.x, D.who.y, 'pickup', 40)] : s === 4 ? [mk(D.drop.x, D.drop.y, 'goal', 60)] : [mk(W.home.x, W.home.y, 'goal', 40)];
+  if (up && s) sfx('pick');
+}
+function introTake() {
+  const q = G.quest;
+  if (!q || q.type !== 'intro' || q.stage >= 4) return;
+  introStage(q, 4); addHeat(1, 1);
+}
+function introDone() {
+  S.intro = 1;
+  setTimeout(() => { if (G.state === 'play') toast('That is the loop: jobs build pull, and pull takes districts. Yellow diamonds have more work.', true); }, 4500);
+  setTimeout(() => { if (G.state === 'play') toast((IN.touch ? 'The Map button' : 'M') + ' opens the map. The full guide is in the pause menu, under How to play.', true); }, 12500);
+}
+QRUN.intro = {
+  start(q) { q.stage = -1; introStage(q, P.veh ? 2 : 0); },
+  update(q) {
+    const D = q.data, tc = IN.touch, use = tc ? 'USE' : 'E', press = tc ? 'tap USE' : 'press E', car = introCar(q), far = dist(P.x, P.y, D.who.x, D.who.y);
+    if (q.stage < 2 && P.veh) introStage(q, 2);
+    else if (q.stage < 2 && !car && q.markers.length) introStage(q, 1);                               // the Pip is gone: any car will do
+    else if (q.stage === 0 && (!car || dist(P.x, P.y, car.x, car.y) < 46)) introStage(q, 1);
+    else if (q.stage === 1 && car && dist(P.x, P.y, car.x, car.y) > 240) introStage(q, 0);
+    else if (q.stage === 2 && far < 130) introStage(q, 3);
+    else if (q.stage === 3 && far > 420) introStage(q, 2);
+    else if (q.stage === 4 && !G.heat.level && reach(q.markers[0])) { introStage(q, 5); toast('Delivered. One more stop: home.'); }
+    const s = q.stage, v = P.veh;
+    q.cap = 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS;
+    if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = tc ? 'Drag on the left side of the screen to walk' : 'W A S D to walk'; }
+    else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? (tc ? 'Tap USE' : 'Press E') : 'Walk up to any car and ' + press; }
+    else if (s === 2) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The pink line is the way' : 'W throttle · S brake · A D steer. The pink line is the way'; }
+    else if (s === 3) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
+    else if (s === 4) { q.obj = 'Take the parcel to the pink marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
+    else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the pink marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
+  },
+};

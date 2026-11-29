@@ -1,0 +1,46 @@
+// Retry: fails every job type and runs it again from its checkpoint. Also checks the timed checkpoint
+// (a courier run restarts at the pickup), the knocked-out flow (retry instead of the clinic, or the clinic
+// when the offer is turned down) and that walking away from a job offers nothing.
+//   node tools/drive.mjs tools/retry.mjs
+export default async ({ evaluate, sleep }) => {
+  const ev = s => evaluate(`(() => { const run = s => { for (let i = 0; i < s * 60; i++) step(1 / 60); }; try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
+  let fails = 0;
+  const check = (name, r, ok) => { const good = !(typeof r === 'string' && r.startsWith('ERR')) && (ok ? ok(r) : true); if (!good) fails++; console.log((good ? 'ok   ' : 'FAIL ') + name.padEnd(20), typeof r === 'string' ? r : JSON.stringify(r)); };
+  await evaluate('localStorage.clear(); document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
+  await sleep(900);
+  await evaluate('document.querySelector("#panel [data-act=introskip]").click()');
+  await ev(`S.rank = 12; S.cash = 5000; S.ammo.pistol = 40; S.weapons.pistol = 1; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
+  const contact = `const poi = W.pois.find(p => p.type === 'contact' && W.towns[W.districts[p.d].town].metro); if (P.veh) exitVehicle(); P.x = poi.x; P.y = poi.y;`;
+  for (const t of ['courier', 'sprint', 'fare', 'rounds', 'haul', 'race', 'boost', 'smuggle', 'wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist']) {
+    const r = await ev(`${contact} G.heat.v = 0; G.heat.level = 0; P.hp = P.maxHp; const car = makeVehicle('sedan', P.x, P.y, 0, {}); enterVehicle(car);
+      const o = genOffer('${t}', poi); if (!o) return 'ERR no offer'; startQuest(o); const q0 = G.quest, x0 = P.x, y0 = P.y;
+      car.x += 300; P.x += 300; car.hp = 5; run(1); if (!G.quest) return 'ERR ended by itself';
+      failQuest('test'); if (!G.retry) return 'ERR no retry record'; run(2);
+      if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel';
+      document.querySelector('#panel [data-act=retry]').click(); run(1);
+      const q = G.quest; if (!q) return 'ERR no job after retry';
+      const out = { same: q.title === q0.title && q !== q0, back: Math.round(dist(P.x, P.y, x0, y0)), car: P.veh ? P.veh.type + ' ' + Math.round(P.veh.hp / P.veh.maxHp * 100) + '%' : 'on foot', obj: q.obj, ents: q.ents.length };
+      failQuest('', true); return out`);
+    check(t, r, o => o.same && o.back < 120);
+    await sleep(150);
+  }
+  check('walked away', await ev(`${contact} startQuest(genOffer('courier', poi)); failQuest('You walked away from it.', true); run(2.5); return { retry: !!G.retry, panel: !!UI.panel }`), o => !o.retry && !o.panel);
+  check('timed checkpoint', await ev(`${contact} const car = makeVehicle('sedan', P.x, P.y, 0, {}); enterVehicle(car); const o = genOffer('courier', poi); o.data.variant = 'plain'; startQuest(o);
+    const q0 = G.quest, a = o.data.a; car.x = a.x; car.y = a.y; P.x = a.x; P.y = a.y; run(0.5); if (q0.stage !== 1) return 'ERR pickup not reached';
+    car.x += 500; P.x += 500; run(0.5); q0.timer = 0.01; run(2.2); if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel after time ran out';
+    const txt = document.querySelector('#panel .row p').textContent; document.querySelector('#panel [data-act=retry]').click(); run(0.5);
+    const q = G.quest; return { atPickup: Math.round(dist(P.x, P.y, a.x, a.y)), stage: q.stage, timer: Math.round(q.timer), full: o.data.time, text: txt.slice(0, 40) }`), o => o.atPickup < 60 && o.stage === 1 && o.timer >= o.full - 2);
+  await ev(`failQuest('', true); return 1`);
+  check('down, then retry', await ev(`${contact} G.god = false; P.hp = 80; S.ammo.pistol = 40; const c0 = S.cash, o = genOffer('courier', poi); startQuest(o); const x0 = P.x, y0 = P.y; P.x += 400; S.ammo.pistol = 3;
+    playerDown('bust'); run(3.6); if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel when down';
+    document.querySelector('#panel [data-act=retry]').click(); run(0.5);
+    return { dead: P.dead, quest: !!G.quest, back: Math.round(dist(P.x, P.y, x0, y0)), fee: c0 - S.cash, ammo: S.ammo.pistol, hp: P.hp }`), o => !o.dead && o.quest && o.back < 60 && o.fee === 0 && o.ammo === 40 && o.hp === 80);
+  await ev(`failQuest('', true); return 1`);
+  check('down, then give up', await ev(`${contact} const c0 = S.cash; startQuest(genOffer('courier', poi)); playerDown('ko'); run(3.6); if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel when down';
+    document.querySelector('#panel [data-act=close]').click(); run(0.5); const near = W.pois.some(p => p.type === 'clinic' && dist(p.x, p.y, P.x, P.y) < 60);
+    return { dead: P.dead, quest: !!G.quest, retry: !!G.retry, clinic: near, fee: c0 - S.cash }`), o => !o.dead && !o.quest && !o.retry && o.clinic && o.fee > 0);
+  check('event', await ev(`const E = W.events.find(e => e.kind !== 'derby' && e.need !== 'boat'), p = E.pts[0]; if (P.veh) exitVehicle(); P.x = p.x; P.y = p.y; const v = makeVehicle('sports', p.x, p.y, 0, {}); enterVehicle(v); startEvent(E); run(1);
+    failQuest('test'); run(2); if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel'; document.querySelector('#panel [data-act=retry]').click(); run(0.5);
+    const o = { quest: G.quest && G.quest.type, car: P.veh && P.veh.type }; failQuest('', true); return o`), o => o.quest === 'trial' && o.car === 'sports');
+  console.log('errors:', await evaluate('JSON.stringify(window.__err || [])'), fails ? '· ' + fails + ' check(s) failed' : '· all checks pass');
+};
