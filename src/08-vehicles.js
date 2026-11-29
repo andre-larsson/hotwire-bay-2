@@ -4,39 +4,54 @@
 // the air, and the collisions with the world, each other and people.
 // ---------------------------------------------------------------------------
 // off: how much of its speed a car keeps off the road. boat: lives on water. bike: the rider is exposed.
+// gears: a combustion engine with that many gears (see gearbox). ev: electric, one gear, pulls hardest from a
+// standstill. pedal: a bicycle, with legs for an engine. Neither: a scooter's belt drive, which never shifts.
+// shift: seconds without drive during a gear change. kmh: what the speedometer multiplies px/s by (0.36 if absent).
 const VTYPES = {
-  compact:   { name: 'Pip',           len: 40, wid: 21, max: 330, acc: 250, grip: 7.5, hp: 90,  mass: 1,    value: 250,  off: 0.62 },
-  sedan:     { name: 'Tern',          len: 46, wid: 22, max: 365, acc: 270, grip: 7,   hp: 110, mass: 1.15, value: 400,  off: 0.62 },
-  taxi:      { name: 'Bay Cab',       len: 46, wid: 22, max: 365, acc: 270, grip: 7,   hp: 110, mass: 1.15, value: 300,  off: 0.62 },
-  sports:    { name: 'Kestrel GT',    len: 46, wid: 22, max: 520, acc: 430, grip: 8.5, hp: 95,  mass: 1.05, value: 1500, off: 0.5 },
-  muscle:    { name: 'Brawler',       len: 48, wid: 23, max: 495, acc: 480, grip: 5.8, hp: 125, mass: 1.25, value: 1200, off: 0.55 },
-  super:     { name: 'Peregrine',     len: 47, wid: 23, max: 640, acc: 530, grip: 9.5, hp: 90,  mass: 1,    value: 4200, off: 0.42 },
-  suv:       { name: 'Ridgeback',     len: 49, wid: 24, max: 385, acc: 295, grip: 7,   hp: 165, mass: 1.6,  value: 700,  off: 0.88 },
-  buggy:     { name: 'Sandflea',      len: 38, wid: 22, max: 410, acc: 390, grip: 7.5, hp: 80,  mass: 0.8,  value: 600,  off: 1 },
-  bike:      { name: 'Wasp',          len: 30, wid: 11, max: 570, acc: 560, grip: 10,  hp: 55,  mass: 0.45, value: 900,  off: 0.6, bike: true },
-  pickup:    { name: 'Burro',         len: 50, wid: 23, max: 340, acc: 240, grip: 6.5, hp: 140, mass: 1.4,  value: 380,  off: 0.82 },
-  van:       { name: 'Haulier',       len: 52, wid: 24, max: 300, acc: 200, grip: 6,   hp: 150, mass: 1.6,  value: 450,  off: 0.6 },
-  truck:     { name: 'Oxcart',        len: 66, wid: 26, max: 275, acc: 170, grip: 5.5, hp: 230, mass: 2.4,  value: 600,  off: 0.6 },
-  bus:       { name: 'Bayliner',      len: 84, wid: 27, max: 260, acc: 150, grip: 5,   hp: 300, mass: 3.2,  value: 500,  off: 0.5 },
-  tractor:   { name: 'Old Ox',        len: 40, wid: 24, max: 175, acc: 180, grip: 7,   hp: 180, mass: 1.8,  value: 200,  off: 1 },
-  police:    { name: 'Patrol car',    len: 46, wid: 22, max: 470, acc: 400, grip: 8,   hp: 170, mass: 1.25, value: 0,    off: 0.62 },
-  pursuit:   { name: 'Interceptor',   len: 46, wid: 22, max: 600, acc: 500, grip: 9,   hp: 150, mass: 1.2,  value: 0,    off: 0.55 },
-  swat:      { name: 'Bulwark',       len: 56, wid: 26, max: 400, acc: 300, grip: 6.5, hp: 340, mass: 2.2,  value: 0,    off: 0.7 },
+  compact:   { name: 'Pip',           len: 40, wid: 21, max: 330, acc: 250, grip: 7.5, hp: 90,  mass: 1,    value: 250,  off: 0.62, gears: 5 },
+  sedan:     { name: 'Tern',          len: 46, wid: 22, max: 365, acc: 270, grip: 7,   hp: 110, mass: 1.15, value: 400,  off: 0.62, gears: 5 },
+  taxi:      { name: 'Bay Cab',       len: 46, wid: 22, max: 365, acc: 270, grip: 7,   hp: 110, mass: 1.15, value: 300,  off: 0.62, gears: 4 },
+  sports:    { name: 'Kestrel GT',    len: 46, wid: 22, max: 520, acc: 430, grip: 8.5, hp: 95,  mass: 1.05, value: 1500, off: 0.5,  gears: 6, shift: 0.13 },
+  muscle:    { name: 'Brawler',       len: 48, wid: 23, max: 495, acc: 480, grip: 5.8, hp: 125, mass: 1.25, value: 1200, off: 0.55, gears: 4, shift: 0.24 },
+  super:     { name: 'Peregrine',     len: 47, wid: 23, max: 640, acc: 530, grip: 9.5, hp: 90,  mass: 1,    value: 4200, off: 0.42, gears: 7, shift: 0.09 },
+  suv:       { name: 'Ridgeback',     len: 49, wid: 24, max: 385, acc: 295, grip: 7,   hp: 165, mass: 1.6,  value: 700,  off: 0.88, gears: 5 },
+  buggy:     { name: 'Sandflea',      len: 38, wid: 22, max: 410, acc: 390, grip: 7.5, hp: 80,  mass: 0.8,  value: 600,  off: 1,    gears: 4, shift: 0.16 },
+  pickup:    { name: 'Burro',         len: 50, wid: 23, max: 340, acc: 240, grip: 6.5, hp: 140, mass: 1.4,  value: 380,  off: 0.82, gears: 5 },
+  van:       { name: 'Haulier',       len: 52, wid: 24, max: 300, acc: 200, grip: 6,   hp: 150, mass: 1.6,  value: 450,  off: 0.6,  gears: 5, shift: 0.26 },
+  truck:     { name: 'Oxcart',        len: 66, wid: 26, max: 275, acc: 170, grip: 5.5, hp: 230, mass: 2.4,  value: 600,  off: 0.6,  gears: 6, shift: 0.34 },
+  bus:       { name: 'Bayliner',      len: 84, wid: 27, max: 260, acc: 150, grip: 5,   hp: 300, mass: 3.2,  value: 500,  off: 0.5,  gears: 5, shift: 0.34 },
+  tractor:   { name: 'Old Ox',        len: 40, wid: 24, max: 175, acc: 180, grip: 7,   hp: 180, mass: 1.8,  value: 200,  off: 1,    gears: 3, shift: 0.4 },
+  police:    { name: 'Patrol car',    len: 46, wid: 22, max: 470, acc: 400, grip: 8,   hp: 170, mass: 1.25, value: 0,    off: 0.62, gears: 5, shift: 0.16 },
+  pursuit:   { name: 'Interceptor',   len: 46, wid: 22, max: 600, acc: 500, grip: 9,   hp: 150, mass: 1.2,  value: 0,    off: 0.55, gears: 6, shift: 0.12 },
+  swat:      { name: 'Bulwark',       len: 56, wid: 26, max: 400, acc: 300, grip: 6.5, hp: 340, mass: 2.2,  value: 0,    off: 0.7,  gears: 5, shift: 0.28 },
+  // electric: no gears
+  ecity:     { name: 'Firefly',       len: 38, wid: 21, max: 345, acc: 300, grip: 8,   hp: 85,  mass: 1.05, value: 500,  off: 0.55, ev: true },
+  esedan:    { name: 'Eel',           len: 47, wid: 22, max: 530, acc: 470, grip: 8.5, hp: 105, mass: 1.3,  value: 2400, off: 0.48, ev: true },
+  epickup:   { name: 'Manta',         len: 51, wid: 24, max: 400, acc: 340, grip: 7,   hp: 175, mass: 1.8,  value: 1300, off: 0.85, ev: true },
+  // two wheels with an engine
+  bike:      { name: 'Wasp',          len: 30, wid: 11, max: 570, acc: 560, grip: 10,  hp: 55,  mass: 0.45, value: 900,  off: 0.6,  bike: true, gears: 6, shift: 0.1 },
+  cruiser:   { name: 'Longhorn',      len: 34, wid: 12, max: 455, acc: 390, grip: 7.5, hp: 85,  mass: 0.62, value: 1000, off: 0.5,  bike: true, gears: 5, shift: 0.2 },
+  dirtbike:  { name: 'Hornet',        len: 29, wid: 10, max: 420, acc: 480, grip: 9,   hp: 50,  mass: 0.38, value: 550,  off: 1,    bike: true, gears: 5, shift: 0.12 },
+  scooter:   { name: 'Gnat',          len: 26, wid: 10, max: 300, acc: 290, grip: 9,   hp: 40,  mass: 0.3,  value: 180,  off: 0.55, bike: true },
+  escooter:  { name: 'Moth',          len: 26, wid: 10, max: 320, acc: 360, grip: 9,   hp: 40,  mass: 0.32, value: 320,  off: 0.55, bike: true, ev: true },
+  // two wheels with legs
+  bicycle:   { name: 'Roadster',      len: 24, wid: 8,  max: 255, acc: 240, grip: 9.5, hp: 22,  mass: 0.14, value: 40,   off: 0.5,  bike: true, pedal: true, kmh: 0.17 },
+  mtb:       { name: 'Goat',          len: 24, wid: 8,  max: 228, acc: 240, grip: 9.5, hp: 28,  mass: 0.15, value: 60,   off: 1,    bike: true, pedal: true, kmh: 0.17 },
   skiff:     { name: 'Skiff',         len: 34, wid: 16, max: 215, acc: 160, grip: 2.2, hp: 60,  mass: 0.6,  value: 200,  off: 0, boat: true },
   speedboat: { name: 'Marlin',        len: 52, wid: 20, max: 440, acc: 310, grip: 2.6, hp: 110, mass: 1.1,  value: 1800, off: 0, boat: true },
   jetski:    { name: 'Skeeter',       len: 26, wid: 11, max: 390, acc: 430, grip: 3.4, hp: 45,  mass: 0.35, value: 500,  off: 0, boat: true },
   pboat:     { name: 'Harbor patrol', len: 54, wid: 20, max: 410, acc: 340, grip: 2.8, hp: 160, mass: 1.2,  value: 0,    off: 0, boat: true },
 };
 const TRAFFIC_MIX = {
-  downtown: [['sedan', 4], ['taxi', 3], ['sports', 1.2], ['compact', 2], ['van', 1], ['bus', 0.5], ['suv', 1], ['super', 0.25], ['bike', 0.5]],
-  residential: [['compact', 4], ['sedan', 3], ['pickup', 2], ['van', 1], ['suv', 1.5], ['bike', 0.4]],
-  industrial: [['truck', 3], ['van', 3], ['pickup', 3], ['sedan', 1]],
-  commercial: [['sedan', 3], ['compact', 3], ['taxi', 1.5], ['van', 1.5], ['sports', 0.6], ['pickup', 1], ['muscle', 0.6], ['bus', 0.4], ['suv', 1]],
-  oldtown: [['compact', 4], ['sedan', 2], ['taxi', 1], ['van', 1], ['bike', 0.6]],
-  rural: [['pickup', 3.5], ['truck', 2.5], ['sedan', 2.5], ['suv', 2], ['van', 1.5], ['compact', 1.5], ['muscle', 1], ['bike', 0.8], ['sports', 0.5], ['bus', 0.4], ['tractor', 0.5], ['buggy', 0.4]],
+  downtown: [['sedan', 4], ['taxi', 3], ['sports', 1.2], ['compact', 2], ['van', 1], ['bus', 0.5], ['suv', 1], ['super', 0.25], ['bike', 0.5], ['ecity', 1.3], ['esedan', 0.7], ['scooter', 0.7], ['escooter', 0.6], ['bicycle', 0.5]],
+  residential: [['compact', 4], ['sedan', 3], ['pickup', 2], ['van', 1], ['suv', 1.5], ['bike', 0.4], ['ecity', 1.5], ['epickup', 0.5], ['scooter', 0.6], ['bicycle', 0.9], ['mtb', 0.4]],
+  industrial: [['truck', 3], ['van', 3], ['pickup', 3], ['sedan', 1], ['epickup', 0.6], ['cruiser', 0.4]],
+  commercial: [['sedan', 3], ['compact', 3], ['taxi', 1.5], ['van', 1.5], ['sports', 0.6], ['pickup', 1], ['muscle', 0.6], ['bus', 0.4], ['suv', 1], ['ecity', 1], ['esedan', 0.4], ['scooter', 0.8], ['escooter', 0.5], ['bicycle', 0.5], ['cruiser', 0.3]],
+  oldtown: [['compact', 4], ['sedan', 2], ['taxi', 1], ['van', 1], ['bike', 0.6], ['scooter', 1.5], ['escooter', 0.5], ['ecity', 0.8], ['bicycle', 1.2]],
+  rural: [['pickup', 3.5], ['truck', 2.5], ['sedan', 2.5], ['suv', 2], ['van', 1.5], ['compact', 1.5], ['muscle', 1], ['bike', 0.8], ['sports', 0.5], ['bus', 0.4], ['tractor', 0.5], ['buggy', 0.4], ['cruiser', 0.7], ['dirtbike', 0.5], ['epickup', 0.6], ['esedan', 0.3]],
 };
-const CAR_COLORS = ['#c0392b', '#2e6fb5', '#e8e4d8', '#2f3640', '#3f8f6b', '#d98a2b', '#7b5ea7', '#8c8f94', '#16a3a8', '#a33a5c'];
-const FIXED_COLOR = { taxi: '#f0b90b', police: '#eceff4', pursuit: '#1f2a44', swat: '#232b3d', pboat: '#eceff4', bus: '#2e6fb5', tractor: '#3f8f6b' };
+const CAR_COLORS = ['#e2574c', '#3f8fc4', '#fff3dc', '#3b3a5c', '#4fae8a', '#f0a03c', '#9a6fc0', '#b9bcc4', '#2fb6b0', '#e36a9a'];
+const FIXED_COLOR = { taxi: '#ffc93c', police: '#fdfbf5', pursuit: '#2c3358', swat: '#33395a', pboat: '#fdfbf5', bus: '#3f8fc4', tractor: '#4fae8a' };
 let _id = 1;
 
 // ---- effects ---------------------------------------------------------------
@@ -47,7 +62,7 @@ function sparks(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd() * TAU, 
 function blood(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd() * TAU, s = 20 + rnd() * 70; part('blood', x, y, Math.cos(a) * s, Math.sin(a) * s, 0.2 + rnd() * 0.25, 2, '#a3181d'); } }
 function splash(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd() * TAU, s = 30 + rnd() * 120; part('splash', x, y, Math.cos(a) * s, Math.sin(a) * s, 0.4 + rnd() * 0.5, 3 + rnd() * 3, '#d6f2f2', 1); } }
 function decal(d) { d.a = 1; G.decals.push(d); if (G.decals.length > 320) G.decals.shift(); }
-function floater(x, y, text, col, size) { G.floaters.push({ x, y, text, col: col || '#f4f1e6', life: 1.4, size: size || 15 }); }
+function floater(x, y, text, col, size) { G.floaters.push({ x, y, text, col: col || '#fff8ea', life: 1.4, size: size || 15 }); }
 function onScreen(x, y, m) { return Math.abs(x - G.cam.x) < G.vw / 2 / G.cam.zoom + m && Math.abs(y - G.cam.y) < G.vh / 2 / G.cam.zoom + m; }
 
 function explode(x, y, rad, dmg, team) {
@@ -76,10 +91,11 @@ function stepEffects(dt) {
 function makeVehicle(type, x, y, a, o) {
   const t = VTYPES[type];
   const v = { id: _id++, type, t, x, y, a, vx: 0, vy: 0, z: 0, vz: 0, air: 0, jump: null, speed: 0, slip: 0, hp: t.hp, maxHp: t.hp,
-    color: FIXED_COLOR[type] || rnd.pick(CAR_COLORS), up: { eng: 0, tire: 0, arm: 0, nos: 0 }, nitro: 0, boost: 0,
-    in: { thr: 0, steer: 0, hb: false, nos: false }, ai: null, npc: false, parked: false, fire: 0, wreck: false, wreckT: 0, gone: false, q: null, spot: -1, moor: -1, flash: 0, siren: false, smokeT: 0, dead: false, owned: false, gid: 0, tag: '', tagCol: '', knockT: 0 };
+    color: FIXED_COLOR[type] || rnd.pick(CAR_COLORS), up: { eng: 0, tire: 0, arm: 0, nos: 0 }, boost: 0,
+    in: { thr: 0, steer: 0, hb: false, nos: false }, ai: null, npc: false, parked: false, fire: 0, wreck: false, wreckT: 0, gone: false, q: null, spot: -1, moor: -1, flash: 0, siren: false, smokeT: 0, dead: false, owned: false, gid: 0, tag: '', tagCol: '', knockT: 0,
+    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0 };
   Object.assign(v, o);
-  if (o && o.up) { v.up = Object.assign({ eng: 0, tire: 0, arm: 0, nos: 0 }, o.up); v.maxHp = t.hp * (1 + 0.25 * v.up.arm); if (!(o.hp > 0)) v.hp = v.maxHp; v.nitro = v.up.nos ? 1 : 0; }
+  if (o && o.up) { v.up = Object.assign({ eng: 0, tire: 0, arm: 0, nos: 0 }, o.up); v.maxHp = t.hp * (1 + 0.25 * v.up.arm); if (!(o.hp > 0)) v.hp = v.maxHp; v.nitro = v.up.nos || t.pedal ? 1 : 0; }
   G.vehicles.push(v);
   return v;
 }
@@ -90,7 +106,13 @@ function damageVehicle(v, amt, team) {
   v.hp -= amt; if (amt > 2) v.flash = 0.12;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'traffic') v.ai.panic = 7;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'chaser') v.ai.angry = true;
-  if (v.hp <= 0 && !v.dead) { v.dead = true; v.fire = v.t.boat ? 1.2 : 2.4; questEvent('vdead', v); if (team === 'player' && v !== P.veh) { S.stats.wrecked++; if (P.veh) style('Wrecked', 150); } if (v.npc && v.ai && v.ai.kind === 'traffic') bailDriver(v); }
+  if (v.hp <= 0 && !v.dead) { v.dead = true; if (!v.t.pedal) v.fire = v.t.boat ? 1.2 : 2.4; questEvent('vdead', v); if (team === 'player' && v !== P.veh) { S.stats.wrecked++; if (P.veh) style('Wrecked', 150); } if (v.npc && v.ai && v.ai.kind === 'traffic') bailDriver(v); if (v.t.pedal) crumple(v); }
+}
+// A bicycle has nothing in it to burn. It folds up and throws its rider.
+function crumple(v) {
+  v.wreck = true; v.wreckT = 22; v.npc = false; v.ai = null; v.vx *= 0.3; v.vy *= 0.3;
+  sparks(v.x, v.y, 4); sfxAt('crash', v.x, v.y, 0.5);
+  if (P.veh === v) { P.veh = null; P.x = v.x; P.y = v.y; styleBreak(); hurtPlayer(10); toast('The bicycle is scrap. You are on foot.'); }
 }
 function blowUp(v) {
   const inside = P.veh === v;
@@ -109,6 +131,28 @@ function bailDriver(v) {
   if (isCop(v) || v.vip || v.t.boat) return;
   const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, { state: 'flee', fleeT: 9, fx: v.x, fy: v.y });
   d.speed = 50; v.npc = false; v.ai = null;
+}
+// The automatic gearbox of a combustion engine. Each gear covers a band of speed. The pull is strongest in the
+// middle of the band, fades toward the red line, and sags for a moment while the box changes gear.
+// Returns the share of the engine's pull that reaches the wheels.
+function gearbox(v, vf, thr, dt) {
+  const t = v.t, n = t.gears, k = t.max * (1 + 0.07 * v.up.eng), top = g => k * (0.1 + 0.9 * g / n);
+  if (vf < -4) { v.gear = -1; v.shiftT = 0; v.rpm = clamp(-vf / (top(1) * 1.3), 0.15, 1); return 1; }
+  if (v.gear < 1) v.gear = 1;
+  const r = vf / top(v.gear);
+  if (v.shiftT > 0) { v.shiftT -= dt; v.rpm += (clamp(r, 0.15, 1) - v.rpm) * Math.min(1, dt * 12); return 0.45; }
+  if (r > 0.95 && v.gear < n && thr > 0) shiftGear(v, 1);
+  else if (v.gear > 1 && vf < top(v.gear - 1) * 0.72) shiftGear(v, -1);
+  v.rpm = clamp(r, 0.15, 1.04);
+  const q = Math.min(r, 1);
+  return GEAR_PULL * (q < 0.7 ? 0.94 + 0.3 * q / 0.7 : 1.24 - 0.44 * (q - 0.7) / 0.3);
+}
+const GEAR_PULL = 1.15;   // makes up for the gear changes: a geared car covers a straight within 3% of the time it took before it had gears
+function shiftGear(v, dir) {
+  const t = v.t;
+  v.gear += dir; v.shiftT = (t.shift || 0.2) * (dir > 0 ? 1 : 0.5);
+  if (v === P.veh) sfx('shift', dir > 0 ? 1 : 0.6);
+  if (dir > 0 && t.mass >= 1.4 && !t.ev && onScreen(v.x, v.y, 40)) smoke(v.x - Math.cos(v.a) * t.len * 0.5, v.y - Math.sin(v.a) * t.len * 0.5, t.mass > 2);
 }
 function sidePos(v, sgn) { const k = v.t.wid / 2 + 13; return { x: v.x + Math.sin(v.a) * k * sgn, y: v.y - Math.cos(v.a) * k * sgn }; }
 
@@ -169,14 +213,20 @@ function stepVehicle(v, dt) {
   if (surf === 3) { sinkVehicle(v); return; }
   const sK = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72), wetK = G.rain > 0.3 && surf === 0 ? 0.82 : 1;
   let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * perk * hpK * (1 + 0.09 * up.eng);
-  if (i.nos && v.nitro > 0.02 && !v.dead) {
+  if (t.pedal) {   // a bicycle sprints on its rider's legs: a short burst that comes back when you ease off
+    if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.28; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
+  } else if (i.nos && v.nitro > 0.02 && !v.dead) {
     v.nitro = Math.max(0, v.nitro - dt / (2.4 + up.nos * 0.9)); v.boost = 1; max *= 1.32; acc *= 2.1; thr = 1;
     if (mine) G.shake = Math.max(G.shake, 1.6);
   } else if (up.nos && v.nitro < 1) v.nitro = Math.min(1, v.nitro + dt / 30);
-  if (thr > 0) { if (vf < max) vf += acc * thr * dt * (vf < 0 ? 2 : 1 - 0.55 * clamp(vf / max, 0, 1)); }
+  // what the engine gives at this speed: a gearbox for combustion, one long pull for electric motors and legs
+  let pull = 1;
+  if (t.gears) pull = gearbox(v, vf, thr, dt);
+  else { v.gear = vf < -4 ? -1 : 0; v.rpm = clamp(Math.abs(vf) / t.max, 0, 1); if (t.ev || t.pedal) pull = 1.36 - 0.62 * clamp(vf / max, 0, 1); }
+  if (thr > 0) { if (vf < max) vf += acc * thr * dt * (vf < 0 ? 2 : (1 - 0.55 * clamp(vf / max, 0, 1)) * pull); }
   else if (thr < 0) { if (vf > 8) vf += t.acc * 2.4 * thr * dt; else if (vf > -max * 0.38) vf += acc * 0.7 * thr * dt; }
   vf -= vf * (0.22 + (1 - sK) * 2.3) * dt;
-  if (thr === 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 55 * dt);
+  if (thr === 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), (t.ev ? 140 : 55) * dt);   // an electric motor brakes the car when you lift off
   if (hb) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 260 * dt);
   const sp = Math.abs(vf), slip = Math.abs(vl), gripK = (surf === 0 ? 1 : 0.5 + 0.4 * sK) * wetK * (1 + 0.1 * up.tire);
   vl *= Math.exp(-(hb ? 1.6 : t.grip * gripK) * dt);
@@ -302,7 +352,7 @@ function vehiclesVsPeople() {
       const lx = dx * c + dy * s, ly = -dx * s + dy * c, r = p.r;
       if (Math.abs(lx) > hl + r || Math.abs(ly) > hw + r) return;
       if (sp > 105 && v.vx * dx + v.vy * dy > 0 && !v.wreck) {
-        const dmg = sp * 0.4 * (v.t.bike ? 0.5 : 1);
+        const dmg = sp * 0.4 * (v.t.pedal ? 0.15 : v.t.bike ? 0.5 : 1);
         if (isP) { if (G.time - P.hitT > 0.6) { P.hitT = G.time; hurtPlayer(dmg * 0.45); } }
         else { hurtPed(p, dmg, v === P.veh ? 'player' : 'env', true); p.x += v.vx * 0.06; p.y += v.vy * 0.06; }
         sfxAt('thud', v.x, v.y); v.vx *= 0.97; v.vy *= 0.97;

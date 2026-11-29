@@ -53,8 +53,15 @@ function updateHud(dt) {
   if (UI.bannerT > 0) { UI.bannerT -= dt; if (UI.bannerT <= 0) $('banner').hidden = true; }
   setVis('carBox', !!v);
   if (v) {
-    setTxt('carName', v.t.name); setTxt('carSpeed', Math.round(Math.abs(v.speed) * 0.36) + (v.t.boat ? ' kn' : ' km/h')); setW('carHp', clamp(v.hp / v.maxHp, 0, 1) * 100);
-    setVis('carNos', v.up.nos > 0); if (v.up.nos) setW('carNos', v.nitro * 100);
+    const hp = clamp(v.hp / v.maxHp, 0, 1), lvl = hp < 0.25 ? 'pill bad' : hp < 0.45 ? 'pill worn' : 'pill';   // the same marks as smoke and lost power
+    setTxt('carName', v.t.name); setTxt('carKmh', String(Math.round(Math.abs(v.speed) * (v.t.kmh || 0.36)))); setTxt('carUnit', v.t.boat ? 'kn' : 'km/h');
+    const eng = !v.t.boat && !v.t.pedal;   // the rev counter: gears for an engine, one long sweep for a motor
+    setVis('revLbl', eng); setVis('carRev', eng); setVis('carGearS', eng);
+    if (eng) { const g = v.gear < 0 ? 'R' : v.t.ev ? 'EV' : !v.t.gears ? 'A' : Math.abs(v.speed) < 3 && !v.in.thr ? 'N' : String(v.gear);   // the short form is the badge a small screen shows
+      setTxt('revTxt', v.t.ev ? 'Motor' : 'Revs'); setTxt('carGearS', g); setTxt('carGear', { R: 'Reverse', EV: 'Electric', A: 'No gears', N: 'Neutral' }[g] || 'Gear ' + g); setW('carRev', clamp(v.rpm, 0, 1) * 100); const red = !v.t.ev && v.rpm > 0.9; if (UI.last.red !== red) { UI.last.red = red; $('carRev').classList.toggle('red', red); } }
+    setTxt('carPct', Math.ceil(hp * 100) + '%'); setW('carHp', hp * 100);
+    if (UI.last.carLvl !== lvl) { UI.last.carLvl = lvl; $('carBox').className = lvl; }
+    const tank = v.up.nos > 0 || !!v.t.pedal; setVis('carNos', tank); setVis('nosLbl', tank); if (tank) { setTxt('nosTxt', v.t.pedal ? 'Legs' : 'Nitro'); setW('carNos', v.nitro * 100); }
     setVis('radioTxt', !!RADIO.on && S.music); if (RADIO.on) setTxt('radioTxt', '♪ ' + STATIONS[S.station].name);
   }
   const chain = ST.pts >= 20 && !!v;
@@ -65,7 +72,7 @@ function updateHud(dt) {
   if (q) { setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
   const pr = promptText();
   setVis('prompt', !!pr && !IN.touch); if (pr) setTxt('prompt', pr);
-  if (IN.touch) { setTxt('tbAct', v ? (pr ? 'USE' : 'EXIT') : pr ? (pr.includes('Jack') || pr.includes('Take the') ? 'DRIVE' : 'USE') : 'USE'); setVis('tbHb', !!v); setVis('tbNos', !!v && v.up.nos > 0); $('tbAct').classList.toggle('ready', !!pr || !!v); }
+  if (IN.touch) { setTxt('tbAct', v ? (pr ? 'USE' : 'EXIT') : pr ? (pr.includes('Jack') || pr.includes('Take the') ? 'DRIVE' : 'USE') : 'USE'); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal)); $('tbAct').classList.toggle('ready', !!pr || !!v); }
   drawRadar();
 }
 
@@ -73,26 +80,26 @@ function drawRadar() {
   const c = UI.radar, s = 300, R = s / 2, v = P.veh, mk2 = MAPS / TILE;
   UI.rz = lerp(UI.rz || 1900, v ? lerp(2100, 4200, clamp(Math.abs(v.speed) / 560, 0, 1)) : 1700, 0.05);
   const sc = s / UI.rz;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#195a6c'; c.fillRect(0, 0, s, s);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2f9bb0'; c.fillRect(0, 0, s, s);
   c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.restore();
   const X = x => R + (x - P.x) * sc, Y = y => R + (y - P.y) * sc;
-  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(246,196,22,.16)'; c.fillRect(X(d.x0 * TILE), Y(d.y0 * TILE), (d.x1 - d.x0) * TILE * sc, (d.y1 - d.y0) * TILE * sc); }
-  if (G.gps && G.gps.pts) { c.strokeStyle = '#f6c416'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
+  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(255,201,60,.34)'; c.fillRect(X(d.x0 * TILE), Y(d.y0 * TILE), (d.x1 - d.x0) * TILE * sc, (d.y1 - d.y0) * TILE * sc); }
+  if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
   for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10) continue; poiIcon(c, p.type, px, py, is); }
-  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s) continue; c.save(); c.translate(px, py); c.rotate(r.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.fillStyle = '#ff8fd8'; c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -4.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.restore(); }
+  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s) continue; c.save(); c.translate(px, py); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -4.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.restore(); }
   if (G.heat.level > 0) {
     const on = Math.floor(G.time * 5) % 2;
     for (const u of G.vehicles) if (u.npc && !u.wreck && isCop(u)) { c.fillStyle = on ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6, 0, TAU); c.fill(); }
     for (const p of G.peds) if (!p.dead && isLaw(p)) { c.fillStyle = on ? '#4d8dff' : '#ff3b30'; c.beginPath(); c.arc(X(p.x), Y(p.y), 4, 0, TAU); c.fill(); }
     if (G.heli) { const [hx, hy] = edge(G.heli.x, G.heli.y); c.strokeStyle = on ? '#ff3b30' : '#4d8dff'; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy, 8, 0, TAU); c.moveTo(hx - 11, hy); c.lineTo(hx + 11, hy); c.moveTo(hx, hy - 11); c.lineTo(hx, hy + 11); c.stroke(); }
   }
-  for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = '#14151a'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
-  const blip = (x, y, col, r) => { const [bx, by] = edge(x, y); c.fillStyle = '#14151a'; c.beginPath(); c.arc(bx, by, r + 3, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); };
+  for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = '#2a2740'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
+  const blip = (x, y, col, r) => { const [bx, by] = edge(x, y); c.fillStyle = '#2a2740'; c.beginPath(); c.arc(bx, by, r + 3, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); };
   if (G.waypoint) blip(G.waypoint.x, G.waypoint.y, '#ffffff', 6);
-  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, m.k === 'target' ? '#ff5a4d' : m.k === 'pickup' ? '#ffd84a' : '#ff8fd8', 7 + Math.sin(G.time * 6) * 1.5);
-  c.save(); c.translate(R, R); c.rotate(P.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(15, 0); c.lineTo(-11, -11); c.lineTo(-5, 0); c.lineTo(-11, 11); c.closePath(); c.fill();
+  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, m.k === 'target' ? '#e2332f' : m.k === 'pickup' ? '#f2a900' : '#e0349a', 7 + Math.sin(G.time * 6) * 1.5);
+  c.save(); c.translate(R, R); c.rotate(P.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(15, 0); c.lineTo(-11, -11); c.lineTo(-5, 0); c.lineTo(-11, 11); c.closePath(); c.fill();
   c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-7, -7); c.lineTo(-3, 0); c.lineTo(-7, 7); c.closePath(); c.fill(); c.restore();
 }
 
@@ -120,7 +127,7 @@ const carLine = r => { const u = r.up, bits = Object.keys(UPGRADES).filter(k => 
 function renderPanel() {
   const pn = UI.panel, poi = pn.poi, d = poi ? poiDistrict(poi) : null, where = poi ? (poi.d >= 0 ? d.name : 'County') : '', el = $('panel');
   let h = '';
-  el.className = 'sign ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
+  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
   if (pn.kind === 'jobs') {
     const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi), tk = takeoverState(d);
     if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
@@ -164,14 +171,15 @@ function renderPanel() {
     h += head('Speed shop · ' + where, poi.name, 'They do not ask where the car came from.') + '<div class="body">';
     if (!v) h += '<p class="empty">Bring a car onto the marker. Upgrades stay with the car, so keep it in a safehouse garage.</p>';
     else if (isCop(v)) h += '<p class="empty">They will not touch a police car.</p>';
+    else if (v.t.pedal) h += '<p class="empty">Nothing in this shop bolts onto a bicycle. Your legs are the upgrade.</p>';
     else {
       h += '<p class="empty">Working on your ' + esc(v.t.name) + '. Upgrades stay with this car. Park it in a safehouse garage to keep it.</p>';
-      for (const id in UPGRADES) { const lv = v.up[id], cost = upPrice(v, id); h += row(UPGRADES[id].name + ' <em>' + dots(lv, 3) + '</em>', UPGRADES[id].desc + '.', btn(lv >= 3 ? 'Maxed' : 'Fit ' + fmtCash(cost), 'upg', id, lv >= 3 || S.cash < cost, 'primary')); }
+      for (const id in UPGRADES) { const lv = v.up[id], cost = upPrice(v, id), no = id === 'nos' && v.t.ev; h += row((id === 'eng' && v.t.ev ? 'Motor' : UPGRADES[id].name) + ' <em>' + dots(lv, 3) + '</em>', no ? 'Nitro needs an engine that burns something. This one has a battery.' : UPGRADES[id].desc + '.', btn(no ? 'Not for electric' : lv >= 3 ? 'Maxed' : 'Fit ' + fmtCash(cost), 'upg', id, no || lv >= 3 || S.cash < cost, 'primary')); }
     }
     h += '</div>';
   } else if (pn.kind === 'dealer') {
-    h += head('Car dealer · ' + where, poi.name, 'Paperwork included. It is even real.') + '<div class="body">';
-    for (const [type, rank] of DEALER_STOCK) { const t = VTYPES[type], cost = price(t.value * 5 + 500); h += row(t.name, S.rank < rank ? 'For customers they know. Rank ' + rank + '.' : Math.round(t.max * 0.36) + ' km/h · ' + (t.off >= 0.85 ? 'good off road' : t.grip >= 8.5 ? 'sharp handling' : t.hp >= 140 ? 'takes a beating' : 'gets you there') + '.', btn('Buy ' + fmtCash(cost), 'buycar', type, S.rank < rank || S.cash < cost, 'primary')); }
+    h += head('Car and bike dealer · ' + where, poi.name, 'Paperwork included. It is even real.') + '<div class="body">';
+    for (const [type, rank] of DEALER_STOCK) { const t = VTYPES[type], cost = price(t.value * 5 + 500); h += row(t.name, S.rank < rank ? 'For customers they know. Rank ' + rank + '.' : Math.round(t.max * 0.36) + ' km/h · ' + (t.ev ? 'electric, no gear changes · ' : t.gears ? t.gears + ' gears · ' : '') + (t.bike ? 'two wheels, no doors' : t.off >= 0.85 ? 'good off road' : t.grip >= 8.5 ? 'sharp handling' : t.hp >= 140 ? 'takes a beating' : 'gets you there') + '.', btn('Buy ' + fmtCash(cost), 'buycar', type, S.rank < rank || S.cash < cost, 'primary')); }
     h += '</div>';
   } else if (pn.kind === 'clinic') {
     const cost = price(Math.ceil((P.maxHp - P.hp) * 1.2));
@@ -244,13 +252,14 @@ function renderPanel() {
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it'], ['Q, wheel, 1–8', 'Switch weapon'], ['R', 'Next radio station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q, wheel, 1–8', 'Switch weapon'], ['R', 'Next radio station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
     + '<p>On a touch screen: drag the left half of the screen to move or steer, and use the buttons on the right.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
     + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
-    + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car.</p>'
+    + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the rev bar under the speed shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold Shift to sprint until they give out.</p>'
+    + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car. Nitro does not fit an electric motor, and nothing fits a bicycle.</p>'
     + '<p><b>Contacts:</b> each one has a trade and pays extra for it, more as they come to trust you. At 100% pull they offer one big job.</p>'
     + '<p><b>Taking the coast:</b> reach 100% pull in a district, pull off its contact’s big job, buy its safehouse, hit the rank it asks for, then launch the takeover. Every district you hold pays each morning, for the hours you spent on the street, and each kind gives a standing advantage (see the Districts tab). Hold every district to win.</p>'
     + '<p><b>Landmark events:</b> the airstrip, the quarry, the lighthouse and the scrapyard each run one against the clock. Bronze, silver and gold pay the first time you reach them.</p>';
@@ -302,7 +311,7 @@ function tutorialPages() {
         + item(ico('clinic'), 'Knocked out', 'You wake at a clinic and pay the bill.')
         + item(ico('precinct'), 'Booked', 'You pay a fine and lose your ammo and armour.') },
     { title: 'The county', sub: 'One city, four towns, and a lot of road between them.',
-      body: '<p>Yellow lines on the map are highways. White ones are back roads. Brown ones are dirt tracks to farms, piers and the quarry. Off the road, most cars are slow. A Ridgeback or a Sandflea is not.</p>'
+      body: '<p>Yellow lines on the map are highways. White ones are back roads. Brown ones are dirt tracks to farms, piers and the quarry. Off the road, most cars are slow. A Ridgeback, a Sandflea or a Hornet dirt bike is not.</p>'
         + item(num('↗'), 'Stunt ramps', 'Pink arrows on the radar. Hit one fast enough to clear the water behind it. ' + W.ramps.length + ' in this county.')
         + item(num('♪'), 'Hidden tapes', W.tapes.length + ' cassettes in corners worth finding. Every tenth one is worth a perk point.')
         + item(num('×'), 'Style', 'Drifts, near misses, jumps and flat-out runs build a chain that pays cash and refills nitro. A crash loses it.')
@@ -329,23 +338,23 @@ function drawBigMap() {
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const d of W.districts) {
     const own = S.districts[d.id].owned, x = X(d.x0 * TILE), y = Y(d.y0 * TILE), dw = (d.x1 - d.x0) * TILE * m, dh = (d.y1 - d.y0) * TILE * m;
-    c.fillStyle = own ? 'rgba(246,196,22,.22)' : 'rgba(20,21,26,.1)'; c.fillRect(x, y, dw, dh);
-    c.strokeStyle = own ? '#f6c416' : 'rgba(20,21,26,.55)'; c.lineWidth = own ? 2.5 : 1; c.strokeRect(x + 1, y + 1, dw - 2, dh - 2);
+    c.fillStyle = own ? 'rgba(255,201,60,.22)' : 'rgba(42,39,64,.1)'; c.fillRect(x, y, dw, dh);
+    c.strokeStyle = own ? '#ffc93c' : 'rgba(42,39,64,.55)'; c.lineWidth = own ? 2.5 : 1; c.strokeRect(x + 1, y + 1, dw - 2, dh - 2);
   }
-  if (G.gps && G.gps.pts) { c.strokeStyle = '#ff5fc0'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
+  if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
   for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
-  for (const r of W.ramps) { if (S.jumps[r.id]) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fill(); c.fillStyle = '#ff8fd8'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(-3.5, -4); c.lineTo(-3.5, 4); c.closePath(); c.fill(); c.restore(); }
+  for (const r of W.ramps) { if (S.jumps[r.id]) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(-3.5, -4); c.lineTo(-3.5, 4); c.closePath(); c.fill(); c.restore(); }
   const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = bg; rr(c, tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5, 3); c.fill(); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };
-  c.font = '700 ' + fs + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
+  c.font = '700 ' + fs + 'px ' + FONT;
   // the whole-county view names the towns and the city; the close view names every district
-  for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? '#f6c416' : '#14151a', own ? '#14151a' : '#f4f1e6'); }
-  if (!local) { const o = W.towns[0], n = o.districts.filter(i => S.districts[i].owned).length; tag('THE CITY · ' + (n ? n + ' OF ' : '') + o.districts.length + ' DISTRICTS', X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#14151a', '#f4f1e6'); }
-  c.font = '600 ' + (fs - 1.5) + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
-  for (const s of W.sites) if (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#14151a');
-  if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = '#14151a'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = q.k === 'target' ? '#ff5a4d' : q.k === 'pickup' ? '#ffd84a' : '#ff8fd8'; c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
+  for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? '#ffc93c' : '#2a2740', own ? '#2a2740' : '#fff8ea'); }
+  if (!local) { const o = W.towns[0], n = o.districts.filter(i => S.districts[i].owned).length; tag('THE CITY · ' + (n ? n + ' OF ' : '') + o.districts.length + ' DISTRICTS', X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#2a2740', '#fff8ea'); }
+  c.font = '600 ' + (fs - 1.5) + 'px ' + FONT;
+  for (const s of W.sites) if (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#2a2740');
+  if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = '#2a2740'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = q.k === 'target' ? '#e2332f' : q.k === 'pickup' ? '#f2a900' : '#e0349a'; c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
   if (G.waypoint) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(G.waypoint.x), Y(G.waypoint.y), 7, 0, TAU); c.stroke(); }
-  c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = '#14151a'; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
+  c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
   cvs.onclick = e => {
     const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / m + ox, y = (e.clientY - r.top) / m + oy;
     G.waypoint = G.waypoint && dist(G.waypoint.x, G.waypoint.y, x, y) < 14 / m ? null : { x, y, r: 40 };

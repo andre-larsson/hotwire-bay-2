@@ -3,7 +3,7 @@
 // Sound: everything is synthesised with WebAudio, nothing is loaded. That
 // includes the car radio: three stations played by a small step sequencer.
 // ---------------------------------------------------------------------------
-const AU = { ctx: null, out: null, music: null, noise: null, eng: null, engG: null, sir: null, sirG: null, last: {} };
+const AU = { ctx: null, out: null, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   try {
@@ -12,7 +12,7 @@ function auInit() {
     const buf = a.createBuffer(1, a.sampleRate, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     AU.noise = buf;
-    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
+    const lp = AU.engLp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
     AU.eng = a.createOscillator(); AU.eng.type = 'sawtooth'; AU.eng.frequency.value = 50;
     AU.engG = a.createGain(); AU.engG.gain.value = 0; AU.eng.connect(lp); lp.connect(AU.engG); AU.engG.connect(AU.out); AU.eng.start();
     const mf = a.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 3400;      // the radio is a small speaker in a door
@@ -35,7 +35,7 @@ function burst(dur, vol, freq, q, type) {
 }
 function sfx(name, vol) {
   if (!AU.ctx || !S.sound || G.state !== 'play') return;
-  const now = AU.ctx.currentTime, gap = { shot: 0.03, crash: 0.08, skid: 0.25, thud: 0.06, tink: 0.04, horn: 0.3 }[name] || 0;
+  const now = AU.ctx.currentTime, gap = { shot: 0.03, crash: 0.08, skid: 0.25, thud: 0.06, tink: 0.04, horn: 0.3, shift: 0.05 }[name] || 0;
   if (gap && now - (AU.last[name] || 0) < gap) return;
   AU.last[name] = now;
   const v = vol == null ? 1 : vol;
@@ -50,10 +50,12 @@ function sfx(name, vol) {
     case 'punch': burst(0.07, 0.4 * v, 380, 1, 'lowpass'); break;
     case 'swing': burst(0.08, 0.14 * v, 1400, 2); break;
     case 'dry': tone(900, 0.03, 'square', 0.08, 1); break;
+    case 'shift': burst(0.05, 0.16 * v, 420, 1.2, 'lowpass'); tone(96, 0.035, 'square', 0.035 * v, 0.7); break;
     case 'door': burst(0.06, 0.3 * v, 300, 1, 'lowpass'); tone(140, 0.05, 'square', 0.08 * v, 0.6); break;
     case 'splash': burst(0.6, 0.5 * v, 1200, 0.4); break;
     case 'skid': burst(0.25, 0.1 * v, 2400, 3); break;
     case 'horn': tone(392, 0.32, 'square', 0.11 * v, 1); tone(494, 0.32, 'square', 0.09 * v, 1); break;
+    case 'bell': tone(2350, 0.3, 'sine', 0.1 * v, 1); tone(3140, 0.22, 'sine', 0.05 * v, 1); tone(2350, 0.3, 'sine', 0.09 * v, 1, 0.16); break;
     case 'pick': tone(660, 0.08, 'square', 0.1); tone(990, 0.12, 'square', 0.1, 1, 0.08); break;
     case 'cash': tone(1320, 0.06, 'square', 0.09); tone(1760, 0.14, 'square', 0.09, 1, 0.06); break;
     case 'ui': tone(520, 0.04, 'square', 0.05); break;
@@ -68,8 +70,14 @@ function sfxAt(name, x, y, vol) { const k = clamp(1 - dist(x, y, P.x, P.y) / 720
 function stepAudio() {
   if (!AU.ctx) return;
   const t = AU.ctx.currentTime, v = P.veh, live = G.state === 'play' && !G.paused && S.sound;
-  AU.engG.gain.setTargetAtTime(live && v ? 0.05 + 0.04 * Math.abs(v.in.thr) + (v.boost ? 0.04 : 0) : 0, t, 0.08);
-  if (v) AU.eng.frequency.setTargetAtTime((v.t.bike ? 70 : v.t.boat ? 38 : 46) + Math.abs(v.speed) * (v.t.bike ? 0.36 : 0.3) + v.slip * 0.08 + (v.boost ? 40 : 0), t, 0.06);
+  // One voice for whatever you are in: a saw that follows the revs and drops at each gear change, a thin whine
+  // that follows the speed for an electric motor, the old speed-bound drone for a boat, nothing for a bicycle.
+  const kind = !v ? '' : v.t.boat ? 'boat' : v.t.pedal ? 'pedal' : v.t.ev ? 'ev' : v.t.bike ? 'moto' : 'car';
+  if (kind && kind !== AU.engKind) { AU.engKind = kind; AU.eng.type = kind === 'ev' ? 'triangle' : 'sawtooth'; AU.engLp.frequency.setTargetAtTime(kind === 'ev' ? 2600 : kind === 'moto' ? 820 : 520, t, 0.04); }
+  const thr = v ? Math.abs(v.in.thr) : 0;
+  AU.engG.gain.setTargetAtTime(!live || !v || kind === 'pedal' ? 0 : kind === 'ev' ? 0.006 + 0.028 * thr * clamp(Math.abs(v.speed) / 120, 0.3, 1) + 0.012 * clamp(Math.abs(v.speed) / 300, 0, 1) : 0.05 + 0.04 * thr * (v.shiftT > 0 ? 0.2 : 1) + (v.boost ? 0.04 : 0), t, v && v.shiftT > 0 ? 0.03 : 0.08);
+  if (v) AU.eng.frequency.setTargetAtTime(kind === 'boat' ? 38 + Math.abs(v.speed) * 0.3 : kind === 'ev' ? 170 + Math.abs(v.speed) * 1.25 + thr * 40
+    : (kind === 'moto' ? 62 : 38) + v.rpm * (78 + v.t.acc * 0.09) + Math.max(0, v.gear) * 5 + v.slip * 0.05 + (v.boost ? 34 : 0), t, 0.05);
   let near = 0;
   if (live) for (const c of G.vehicles) if (c.siren && !c.wreck) near = Math.max(near, clamp(1 - dist(c.x, c.y, P.x, P.y) / 900, 0, 1));
   AU.sirG.gain.setTargetAtTime(near * near * 0.07, t, 0.15);

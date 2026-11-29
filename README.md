@@ -18,8 +18,20 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Countryside.** Fields, forest, beaches, rock. Most cars are slow off the
   road. A Ridgeback or a Sandflea is not. Along the roads: gas stations, a
   motel, a scrapyard, farms, a quarry, an airstrip, marinas, a lighthouse.
-- **21 vehicles**, including motorbikes, a dune buggy, a bus, a tractor and
-  four kinds of boat. You can swim, for a while.
+- **Its own look.** The first game was dark asphalt and road signs. This one
+  is drawn like an illustrated road atlas of a sunny coast: pale roads, pastel
+  towns, lavender and sunflower fields, one ink line round every car, roof
+  and tree, and an interface of printed paper cards.
+- **30 vehicles**, including a dune buggy, a bus, a tractor and four kinds of
+  boat. You can swim, for a while.
+- **Engines that differ.** Petrol cars and motorbikes change gear by
+  themselves: the pull sags for a moment at each change, the engine note
+  drops, and a rev bar shows where you are in the gear. Three electric cars
+  and an electric scooter have no gears: they pull hardest from a standstill,
+  whine instead of growl, and slow themselves when you lift off.
+- **Two wheels.** A sport bike, a cruiser, a dirt bike that is as fast on
+  grass as on the road, and a scooter. And two bicycles, which run on your
+  legs: hold Shift to sprint until they give out. They have a bell.
 - **Stunts and style.** 16 ramps over canals, rivers and the quarry pond.
   Drifts, near misses, jumps and flat-out runs build a style chain that pays
   cash and reputation and refills nitro. A crash loses the chain.
@@ -63,11 +75,11 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | Mouse | Aim. Left button punches or fires |
 | `E` or `F` | Get in or out, talk, shop |
 | `Space` | Handbrake in a car, fire on foot |
-| `Shift` | Sprint on foot. Nitro in a car that has it |
+| `Shift` | Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle |
 | `Q`, mouse wheel, `1`–`8` | Switch weapon |
 | `R` | Next radio station |
 | `T` | Start a cab shift (in a Bay Cab) |
-| `H` | Horn |
+| `H` | Horn, or the bell on a bicycle |
 | `M` or `Tab` | Map and status (click the map to set a waypoint) |
 | `Esc` or `P` | Pause |
 
@@ -87,9 +99,9 @@ They share one global scope, so there are no imports.
 | `03-town.js` | Streets, blocks, lots and buildings of one town |
 | `04-roads.js` | The road graph: city streets, rural roads, routing queries |
 | `05-world.js` | Rural sites, details, points of interest, landmark courses, world queries |
-| `06-render.js` | Ground chunks, roofs, sprites, the map image |
+| `06-render.js` | The palette, ground chunks, roofs, sprites, the map image |
 | `07-scene.js` | Drawing a frame: world, vehicles, people, lighting |
-| `08-vehicles.js` | Vehicle types, physics, collisions, effects |
+| `08-vehicles.js` | Vehicle types, physics, the gearbox, collisions, effects |
 | `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
 | `11-player.js` | Input, the player, style chains, heat, police spawning |

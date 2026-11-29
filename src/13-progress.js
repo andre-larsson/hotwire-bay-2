@@ -21,7 +21,7 @@ const UPGRADES = {
   arm:  { name: 'Plating', desc: '+25% bodywork', price: 700 },
   nos:  { name: 'Nitro',   desc: 'A boost on Shift. Style chains refill it. More levels, bigger tank', price: 1500 },
 };
-const DEALER_STOCK = [['compact', 1], ['sedan', 1], ['pickup', 1], ['suv', 2], ['buggy', 3], ['muscle', 3], ['bike', 4], ['sports', 5], ['super', 8]];
+const DEALER_STOCK = [['scooter', 1], ['compact', 1], ['sedan', 1], ['pickup', 1], ['ecity', 2], ['suv', 2], ['dirtbike', 2], ['buggy', 3], ['muscle', 3], ['epickup', 3], ['cruiser', 4], ['bike', 4], ['sports', 5], ['esedan', 6], ['super', 8]];
 const SAFE_PRICE = [0, 2500, 5000, 8000, 12000, 16000, 21000, 27000, 34000, 42000, 50000, 60000];
 const GARAGE_MAX = 8;
 const FULL_DAY = 900;   // game minutes on the street that earn the whole morning take
@@ -76,7 +76,7 @@ function spend(cost) { if (S.cash < cost) { sfx('dry'); return false; } S.cash -
 // ---- cars you keep ----------------------------------------------------------
 const upPrice = (v, id) => price(UPGRADES[id].price * (v.up[id] + 1) * (v.t.value > 1400 ? 1.5 : 1));
 function buyUpgrade(v, id) {
-  if (v.up[id] >= 3 || !spend(upPrice(v, id))) return false;
+  if (v.up[id] >= 3 || v.t.pedal || (id === 'nos' && v.t.ev) || !spend(upPrice(v, id))) return false;
   v.up[id]++;
   if (id === 'arm') { const k = v.hp / v.maxHp; v.maxHp = v.t.hp * (1 + 0.25 * v.up.arm); v.hp = v.maxHp * k; }
   if (id === 'nos') v.nitro = 1;
@@ -107,7 +107,7 @@ function dailyIncome() {
   for (const d of W.districts) if (S.districts[d.id].owned) full += takeOf(d);
   const sum = Math.round(full * k / 5) * 5;
   S.awake = 0;
-  S.chopN = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'taxi', 'truck', 'muscle', 'suv', 'bike']);
+  S.chopN = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'taxi', 'truck', 'muscle', 'suv', 'bike', 'ecity', 'esedan', 'epickup', 'cruiser', 'scooter']);
   for (const o of G.broken) o.dead = false;
   G.broken.length = 0;
   if (sum) { addCash(sum); toast('Morning take from your districts: ' + fmtCash(sum) + (k < 1 ? '. You were off the street for much of the day, so they paid ' + Math.round(k * 100) + '%.' : ''), k < 1); sfx('cash'); }

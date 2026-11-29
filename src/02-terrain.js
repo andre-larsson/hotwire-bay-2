@@ -11,11 +11,11 @@ const WORLD_W = 640, WORLD_H = 448;   // tiles
 
 // mn/mx: block size limits between road centrelines. lot*: building lot limits.
 const DTYPES = {
-  downtown:    { label: 'Downtown',    mn: 11, mx: 21, lotMin: 4, lotMax: 8,  alley: 0.35, kinds: [['bldg', 0.78], ['plaza', 0.12], ['park', 0.10]], peds: 1.4, cars: 1.3, tint: '#5f7fa8' },
-  residential: { label: 'Residential', mn: 10, mx: 19, lotMin: 3, lotMax: 4,  alley: 0,    kinds: [['bldg', 0.76], ['park', 0.18], ['lot', 0.06]],   peds: 0.8, cars: 0.8, tint: '#7fae5b' },
-  industrial:  { label: 'Industrial',  mn: 14, mx: 27, lotMin: 5, lotMax: 11, alley: 0.5,  kinds: [['bldg', 0.62], ['yard', 0.26], ['lot', 0.12]],   peds: 0.5, cars: 0.9, tint: '#a07a55' },
-  commercial:  { label: 'Commercial',  mn: 11, mx: 21, lotMin: 4, lotMax: 7,  alley: 0.3,  kinds: [['bldg', 0.64], ['lot', 0.24], ['park', 0.12]],   peds: 1.2, cars: 1.2, tint: '#c98a4a' },
-  oldtown:     { label: 'Old town',    mn: 9,  mx: 17, lotMin: 3, lotMax: 5,  alley: 0.25, kinds: [['bldg', 0.78], ['plaza', 0.14], ['park', 0.08]], peds: 1.1, cars: 0.7, tint: '#b8623f' },
+  downtown:    { label: 'Downtown',    mn: 11, mx: 21, lotMin: 4, lotMax: 8,  alley: 0.35, kinds: [['bldg', 0.78], ['plaza', 0.12], ['park', 0.10]], peds: 1.4, cars: 1.3, tint: '#7da2c4' },
+  residential: { label: 'Residential', mn: 10, mx: 19, lotMin: 3, lotMax: 4,  alley: 0,    kinds: [['bldg', 0.76], ['park', 0.18], ['lot', 0.06]],   peds: 0.8, cars: 0.8, tint: '#d9805a' },
+  industrial:  { label: 'Industrial',  mn: 14, mx: 27, lotMin: 5, lotMax: 11, alley: 0.5,  kinds: [['bldg', 0.62], ['yard', 0.26], ['lot', 0.12]],   peds: 0.5, cars: 0.9, tint: '#a5947f' },
+  commercial:  { label: 'Commercial',  mn: 11, mx: 21, lotMin: 4, lotMax: 7,  alley: 0.3,  kinds: [['bldg', 0.64], ['lot', 0.24], ['park', 0.12]],   peds: 1.2, cars: 1.2, tint: '#e3a84f' },
+  oldtown:     { label: 'Old town',    mn: 9,  mx: 17, lotMin: 3, lotMax: 5,  alley: 0.25, kinds: [['bldg', 0.78], ['plaza', 0.14], ['park', 0.08]], peds: 1.1, cars: 0.7, tint: '#c85f45' },
 };
 // The four towns outside the city. Each one is a single district.
 const TOWN_KINDS = [
@@ -59,14 +59,14 @@ const DKIND = {
 };
 const GANG_COLORS = ['#c2385a', '#7a4fd0', '#d97a1e', '#2a9d8f', '#3b6fd4', '#8a8d21', '#b0452c', '#4f9a3a', '#c24fa6', '#3a8fb0', '#a98a2a', '#6a6fd8'];
 const ROOF = {
-  tower: ['#6f7f91', '#8a94a0', '#5c7186', '#7b8c8a', '#9aa3a8', '#566579'],
-  house: ['#b5553c', '#c8973a', '#5f6d7c', '#8f4b3b', '#7b8f6f', '#a8643f'],
-  warehouse: ['#8a5b45', '#5d7b6b', '#6c7886', '#a39b82', '#7a6f66'],
-  container: ['#b8433a', '#2f6fa8', '#d9822b', '#3f8f6b', '#d8d4c8', '#7a4fa0'],
-  shop: ['#d9cdb4', '#e2b9a0', '#b9d4c4', '#b7cbe0', '#e0c877', '#cfa9b8'],
-  oldtown: ['#b8623f', '#c27a47', '#a8553a', '#c48f52', '#9c5a48'],
-  barn: ['#9c3b2e', '#8a4a34', '#a8553a'],
-  hangar: ['#8d98a3', '#a3a9a0', '#7f8a96'],
+  tower: ['#9fc0d4', '#f1dcb9', '#a6cdbd', '#ebbba8', '#cbc5df', '#f4e9d2'],
+  house: ['#dc6a41', '#eaaa4e', '#82abbc', '#cb573f', '#a2bc8c', '#e28c5c'],
+  warehouse: ['#cb8c6c', '#91b7a5', '#9fb2c6', '#dacdaa', '#bba99c'],
+  container: ['#e2574c', '#3f8fc4', '#f0a03c', '#4fae8a', '#f6efe0', '#9a6fc0'],
+  shop: ['#f8ead0', '#f5c6b1', '#c1e5d2', '#bedbf0', '#f7db7a', '#ebbace'],
+  oldtown: ['#dc6a41', '#e28c52', '#cb573f', '#e5a263', '#bb654e'],
+  barn: ['#cb4c3c', '#ba5c3e', '#d26c4a'],
+  hangar: ['#abbac8', '#c4cabf', '#9aaaba'],
 };
 
 let W = null;   // the current world

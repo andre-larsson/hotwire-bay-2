@@ -3,8 +3,8 @@
 // the course, so use it to compare vehicles and to see that the medals are in reach, not to set records.
 //   node tools/drive.mjs tools/events.mjs [seed] [event or vehicle ...]     e.g. harbor derby truck
 const RIDES = {
-  drag: [['sedan'], ['muscle'], ['sports'], ['bike'], ['super'], ['sports', { eng: 3, nos: 3 }], ['super', { eng: 3, nos: 3 }]],
-  rally: [['sedan'], ['pickup'], ['suv'], ['bike'], ['buggy'], ['buggy', { eng: 3, tire: 3 }]],
+  drag: [['sedan'], ['muscle'], ['sports'], ['bike'], ['super'], ['sports', { eng: 3, nos: 3 }], ['super', { eng: 3, nos: 3 }], ['ecity'], ['esedan'], ['cruiser'], ['scooter'], ['bicycle']],
+  rally: [['sedan'], ['pickup'], ['suv'], ['bike'], ['buggy'], ['buggy', { eng: 3, tire: 3 }], ['epickup'], ['dirtbike'], ['mtb']],
   regatta: [['skiff'], ['speedboat'], ['jetski']],
   derby: [['compact'], ['sedan'], ['muscle'], ['suv'], ['truck']],
 };

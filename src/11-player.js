@@ -3,7 +3,7 @@
 // Player: input, walking, swimming, driving, shooting, style chains, heat
 // (police attention), getting knocked out or booked, and the camera.
 // ---------------------------------------------------------------------------
-const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9, shirt: '#f6c416', skin: '#d9a577', hair: '#2a211c', hat: '#c0392b' };
+const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9, shirt: '#ffc93c', skin: '#d9a577', hair: '#2a211c', hat: '#c0392b' };
 const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9 };
 const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
 
@@ -112,7 +112,9 @@ function enterVehicle(v) {
   if (v.t.boat) tip('boat', 'Boats turn wide and stop slowly. Get out next to a dock or a beach, or you swim.');
   else tip('drive', IN.touch ? 'Point the stick where you want to go. BRAKE is the handbrake.' : 'W/S throttle and brake, A/D steer, Space handbrake, E to get out.');
   if (v.up.nos) tip('nos', IN.touch ? 'This car has nitro. Hold BOOST.' : 'This car has nitro. Hold Shift.');
-  startRadio();
+  if (v.t.pedal) tip('pedal', IN.touch ? 'A bicycle. Hold BOOST to pedal hard until your legs give out.' : 'A bicycle. Hold Shift to pedal hard until your legs give out.');
+  else if (v.t.ev) tip('ev', 'Electric. No gears: it pulls hardest from a standstill and slows itself when you lift off.');
+  if (!v.t.pedal) startRadio();
 }
 function exitVehicle() {
   const v = P.veh;
@@ -180,8 +182,8 @@ function stepPlayer(dt) {
     v.in.thr = thr; v.in.steer = steer; v.in.hb = hb; v.in.nos = !!(k.ShiftLeft || k.ShiftRight || IN.tb.nos);
     P.x = v.x; P.y = v.y; P.a = v.a; P.swim = false; P.breath = Math.min(1, P.breath + dt / 8);
     S.stats.dist += Math.abs(v.speed) * dt; if (v.t.boat) S.stats.sea += Math.abs(v.speed) * dt;
-    if (hitKey('KeyH')) { sfx('horn'); alarm(v.x, v.y, 150, 'env'); }
-    if (hitKey('KeyR')) nextStation();
+    if (hitKey('KeyH')) { sfx(v.t.pedal ? 'bell' : 'horn'); alarm(v.x, v.y, v.t.pedal ? 70 : 150, 'env'); }
+    if (hitKey('KeyR') && !v.t.pedal) nextStation();
     if (hitKey('KeyT') && v.type === 'taxi' && !G.quest) startCab();
     aim = IN.touch ? autoTarget() : Math.atan2(wy - P.y, wx - P.x);
     if (aim == null) aim = v.a;

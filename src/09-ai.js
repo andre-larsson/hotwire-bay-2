@@ -27,6 +27,7 @@ function planTraffic(v) {
   const ai = v.ai, e = ai.e, B = W.nodes[ai.fwd ? e.b : e.a];
   let opts = B.adj.filter(a => a.e !== e && (!a.e.spur || e.spur));     // driveways are for people who live there
   if (!opts.length) opts = B.adj.filter(a => a.e !== e);
+  if (v.t.pedal) { const town = opts.filter(a => !a.e.rural); if (town.length) opts = town; }   // nobody cycles down the highway
   const nx = opts.length ? rnd.pick(opts) : B.adj.find(a => a.e === e);
   ai.ne = nx.e; ai.nfwd = nx.e === e ? !ai.fwd : nx.e.a === B.id;
   ai.nlane = nx.e.hw > 1 && rnd.chance(0.3) ? rnd.int(0, nx.e.hw - 1) : Math.min(ai.lane, nx.e.hw - 1);
