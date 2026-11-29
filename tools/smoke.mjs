@@ -6,6 +6,7 @@ export default async ({ evaluate, sleep }) => {
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
   await ev(`G.god = true; S.rank = 12; S.cash = 1e6; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   let fails = 0;
@@ -35,6 +36,21 @@ export default async ({ evaluate, sleep }) => {
   // a contact at every level of trust, with the big job on offer at the end, and every landmark event
   for (const inf of [0, 40, 70, 100]) check('trust ' + inf, await ev(`const poi = W.pois.find(p => p.type === 'contact'); S.districts[poi.d].inf = ${inf}; h.openPanel('jobs', poi); const t = document.querySelector('#panel .story').textContent, big = !!document.querySelector('#panel .offer.big'); document.querySelector('#panel .x').click(); return (big ? 'BIG JOB · ' : '') + t`));
   for (const p of await ev(`return W.pois.filter(p => p.type === 'event').map(p => p.id)`)) check('panel event', await ev(`const poi = W.pois[${p}]; h.openPanel('event', poi); const t = document.querySelector('#panel h2').textContent, n = document.querySelectorAll('#panel .btn').length; document.querySelector('#panel .x').click(); return t + ' · ' + n + ' button'`));
+  check('wardrobe', await ev(`h.openPanel('pause'); document.querySelector('#panel [data-act=wardrobe]').click(); const n = document.querySelectorAll('#panel .sw, #panel .pick').length; document.querySelector('#panel [data-arg="build:heavy"]').click(); document.querySelector('#panel [data-act=lookrnd]').click(); document.querySelector('#panel [data-arg="hair:afro"]').click(); const o = { controls: n, hair: S.look.hair, canvas: document.getElementById('lookCv').width > 10 }; document.querySelector('#panel [data-act=close]').click(); o.kept = !!localStorage.getItem('hotwire-bay-2-look-v1'); if (o.hair !== 'afro' || !o.kept || !o.canvas) throw new Error('wardrobe ' + JSON.stringify(o)); return o`));
+  // faces: one for every contact on the Districts tab, and each of them has been painted
+  check('faces', await ev(`h.openPanel('status', null, 'city'); const cs = [...document.querySelectorAll('#panel .body canvas.face')], inked = cs.filter(c => c.width > 10 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0).length; document.querySelector('#panel .x').click(); if (cs.length !== W.districts.length || inked !== cs.length) throw new Error('faces ' + cs.length + ' painted ' + inked); return { faces: cs.length, looks: new Set(W.districts.map(d => JSON.stringify(contactLook(d)))).size }`));
+  // the card a job opens with: taking a job from a panel shows it, the game waits, and a key sends it away
+  check('job card', await ev(`const poi = W.pois.find(p => p.type === 'contact'); P.x = poi.x; P.y = poi.y; h.openPanel('jobs', poi); document.querySelector('#panel .offer:not(.take):not(.big) [data-act=take]').click(); const o = { kind: UI.panel && UI.panel.kind, paused: G.paused, title: document.querySelector('#panel h2').textContent, face: !!document.querySelector('#panel canvas.face'), chips: document.querySelectorAll('#panel .chips span').length }; if (o.kind !== 'brief' || !o.paused || !G.quest) throw new Error('no card: ' + JSON.stringify(o)); return o`));
+  await sleep(400);
+  check('  any key', await ev(`dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); const o = { panel: UI.panel && UI.panel.kind, paused: G.paused, quest: !!G.quest }; if (o.panel || o.paused || !o.quest) throw new Error('card stayed: ' + JSON.stringify(o)); h.failQuest('test', true); return o`));
+  check('  by itself', await ev(`const poi = W.pois.find(p => p.type === 'event'); h.openPanel('event', poi); document.querySelector('#panel [data-act=event]').click(); return { kind: UI.panel && UI.panel.kind, chips: document.querySelectorAll('#panel .chips span').length }`));
+  await sleep(3600);
+  check('  gone', await ev(`const o = { panel: UI.panel && UI.panel.kind, paused: G.paused, quest: !!G.quest }; if (o.panel || o.paused) throw new Error('card stayed: ' + JSON.stringify(o)); h.failQuest('test', true); return o`));
+  // weather: a shower comes by itself and wets the road, a wet road grips less, a landmark event runs dry, and
+  // a rainy night draws without errors
+  check('weather', await ev(`h.weather(); G.wx.t = 0.01; G.wx.on = false; for (let i = 0; i < 900; i++) stepWeather(1 / 30); const o = { rain: +G.rain.toFixed(2), wet: +G.wet.toFixed(2) }; if (!(G.rain > 0.5 && G.wet > 0.5)) throw new Error('no rain: ' + JSON.stringify(o));
+    G.quest = { ev: {}, markers: [] }; for (let i = 0; i < 300; i++) stepWeather(1 / 30); o.event = +G.rain.toFixed(2); G.quest = null; if (G.rain > 0.02) throw new Error('rain in an event');
+    h.weather(1); const c0 = G.clock; G.clock = 1380; for (let i = 0; i < 20; i++) render(); G.clock = 1140; render(); G.clock = c0; h.weather(0); return o`));
   for (const tab of ['map', 'city', 'perks', 'record', 'help']) check('status ' + tab, await ev(`h.openPanel('status', null, '${tab}'); const n = document.getElementById('panel').textContent.length; document.querySelector('#panel .x').click(); return n + ' chars'`));
   // upgrades, garage
   check('garage', await ev(`const v = P.veh; h.buyUpgrade(v, 'nos'); h.buyUpgrade(v, 'eng'); const ok = h.storeCar(v); const poi = W.pois.find(p => p.type === 'safehouse'); const c = h.takeCar(0, poi); return { stored: ok, back: c.type, up: c.up }`));

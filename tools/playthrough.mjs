@@ -7,6 +7,7 @@ export default async ({ evaluate, sleep }) => {
   await evaluate(`document.getElementById("seedIn").value=${JSON.stringify(seed)}; document.getElementById("btnNew").click()`);
   await sleep(800);
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
   await ev(`G.god = true; S.rank = 12; S.cash = 5000; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
     window.go = (x, y) => { const v = P.veh; if (v) { v.x = x; v.y = y; v.vx = v.vy = 0; v.speed = 0; } P.x = x; P.y = y; };

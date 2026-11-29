@@ -7,7 +7,7 @@ const G = {
   vehicles: [], peds: [], bullets: [], pickups: [], particles: [], decals: [], floaters: [], sprays: [], broken: [],
   cam: { x: 0, y: 0, zoom: 1 }, shx: 0, shy: 0, shake: 0, quest: null,
   heat: { v: 0, level: 0, seen: false, unseen: 0, evade: 0, lastX: 0, lastY: 0 }, arrest: 0, polT: 0, blockT: 0, heli: null, heliT: 0,
-  night: 0, rain: 0, vw: 800, vh: 600, dpr: 1, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
+  night: 0, rain: 0, wet: 0, wx: { t: 200, on: false, k: 0, lock: false }, vw: 800, vh: 600, dpr: 1, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
   gps: null, gpsT: 0, nav: null, waypoint: null, boards: {}, hotType: 'sports', downT: 0, god: false, titleA: rnd() * TAU,
 };
 
@@ -69,7 +69,7 @@ function stepSpawns(dt, warm) {
   }
   for (const p of G.peds) { if (p.q) continue; if (dist(p.x, p.y, px, py) > vr + 680) p.gone = true; else if (!p.dead && p.kind === 'civ') peds++; }
   if (cars < Math.round((cfg ? 18 * cfg.cars : 9) * dayK)) spawnTraffic(rMin, vr + 520, warm);
-  if (cfg && peds < Math.round(26 * cfg.peds * dayK)) spawnPed(rMin, vr + 420, warm);
+  if (cfg && peds < Math.round(26 * cfg.peds * dayK * (1 - 0.45 * G.rain))) spawnPed(rMin, vr + 420, warm);   // fewer people walk in the rain
   G.parkT -= 0.14;
   if (G.parkT > 0 && !warm) return;
   G.parkT = 0.8;
@@ -123,6 +123,21 @@ function stepGps(dt) {
   G.gps = r ? { pts: r.pts } : null;
 }
 
+// Weather: dry spells and showers. G.rain is how hard it is raining now, and G.wet how wet the roads are:
+// they soak in a few seconds and take a minute and a half to dry. A wet road has less grip (stepVehicle).
+// A landmark event is timed on a dry course, so the rain holds off while one runs.
+function stepWeather(dt) {
+  const w = G.wx, ev = !!(G.quest && G.quest.ev);
+  if (w.lock) return;
+  w.t -= dt;
+  if (w.t <= 0) { w.on = !w.on; w.k = w.on ? rnd.range(0.55, 1) : 0; w.t = w.on ? rnd.range(90, 210) : rnd.range(240, 540); }
+  if (w.on && !ev && G.rain > 0.3) tip('rain', 'Rain. The roads are slippery until they dry.');
+  G.rain += clamp((ev ? 0 : w.k) - G.rain, -dt * (ev ? 0.3 : 0.06), dt * 0.05);
+  G.wet += clamp(G.rain - G.wet, -dt * (ev ? 0.3 : 0.011), dt * 0.07);
+}
+// For the test tools and the console: fix the weather at k (0 dry, 1 a downpour), or pass nothing to let it run.
+function setWeather(k) { const w = G.wx; w.lock = k != null; if (w.lock) { G.rain = G.wet = w.k = k; w.on = k > 0; } }
+
 function stepWorld(dt) {
   stepSpawns(dt);
   for (const v of G.vehicles) {
@@ -142,6 +157,7 @@ function step(dt) {
   if (pd > G.payDay) { G.payDay = pd; dailyIncome(); }
   if (P.dead) { G.downT -= dt; if (G.downT <= 0) { if (G.retry) openRetry(); else respawn(); } }   // a failed job offers its checkpoint before the clinic does
   else stepRetry(dt);
+  stepWeather(dt);
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);
@@ -168,6 +184,7 @@ function startGame(seedText, save) {
   G.clock = S.clock; G.payDay = Math.floor((G.clock - 360) / 1440); G.time = 0; G.quest = null; G.retry = null; G.boards = {}; G.gps = null; G.waypoint = null; G.heli = null; G.heliT = 0;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'suv']);
   ST.pts = 0; ST.mult = 1; ST.t = 0;
+  if (!G.wx.lock) { G.rain = G.wet = 0; Object.assign(G.wx, { t: rnd.range(150, 330), on: false, k: 0 }); }
   const h = W.home;
   Object.assign(P, { x: h.x, y: h.y, a: Math.atan2(h.ny, h.nx), hp: clamp(S.hp || 100, 10, P.maxHp), armor: S.armor || 0, weapon: S.weapon || 'fist', veh: null, dead: false, flash: 0, cd: 0, stamina: 1, breath: 1, swim: false, lastHurt: -99 });
   G.cam.x = P.x; G.cam.y = P.y; G.cam.zoom = Math.min(G.vw, G.vh) / 700;
@@ -182,7 +199,7 @@ function startGame(seedText, save) {
   saveGame();
 }
 function toTitle() {
-  G.state = 'title'; G.paused = false; G.quest = null; G.gps = null; G.heat.v = 0; G.heat.level = 0; G.heli = null;
+  G.state = 'title'; G.paused = false; G.quest = null; G.gps = null; G.heat.v = 0; G.heat.level = 0; G.heli = null; G.rain = G.wet = 0;
   G.vehicles = []; G.peds = []; G.bullets = []; G.pickups = [];
   for (const s of W.spots) { s.v = null; s.taken = false; }
   for (const m of W.moor) { m.v = null; m.taken = false; }
@@ -221,4 +238,4 @@ function boot(data) {
 if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => { if (G.state === 'play') { saveGame(); return { save: S }; } return {}; });
 const _go = d => { const run = () => boot(d || {}); if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]).then(run, run); else run(); };
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(_go); else _go((window.claude && window.claude.hot && window.claude.hot.data) || {});
-window.__hb = { G, P, ST, get S() { return S; }, get W() { return W; }, startGame, openPanel, addHeat, genOffer, startQuest, finishQuest, failQuest, makeVehicle, makePed, enterVehicle, exitVehicle, damageVehicle, hurtPed, hurtPlayer, playerDown, saveGame, routePts, nearestEdge, startTraffic, storeCar, takeCar, buyUpgrade, startCab, poiDistrict, surfaceAt, bigOffer, takeoverOffer, startEvent, holds, countHolds, trust, dailyIncome };
+window.__hb = { G, P, ST, get S() { return S; }, get W() { return W; }, startGame, openPanel, addHeat, genOffer, startQuest, finishQuest, failQuest, makeVehicle, makePed, enterVehicle, exitVehicle, damageVehicle, hurtPed, hurtPlayer, playerDown, saveGame, routePts, nearestEdge, startTraffic, storeCar, takeCar, buyUpgrade, startCab, poiDistrict, surfaceAt, bigOffer, takeoverOffer, startEvent, holds, countHolds, trust, dailyIncome, weather: setWeather };

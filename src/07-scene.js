@@ -9,7 +9,8 @@ function sunState() {
   const h = (G.clock / 60) % 24;
   const night = 1 - smooth(5.2, 7.2, h) * (1 - smooth(18.6, 20.8, h));
   const ph = clamp((h - 6) / 13, 0, 1), th = Math.PI + ph * Math.PI, len = 0.3 + 1.3 * Math.pow(Math.abs(Math.cos(ph * Math.PI)), 1.5);
-  return { night, sx: Math.cos(th) * len * 8, sy: Math.sin(th) * len * 8 - 2, h };
+  const bump = (c0, w) => smooth(0, 1, 1 - Math.abs(h - c0) / w), gold = Math.max(bump(6.4, 1.5), bump(19, 1.9));   // the low sun of dawn and dusk
+  return { night, gold, sx: Math.cos(th) * len * 8, sy: Math.sin(th) * len * 8 - 2, h };
 }
 const isCop = v => v.type === 'police' || v.type === 'swat' || v.type === 'pursuit' || v.type === 'pboat';
 
@@ -60,8 +61,7 @@ function drawVehicle(c, v) {
       const me = v === P.veh;
       const rx = t.pedal ? -2 : -3;
       if (t.pedal && Math.abs(v.speed) > 12) { const k = Math.sin(G.time * (5 + Math.abs(v.speed) * 0.04) + v.id) * 2.2; c.fillStyle = '#2b2d33'; c.fillRect(-1 + k, -5.4, 2.4, 1.8); c.fillRect(-1 - k, 3.6, 2.4, 1.8); }   // the feet go round
-      c.fillStyle = me ? P.shirt : SHIRT[v.id % SHIRT.length]; c.beginPath(); c.ellipse(rx, 0, t.pedal ? 4 : 5, t.pedal ? 5.6 : 6.5, 0, 0, TAU); c.fill();
-      c.fillStyle = me ? P.hat : t.pedal ? HAIR[v.id % HAIR.length] : '#17181c'; c.beginPath(); c.arc(rx + 3.5, 0, t.pedal ? 3.2 : 3.8, 0, TAU); c.fill();
+      c.save(); c.translate(rx, 0); c.scale(t.pedal ? 0.8 : 0.9, t.pedal ? 0.8 : 0.9); figure(c, me ? S.look : riderLook(v), { ride: true }); c.restore();
     }
     if (v.flash > 0) { c.globalAlpha = Math.min(0.6, v.flash * 4); c.fillStyle = '#fff'; rr(c, -hl, -hw, t.len, t.wid, 5); c.fill(); c.globalAlpha = under ? 0.3 : 1; }
     if (isCop(v) && v.type !== 'pboat') {
@@ -125,7 +125,7 @@ function render() {
       c.closePath();
     }
     eachChunk(W.cT, t => { if (vis(t.x, t.y, 60)) { c.moveTo(t.x + sun.sx * 1.6 + t.r, t.y + sun.sy * 1.6); c.arc(t.x + sun.sx * 1.6, t.y + sun.sy * 1.6, t.r, 0, TAU); } });
-    c.fillStyle = 'rgba(78,52,112,' + (0.27 * day).toFixed(3) + ')'; c.fill(); c.restore();
+    c.fillStyle = 'rgba(78,52,112,' + (0.27 * day * (1 - 0.75 * G.rain)).toFixed(3) + ')'; c.fill(); c.restore();
   }
 
   drawGps(c);
@@ -135,6 +135,23 @@ function render() {
     if (d.k === 0) { c.strokeStyle = 'rgba(42,39,64,' + (0.34 * d.a) + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     else if (d.k === 3) { c.strokeStyle = 'rgba(235,250,250,' + (0.5 * d.a) + ')'; c.lineWidth = d.r; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     else { c.fillStyle = d.k === 1 ? 'rgba(120,18,22,' + (0.55 * d.a) + ')' : 'rgba(14,12,12,' + (0.5 * d.a) + ')'; c.beginPath(); c.arc(d.x, d.y, d.r, 0, TAU); c.fill(); }
+  }
+  const wet = G.wet, lampK = sun.night > 0.1 ? sun.night : 0, carK = Math.max(lampK, G.rain * 0.55);   // drivers put their lights on in the rain
+  if (wet > 0.02) drawWet(c, x0, y0, x1, y1, z, wet);
+  // a wet road throws the lights back: a streak under every lamp, and in front of and behind every car
+  if (wet > 0.05 && (lampK || carK > 0.05)) {
+    c.globalCompositeOperation = 'lighter';
+    if (lampK) { const gl = glowSprite('rgba(255,190,110,1)'); c.globalAlpha = 0.5 * lampK * wet; eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 120)) c.drawImage(gl, l.x - 24, l.y - 8, 48, 120); }); }
+    const wh = glowSprite('rgba(255,236,190,1)'), rd = glowSprite('rgba(255,60,50,1)');
+    for (const v of G.vehicles) {
+      if (v.wreck || v.t.boat || v.t.pedal || v.z > 6 || !vis(v.x, v.y, 200) || (!v.npc && v !== P.veh)) continue;
+      const hl2 = v.t.len / 2, wd = v.t.wid;
+      c.save(); c.translate(v.x, v.y); c.rotate(v.a);
+      c.globalAlpha = 0.42 * carK * wet; c.drawImage(wh, hl2 - 8, -wd * 0.75, 130, wd * 1.5);
+      c.globalAlpha = (v.in.thr < 0 && v.speed > 20 ? 0.6 : 0.34) * carK * wet; c.drawImage(rd, -hl2 - 62, -wd * 0.7, 70, wd * 1.4);
+      c.restore();
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // street lamps and furniture
   eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 10)) { c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(l.x, l.y, 3, 0, TAU); c.fill(); c.fillStyle = '#e9d9a0'; c.beginPath(); c.arc(l.x, l.y, 1.5, 0, TAU); c.fill(); } });
@@ -252,7 +269,18 @@ function render() {
 
   // Night, first layer: the whole frame takes a blue cast. The pale ground would stay as bright as day under a
   // lamp otherwise. The second layer, below, is the darkness that lamps and headlights cut holes in.
-  if (sun.night > 0.03) { const k = sun.night; c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + Math.round(255 - 128 * k) + ',' + Math.round(255 - 138 * k) + ',' + Math.round(255 - 62 * k) + ')'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalCompositeOperation = 'source-over'; }
+  // Dawn and dusk warm it instead, and rain cloud greys it. The three are one multiply.
+  const gold = sun.gold * (1 - 0.6 * G.rain), cloud = G.rain;
+  if (sun.night > 0.03 || gold > 0.02 || cloud > 0.02) {
+    const k = sun.night, ch = (n, g, w) => Math.round((255 - n * k) * (1 - g * gold) * (1 - w * cloud));
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + ch(128, 0, 0.2) + ',' + ch(138, 0.1, 0.17) + ',' + ch(62, 0.24, 0.1) + ')'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalCompositeOperation = 'source-over';
+  }
+  // the low sun itself: a haze of light from the side it stands on
+  if (gold > 0.03) {
+    const east = sun.h < 12, a = 0.2 * gold * (1 - 0.6 * sun.night), g = c.createLinearGradient(east ? x1 : x0, 0, east ? x1 - (x1 - x0) * 0.8 : x0 + (x1 - x0) * 0.8, 0);
+    g.addColorStop(0, 'rgba(255,150,70,' + a.toFixed(3) + ')'); g.addColorStop(0.45, 'rgba(255,120,90,' + (a * 0.35).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,120,90,0)');
+    c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalCompositeOperation = 'source-over';
+  }
   // additive lights: sirens, muzzle flashes, lamps and windows at night
   c.globalCompositeOperation = 'lighter';
   for (const v of G.vehicles) if (v.siren && !v.wreck && vis(v.x, v.y, 100)) { const on = Math.floor(G.time * 6) % 2 === 0; c.globalAlpha = 0.5; c.drawImage(glowSprite(on ? 'rgba(255,60,50,1)' : 'rgba(60,120,255,1)'), v.x - 70, v.y - 70, 140, 140); }
@@ -299,6 +327,32 @@ function render() {
       c.setLineDash([]); c.globalCompositeOperation = 'source-over';
     }
   }
+  // Bloom: the lights themselves, drawn over the darkness so that they stay bright. A lamp is a hot point in
+  // a soft halo, a car has two white points in front and two red ones behind, brighter when it brakes.
+  if (lampK || carK > 0.05) {
+    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+    c.globalCompositeOperation = 'lighter';
+    if (lampK) {
+      const core = glowSprite('rgba(255,224,160,1)'), halo = 46 + 30 * G.rain;
+      c.globalAlpha = 0.8 * lampK; eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 60)) c.drawImage(core, l.x - halo / 2, l.y - halo / 2, halo, halo); });
+    }
+    const wh = glowSprite('rgba(255,244,214,1)'), rd = glowSprite('rgba(255,60,50,1)'), cone = coneSprite();
+    for (const v of G.vehicles) {
+      if (v.wreck || v.t.pedal || !vis(v.x, v.y, 220) || (!v.npc && v !== P.veh)) continue;
+      const hl2 = v.t.len / 2, hw2 = v.t.wid / 2, one = v.t.bike || v.t.boat, brake = v.in.thr < 0 && v.speed > 20, zs = v.z ? v.z * 0.3 : 0;
+      c.save(); c.translate(v.x, v.y - zs); c.rotate(v.a);
+      c.globalAlpha = 0.11 * lampK; c.drawImage(cone, hl2 - 4, -62, 170, 124);                           // the beam, faintly
+      c.globalAlpha = 0.9 * carK;
+      if (one) c.drawImage(wh, hl2 - 13, -11, 22, 22); else { c.drawImage(wh, hl2 - 14, -hw2 - 7, 22, 22); c.drawImage(wh, hl2 - 14, hw2 - 15, 22, 22); }
+      if (!v.t.boat) {
+        const r = brake ? 26 : 16; c.globalAlpha = (brake ? 1 : 0.75) * carK;
+        if (one) c.drawImage(rd, -hl2 - r / 2 + 2, -r / 2, r, r); else { c.drawImage(rd, -hl2 - r / 2 + 2, -hw2 + 3 - r / 2, r, r); c.drawImage(rd, -hl2 - r / 2 + 2, hw2 - 3 - r / 2, r, r); }
+      }
+      c.restore();
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  if (G.rain > 0.02) drawRain(c, vw, vh, G.rain, sun.night);
 
   // screen-space: objective pointer and damage vignette
   c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
@@ -318,39 +372,267 @@ function render() {
   if (P.flash > 0) { const g = c.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); g.addColorStop(0, 'rgba(216,54,43,0)'); g.addColorStop(1, 'rgba(216,54,43,' + Math.min(0.55, P.flash).toFixed(3) + ')'); c.fillStyle = g; c.fillRect(0, 0, vw, vh); }
 }
 
-const SKIN = ['#f0c9a4', '#d9a577', '#b57d52', '#8a5a3a', '#5e3b26'], HAIR = ['#2a211c', '#5a3a22', '#b08a4a', '#8c8c8c', '#1a1a1e', '#7a3420'];
+// ---- rain ---------------------------------------------------------------------
+// Puddles and the rings the drops make, in the world, under everything that stands on the ground. Both come
+// from hashes of where they are, so nothing is stored: a puddle is always in the same place on a street.
+function drawWet(c, x0, y0, x1, y1, z, wet) {
+  const tx0 = Math.max(0, Math.floor(x0 / TILE)), ty0 = Math.max(0, Math.floor(y0 / TILE)), tx1 = Math.min(W.TW - 1, Math.floor(x1 / TILE)), ty1 = Math.min(W.TH - 1, Math.floor(y1 / TILE)), k = 0.45 + 0.55 * wet;
+  c.fillStyle = 'rgba(84,140,186,' + (0.3 * wet).toFixed(3) + ')'; c.beginPath();
+  const shine = [];
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const h = thash(tx, ty);
+    if (h % 7) continue;
+    const i = ty * W.TW + tx;
+    if (W.tiles[i] !== T.ROAD && !(W.rmap[i] > 0)) continue;
+    const px = (tx + 0.25 + ((h >>> 4) & 63) / 126) * TILE, py = (ty + 0.25 + ((h >>> 10) & 63) / 126) * TILE, rx = (8 + ((h >>> 16) & 7)) * k, ry = (4.5 + ((h >>> 19) & 3)) * k, a = ((h >>> 21) & 31) / 31 * Math.PI;
+    c.moveTo(px + Math.cos(a) * rx, py + Math.sin(a) * rx); c.ellipse(px, py, rx, ry, a, 0, TAU);
+    const ox = Math.cos(a + 1.2) * rx * 0.7, oy = Math.sin(a + 1.2) * rx * 0.7;
+    c.moveTo(px + ox + rx * 0.62, py + oy); c.ellipse(px + ox, py + oy, rx * 0.62, ry * 0.7, a + 0.6, 0, TAU);
+    shine.push(px, py, rx, ry, a);
+  }
+  c.fill();
+  c.strokeStyle = 'rgba(255,255,255,' + (0.5 * wet).toFixed(3) + ')'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath();
+  for (let i = 0; i < shine.length; i += 5) { c.moveTo(shine[i] + Math.cos(shine[i + 4] + 3.6) * shine[i + 2] * 0.55, shine[i + 1] + Math.sin(shine[i + 4] + 3.6) * shine[i + 2] * 0.55); c.ellipse(shine[i], shine[i + 1], shine[i + 2] * 0.55, shine[i + 3] * 0.5, shine[i + 4], 3.6, 4.9); }
+  c.stroke();
+  // the rings: one cell of the ground, one drop at a time
+  const rain = G.rain;
+  if (rain < 0.05 || z < 0.42) return;
+  const CELL = 68, cx0 = Math.floor(x0 / CELL), cy0 = Math.floor(y0 / CELL), cx1 = Math.floor(x1 / CELL), cy1 = Math.floor(y1 / CELL), cut = rain * 235, bands = [[], [], []];
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const ph = (thash(cx, cy) & 1023) / 1023, cyc = G.time * 1.7 + ph * 9, n = Math.floor(cyc), f = cyc - n, h = thash(cx * 31 + n, cy * 17 - n);
+    if ((h & 255) > cut) continue;
+    bands[Math.min(2, Math.floor(f * 3))].push((cx + ((h >>> 8) & 255) / 255) * CELL, (cy + ((h >>> 16) & 255) / 255) * CELL, 1.2 + f * 6.5);
+  }
+  c.lineWidth = 1.1;
+  for (let b = 0; b < 3; b++) {
+    const q = bands[b];
+    c.strokeStyle = 'rgba(240,250,255,' + [0.62, 0.4, 0.2][b] + ')'; c.beginPath();
+    for (let i = 0; i < q.length; i += 3) { c.moveTo(q[i] + q[i + 2], q[i + 1]); c.arc(q[i], q[i + 1], q[i + 2], 0, TAU); }
+    c.stroke();
+  }
+}
+// The rain itself, on the screen: slanted streaks at three depths.
+// The slant leans against the way you drive.
+function drawRain(c, vw, vh, rain, night) {
+  c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+  const n = Math.round(clamp(vw * vh / 5200, 60, 260) * rain), v = P.veh, lean = -0.2 - (v && G.state === 'play' ? clamp(v.vx / 1100, -0.45, 0.45) : 0), t = G.time, H = vh + 80, Wd = vw + 320;
+  c.lineCap = 'round';
+  for (let band = 0; band < 3; band++) {
+    const dk = [0.62, 0.86, 1.2][band];
+    c.strokeStyle = 'rgba(' + Math.round(lerp(92, 232, night)) + ',' + Math.round(lerp(112, 242, night)) + ',' + Math.round(lerp(156, 255, night)) + ',' + ([0.24, 0.34, 0.46][band] * (1 - 0.3 * night)).toFixed(3) + ')';   // dark against the pale day, pale against the night c.lineWidth = [0.9, 1.2, 1.6][band]; c.beginPath();
+    for (let i = band; i < n; i += 3) {
+      const h = thash(i, 911), len = (15 + (h & 15)) * dk, y = ((((h >>> 4) & 1023) / 1023) * H + t * (980 + ((h >>> 14) & 255)) * dk) % H - 40, x = ((((h >>> 22) & 1023) / 1023) * Wd + y * lean + Wd) % Wd - 160;
+      c.moveTo(x, y); c.lineTo(x + lean * len, y + len);
+    }
+    c.stroke();
+  }
+}
+
+// ---- people ---------------------------------------------------------------------
+// One renderer for everybody, seen from above and facing +x. A look is
+// { build, skin, hair, hairCol, hat, hatCol, top, topCol, inner, legs, shoes }: the player's is S.look
+// (the Your look panel edits it), and everybody else gets one worked out from their id.
+const SKIN = ['#f7dcc0', '#f0c9a4', '#d9a577', '#b57d52', '#8a5a3a', '#5e3b26'], HAIR = ['#2a211c', '#5a3a22', '#b08a4a', '#e8d28a', '#8c8c8c', '#1a1a1e', '#a2452a', '#e0349a', '#2fb6b0'];
 const SHIRT = ['#c94f4f', '#4f7ec9', '#e6dccb', '#5aa06a', '#d9a13a', '#8f6bb5', '#3d4250', '#d47aa2', '#4bb0b0', '#a8683a'];
+const CLOTH = ['#e2573f', '#ffc93c', '#fff3dc', '#3d9a5f', '#0f8b8d', '#3f8fc4', '#3b3a5c', '#9a6fc0', '#e36a9a', '#a8683a', '#8d8a97', '#23242b'];
+const LEGS = ['#3b3a5c', '#23242b', '#4f6f9c', '#8a7a5c', '#6b4a3a', '#d9cdb6', '#5f7a4a'], SHOES = ['#fff8ea', '#23242b', '#7a4a2a', '#e2573f', '#ffc93c'];
+const BUILDS = { slim: [0.86, 0.87], mid: [1, 1], broad: [1.08, 1.17], heavy: [1.32, 1.12] };   // how deep the body is, and how wide the shoulders
+const HAIRS = ['short', 'long', 'bun', 'tail', 'afro', 'mohawk', 'bald'], HATS = ['none', 'cap', 'beanie', 'brim'], TOPS = ['tee', 'jacket', 'hoodie', 'vest'];
+const BEARDS = ['none', 'stubble', 'tache', 'full'], SPECS = ['none', 'glasses', 'shades'];   // these two show on a portrait only: from above they are under the head
+const defaultLook = () => ({ build: 'mid', skin: SKIN[2], hair: 'short', hairCol: HAIR[0], hat: 'cap', hatCol: '#ffc93c', top: 'jacket', topCol: '#e2573f', inner: '#fff3dc', legs: LEGS[0], shoes: SHOES[0], beard: 'none', specs: 'none' });
+function pedLook(p) {
+  const h = (p.id * 2654435761) >>> 0, pick = (a, s) => a[(h >>> s) % a.length], law = p.kind === 'cop' || p.kind === 'swat';
+  const uni = { cop: 'cap', swat: 'beanie', vip: 'brim', crew: 'beanie', target: 'cap' }[p.kind];
+  return { build: pick(['slim', 'mid', 'mid', 'mid', 'broad', 'heavy'], 3), skin: p.skin, hair: pick(HAIRS, 7), hairCol: p.hair, hat: p.hat ? uni || 'cap' : (h >>> 11) % 6 === 0 ? pick(['cap', 'beanie', 'brim'], 13) : 'none', hatCol: p.hat || pick(SHIRT, 17),
+    top: law ? 'tee' : p.kind === 'vip' ? 'jacket' : pick(TOPS, 19), topCol: p.shirt, inner: pick(['#fff3dc', '#e6dccb', '#3d4250', '#c9d6e8'], 23), legs: law ? '#23242b' : pick(LEGS, 25), shoes: law ? '#23242b' : pick(SHOES, 28) };
+}
+// The face of a district's contact: worked out from the seed, and dressed for the kind of place it is.
+const FACE_STYLE = {
+  village: [['beanie', 'cap', 'none'], ['hoodie', 'vest', 'jacket']], resort: [['brim', 'none', 'cap'], ['tee', 'tee', 'vest']], farm: [['brim', 'cap', 'none'], ['vest', 'tee', 'jacket']],
+  mining: [['beanie', 'cap', 'none'], ['vest', 'jacket', 'hoodie']], industrial: [['cap', 'beanie', 'none'], ['hoodie', 'vest', 'jacket']], commercial: [['none', 'none', 'brim'], ['jacket', 'jacket', 'vest']],
+  oldtown: [['none', 'brim', 'cap'], ['jacket', 'vest', 'tee']], residential: [['none', 'cap', 'none'], ['tee', 'hoodie', 'jacket']], downtown: [['none', 'none', 'brim'], ['jacket', 'jacket', 'jacket']],
+};
+function contactLook(d) {
+  if (d.look) return d.look;
+  const R = makeRng(thash(W.seed, d.id * 7919 + 31)), st = FACE_STYLE[d.key] || FACE_STYLE.residential, old = R() < 0.3, sharp = d.key === 'downtown' || d.key === 'commercial';
+  const hair = R.pick(HAIRS), beard = hair === 'long' || hair === 'bun' || hair === 'tail' ? 'none' : R.pick(['none', 'none', 'none', 'stubble', 'full', 'tache']);
+  return (d.look = { build: R.pick(['slim', 'mid', 'mid', 'broad', 'heavy']), skin: R.pick(SKIN), hair, hairCol: old ? '#8c8c8c' : R.pick(HAIR.slice(0, 7)), hat: R.pick(st[0]), hatCol: R.pick(sharp ? ['#23242b', '#3b3a5c', '#8d8a97'] : CLOTH),
+    top: R.pick(st[1]), topCol: R.pick(sharp ? ['#23242b', '#3b3a5c', '#8d8a97', '#a8683a'] : CLOTH), inner: R.pick(['#fff3dc', '#fff3dc', '#e36a9a', '#3f8fc4', '#ffc93c']), legs: R.pick(LEGS), shoes: R.pick(SHOES),
+    beard, specs: R.pick(sharp ? ['none', 'glasses', 'shades'] : d.key === 'resort' ? ['none', 'shades', 'shades'] : ['none', 'none', 'none', 'glasses']) });
+}
+const riderLook = v => v.rider || (v.rider = Object.assign(pedLook({ id: v.id, kind: 'civ', skin: SKIN[v.id % SKIN.length], hair: HAIR[v.id % 6], shirt: SHIRT[v.id % SHIRT.length], hat: v.t.pedal ? null : '#23242b' }), v.t.pedal ? {} : { hat: 'beanie' }));
+// o: { walk, moving, punch, weapon, dead, swim, ride, badge }
+function figure(c, L, o) {
+  const B = BUILDS[L.build] || BUILDS.mid, bx = 4.7 * B[0], by = 7.3 * B[1], hx = 0.9, ink = INK;
+  const el = (x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
+  const limb = (x0, y0, x1, y1, w, col) => { c.strokeStyle = ink; c.lineWidth = w + 1.2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+  const sw = o.dead ? 3.6 : o.moving && !o.ride && !o.swim ? Math.sin(o.walk || 0) * 4.2 : 0, wp = o.dead || o.ride || o.swim ? null : o.weapon, pu = o.punch > 0 ? 1 : 0;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  // legs and shoes: a foot shows in front of the body, then behind it, as the figure walks
+  if (!o.ride && !o.swim) for (const s of [-1, 1]) {
+    const fx = s * sw, y = s * 3 * B[1];
+    limb(0, y, fx, y, 3.4, L.legs);
+    el(fx + 1.7, y, 3.3, 2.4, ink); el(fx + 1.7, y, 2.7, 1.8, L.shoes);
+  }
+  // hair that falls behind the head goes under the body's outline, so it reads as lying on the shoulders
+  const hair = L.hair, hc = L.hairCol;
+  if (L.hat !== 'brim' && hair === 'long') { el(hx - 3.4, 0, 3.9, 5.2, ink); el(hx - 3.4, 0, 3.1, 4.4, hc); }
+  // arms: the hand on the right carries the weapon or throws the punch
+  const sleeve = L.top === 'vest' ? L.inner : L.topCol, bare = L.top === 'tee';
+  for (const s of [-1, 1]) {
+    const sy = s * (by - 1.4);
+    let ax = -s * sw * 0.7 + 1.6, ay = s * (by + 0.5);
+    if (o.dead) { ax = 2.5 * s; ay = s * (by + 4.5); }
+    else if (o.ride) { ax = 6.2; ay = s * (by - 2.6); }
+    else if (o.swim) { ax = 2 + s * Math.sin(G.time * 5) * 5; ay = s * (by + 1.5); }
+    else if (s > 0 && wp === 'bat') { ax = 4.6; ay = 5.2 * B[1]; }
+    else if (s > 0 && wp && wp !== 'fist' && wp !== 'grenade') { ax = 5.6; ay = 3.6 * B[1]; }
+    else if (s > 0 && pu) { ax = 9.5; ay = by - 3.4; }
+    if (bare) { limb(0, sy, ax, ay, 2.6, L.skin); limb(0, sy, ax * 0.45, sy + (ay - sy) * 0.45, 3, sleeve); }
+    else limb(0, sy, ax, ay, 3, sleeve);
+    el(ax, ay, 2.4, 2.4, ink); el(ax, ay, 1.8, 1.8, L.skin);
+    if (s > 0 && wp === 'bat') { c.save(); c.translate(ax, ay); c.rotate(0.5 - pu * 1.6); c.fillStyle = ink; c.fillRect(-0.6, -1.9, 16.2, 3.8); c.fillStyle = '#c79a5c'; c.fillRect(0, -1.2, 15, 2.4); c.restore(); }
+    else if (s > 0 && wp === 'grenade') { el(ax + 1.4, ay + 0.4, 2.9, 2.9, ink); el(ax + 1.4, ay + 0.4, 2.1, 2.1, '#4f7a4a'); }
+    else if (s > 0 && wp && wp !== 'fist') { const len = wp === 'pistol' ? 7 : 12; c.fillStyle = ink; c.fillRect(ax - 0.4, ay - 1.7, len + 0.9, 3.4); c.fillStyle = '#4a4b57'; c.fillRect(ax + 0.3, ay - 1, len - 0.5, 2); }
+  }
+  // the body
+  if (o.swim) c.globalAlpha = 0.55;
+  el(0, 0, bx + 0.7, by + 0.7, ink); el(0, 0, bx, by, L.topCol);
+  el(-bx * 0.34, 0, bx * 0.6, by * 0.86, 'rgba(42,39,64,.15)');                                         // the back is in shade
+  el(bx * 0.2, -by * 0.6, bx * 0.42, by * 0.2, 'rgba(255,255,255,.2)'); el(bx * 0.2, by * 0.6, bx * 0.42, by * 0.2, 'rgba(255,255,255,.2)');   // light on the shoulders
+  if (L.top === 'jacket') {   // open at the front, over a shirt
+    c.fillStyle = L.inner; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.quadraticCurveTo(bx * 1.02, 0, bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.lineTo(0.5, -by * 0.34); c.closePath(); c.fill();
+    c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.lineTo(0.5, -by * 0.34); c.moveTo(bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.stroke();
+  } else if (L.top === 'vest') { c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(1, 0); c.lineTo(bx, 0); c.stroke(); el(bx * 0.55, -by * 0.42, 0.7, 0.7, ink); el(bx * 0.55, by * 0.42, 0.7, 0.7, ink); }
+  else if (L.top === 'hoodie') { el(-2.9, 0, 3.9, 4.9, ink); el(-2.9, 0, 3.1, 4.1, L.topCol); el(-2.5, 0, 2.2, 3.1, 'rgba(42,39,64,.3)'); el(bx * 0.72, -1.3, 0.6, 0.6, '#fff8ea'); el(bx * 0.72, 1.3, 0.6, 0.6, '#fff8ea'); }
+  else { c.strokeStyle = 'rgba(42,39,64,.35)'; c.lineWidth = 0.9; c.beginPath(); c.arc(hx, 0, 4.6, -0.9, 0.9); c.stroke(); }   // the neckline of a T-shirt
+  if (o.badge) el(bx * 0.62, -by * 0.42, 1.1, 1.1, '#ffd75a');
+  c.globalAlpha = o.dead ? c.globalAlpha : 1;
+  // hair behind the head, then the head
+  if (L.hat !== 'brim') {
+    if (hair === 'bun') { el(hx - 4.4, 0, 2.7, 2.7, ink); el(hx - 4.4, 0, 1.9, 1.9, hc); }
+    else if (hair === 'tail') { const k = o.moving ? Math.sin((o.walk || 0) + 1) * 1.6 : 0; c.fillStyle = ink; c.beginPath(); c.moveTo(hx - 2.6, -2.1); c.lineTo(hx - 9.6, k); c.lineTo(hx - 2.6, 2.1); c.closePath(); c.fill(); c.fillStyle = hc; c.beginPath(); c.moveTo(hx - 2.8, -1.3); c.lineTo(hx - 8.4, k); c.lineTo(hx - 2.8, 1.3); c.closePath(); c.fill(); }
+    else if (hair === 'afro') { el(hx - 0.5, 0, 5.9, 5.9, ink); el(hx - 0.5, 0, 5.3, 5.3, hc); }
+  }
+  const afro = hair === 'afro' && L.hat !== 'brim', hr = afro ? 5.3 : 3.75, hcx = afro ? hx - 0.5 : hx;
+  if (!afro) { el(hx, -3.6, 1.3, 1.3, ink); el(hx, 3.6, 1.3, 1.3, ink); }                                // ears
+  el(hx + 3.5, 0, 1.4, 1.5, ink);                                                                        // the nose shows which way they face
+  if (!afro) el(hx, 0, 4.3, 4.3, ink);
+  el(hx, 0, 3.7, 3.7, L.skin);
+  if (!afro) { el(hx, -3.6, 0.8, 0.8, L.skin); el(hx, 3.6, 0.8, 0.8, L.skin); }
+  el(hx + 3.5, 0, 0.85, 0.95, L.skin);
+  // hair on top: all of the head but the face
+  if (hair === 'mohawk') { c.strokeStyle = ink; c.lineWidth = 3.2; c.beginPath(); c.moveTo(hx - 3.6, 0); c.lineTo(hx + 2.2, 0); c.stroke(); c.strokeStyle = hc; c.lineWidth = 2.1; c.beginPath(); c.moveTo(hx - 3.6, 0); c.lineTo(hx + 2.2, 0); c.stroke(); }
+  else if (hair === 'bald') el(hx - 0.8, -1.2, 1.3, 0.8, 'rgba(255,255,255,.25)');
+  else { const a0 = (afro ? 0.3 : 0.37) * Math.PI; c.fillStyle = hc; c.beginPath(); c.arc(hcx, 0, hr, a0, TAU - a0); c.quadraticCurveTo(hcx + hr * 0.2, 0, hcx + hr * Math.cos(a0), hr * Math.sin(a0)); c.fill(); el(hcx - hr * 0.3, -hr * 0.4, hr * 0.4, hr * 0.2, 'rgba(255,255,255,.17)'); }
+  // headwear
+  const hat = L.hat, tc = L.hatCol;
+  if (hat === 'cap') { el(hx + 3.9, 0, 3.4, 3.7, ink); el(hx + 3.9, 0, 2.8, 3.1, tc); el(hx + 4.4, 0, 2.1, 2.6, 'rgba(42,39,64,.16)'); el(hx - 0.3, 0, 4.4, 4.4, ink); el(hx - 0.3, 0, 3.8, 3.8, tc); el(hx - 1.2, -1.3, 1.7, 1, 'rgba(255,255,255,.22)'); }
+  else if (hat === 'beanie') { el(hx - 0.3, 0, 4.5, 4.5, ink); el(hx - 0.3, 0, 3.9, 3.9, tc); el(hx - 0.3, 0, 2.9, 2.9, 'rgba(255,255,255,.12)'); el(hx - 0.5, 0, 1.4, 1.4, 'rgba(255,255,255,.4)'); }
+  else if (hat === 'brim') { el(hx, 0, 6.9, 6.9, ink); el(hx, 0, 6.3, 6.3, tc); el(hx, 0, 6.3, 6.3, 'rgba(255,255,255,.2)'); el(hx, 0, 3.9, 3.9, 'rgba(42,39,64,.55)'); el(hx, 0, 3.4, 3.4, tc); el(hx - 0.9, -1, 1.5, 0.9, 'rgba(255,255,255,.22)'); }
+}
+// The same look from the front, for the wardrobe and for the faces of the contacts: 120 wide and 200 tall,
+// with the feet at y = 196. t is a clock in seconds, for breathing and blinking. mood is 0 (guarded), 1 (a
+// small smile, the default) or 2 (a grin). A look may also carry `beard` and `specs`, which only show here.
+const BUILD_FRONT = { slim: [23, 18, 6.5, 9], mid: [27, 22, 7.5, 10.5], broad: [34, 25, 9.5, 11.5], heavy: [33, 35, 10, 13.5] };   // half shoulders, half waist, half arm, half leg
+function portrait(c, L, t, mood) {
+  const [sh, wa, arm, leg] = BUILD_FRONT[L.build] || BUILD_FRONT.mid, ink = INK, hc = L.hairCol, tc = L.hatCol, hat = L.hat, hair = L.hair, br = Math.sin(t * 2) * 0.8;
+  const paint = col => { c.fillStyle = col; c.fill(); c.strokeStyle = ink; c.lineWidth = 2.6; c.stroke(); };
+  const el = (x, y, rx, ry, col, bare) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); if (bare) { c.fillStyle = col; c.fill(); } else paint(col); };
+  const box = (x, y, w, h, r, col) => { c.beginPath(); c.roundRect(x, y, w, h, r); paint(col); };
+  const line = (pts, w, col) => { c.strokeStyle = col || ink; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); };
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  const hy = 36, sy = 68 + br;   // head centre, shoulder line
+  // behind everything: long hair, an afro, a hood
+  if (hat !== 'brim' || hair === 'long') {
+    if (hair === 'long') { c.beginPath(); c.moveTo(-22, hy - 6); c.quadraticCurveTo(-30, hy + 30, -24, sy + 16); c.lineTo(24, sy + 16); c.quadraticCurveTo(30, hy + 30, 22, hy - 6); c.closePath(); paint(hc); }
+    else if (hair === 'afro') el(0, hy - 6, 32, 30, hc);
+    else if (hair === 'tail') { c.beginPath(); c.moveTo(14, hy - 14); c.quadraticCurveTo(40, hy - 6, 32, hy + 34); c.quadraticCurveTo(24, hy + 12, 14, hy + 2); c.closePath(); paint(hc); }
+    else if (hair === 'bun' && hat === 'none') el(0, hy - 27, 9.5, 9, hc);
+  }
+  if (L.top === 'hoodie') el(0, sy - 4, 27, 13, L.topCol);
+  // legs and shoes
+  for (const s of [-1, 1]) { const x = s * Math.max(leg + 1.5, wa * 0.5); box(x - leg, 122, leg * 2, 64, 6, L.legs); c.beginPath(); c.ellipse(x + s * 2.5, 189, leg + 3.5, 6.5, 0, 0, TAU); paint(L.shoes); }
+  // arms: sleeves end at the wrist, or above the elbow on a T-shirt
+  const sleeve = L.top === 'vest' ? L.inner : L.topCol;
+  for (const s of [-1, 1]) {
+    const x0 = s * (sh - 1), x1 = s * (Math.max(sh, wa) + arm * 0.7 + 2), y1 = 124 + br * 0.5;
+    line([[x0, sy + 6], [x1, y1]], arm * 2 + 2.6); line([[x0, sy + 6], [x1, y1]], arm * 2, L.top === 'tee' ? L.skin : sleeve);
+    if (L.top === 'tee') { const k = 0.42; line([[x0, sy + 6], [x0 + (x1 - x0) * k, sy + 6 + (y1 - sy - 6) * k]], arm * 2 + 4.6); line([[x0, sy + 6], [x0 + (x1 - x0) * k, sy + 6 + (y1 - sy - 6) * k]], arm * 2 + 2, sleeve); }
+    el(x1, y1 + 2, arm * 1.02, arm * 1.02, L.skin);
+  }
+  // neck, then the body
+  box(-7, hy + 14, 14, 22, 3, L.skin);
+  const body = () => { c.beginPath(); c.moveTo(-sh + 7, sy - 4); c.lineTo(sh - 7, sy - 4); c.quadraticCurveTo(sh + 2, sy - 3, sh + 1, sy + 9); c.quadraticCurveTo(L.build === 'heavy' ? wa + 7 : (sh + wa) / 2, 104, wa, 130); c.lineTo(-wa, 130); c.quadraticCurveTo(L.build === 'heavy' ? -wa - 7 : -(sh + wa) / 2, 104, -sh - 1, sy + 9); c.quadraticCurveTo(-sh - 2, sy - 3, -sh + 7, sy - 4); c.closePath(); };
+  body(); paint(L.topCol);
+  c.save(); body(); c.clip();
+  if (L.top === 'jacket') { c.beginPath(); c.moveTo(-9, sy - 6); c.lineTo(9, sy - 6); c.lineTo(6, 132); c.lineTo(-6, 132); c.closePath(); c.fillStyle = L.inner; c.fill(); line([[-9, sy - 6], [-6, 132]], 2); line([[9, sy - 6], [6, 132]], 2); line([[-9, sy - 4], [-17, sy + 12], [-7, sy + 24]], 2); line([[9, sy - 4], [17, sy + 12], [7, sy + 24]], 2); }
+  else if (L.top === 'vest') { line([[0, sy - 4], [0, 132]], 2); for (const s of [-1, 1]) { c.beginPath(); c.roundRect(s * wa * 0.55 - 6, 104, 12, 9, 2); c.strokeStyle = ink; c.lineWidth = 1.8; c.stroke(); } }
+  else if (L.top === 'hoodie') { c.beginPath(); c.roundRect(-wa * 0.62, 104, wa * 1.24, 20, 6); c.strokeStyle = ink; c.lineWidth = 2; c.stroke(); line([[-5, sy], [-6, sy + 22]], 2.2, '#fff8ea'); line([[5, sy], [6, sy + 22]], 2.2, '#fff8ea'); }
+  c.fillStyle = 'rgba(42,39,64,.12)'; c.fillRect(-60, 122, 120, 12);   // the hem is in shade
+  c.restore();
+  if (L.top !== 'hoodie') { c.beginPath(); c.ellipse(0, sy - 4, 8.5, 5, 0, 0, Math.PI); c.fillStyle = L.top === 'jacket' ? L.inner : L.skin; c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke(); }
+  else { c.beginPath(); c.ellipse(0, sy - 3, 12, 7, 0, 0, Math.PI); paint(L.topCol); }
+  // head and face
+  el(-19.5, hy + 2, 4, 5.5, L.skin); el(19.5, hy + 2, 4, 5.5, L.skin);
+  el(0, hy, 19.5, 22, L.skin);
+  const m = mood == null ? 1 : mood, beard = L.beard || 'none', specs = L.specs || 'none';
+  // a beard or stubble lies on the jaw, inside the outline of the head
+  if (beard === 'full' || beard === 'stubble') {
+    c.save(); c.beginPath(); c.ellipse(0, hy, 18.2, 20.7, 0, 0, TAU); c.clip();
+    c.beginPath(); c.moveTo(-22, hy + 3); c.quadraticCurveTo(-12, hy + 8, -8, hy + 6.5); c.quadraticCurveTo(0, hy + 3.5, 8, hy + 6.5); c.quadraticCurveTo(12, hy + 8, 22, hy + 3); c.lineTo(22, hy + 26); c.lineTo(-22, hy + 26); c.closePath();
+    if (beard === 'full') { c.fillStyle = hc; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.8; c.stroke(); } else { c.fillStyle = 'rgba(42,39,64,.17)'; c.fill(); }
+    c.restore();
+  }
+  el(-10, hy + 9, 4.5, 3, 'rgba(226,87,63,.22)', true); el(10, hy + 9, 4.5, 3, 'rgba(226,87,63,.22)', true);
+  const blink = t % 3.7 < 0.13;
+  if (specs !== 'shades') {
+    if (blink) { line([[-10, hy + 2], [-5, hy + 2]], 2); line([[5, hy + 2], [10, hy + 2]], 2); } else { el(-7.5, hy + 2, 2.3, 2.7, ink, true); el(7.5, hy + 2, 2.3, 2.7, ink, true); el(-6.8, hy + 1.2, 0.8, 0.8, '#fff', true); el(8.2, hy + 1.2, 0.8, 0.8, '#fff', true); }
+  }
+  const bw = m === 0 ? 1.6 : 0;   // guarded: the brows come down in the middle
+  line([[-11, hy - 5.5 - bw * 0.5], [-4.5, hy - 6.5 + bw]], 2); line([[4.5, hy - 6.5 + bw], [11, hy - 5.5 - bw * 0.5]], 2);
+  line([[0.8, hy + 2.5], [2.4, hy + 6.6], [-0.6, hy + 7.2]], 1.6);   // the nose
+  // the mouth, on a patch of skin when a beard would hide it
+  if (beard === 'full') el(0, hy + 12.2, 7, 4.2, L.skin, true);
+  if (m === 2) { c.beginPath(); c.moveTo(-6, hy + 10.5); c.quadraticCurveTo(0, hy + 12, 6, hy + 10.5); c.quadraticCurveTo(0, hy + 18.5, -6, hy + 10.5); c.closePath(); c.fillStyle = '#fff8ea'; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.8; c.stroke(); }
+  else if (m === 0) line([[-4.6, hy + 12.9], [4.6, hy + 12.3]], 2);
+  else { c.beginPath(); c.arc(0, hy + 9.5, 5.5, 0.18 * Math.PI, 0.82 * Math.PI); c.strokeStyle = ink; c.lineWidth = 2; c.stroke(); }
+  if (beard === 'tache' || beard === 'full') { c.beginPath(); c.moveTo(-8.6, hy + 10.4); c.quadraticCurveTo(-4.5, hy + 5.6, 0, hy + 8.4); c.quadraticCurveTo(4.5, hy + 5.6, 8.6, hy + 10.4); c.quadraticCurveTo(4, hy + 9.6, 0, hy + 10.4); c.quadraticCurveTo(-4, hy + 9.6, -8.6, hy + 10.4); c.closePath(); c.fillStyle = hc; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke(); }
+  if (specs !== 'none') {
+    const dark = specs === 'shades';
+    for (const sx of [-8, 8]) { c.beginPath(); c.roundRect(sx - 6, hy - 2.6, 12, 9.4, dark ? 3.5 : 4.5); c.fillStyle = dark ? '#23242b' : 'rgba(255,255,255,.28)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke(); if (dark) line([[sx - 3, hy], [sx + 0.5, hy]], 1.4, 'rgba(255,255,255,.5)'); }
+    line([[-2, hy + 0.4], [2, hy + 0.4]], 2); line([[-14, hy + 0.4], [-19, hy - 0.6]], 2); line([[14, hy + 0.4], [19, hy - 0.6]], 2);
+  }
+  // hair in front, when no hat hides it
+  const cap = (y, col) => { c.beginPath(); c.moveTo(-20.5, hy + y); c.bezierCurveTo(-23, hy - 30, 23, hy - 30, 20.5, hy + y); c.quadraticCurveTo(8, hy - 15 + y * 0.4, 0, hy - 12 + y * 0.4); c.quadraticCurveTo(-10, hy - 13 + y * 0.4, -20.5, hy + y); c.closePath(); paint(col); };
+  if (hat === 'none') {
+    if (hair === 'mohawk') box(-5.5, hy - 31, 11, 22, 5, hc);
+    else if (hair === 'afro') cap(-4, hc);
+    else if (hair !== 'bald') cap(hair === 'long' ? 3 : -1, hc);
+    if (hair === 'bald') el(-7, hy - 13, 5, 2.4, 'rgba(255,255,255,.3)', true);
+  } else if (hair !== 'bald' && hair !== 'mohawk') { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 20, hy - 6); c.lineTo(s * 20.5, hy + 4); c.lineTo(s * 16.5, hy - 5); c.closePath(); paint(hc); } }
+  // headwear
+  const dome = (y, col) => { c.beginPath(); c.moveTo(-21.5, hy + y); c.bezierCurveTo(-24, hy - 33, 24, hy - 33, 21.5, hy + y); c.closePath(); paint(col); };
+  if (hat === 'cap') { dome(-9, tc); c.beginPath(); c.moveTo(-21.5, hy - 9); c.quadraticCurveTo(0, hy - 15, 21.5, hy - 9); c.quadraticCurveTo(26, hy - 3, 0, hy - 3); c.quadraticCurveTo(-26, hy - 3, -21.5, hy - 9); c.closePath(); paint(tc); c.fillStyle = 'rgba(42,39,64,.14)'; c.fill(); el(0, hy - 25, 2.2, 1.6, 'rgba(255,255,255,.5)', true); }
+  else if (hat === 'beanie') { dome(-7, tc); el(0, hy - 29, 6, 5.5, tc); el(0, hy - 29, 6, 5.5, 'rgba(255,255,255,.3)', true); box(-22.5, hy - 14, 45, 9.5, 4, tc); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill(); for (let x = -16; x <= 16; x += 8) line([[x, hy - 12], [x, hy - 6.5]], 1.2, 'rgba(42,39,64,.3)'); }
+  else if (hat === 'brim') { el(0, hy - 10, 37, 8.5, tc); el(0, hy - 10, 37, 8.5, 'rgba(255,255,255,.2)', true); dome(-11, tc); box(-20.8, hy - 17, 41.6, 6, 2, '#2a2740'); }
+}
 function drawPed(c, p) {
+  const me = p === P, L = me ? S.look : p.L || (p.L = pedLook(p));
   c.save(); c.translate(p.x, p.y);
-  if (p.dead) {
-    c.globalAlpha = clamp((26 - (p.deadT || 0)) / 4, 0, 1);
-    c.rotate(p.a); c.fillStyle = p.shirt; c.beginPath(); c.ellipse(0, 0, 9, 5.5, 0, 0, TAU); c.fill();
-    c.fillStyle = p.skin; c.beginPath(); c.arc(9, 1, 3.6, 0, TAU); c.fill(); c.fillRect(-12, -4, 6, 2.4); c.fillRect(-12, 2, 6, 2.4);
-    c.restore(); return;
-  }
-  if (p.swim) {   // head and shoulders above the water
+  if (p.dead) { c.globalAlpha = clamp((26 - (p.deadT || 0)) / 4, 0, 1); c.rotate(p.a); c.scale(FIG, FIG); figure(c, L, { dead: true }); c.restore(); return; }
+  if (p.swim) {   // head, shoulders and arms above the water
     const k = 0.5 + 0.5 * Math.sin(G.time * 5);
-    c.strokeStyle = 'rgba(230,248,248,' + (0.5 - 0.3 * k) + ')'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 9 + k * 5, 0, TAU); c.stroke();
-    c.rotate(p.a); c.fillStyle = p.shirt; c.globalAlpha = 0.6; c.beginPath(); c.ellipse(-2, 0, 4, 6.5, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
-    c.fillStyle = p.skin; c.beginPath(); c.arc(1.5, 0, 3.7, 0, TAU); c.fill(); c.fillStyle = p.hat || p.hair; c.beginPath(); c.arc(0.9, 0, 3.7, Math.PI * 0.5, Math.PI * 1.5); c.fill();
-    c.restore(); return;
+    c.strokeStyle = 'rgba(230,248,248,' + (0.5 - 0.3 * k) + ')'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 10 + k * 5, 0, TAU); c.stroke();
+    c.rotate(p.a); c.scale(FIG, FIG); figure(c, L, { swim: true }); c.restore(); return;
   }
-  c.fillStyle = 'rgba(10,10,25,.28)'; c.beginPath(); c.ellipse(1.5, 3, 7, 5, 0, 0, TAU); c.fill();
-  c.rotate(p.a);
-  const sw = Math.sin(p.walk || 0) * (p.moving ? 4 : 0);
-  c.fillStyle = '#23242b'; c.beginPath(); c.ellipse(sw, -3, 3.2, 2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(-sw, 3, 3.2, 2, 0, 0, TAU); c.fill();
-  if (p === P) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, 0, 5.6, 8.2, 0, 0, TAU); c.stroke(); }
-  c.fillStyle = p.shirt; c.beginPath(); c.ellipse(0, 0, 4.6, 7.4, 0, 0, TAU); c.fill();
-  c.fillStyle = p.skin;
-  const wp = p.weapon;
-  if (wp === 'bat') { const pu = p.punch > 0 ? 0.9 : 0; c.beginPath(); c.arc(4, 5, 2, 0, TAU); c.fill(); c.save(); c.translate(4, 5); c.rotate(0.5 - pu * 1.6); c.fillStyle = '#b08a52'; c.fillRect(0, -1.3, 15, 2.6); c.restore(); }
-  else if (wp && wp !== 'fist' && wp !== 'grenade') { c.beginPath(); c.arc(5, 3.5, 2, 0, TAU); c.fill(); c.fillStyle = '#17181c'; c.fillRect(5, 2.6, wp === 'pistol' ? 7 : 12, 2); }
-  else { const pu = p.punch > 0 ? 6 : 0; c.beginPath(); c.arc(1.5 - sw * 0.6, -7, 1.9, 0, TAU); c.fill(); c.beginPath(); c.arc(1.5 + sw * 0.6 + pu, 7 - pu * 0.5, 1.9, 0, TAU); c.fill(); if (wp === 'grenade') { c.fillStyle = '#3d5a3a'; c.beginPath(); c.arc(3 + sw * 0.6, 7.5, 2.4, 0, TAU); c.fill(); } }
-  c.fillStyle = p.skin; c.beginPath(); c.arc(0.8, 0, 3.7, 0, TAU); c.fill();
-  c.fillStyle = p.hat || p.hair; c.beginPath(); c.arc(0.2, 0, 3.7, Math.PI * 0.5, Math.PI * 1.5); c.fill();
-  if (p.hat) { c.beginPath(); c.arc(0.8, 0, 3.9, 0, TAU); c.fill(); if (p.kind === 'cop') { c.fillStyle = '#e8c860'; c.fillRect(2.4, -0.8, 1.6, 1.6); } }
+  c.fillStyle = 'rgba(42,39,64,.26)'; c.beginPath(); c.ellipse(2, 3.5, 8.5, 6.5, 0, 0, TAU); c.fill();
+  if (me) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 12.5, 0, TAU); c.stroke(); }   // a ring on the ground, to find yourself in a crowd
+  c.rotate(p.a); c.scale(FIG, FIG);
+  figure(c, L, { walk: p.walk, moving: p.moving, punch: p.punch, weapon: p.weapon, badge: p.kind === 'cop' });
   c.restore();
 }
+const FIG = 1.1;   // people are drawn a little larger than they collide
 
 function drawGps(c) {
   const g = G.gps;

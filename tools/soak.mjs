@@ -5,6 +5,7 @@ export default async ({ evaluate, sleep }) => {
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await ev(`G.god = true; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
     window.tp = (x, y) => { if (P.veh) h.exitVehicle(); P.x = x; P.y = y; G.cam.x = x; G.cam.y = y; G.vehicles.length = 0; G.peds.length = 0; for (const s of W.spots) s.v = null; for (const m of W.moor) m.v = null; };
     window.census = () => { let n = 0, slow = 0, off = 0, bad = 0, sum = 0; for (const v of G.vehicles) { if (!v.npc || !v.ai || v.ai.kind !== 'traffic') continue; n++; sum += Math.abs(v.speed); if (Math.abs(v.speed) < 8) slow++; if (h.surfaceAt(v.x, v.y) !== 0) off++; if (!isFinite(v.x + v.y + v.a)) bad++; } return { n, slow, off, bad, avg: n ? Math.round(sum / n) : 0, peds: G.peds.length, all: G.vehicles.length, wrecks: G.vehicles.filter(v => v.wreck).length }; }`);

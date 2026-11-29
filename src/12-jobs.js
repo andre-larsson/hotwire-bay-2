@@ -229,7 +229,8 @@ function takeoverState(d) {
 }
 
 // ---- running a job ----------------------------------------------------------
-function startQuest(o) {
+// `card` shows the job's opening card (the panels pass it). Without it a line of text says the job is on.
+function startQuest(o, card) {
   const q = Object.assign({}, o, { stage: 0, timer: 0, timed: false, markers: [], ents: [], obj: '', hud: '', t: 0, over: false });
   G.quest = q;
   const b = G.boards[o.src];
@@ -237,7 +238,7 @@ function startQuest(o) {
   QRUN[o.type].start(q);
   q.offer = o; G.retry = null; checkpoint(q);
   G.gpsT = 0; sfx('accept');
-  toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);
+  if (card) openBrief(q); else toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);
 }
 function cleanupQuest(q) {
   for (const e of q.ents) {
@@ -660,9 +661,9 @@ const QRUN = {
 };
 // ---- landmark events ------------------------------------------------------------
 // The courses and medal times are built with the world (genEvents). A run ends in recordEvent().
-function startEvent(ev) {
+function startEvent(ev, card) {
   if (G.quest) return;
-  startQuest({ id: _id++, type: ev.kind === 'derby' ? 'derby' : 'trial', src: -1, d: W.starter, tier: 0, label: 'Landmark event', title: ev.title, mult: 1, cash: 0, xp: 0, inf: 0, ev, noGps: true, data: {} });
+  startQuest({ id: _id++, type: ev.kind === 'derby' ? 'derby' : 'trial', src: -1, d: W.starter, tier: 0, label: 'Landmark event', title: ev.title, mult: 1, cash: 0, xp: 0, inf: 0, ev, noGps: true, data: {} }, card);
 }
 function finishEvent(q) {
   if (q.over) return;

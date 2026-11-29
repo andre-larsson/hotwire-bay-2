@@ -211,7 +211,7 @@ function stepVehicle(v, dt) {
     return;
   }
   if (surf === 3) { sinkVehicle(v); return; }
-  const sK = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72), wetK = G.rain > 0.3 && surf === 0 ? 0.82 : 1;
+  const sK = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72), wetK = G.wet > 0.35 && surf === 0 && !(G.quest && G.quest.ev) ? 0.82 : 1;
   let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * perk * hpK * (1 + 0.09 * up.eng);
   if (t.pedal) {   // a bicycle sprints on its rider's legs: a short burst that comes back when you ease off
     if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.28; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));

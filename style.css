@@ -233,6 +233,45 @@ h1 em { font-style: italic; color: var(--coral); }
 .keys dd { text-align: right; }
 .menu { display: flex; flex-direction: column; gap: 10px; }
 
+/* ---- faces: the contact of a district, head and shoulders, in a printed frame ---- */
+.face { flex: none; display: block; width: 78px; height: 78px; border: 2px solid var(--ink); border-radius: 12px; box-shadow: var(--press); }
+.face.sm { width: 50px; height: 50px; border-radius: 9px; box-shadow: 2px 2px 0 var(--ink); }
+.who { display: flex; align-items: center; gap: 14px; }
+#panel header .face { align-self: center; }
+#panel header > div { flex: 1; min-width: 0; }
+
+/* ---- the card a job opens with: the objective card, large. It is not a dialog: nothing on it is pressed. ---- */
+#overlay.soft { background: rgba(42, 39, 64, .36); cursor: pointer; }
+#panel.brief { width: min(620px, 100%); background: var(--ink); color: var(--paper); box-shadow: 8px 8px 0 var(--sun); animation: brief .42s cubic-bezier(.2, 1.3, .4, 1); }
+.briefin { display: flex; align-items: center; gap: 20px; padding: 22px 24px 18px; }
+.briefin > div { min-width: 0; }
+.brief .face { width: 108px; height: 108px; border-color: var(--paper); border-radius: 14px; box-shadow: 4px 4px 0 var(--coral); }
+.brief .eyebrow { color: #ff9d8a; opacity: 1; }
+#panel.brief h2 { margin: 4px 0 0; font-size: 42px; line-height: 1.02; }
+.brief .first { margin: 9px 0 0; font: 600 var(--t-md)/1.3 var(--f-ui); color: var(--sun); text-wrap: balance; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }
+.chips span { font: 700 var(--t-sm)/1 var(--f-ui); padding: 6px 9px 7px; border-radius: 6px; background: rgba(255, 248, 234, .15); }
+.chips .cash { background: var(--sun); color: var(--ink); }
+.brieffoot { display: flex; align-items: center; gap: 14px; padding: 0 24px 16px; font: 600 var(--t-cap)/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 248, 234, .62); white-space: nowrap; }
+.briefbar { flex: 1; display: block; height: 5px; border-radius: 99px; background: rgba(255, 248, 234, .16); overflow: hidden; }
+.briefbar b { display: block; height: 100%; background: var(--sun); transform-origin: left; animation: briefbar 3.2s linear forwards; }
+@keyframes brief { from { transform: translateX(-48px) rotate(-2deg); opacity: 0; } }
+@keyframes briefbar { to { transform: scaleX(0); } }
+
+/* ---- wardrobe: a preview that stays put, and the choices beside it ---- */
+.body.lookbody { display: grid; grid-template-columns: 200px 1fr; gap: 0 20px; align-items: start; }
+.lookpv { position: sticky; top: 0; height: 230px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2) repeating-linear-gradient(45deg, transparent 0 14px, rgba(42, 39, 64, .035) 14px 28px); box-shadow: 4px 4px 0 var(--sun); }
+#lookCv { display: block; width: 100%; height: 100%; }
+.lookopts { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lookopts section { display: flex; flex-direction: column; gap: 8px; }
+.lookopts .label { margin: 0; font: 600 var(--t-cap)/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.picks, .sws { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { font: 600 var(--t-sm)/1 var(--f-ui); padding: 9px 13px; border-radius: 999px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+.pick.on { background: var(--ink); color: var(--paper); }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); padding: 0; cursor: pointer; }
+.sw.on { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--coral); }
+.pick:focus-visible, .sw:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
 /* ---- tutorial ---- */
 .body.tut { gap: 8px; }
 .tut .row { justify-content: flex-start; padding: 9px 0; }
@@ -261,6 +300,9 @@ h1 em { font-style: italic; color: var(--coral); }
   #job { top: 10px; padding: 8px 14px 9px; box-shadow: 4px 4px 0 var(--coral); } #jobTime { font-size: 26px; }
   #sign b { font-size: 32px; } #stylePts { font-size: 22px; }
   #panel { box-shadow: 5px 5px 0 var(--ink); } #panel h2 { font-size: 30px; } .pay { font-size: 22px; }
+  .body.lookbody { grid-template-columns: 1fr; gap: 12px; } .lookpv { height: 150px; z-index: 1; } .sw { width: 38px; height: 38px; } .pick { padding: 11px 14px; }
+  .face { width: 64px; height: 64px; } .face.sm { width: 44px; height: 44px; } .who { gap: 11px; }
+  .brief .face { width: 84px; height: 84px; } .briefin { gap: 14px; padding: 16px 16px 13px; } .brieffoot { padding: 0 16px 13px; } #panel.brief h2 { font-size: 31px; }
   .body { padding: 14px 16px 16px; } #panel header { padding: 12px 14px 12px 16px; } #panel footer { padding: 9px 16px 10px; }
 }
 @media (max-width: 760px) {
@@ -277,6 +319,7 @@ h1 em { font-style: italic; color: var(--coral); }
   body.touching #job { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-height: 520px) {
+  .body.lookbody { grid-template-columns: 124px 1fr; gap: 0 14px; } .lookpv { height: 150px; }
   :root { --hudw: 124px; }
   #sign, #rank, #radioBtn { display: none; }
   #clock { letter-spacing: 0; }
@@ -302,7 +345,7 @@ h1 em { font-style: italic; color: var(--coral); }
   .start { flex: 1; padding: 14px 16px; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #banner, #sign, .toast { animation: none; }
+  #banner, #sign, .toast, #panel.brief, .briefbar b { animation: none; }
   #heat.hot i.on, #job.low #jobTime, #job.guide { animation: none; }
   .btn { transition: none; }
 }

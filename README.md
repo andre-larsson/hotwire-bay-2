@@ -61,6 +61,23 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   flying. 40 hidden tapes. Grenades and a baseball bat.
 - **Car radio.** Three synthesised stations. `R`, or a click on the station
   name in the car box, moves to the next one.
+- **Your own character.** Build, skin, hair, headwear, top, trousers and
+  shoes, chosen in a wardrobe with a portrait of the result. It is free to
+  change, from the opening card, the pause menu or a safehouse. Everybody in
+  the county is drawn the same way: arms, legs, hair, hats and four builds.
+  On foot the camera moves in close while things are calm and pulls back when
+  a gun is out or the police are on you.
+- **Faces.** Every contact has one, drawn from the seed and dressed for the
+  district: it is in their job panel, on the Districts tab and on the card
+  a job opens with. They warm to you as trust grows. Yours is in the pause
+  menu, and the wardrobe also has beards and glasses.
+- **Weather and light.** Showers come and go: rain on the screen, rings and
+  puddles on the road, lights thrown back by the wet tarmac, and less grip
+  until it dries. Dawn and dusk are warm, with a low sun. At night the lamps
+  and the head and tail lights of cars glow, and brake lights flare.
+- **A card for every job.** Taking a job shows who it is for, what it is
+  called, the first thing to do and what it pays. It leaves after three
+  seconds, or at once on any key or tap.
 - **A first day.** A new game opens on a card that offers a guided first job:
   walk to your car, drive to the contact, deliver a parcel with one light of
   heat on it, go home and rest. Each step waits until you have done it. It
@@ -110,16 +127,16 @@ They share one global scope, so there are no imports.
 | `04-roads.js` | The road graph: city streets, rural roads, routing queries |
 | `05-world.js` | Rural sites, details, points of interest, landmark courses, world queries |
 | `06-render.js` | The palette, ground chunks, roofs, sprites, the map image |
-| `07-scene.js` | Drawing a frame: world, vehicles, people, lighting |
+| `07-scene.js` | Drawing a frame: world, vehicles, people, lighting, rain |
 | `08-vehicles.js` | Vehicle types, physics, the gearbox, collisions, effects |
 | `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
-| `14-ui.js` | HUD, radar, panels, map, first-day card, guide |
+| `14-ui.js` | HUD, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
-| `16-main.js` | Game state, spawning, the loop, boot |
+| `16-main.js` | Game state, spawning, weather, the loop, boot |
 
 Tests (the browser ones need `google-chrome` on the path):
 
@@ -132,6 +149,7 @@ node tools/drive.mjs tools/intro.mjs             # plays the guided first day to
 node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
+HB_RAIN=1 node tools/drive.mjs tools/soak.mjs   # the same in a downpour (the tools run dry otherwise)
 node tools/serve.mjs                            # serves the folder at http://localhost:8080/
 ```
 

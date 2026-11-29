@@ -3,7 +3,7 @@
 // Player: input, walking, swimming, driving, shooting, style chains, heat
 // (police attention), getting knocked out or booked, and the camera.
 // ---------------------------------------------------------------------------
-const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9, shirt: '#ffc93c', skin: '#d9a577', hair: '#2a211c', hat: '#c0392b' };
+const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
 const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9 };
 const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
 
@@ -397,7 +397,9 @@ function stepPolice(dt) {
 function stepCamera(dt) {
   const cam = G.cam, v = P.veh, sp = v ? Math.hypot(v.vx, v.vy) : 0;
   const base = Math.min(G.vw, G.vh) / (G.vw < 720 ? 560 : 700);
-  const tz = base * (v ? lerp(0.94, 0.56, clamp(sp / 620, 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : 1.04);
+  // On foot the camera moves in close while things are quiet, and pulls back for a fight: a gun in the hand, heat, or a recent hit.
+  const calm = !v && !G.heat.level && ['fist', 'bat'].includes(P.weapon) && G.time - P.lastHurt > 6 && !(G.quest && G.quest.gang);
+  const tz = base * (v ? lerp(0.94, 0.56, clamp(sp / 620, 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : calm ? 1.5 : 1.12);
   cam.zoom += (tz - cam.zoom) * Math.min(1, dt * 2);
   const lx = v ? clamp(v.vx * 0.36, -230, 230) : Math.cos(P.a) * 34, ly = v ? clamp(v.vy * 0.36, -230, 230) : Math.sin(P.a) * 34;
   cam.x += (P.x + lx - cam.x) * Math.min(1, dt * 4.5); cam.y += (P.y + ly - cam.y) * Math.min(1, dt * 4.5);
