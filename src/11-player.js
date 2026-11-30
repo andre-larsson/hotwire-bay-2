@@ -117,7 +117,11 @@ function enterVehicle(v) {
       crime(0.5, 0.3);
     } else if (!v.vip) crime(0.4, 0.2);
     S.stats.jacked++;
-  } else if (!v.owned) { S.stats.stolen++; if (isCop(v)) crime(1, 1); else crime(0.3, 0.06); }
+  } else if (!v.owned) {
+    S.stats.stolen++;
+    if (isCop(v)) crime(1, 1);
+    else { crime(0.3, 0.06); if (hasAlarm(v) && !calmAt(v.x, v.y, W.districtAt(v.x, v.y))) carAlarm(v); }
+  }
   if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }
   if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }
   v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
@@ -340,6 +344,12 @@ function copNear(rad) {
   return false;
 }
 // A crime raises heat if an officer is close; otherwise only sometimes (someone phones it in).
+// The alarm of a parked car (hasAlarm in 08-vehicles.js). Police who are near enough to hear it come to look.
+// Not in the starter village and the roads round it (calmAt), so the first day stays calm.
+function carAlarm(v) {
+  v.alarmT = ALARM_T; v.alarmPh = 0.5; v.alarmed = true;
+  if (copNear(400)) crime(0.9, 0);
+}
 function crime(amt, unseenChance, minLevel) {
   if (P.dead || G.state !== 'play') return;
   const rural = W.districtAt(P.x, P.y) < 0;

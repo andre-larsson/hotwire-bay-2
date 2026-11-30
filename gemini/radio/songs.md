@@ -1687,7 +1687,7 @@ Yeah. Curbside. MC Ignition. You know I don't need 'em.
 Pip, Tern, Bay Cab, I don't need a key
 Two wires and a smile, that's the whole recipe
 They lock it, I pop it, the engine says hi
-I'm gone before the owner even wonders why
+I'm gone before the alarm even wonders why
 Ridgeback, Burro, Haulier van
 Rolled off in a tractor once, that was not the plan
 The Peregrine purrin' like it knows my name

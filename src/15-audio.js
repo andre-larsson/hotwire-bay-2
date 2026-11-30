@@ -62,6 +62,7 @@ function sfx(name, vol) {
     case 'door': burst(0.06, 0.3 * v, 300, 1, 'lowpass'); tone(140, 0.05, 'square', 0.08 * v, 0.6); break;
     case 'splash': burst(0.6, 0.5 * v, 1200, 0.4); break;
     case 'skid': burst(0.25, 0.1 * v, 2400, 3); break;
+    case 'alarm': tone(760, 0.22, 'square', 0.06 * v, 1.8); tone(1370, 0.22, 'square', 0.06 * v, 0.55, 0.25); break;
     case 'horn': tone(392, 0.32, 'square', 0.11 * v, 1); tone(494, 0.32, 'square', 0.09 * v, 1); break;
     case 'bell': tone(2350, 0.3, 'sine', 0.1 * v, 1); tone(3140, 0.22, 'sine', 0.05 * v, 1); tone(2350, 0.3, 'sine', 0.09 * v, 1, 0.16); break;
     case 'pick': tone(660, 0.08, 'square', 0.1); tone(990, 0.12, 'square', 0.1, 1, 0.08); break;

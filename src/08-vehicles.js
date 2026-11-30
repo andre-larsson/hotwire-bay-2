@@ -53,6 +53,10 @@ const TRAFFIC_MIX = {
 const CAR_COLORS = ['#e2574c', '#3f8fc4', '#fff3dc', '#3b3a5c', '#4fae8a', '#f0a03c', '#9a6fc0', '#b9bcc4', '#2fb6b0', '#e36a9a'];
 const FIXED_COLOR = { taxi: '#ffc93c', police: '#fdfbf5', pursuit: '#2c3358', swat: '#33395a', pboat: '#fdfbf5', bus: '#3f8fc4', tractor: '#4fae8a' };
 let _id = 1;
+// Car alarms: a parked car of a type worth ALARM_VALUE or more wails and flashes for ALARM_T s when it is taken
+// (carAlarm in 11-player.js). Cars only: no bikes, boats or police.
+const ALARM_VALUE = 700, ALARM_T = 6;
+const hasAlarm = v => !v.t.boat && !v.t.bike && !isCop(v) && v.t.value >= ALARM_VALUE;
 
 // ---- effects ---------------------------------------------------------------
 function part(k, x, y, vx, vy, life, size, col, grow) { if (G.particles.length < 520) G.particles.push({ k, x, y, vx, vy, life, max: life, size, col, grow: grow || 0 }); }
@@ -163,6 +167,10 @@ function sidePos(v, sgn) { const k = v.t.wid / 2 + 13; return { x: v.x + Math.si
 
 function stepVehicle(v, dt) {
   v.flash = Math.max(0, v.flash - dt); v.boost = 0;
+  if (v.alarmT > 0) {   // two notes, up and down, twice a second, until it runs out: driving off does not stop it
+    v.alarmT -= dt; v.alarmPh += dt;
+    if (v.alarmPh >= 0.5 && !v.wreck) { v.alarmPh -= 0.5; sfxAt('alarm', v.x, v.y, 0.9); }
+  }
   if (v.wreck) {
     const f = Math.exp(-4 * dt); v.vx *= f; v.vy *= f; v.x += v.vx * dt; v.y += v.vy * dt; vehWorld(v);
     v.wreckT -= dt; if (rnd() < dt * 3 && v.wreckT > 12) smoke(v.x, v.y, true);

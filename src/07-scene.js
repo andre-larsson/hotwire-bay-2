@@ -47,6 +47,7 @@ function drawBuilding(c, b, camx, camy, z) {
   c.drawImage(roofImage(b), rx, ry, rx2 - rx, ry2 - ry);
 }
 
+const alarmOn = v => Math.floor((ALARM_T - v.alarmT) * 4) % 2 === 0;   // on for the first quarter second
 function drawVehicle(c, v) {
   const t = v.t, z = v.z || 0, zs = 1 + z / 240, hl = t.len / 2, hw = t.wid / 2;
   const under = t.boat && W.tileAt(v.x, v.y) === T.BRIDGE;
@@ -68,6 +69,10 @@ function drawVehicle(c, v) {
       const on = v.siren && Math.floor(G.time * 6) % 2 === 0;
       c.fillStyle = v.siren ? (on ? '#ff3b30' : '#5a1a16') : '#a32a23'; c.fillRect(-4, -hw + 3, 5, hw - 4);
       c.fillStyle = v.siren ? (on ? '#12306e' : '#3d8bff') : '#2a57b0'; c.fillRect(-4, 1, 5, hw - 4);
+    }
+    if (v.alarmT > 0 && alarmOn(v)) {   // the alarm blinks all four indicators (their glow is drawn after the night pass)
+      c.fillStyle = '#ffae1a'; c.strokeStyle = 'rgba(42,39,64,.75)'; c.lineWidth = 1;
+      for (const [x, y] of [[hl - 5, -hw + 1], [hl - 5, hw - 5], [-hl + 1, -hw + 1], [-hl + 1, hw - 5]]) { c.fillRect(x, y, 4, 4); c.strokeRect(x, y, 4, 4); }
     }
     if (v.in.thr < 0 && v.speed > 20 && !t.boat) { c.fillStyle = '#ff5a4d'; c.fillRect(-hl, -hw + 2, 2.5, Math.min(5, t.wid - 4)); if (!t.bike) c.fillRect(-hl, hw - 7, 2.5, 5); }
     if (v.boost > 0) { const f = 10 + rnd() * 12; c.fillStyle = '#7fd4ff'; c.beginPath(); c.moveTo(-hl, -3.5); c.lineTo(-hl - f, 0); c.lineTo(-hl, 3.5); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-hl, -1.6); c.lineTo(-hl - f * 0.5, 0); c.lineTo(-hl, 1.6); c.closePath(); c.fill(); }
@@ -311,6 +316,7 @@ function render() {
     }
     for (const s of W.sites) if (s.kind === 'lighthouse' && vis(s.x, s.y, 700)) { lc.save(); lc.translate(s.x, s.y); lc.rotate(G.time * 0.7); lc.globalAlpha = 0.85; lc.drawImage(cone, 0, -150, 640, 300); lc.restore(); }
     if (hl) { lc.globalAlpha = 0.95; lc.drawImage(hole, hl.sx - 150, hl.sy - 150, 300, 300); }
+    lc.globalAlpha = 0.6; for (const v of G.vehicles) if (v.alarmT > 0 && alarmOn(v) && !v.wreck && vis(v.x, v.y, 100)) lc.drawImage(hole, v.x - 60, v.y - 60, 120, 120);
     for (const p of G.particles) if (p.k === 'flash' || p.k === 'fire') { lc.globalAlpha = 0.8 * p.life / p.max; lc.drawImage(hole, p.x - 70, p.y - 70, 140, 140); }
     c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
     c.drawImage(lightCv, 0, 0, vw, vh);
@@ -348,6 +354,19 @@ function render() {
         const r = brake ? 26 : 16; c.globalAlpha = (brake ? 1 : 0.75) * carK;
         if (one) c.drawImage(rd, -hl2 - r / 2 + 2, -r / 2, r, r); else { c.drawImage(rd, -hl2 - r / 2 + 2, -hw2 + 3 - r / 2, r, r); c.drawImage(rd, -hl2 - r / 2 + 2, hw2 - 3 - r / 2, r, r); }
       }
+      c.restore();
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  // car alarms: a glow at each blinking indicator, over the darkness, by day as well
+  if (G.vehicles.some(v => v.alarmT > 0)) {
+    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+    c.globalCompositeOperation = 'lighter'; const am = glowSprite('rgba(255,160,30,1)');
+    for (const v of G.vehicles) {
+      if (!(v.alarmT > 0) || !alarmOn(v) || v.wreck || !vis(v.x, v.y, 60)) continue;
+      const hl2 = v.t.len / 2 - 3, hw2 = v.t.wid / 2 - 3, r = 22 + 14 * sun.night;
+      c.save(); c.translate(v.x, v.y - (v.z || 0) * 0.3); c.rotate(v.a); c.globalAlpha = 0.45 + 0.5 * sun.night;
+      for (const [x, y] of [[hl2, -hw2], [hl2, hw2], [-hl2, -hw2], [-hl2, hw2]]) c.drawImage(am, x - r / 2, y - r / 2, r, r);
       c.restore();
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
