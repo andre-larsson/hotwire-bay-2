@@ -5,7 +5,7 @@ built yet. The list of songs that wait for them is at the top of `gemini/radio/s
 
 They are in the order to build them, the small ones first. None depends on another.
 
-Two more additions, 8 and 9, have nothing to do with the songs. They come after item 7.
+Three more additions, 8 to 10, have nothing to do with the songs. They come after item 7.
 
 | # | Addition | Size | Makes true |
 | --- | --- | --- | --- |
@@ -176,6 +176,7 @@ It is possible, and most of what it needs is there:
 | --- | --- | --- | --- |
 | 8 | Saltmere light, a lighthouse from Brinelight | small to medium | A nod to Brinelight, whose songs already play on the radio |
 | 9 | Credits and a version history | small to medium | As Brinelight has them: who made what, and what changed |
+| 10 | People walk round the player and the player's car | small | Today they walk into it and stay there |
 
 ## 8. Saltmere light, a lighthouse from Brinelight
 
@@ -248,6 +249,50 @@ and `showChangelog`, `showCredits` and `versionIsNew` in its `js/ui.js`).
   history. The deploy workflow checks that the top entry has the version number, that the versions go down
   the list, and that every date is a real date.
 - Check: `tools/smoke.mjs` opens both panels from the title screen and from the pause menu.
+
+## 10. People walk round the player and the player's car
+
+A person on foot whose way is blocked by the player, or by a car the player has driven, steps round it and goes
+on.
+
+What happens today (from the code):
+
+- `pedMove` in `10-people.js` steps a person straight at a point, and `pushOut` keeps them out of buildings,
+  rock and water. Nothing else steers them.
+- A car pushes people out of its box in `vehiclesVsPeople` (`08-vehicles.js`), which runs after `stepPed`.
+  `pedWander` does not see that push: it counts a person as stuck (`p.stuck`, a new heading after 0.8 s) only
+  when `pushOut` hit a tile (`_po.hit`). So a car left across the pavement holds a walker against its side, legs
+  moving, until the car goes or the walker is despawned. A person who flees runs into the same car, since the
+  flee's jitter also waits for `_po.hit`.
+- The player on foot has no body for people: they walk through the player.
+
+The change:
+
+- What is in the way: the player on foot and alive (a circle of `P.r`), and every car with `v.owned` that
+  stands or rolls slowly (under about 30 px/s) and is not in the air (`v.z`), as a box from `v.a`, `t.len` and
+  `t.wid`, as in `vehiclesVsPeople`. A faster car is left to `carComing` and the push. Make the list once a
+  frame next to `G.fast` in `16-main.js` (`G.solid`, only those near the screen), so `pedMove` does not go
+  through every vehicle for every person.
+- The steer, in `pedMove`: look about 30 px ahead along the way to the goal. If that line crosses something in
+  the list, grown by `p.r` and about 4 px, aim for the nearest corner of the grown box on one side (for the
+  player, a point beside the circle) in place of the goal. When the line to the goal is clear again, go back
+  to the goal. Choose the side once, the side nearer the goal (the sign of the cross product of the way to the
+  goal and the way to the obstacle), and keep it in `p.side` until the person is past, so they do not swap
+  sides from frame to frame.
+- Not when the goal is the obstacle itself: a cop or a gang member who comes for the player, a brawler, and a
+  fare or a crew who walk to the player's car to get in (`toCar`) go straight on as today. The test: the goal
+  lies inside the grown box or circle.
+- The safety net: a push by `vehiclesVsPeople` sets a flag that `pedWander` counts as a hit, as it counts a
+  tile. If the way round is shut too (a car across a narrow pavement against a wall), the walker turns back
+  after 0.8 s and does not press on.
+- Pavements are one tile (40 px) wide and a car is 21 to 24 px wide, so the way round is often over the road.
+  That is all right: `M_PED` lets people onto the road, and `pickWander` takes them back to the pavement at
+  the next tile.
+- Other cars: the same check works for every standing vehicle (parked cars, wrecks, police cars that have
+  stopped). Start with the player and the player's cars, and widen it only if walkers are seen stuck on others.
+- Check: a new step in `tools/smoke.mjs`: with `__hb`, park the player's car across a pavement, put a walker on
+  each side heading past it and one walking at the player on foot, run a few seconds, and check that all three
+  got past. Then `tools/playthrough.mjs` (fares and crews still get in), `tools/intro.mjs` and `tools/soak.mjs`.
 
 ## Not planned
 
