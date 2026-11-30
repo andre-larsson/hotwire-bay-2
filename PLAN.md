@@ -5,7 +5,7 @@ built yet. The list of songs that wait for them is at the top of `gemini/radio/s
 
 They are in the order to build them, the small ones first. None depends on another.
 
-Three more additions, 8 to 10, have nothing to do with the songs. They come after item 7.
+Four more additions, 8 to 11, have nothing to do with the songs. They come after item 7.
 
 | # | Addition | Size | Makes true |
 | --- | --- | --- | --- |
@@ -177,6 +177,7 @@ It is possible, and most of what it needs is there:
 | 8 | Saltmere light, a lighthouse from Brinelight | small to medium | A nod to Brinelight, whose songs already play on the radio |
 | 9 | Credits and a version history | small to medium | As Brinelight has them: who made what, and what changed |
 | 10 | People walk round the player and the player's car | small | Today they walk into it and stay there |
+| 11 | The route line in the right lane | small | Today it runs down the middle of the road |
 
 ## 8. Saltmere light, a lighthouse from Brinelight
 
@@ -293,6 +294,36 @@ The change:
 - Check: a new step in `tools/smoke.mjs`: with `__hb`, park the player's car across a pavement, put a walker on
   each side heading past it and one walking at the player on foot, run a few seconds, and check that all three
   got past. Then `tools/playthrough.mjs` (fares and crews still get in), `tools/intro.mjs` and `tools/soak.mjs`.
+
+## 11. The route line in the right lane
+
+The pink route line on the road follows the lane a car drives in, on the right of the road, and not the centre
+line.
+
+What happens today (from the code):
+
+- `routePts` in `04-roads.js` builds the route from the centre lines of the edges (`spanPts`). `stepGps` in
+  `16-main.js` keeps it in `G.gps.pts`, and `drawGps` in `07-scene.js` draws it on the road as a 9 px line. The
+  radar and the big map in `14-ui.js` draw the same points.
+- Traffic keeps to the right: `lanePoint` in `09-ai.js` puts the centre of lane 0 `0.5 * TILE` (20 px) to the
+  right of the way it goes, and 0.4 of that (8 px) on a dirt road.
+
+The change:
+
+- In `routePts`, after each `spanPts` call, give the new points the offset of their edge (`o`: 20 px, or 8 px for
+  `dirt`). The first point (the player) and the last (the goal) get 0, so the line still starts at the car and
+  ends at the marker.
+- `stepGps` also makes `G.gps.lane`: each point moved to the right of the way of travel by its `o`. The way at a
+  point is the mean of the two segments that meet there, and the move is divided by the cosine of half the
+  angle, so the two moved segments meet at a corner (cap it at about twice `o`, for hairpins). A right turn then
+  cuts tight and a left turn goes wide, as a car in the lane drives.
+- `drawGps` draws `G.gps.lane`. The radar and the big map keep `G.gps.pts`: there 20 px is 1 to 3 px.
+- `G.gps.pts` does not change. The chase cars that use `routePts` (`09-ai.js`) and the sat-nav voice of item 7,
+  which finds the turns in it, keep the centre line.
+- An avenue or a highway has two lanes each way. The line takes lane 0, next to the centre line, and not the
+  middle of the two lanes, which is on the dashed lane marking.
+- Check: with `__hb`, set a waypoint across town and look at the line through a left turn, a right turn, a
+  curved country road and a dirt road. `tools/smoke.mjs`.
 
 ## Not planned
 
