@@ -3,7 +3,7 @@
 // Player: input, walking, swimming, driving, shooting, style chains, heat
 // (police attention), getting knocked out or booked, and the camera.
 // ---------------------------------------------------------------------------
-const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
+const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, spd: 0, stepT: -9, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
 const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9, pinch: { on: false, t0: -1e9, d0: 1, z0: 1 } };
 const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
 
@@ -214,8 +214,12 @@ function stepPlayer(dt) {
     const sp = (P.swim ? 66 : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1) * (1 - 0.42 * back);
     if (m > 0.01) {
       mx /= m; my /= m;
-      const o = pushOut(clamp(P.x + mx * sp * dt, 90, W.PW - 90), clamp(P.y + my * sp * dt, 90, W.PH - 90), P.r, M_CAR);
-      P.x = o.x; P.y = o.y; P.moving = true; P.walk += sp * dt * 0.14;
+      // The pace eases towards sp, so turning from backing away to walking on, or breaking into a sprint, gathers speed
+      // over half a second instead of jumping. Slowing down is quicker. Setting off after a stop is instant, as before.
+      P.spd = G.time - P.stepT > 0.2 ? sp : P.spd + (sp - P.spd) * (1 - Math.exp(-dt * (sp > P.spd ? 5 : 10)));
+      P.stepT = G.time;
+      const o = pushOut(clamp(P.x + mx * P.spd * dt, 90, W.PW - 90), clamp(P.y + my * P.spd * dt, 90, W.PH - 90), P.r, M_CAR);
+      P.x = o.x; P.y = o.y; P.moving = true; P.walk += P.spd * dt * 0.14;
       if (sprint) P.stamina = Math.max(0, P.stamina - dt / (4 + S.perks.run * 1.5));
     } else P.moving = false;
     if (!sprint) P.stamina = Math.min(1, P.stamina + dt / 5);

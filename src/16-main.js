@@ -189,7 +189,7 @@ function startGame(seedText, save) {
   ST.pts = 0; ST.mult = 1; ST.t = 0;
   if (!G.wx.lock) { G.rain = G.wet = 0; Object.assign(G.wx, { t: rnd.range(150, 330), on: false, k: 0 }); }
   const h = W.home;
-  Object.assign(P, { x: h.x, y: h.y, a: Math.atan2(h.ny, h.nx), hp: clamp(S.hp || 100, 10, P.maxHp), armor: S.armor || 0, weapon: S.weapon || 'fist', veh: null, dead: false, flash: 0, cd: 0, stamina: 1, breath: 1, swim: false, lastHurt: -99 });
+  Object.assign(P, { x: h.x, y: h.y, a: Math.atan2(h.ny, h.nx), hp: clamp(S.hp || 100, 10, P.maxHp), armor: S.armor || 0, weapon: S.weapon || 'fist', veh: null, dead: false, flash: 0, cd: 0, stamina: 1, breath: 1, swim: false, lastHurt: -99, spd: 0, stepT: -9 });
   G.cam.x = P.x; G.cam.y = P.y; G.cam.zoom = Math.min(G.vw, G.vh) / 700;
   G.state = 'play'; G.paused = false; UI.lastD = -2; UI.last = {};
   $('title').hidden = true; $('hud').hidden = false; $('overlay').hidden = true; setTouchUI(IN.touch);
