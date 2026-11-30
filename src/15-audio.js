@@ -143,11 +143,11 @@ const RADIO_MIX = {
   jetski:    { hiphop: 3, neon: 1.5 },
   pboat:     { talk: 2, classical: 2, country: 1 },
 };
-// `vid`: the vehicle the radio last played in. `slot`: the station and turn of what is playing (a station can play
-// the same piece twice in a row). `el`: the media element of the recorded songs, `out` its gain when it goes
+// `vid`: the vehicle the radio last played in. `slot`: the station, schedule and turn of what is playing (a station
+// can play the same piece twice in a row, and a new game starts every schedule again). `gen` numbers the schedules. `el`: the media element of the recorded songs, `out` its gain when it goes
 // through WebAudio. `mb`: the musicbox player of the scores, `mbSlot` the slot it plays, `mbOut` its gain.
 // `sched`: where each station is.
-const RADIO = { on: false, vid: 0, slot: '', cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, sched: {} };
+const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, sched: {} };
 // REC_GAP: seconds of air between two pieces. REC_GAIN: the level of the songs (at -16 LUFS) and MB_GAIN that of the
 // scores, measured in the browser.
 const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;
@@ -177,7 +177,7 @@ function nowOn(key) {
   const list = playlist(key);
   if (!list.length) return null;
   let s = RADIO.sched[key];
-  if (!s || s.t0 > G.time + 1) { s = RADIO.sched[key] = { order: shuffled(list), i: 0, n: 0, t0: 0 }; s.t0 = G.time - Math.random() * s.order[0].d * 0.7; }   // first time, or a new game
+  if (!s || s.t0 > G.time + 1) { s = RADIO.sched[key] = { order: shuffled(list), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = G.time - Math.random() * s.order[0].d * 0.7; }   // first time, or a new game
   let t = s.order[s.i];
   while (t.bad || G.time - s.t0 > t.d + REC_GAP) {
     if (!t.bad) s.t0 += t.d + REC_GAP;
@@ -185,7 +185,7 @@ function nowOn(key) {
     if (++s.i >= s.order.length) { s.order = shuffled(list, t); s.i = 0; }
     t = s.order[s.i];
   }
-  return { s, t, pos: G.time - s.t0, slot: key + ':' + s.n };
+  return { s, t, pos: G.time - s.t0, slot: key + ':' + s.g + ':' + s.n };
 }
 // What a station has on now, for the car box and the toasts.
 function onNow(st) { if (st.talk) return TALK.show || st.genre; const a = nowOn(st.key); return a ? a.t.title : ''; }
