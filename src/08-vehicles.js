@@ -372,6 +372,7 @@ function vehiclesVsPeople() {
         sfxAt('thud', v.x, v.y); v.vx *= 0.97; v.vy *= 0.97;
       }
       const px = hl + r - Math.abs(lx), py = hw + r - Math.abs(ly);
+      if (!isP) p.pushed = true;   // a walker counts it as a wall (pedWander, and a flight in stepPed)
       if (py < px) { const g = ly >= 0 ? 1 : -1; p.x += -s * g * py; p.y += c * g * py; } else { const g = lx >= 0 ? 1 : -1; p.x += c * g * px; p.y += s * g * px; }
     };
     for (const p of G.peds) if (!p.dead && !p.gone) test(p, false);

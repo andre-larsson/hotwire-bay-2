@@ -31,7 +31,7 @@ function makePed(kind, x, y, o) {
   const K = KIND[kind];
   const p = { id: _id++, kind, x, y, a: rnd() * TAU, r: 7, hp: K.hp, maxHp: K.hp, run: K.run, state: 'wander', t: 0, walk: rnd() * 6, moving: false, tx: x, ty: y, dir: rnd.int(0, 3),
     speed: rnd.range(36, 56), shirt: K.shirt || rnd.pick(SHIRT), skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), hat: K.hat || null, weapon: K.weapon || null, pref: K.pref || 150, acc: K.acc || 0.2, rateK: K.rateK || 2.4,
-    cd: rnd() * 1.2, dead: false, deadT: 0, gone: false, hostile: false, aggro: 0, q: null, home: null, stuck: 0, fleeT: 0, fx: 0, fy: 0, jit: 0, strT: 0, strDir: 0, punch: 0, ax: x, ay: y, ox: rnd.range(-11, 11), oy: rnd.range(-11, 11), boarded: false, diveT: 0, downT: 0, dvx: 0, dvy: 0, lookT: 0 };
+    cd: rnd() * 1.2, dead: false, deadT: 0, gone: false, hostile: false, aggro: 0, q: null, home: null, stuck: 0, fleeT: 0, fx: 0, fy: 0, jit: 0, strT: 0, strDir: 0, punch: 0, ax: x, ay: y, ox: rnd.range(-11, 11), oy: rnd.range(-11, 11), boarded: false, diveT: 0, downT: 0, dvx: 0, dvy: 0, lookT: 0, side: 0, sideOf: null, pushed: false };
   Object.assign(p, o);
   if (o && o.hp) p.maxHp = o.hp;
   G.peds.push(p);
@@ -47,17 +47,95 @@ function spawnGang(n, x, y, dId, q, tier, o) {
   return out;
 }
 
+// ---- stepping round you and your cars -------------------------------------------
+// G.solid (made in stepWorld) is what people on foot step round: you on foot, as a circle, and every car you
+// have driven while it stands or creeps, as its box. Each is grown by the walker's radius and STEER_GAP. A
+// goal inside one is that thing itself (a cop after you, a fare getting into your car), and nobody steps
+// round what they are going to.
+const STEER_GAP = 4, STEER_LOOK = 30, _st = { x: 0, y: 0 };
+function solidHas(o, x, y, g) {
+  const dx = x - o.x, dy = y - o.y;
+  if (o === P) return dx * dx + dy * dy < (P.r + g) * (P.r + g);
+  const c = Math.cos(o.a), s = Math.sin(o.a);
+  return Math.abs(dx * c + dy * s) < o.t.len / 2 + g && Math.abs(dy * c - dx * s) < o.t.wid / 2 + g;
+}
+// Does the segment from (x0, y0) to (x1, y1) cross the grown shape?
+function solidCuts(o, x0, y0, x1, y1, g) {
+  if (o === P) return segDist(o.x, o.y, x0, y0, x1, y1) < P.r + g;
+  const c = Math.cos(o.a), s = Math.sin(o.a), ax = (x0 - o.x) * c + (y0 - o.y) * s, ay = (y0 - o.y) * c - (x0 - o.x) * s;
+  const ex = (x1 - x0) * c + (y1 - y0) * s, ey = (y1 - y0) * c - (x1 - x0) * s, hx = o.t.len / 2 + g, hy = o.t.wid / 2 + g;
+  _cut.t0 = 0; _cut.t1 = 1;
+  return slab(ax, ex, hx) && slab(ay, ey, hy);
+}
+// One pair of sides of the box (from -h to h) clips the segment a + t e, 0 <= t <= 1. False when nothing is left.
+const _cut = { t0: 0, t1: 1 };
+function slab(a, e, h) {
+  if (Math.abs(e) < 1e-9) return Math.abs(a) < h;
+  const u = (-h - a) / e, v = (h - a) / e;
+  _cut.t0 = Math.max(_cut.t0, Math.min(u, v)); _cut.t1 = Math.min(_cut.t1, Math.max(u, v));
+  return _cut.t0 < _cut.t1;
+}
+// Corner i of the shape grown by g and 3 px more: the four of a car's box, or eight round you (an octagon
+// outside the circle).
+function solidCorner(o, i, g) {
+  if (o === P) { const R = (P.r + g + 3) / Math.cos(Math.PI / 8), a = (i + 0.5) * Math.PI / 4; _st.x = o.x + Math.cos(a) * R; _st.y = o.y + Math.sin(a) * R; return; }
+  const c = Math.cos(o.a), s = Math.sin(o.a), lx = (i & 1 ? 1 : -1) * (o.t.len / 2 + g + 3), ly = (i & 2 ? 1 : -1) * (o.t.wid / 2 + g + 3);
+  _st.x = o.x + lx * c - ly * s; _st.y = o.y + lx * s + ly * c;
+}
+// The corner to make for on one side of the shape as the walker sees it (+1 clockwise of the way to its middle,
+// -1 the other way): the one furthest round, so the way to it passes the shape. A corner within 6 px is reached.
+// Puts it in _st, or returns false. With wall, false too when a corner on that side is in a wall or the water.
+function solidSide(p, o, side, wall) {
+  const rx = o.x - p.x, ry = o.y - p.y;
+  let best = 0, bx = 0, by = 0;
+  for (let i = 0, n = o === P ? 8 : 4; i < n; i++) {
+    solidCorner(o, i, p.r + STEER_GAP);
+    const ex = _st.x - p.x, ey = _st.y - p.y, a = Math.atan2((rx * ey - ry * ex) * side, rx * ex + ry * ey);
+    if (a <= 0 || ex * ex + ey * ey < 36) continue;
+    if (wall && M_PED[W.tileAt(_st.x, _st.y)]) return false;
+    if (a > best) { best = a; bx = _st.x; by = _st.y; }
+  }
+  if (!best) return false;
+  _st.x = bx; _st.y = by;
+  return true;
+}
+// Look STEER_LOOK px down the way to the goal. If that crosses something in G.solid, put a corner of it to make
+// for in _st and return true. The side is chosen once, the side nearer the goal unless a wall is there, and kept
+// (p.side) until the way is clear, so nobody swaps sides from one frame to the next.
+function pedSteer(p, tx, ty, d) {
+  const gx = (tx - p.x) / d, gy = (ty - p.y) / d, L = Math.min(STEER_LOOK, d), g = p.r + STEER_GAP;
+  let hit = null, hd = Infinity;
+  for (const o of G.solid) {
+    const dx = o.x - p.x, dy = o.y - p.y, reach = (o === P ? P.r : (o.t.len + o.t.wid) / 2) + g + L;
+    if (Math.abs(dx) > reach || Math.abs(dy) > reach || solidHas(o, tx, ty, g) || !solidCuts(o, p.x, p.y, p.x + gx * L, p.y + gy * L, g)) continue;
+    if (dx * dx + dy * dy < hd) { hd = dx * dx + dy * dy; hit = o; }
+  }
+  if (!hit) { p.side = 0; p.sideOf = null; return false; }
+  if (!p.side || p.sideOf !== hit) {
+    let side = gx * (hit.y - p.y) - gy * (hit.x - p.x) > 0 ? -1 : 1;   // it lies right of the way: pass it on the left
+    if (!solidSide(p, hit, side, true) && solidSide(p, hit, -side, true)) side = -side;
+    p.side = side; p.sideOf = hit;
+  }
+  return solidSide(p, hit, p.side, false);
+}
+// Is (x, y) inside anything in G.solid?
+function inSolid(x, y, g) { for (const o of G.solid) if (solidHas(o, x, y, g)) return true; return false; }
+
 function pedMove(p, tx, ty, sp, dt) {
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
   if (d < 1) { p.moving = false; _po.hit = false; return d; }
-  p.a += clamp(angDiff(p.a, Math.atan2(dy, dx)), -10 * dt, 10 * dt);
-  const st = Math.min(d, sp * dt), o = pushOut(p.x + dx / d * st, p.y + dy / d * st, p.r, M_PED);
+  let mx = dx, my = dy, md = d;
+  if (G.solid.length && pedSteer(p, tx, ty, d)) { mx = _st.x - p.x; my = _st.y - p.y; md = Math.hypot(mx, my) || 1; }   // round something in the way
+  p.a += clamp(angDiff(p.a, Math.atan2(my, mx)), -10 * dt, 10 * dt);
+  const st = Math.min(md, sp * dt), o = pushOut(p.x + mx / md * st, p.y + my / md * st, p.r, M_PED);
   p.x = o.x; p.y = o.y; p.moving = true; p.walk += sp * dt * 0.14;
   return d;
 }
-function pickWander(p) {
+// A new goal one tile on. back: a car has held them up, so they turn back (or into a side street) and do not
+// press on into it.
+function pickWander(p, back) {
   const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), ok = [];
-  for (let i = 0; i < 4; i++) if (i !== (p.dir + 2) % 4 && PEDWALK(W.tile(tx + DIRS[i][0], ty + DIRS[i][1]))) ok.push(i);
+  for (let i = 0; i < 4; i++) if (i !== (p.dir + 2) % 4 && !(back && i === p.dir) && PEDWALK(W.tile(tx + DIRS[i][0], ty + DIRS[i][1]))) ok.push(i);
   let dir = (p.dir + 2) % 4;
   if (ok.includes(p.dir) && rnd() < 0.78) dir = p.dir; else if (ok.length) dir = rnd.pick(ok);
   else if (!PEDWALK(W.tile(tx + DIRS[dir][0], ty + DIRS[dir][1]))) {   // stranded on a road or lawn: head for the nearest pavement
@@ -67,10 +145,15 @@ function pickWander(p) {
   }
   p.dir = dir; p.tx = (tx + DIRS[dir][0] + 0.5) * TILE + p.ox; p.ty = (ty + DIRS[dir][1] + 0.5) * TILE + p.oy;
 }
+// A push out of a car's box (p.pushed, from vehiclesVsPeople) counts as running into a wall, and someone held up
+// by a car or by you (pushed, or still stepping round when the time is up) turns back. A goal under one of your
+// cars or under your feet moves a tile on, past it, so that they go round.
 function pedWander(p, dt, sp) {
+  for (let k = 0; k < 3 && G.solid.length && inSolid(p.tx, p.ty, p.r + STEER_GAP); k++) { const dx = p.tx - p.x, dy = p.ty - p.y, l = Math.hypot(dx, dy) || 1; p.tx += dx / l * TILE; p.ty += dy / l * TILE; }
   const d = pedMove(p, p.tx, p.ty, sp || p.speed, dt);
-  if (_po.hit) p.stuck += dt;
-  if (d < 4 || p.stuck > 0.8) { p.stuck = 0; pickWander(p); }
+  if (_po.hit || p.pushed) p.stuck += dt;
+  if (d < 4 || p.stuck > 0.8) { const back = d >= 4 && (p.pushed || p.side !== 0); p.stuck = 0; pickWander(p, back); }
+  p.pushed = false;
 }
 function pedCombat(p, dt) {
   const tx = P.x, ty = P.y, d = dist(p.x, p.y, tx, ty), wd = p.weapon ? WEAPONS[p.weapon] : null;
@@ -130,7 +213,8 @@ function stepPed(p, dt) {
     p.fleeT -= dt;
     const a = Math.atan2(p.y - p.fy, p.x - p.fx) + p.jit;
     pedMove(p, p.x + Math.cos(a) * 60, p.y + Math.sin(a) * 60, p.speed * 2.7, dt);
-    if (_po.hit) p.jit = clamp(p.jit + (rnd() - 0.5) * 3 * dt * 20, -1.6, 1.6);
+    if (_po.hit || p.pushed) p.jit = clamp(p.jit + (rnd() - 0.5) * 3 * dt * 20, -1.6, 1.6);
+    p.pushed = false;
     if (p.kind === 'target' && d < 500) { p.fx = P.x; p.fy = P.y; p.fleeT = 2; }
     if (p.fleeT <= 0) { p.state = 'wander'; p.jit = 0; pickWander(p); }
     return;
