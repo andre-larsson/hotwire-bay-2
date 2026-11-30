@@ -282,6 +282,32 @@ function genDetail(g) {
     if (ramps.every(r => dist(r.x, r.y, c.x, c.y) > (c.hardN >= 5 && r.hardN >= 5 ? 44 : 22) * TILE || (dist(r.x, r.y, c.x, c.y) < 9 * TILE && Math.abs(angDiff(r.a, c.a)) > 3))) ramps.push(c);
   }
   ramps.forEach((r, i) => { r.id = i; });
+  // The old lift bridge: two ramps straight across the water from each other, with road up to both, dressed as
+  // a lift bridge that went up for a tug and never came down (drawOldBridge in 07-scene.js). About one county in
+  // three has such a pair; the others take the widest jump with road up to it and road on the far bank (every
+  // county of 50 tried has one), and that bank gets the other leaf. Picked by a fixed rule, with no random number,
+  // so the county and its ramps stay as they are. The jump is a ramp like any other. The tug is moored beside
+  // the leaves where there is water, or else in the gap.
+  let old = null;
+  for (const a of ramps) for (const b of ramps) {
+    if (a.id >= b.id || !(a.hardN >= 5 && b.hardN >= 5) || Math.abs(angDiff(a.a, b.a)) < 3) continue;
+    const ux = Math.cos(a.a), uy = Math.sin(a.a), dx = b.x - a.x, dy = b.y - a.y;
+    if (Math.abs(dx * ux + dy * uy - a.need) < 0.6 * TILE && Math.abs(dx * uy - dy * ux) < 0.6 * TILE && (!old || a.need > old[0].need)) old = [a, b];
+  }
+  if (!old) {
+    const far = r => { const tx = Math.floor(r.x / TILE), ty = Math.floor(r.y / TILE), dx = Math.round(Math.cos(r.a)), dy = Math.round(Math.sin(r.a)), k = Math.round(r.need / TILE); let n = 0; for (let j = 0; j < 4; j++) if (hard(tx + dx * (k + j), ty + dy * (k + j))) n++; return n; };
+    const w = ramps.filter(r => r.hardN != null).map(r => ({ r, k: (r.hardN >= 5) + (r.hardN >= 5 && far(r) >= 2) })).sort((p, q) => q.k - p.k || q.r.need - p.r.need || p.r.id - q.r.id)[0];
+    if (w) old = [w.r];
+  }
+  if (old) {
+    const a = old[0], b = old[1], ux = Math.cos(a.a), uy = Math.sin(a.a), mx = a.x + ux * a.need / 2, my = a.y + uy * a.need / 2;
+    const wet = (x, y) => get(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER;
+    let tug = { x: mx, y: my, side: 0 };
+    for (const s of [1, -1]) { const x = mx - uy * 52 * s, y = my + ux * 52 * s; if (wet(x, y) && wet(x - uy * 20 * s, y + ux * 20 * s) && wet(x + ux * 22, y + uy * 22) && wet(x - ux * 22, y - uy * 22)) { tug = { x, y, side: s }; break; } }
+    old.forEach(r => { r.bridge = true; });
+    g.oldBridge = { a: a.id, b: b ? b.id : -1, banks: [{ x: a.x, y: a.y, a: a.a }, b ? { x: b.x, y: b.y, a: b.a } : { x: a.x + ux * a.need, y: a.y + uy * a.need, a: a.a + Math.PI }],
+      x: mx, y: my, tug };
+  }
 
   // ---- hidden tapes: one in each part of the map, in a corner worth finding
   const tapes = g.tapes = [], GX = 8, GY = 5, value = (x, y) => { const i = y * TW + x, t = tiles[i]; if (rmap[i]) return -1; return t === T.DOCK ? 6 : t === T.PLAZA && aux[i] === 0 ? 5 : t === T.SAND ? 4 : t === T.PARK ? 3 : t === T.FOREST || t === T.DIRT || t === T.GRASS || t === T.FIELD ? 2 : t === T.PLAZA ? 2 : -1; };
@@ -465,7 +491,7 @@ function generateWorld(seedText) {
   const w = {
     seed, seedText: String(seedText), TW, TH, PW: TW * TILE, PH: TH * TILE, CW, CHH, tiles, aux, dmap, rmap, redge: g.redge, wdep: g.wdep, strips: g.strips, nodes: g.nodes, edges: g.edges, marks: g.marks,
     buildings, trees: g.trees, lamps: g.lamps, spots, props: g.props, pois: g.pois, districts: g.districts, fronts: g.fronts, blocks: g.blocks, towns: g.towns, sites: g.sites, tracks: g.tracks,
-    ramps: g.ramps, tapes: g.tapes, events: g.events, moor: g.moor, knock: g.knock, bay: g.bay, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
+    ramps: g.ramps, tapes: g.tapes, events: g.events, moor: g.moor, knock: g.knock, bay: g.bay, oldBridge: g.oldBridge || null, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
     cB, cT, cL, cS, cM, cP, cE, cK, cR,
     tile: get,
     tileAt: (px, py) => get(Math.floor(px / TILE), Math.floor(py / TILE)),

@@ -47,6 +47,50 @@ function drawBuilding(c, b, camx, camy, z) {
   c.drawImage(roofImage(b), rx, ry, rx2 - rx, ry2 - ry);
 }
 
+// The old lift bridge (W.oldBridge, from 05-world.js): on each bank an abutment, a counterweight and a deck leaf
+// tilted up over the water, rusty railings, a barrier pushed aside and a "Closed for repair" board; in the gap,
+// the little blue tug it went up for. Its first leaf has a red lamp that still blinks at night (oldBridgeLamp).
+function drawOldBridge(c) {
+  const o = W.oldBridge, L = 58, hw = 30;
+  const b0 = o.banks[0], tx = o.tug.x, ty = o.tug.y;
+  // the tug, moored in the gap, beside the leaves: hull, fenders, wheelhouse, funnel
+  c.save(); c.translate(tx, ty); c.rotate(b0.a + Math.PI / 2 + Math.sin(G.time * 0.9) * 0.04);
+  c.fillStyle = 'rgba(8,50,70,.25)'; rr(c, -15, -5, 34, 15, 7); c.fill();
+  c.fillStyle = '#2f6fb3'; c.strokeStyle = INK; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-17, -6.5); c.lineTo(9, -6.5); c.quadraticCurveTo(19, -6.5, 20, 0); c.quadraticCurveTo(19, 6.5, 9, 6.5); c.lineTo(-17, 6.5); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#2a2740'; for (const fx of [-12, -4, 4]) { c.beginPath(); c.arc(fx, -7, 1.6, 0, TAU); c.arc(fx, 7, 1.6, 0, TAU); c.fill(); }
+  c.fillStyle = '#fff8ea'; rr(c, -9, -4, 11, 8, 1.5); c.fill(); c.stroke(); c.fillStyle = '#9cc0ee'; c.fillRect(-1, -3, 2, 6);
+  c.fillStyle = '#2a2740'; c.beginPath(); c.arc(-13, 0, 2.8, 0, TAU); c.fill(); c.fillStyle = '#e2574c'; c.beginPath(); c.arc(-13, 0, 1.5, 0, TAU); c.fill();
+  c.restore();
+  if (o.tug.side) { const s = o.tug.side, cs = Math.cos(b0.a), sn = Math.sin(b0.a); c.strokeStyle = 'rgba(42,39,64,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(tx - cs * 14, ty - sn * 14); c.lineTo(b0.x + cs * 22 - sn * 40 * s, b0.y + sn * 22 + cs * 40 * s); c.stroke(); }   // its line, to the abutment
+  o.banks.forEach((b, i) => {
+    c.save(); c.translate(b.x, b.y); c.rotate(b.a);
+    // the shadow of the raised leaf on the water, then the abutment and the counterweight on the bank
+    c.fillStyle = 'rgba(8,40,60,.28)'; c.beginPath(); c.moveTo(20, -hw + 6); c.lineTo(14 + L + 16, -hw + 12); c.lineTo(14 + L + 16, hw + 12); c.lineTo(20, hw + 6); c.closePath(); c.fill();
+    c.fillStyle = '#cfc6b4'; c.strokeStyle = INK; c.lineWidth = 1.5; c.fillRect(8, -hw - 6, 14, hw * 2 + 12); c.strokeRect(8, -hw - 6, 14, hw * 2 + 12);
+    c.fillStyle = '#3b3946'; c.fillRect(-6, -hw + 4, 14, hw * 2 - 8);
+    // the leaf: dark at the hinge, pale at the raised tip
+    const g = c.createLinearGradient(14, 0, 14 + L, 0); g.addColorStop(0, '#4b4855'); g.addColorStop(1, '#a6a0ad');
+    c.fillStyle = g; c.fillRect(14, -hw, L, hw * 2); c.strokeRect(14, -hw, L, hw * 2);
+    c.strokeStyle = 'rgba(226,190,90,.7)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(16, 0); c.lineTo(14 + L - 2, 0); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#9a4e2c'; c.lineWidth = 3; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(14, s * (hw - 1.5)); c.lineTo(14 + L, s * (hw - 1.5)); c.stroke(); }
+    c.fillStyle = '#6b3520'; for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) c.fillRect(14 + k * (L - 3) / 4, s * (hw - 1.5) - 2, 3, 4);
+    c.fillStyle = '#2a2740'; c.fillRect(14 + L - 3, -hw, 3, hw * 2);
+    if (i === 0) { c.fillStyle = '#7a1d18'; c.beginPath(); c.arc(14 + L - 4, -hw + 4, 2.6, 0, TAU); c.fill(); }
+    // the barrier, pushed aside, and the board
+    c.save(); c.translate(-4, -hw - 2); c.rotate(-2.6);
+    c.fillStyle = '#2a2740'; c.beginPath(); c.arc(0, 0, 3, 0, TAU); c.fill();
+    c.fillStyle = '#fff8ea'; c.strokeStyle = INK; c.lineWidth = 1; c.fillRect(0, -2.5, 50, 5); c.strokeRect(0, -2.5, 50, 5);
+    c.fillStyle = '#d23a2e'; for (let k = 0; k < 6; k += 2) c.fillRect(k * 50 / 6, -2.5, 50 / 6, 5);
+    c.restore();
+    c.save(); c.translate(-14, hw + 15); c.rotate(-b.a);   // the board faces the camera, so it reads the right way up
+    c.fillStyle = '#5a4632'; c.fillRect(-18, 4, 2.5, 6); c.fillRect(15.5, 4, 2.5, 6);
+    c.fillStyle = '#f3e6c4'; c.strokeStyle = '#b8402f'; c.lineWidth = 1.5; c.fillRect(-21, -7, 42, 13); c.strokeRect(-21, -7, 42, 13);
+    c.fillStyle = '#b8402f'; c.font = '700 6.2px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED FOR', 0, -2.6); c.fillText('REPAIR', 0, 3.2);
+    c.restore();
+    c.restore();
+  });
+}
+const oldBridgeLamp = () => { const o = W.oldBridge, b = o.banks[0], c = Math.cos(b.a), s = Math.sin(b.a), u = 68, v = -26; return { x: b.x + c * u - s * v, y: b.y + s * u + c * v, on: Math.floor(G.time * 1.1) % 2 === 0 }; };
 const alarmOn = v => Math.floor((ALARM_T - v.alarmT) * 4) % 2 === 0;   // on for the first quarter second
 function drawVehicle(c, v) {
   const t = v.t, z = v.z || 0, zs = 1 + z / 240, hl = t.len / 2, hw = t.wid / 2;
@@ -158,6 +202,7 @@ function render() {
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
+  if (W.oldBridge && vis(W.oldBridge.x, W.oldBridge.y, 260)) drawOldBridge(c);
   // street lamps and furniture
   eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 10)) { c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(l.x, l.y, 3, 0, TAU); c.fill(); c.fillStyle = '#e9d9a0'; c.beginPath(); c.arc(l.x, l.y, 1.5, 0, TAU); c.fill(); } });
   eachChunk(W.cK, k => {
@@ -316,6 +361,7 @@ function render() {
     }
     for (const s of W.sites) if (s.kind === 'lighthouse' && vis(s.x, s.y, 700)) { lc.save(); lc.translate(s.x, s.y); lc.rotate(G.time * 0.7); lc.globalAlpha = 0.85; lc.drawImage(cone, 0, -150, 640, 300); lc.restore(); }
     if (hl) { lc.globalAlpha = 0.95; lc.drawImage(hole, hl.sx - 150, hl.sy - 150, 300, 300); }
+    if (W.oldBridge) { const lp = oldBridgeLamp(); if (lp.on && vis(lp.x, lp.y, 60)) { lc.globalAlpha = 0.5; lc.drawImage(hole, lp.x - 30, lp.y - 30, 60, 60); } }
     lc.globalAlpha = 0.6; for (const v of G.vehicles) if (v.alarmT > 0 && alarmOn(v) && !v.wreck && vis(v.x, v.y, 100)) lc.drawImage(hole, v.x - 60, v.y - 60, 120, 120);
     for (const p of G.particles) if (p.k === 'flash' || p.k === 'fire') { lc.globalAlpha = 0.8 * p.life / p.max; lc.drawImage(hole, p.x - 70, p.y - 70, 140, 140); }
     c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
@@ -357,6 +403,13 @@ function render() {
       c.restore();
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  if (W.oldBridge && sun.night > 0.1) {   // the old lift bridge's lamp, still blinking
+    const lp = oldBridgeLamp();
+    if (lp.on && vis(lp.x, lp.y, 60)) {
+      c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.9 * sun.night; c.drawImage(glowSprite('rgba(255,50,40,1)'), lp.x - 18, lp.y - 18, 36, 36); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
   }
   // car alarms: a glow at each blinking indicator, over the darkness, by day as well
   if (G.vehicles.some(v => v.alarmT > 0)) {

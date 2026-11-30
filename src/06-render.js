@@ -227,7 +227,8 @@ function drawChunk(c, cx, cy) {
     c.fillStyle = '#48bcb4'; c.beginPath(); c.arc(p.x, p.y, 13, 0, TAU); c.fill();
     c.fillStyle = '#e9fbf6'; c.beginPath(); c.arc(p.x, p.y, 4, 0, TAU); c.fill();
   }
-  for (const r of W.cR[ci]) {   // stunt ramps
+  for (const r of W.cR[ci]) {   // stunt ramps (the old lift bridge is drawn with the frame: drawOldBridge)
+    if (r.bridge) continue;
     c.save(); c.translate(r.x, r.y); c.rotate(r.a);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-20, -27, 46, 60);
     const g = c.createLinearGradient(-22, 0, 22, 0); g.addColorStop(0, '#8a6c64'); g.addColorStop(1, '#f1d7ae');

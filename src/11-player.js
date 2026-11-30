@@ -323,7 +323,7 @@ function stuntLanded(v, ok) {
   if (d >= r.need * 0.9 && !S.jumps[r.id]) {
     S.jumps[r.id] = 1;
     const n = S.jumps.filter(Boolean).length;
-    addCash(400); addXp(25); banner('STUNT JUMP', n + ' of ' + W.ramps.length + ' landed · ' + fmtCash(400), 'caution'); sfx('win');
+    addCash(400); addXp(25); banner(r.bridge ? 'BRIDGE JUMP' : 'STUNT JUMP', n + ' of ' + W.ramps.length + ' landed · ' + fmtCash(400), 'caution'); sfx('win');
     if (n === W.ramps.length) { S.perkPts++; toast('Every jump in the county landed. +1 perk point.', true); }
     saveGame();
   }
