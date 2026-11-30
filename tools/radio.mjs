@@ -28,6 +28,7 @@ function parseSongs() {
     }
     if (!st) continue;
     if (!song) { if ((m = line.match(/^Genre: (.+)$/))) st.genre = m[1].trim(); continue; }
+    if (!song.style && !song.genre && (m = line.match(/^Genre: (.+)$/))) { song.genre = m[1].trim(); continue; }
     if (!song.style && (m = line.match(/^Style: (.+)$/))) { song.style = m[1].trim(); continue; }
     if ((m = line.match(/^Take: (\d+)$/))) { song.take = +m[1]; continue; }
     song.lines.push(line);
@@ -47,10 +48,10 @@ function parseSongs() {
 
 // Gemini knows nothing about the game, so every prompt stands alone.
 function prompt(s) {
-  const g = s.station.genre, kind = s.instrumental ? 'track' : 'song';
+  const g = s.genre || s.station.genre, kind = s.instrumental ? 'track' : 'song';
   const out = [s.instrumental ? 'Make a complete instrumental track, about 3 minutes long.' : 'Make a complete song, about 3 minutes long, with sung vocals in English.', '',
     'What it is for: one ' + kind + ' on a fictional radio station in a video game. The game, Hotwire Bay 2, is a light-hearted, cartoonish top-down driving game set in a sunny coastal county: a city on a bay, beach resorts, farm towns with lavender and sunflower fields, a fishing village, highways and a speedway. Players borrow cars without asking, outrun the police and do odd jobs. The '
-    + kind + ' plays on the car radio, on the station "' + s.station.name + '" (' + g + '), while the player drives. '
+    + kind + ' plays on the car radio, on the station "' + s.station.name + '" (' + s.station.genre + '), while the player drives. '
     + (s.instrumental ? 'It is a loving parody of ' + g + ': every habit of the genre, played brilliantly and with a wink.' : 'It is a comedy song: a loving parody of ' + g + ', performed completely straight by a first-class band, with funny words sung clearly enough to follow.'),
     '', 'Title: "' + s.title + '"', 'Style: ' + s.style, ''];
   if (!s.instrumental) out.push('Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.', '', s.lyrics, '');
