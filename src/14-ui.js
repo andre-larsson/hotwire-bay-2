@@ -354,7 +354,7 @@ function renderPanel() {
     h += head('Wardrobe', 'Your look', 'Free to change, as often as you like.') + '<div class="body lookbody"><div class="lookpv"><canvas id="lookCv" width="10" height="10"></canvas></div><div class="lookopts">'
       + sec('Build', pick('build', [['slim', 'Slim'], ['mid', 'Average'], ['broad', 'Broad'], ['heavy', 'Heavy']]))
       + sec('Skin', sw('skin', SKIN, 'Skin tone'))
-      + sec('Hair', pick('hair', [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['tail', 'Ponytail'], ['afro', 'Afro'], ['mohawk', 'Mohawk'], ['bald', 'Bald']]) + (L.hair === 'bald' ? '' : sw('hairCol', HAIR, 'Hair colour')))
+      + sec('Hair', pick('hair', [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['tail', 'Ponytail'], ['afro', 'Afro'], ['mohawk', 'Mohawk'], ['mullet', 'Mullet'], ['bald', 'Bald']]) + (L.hair === 'bald' ? '' : sw('hairCol', HAIR, 'Hair colour')))
       + sec('Face', pick('beard', [['none', 'Shaved'], ['stubble', 'Stubble'], ['tache', 'Moustache'], ['full', 'Beard']]) + pick('specs', [['none', 'No glasses'], ['glasses', 'Glasses'], ['shades', 'Shades']]))
       + sec('Headwear', pick('hat', [['none', 'None'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['brim', 'Sun hat']]) + (L.hat === 'none' ? '' : sw('hatCol', CLOTH, 'Headwear colour')))
       + sec('Top', pick('top', [['tee', 'T-shirt'], ['jacket', 'Jacket'], ['hoodie', 'Hoodie'], ['vest', 'Vest']]) + sw('topCol', CLOTH, 'Top colour'))

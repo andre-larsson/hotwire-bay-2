@@ -34,10 +34,15 @@ function planTraffic(v) {
   ai.rB = Math.min(B.r, e.len * 0.45); ai.rN = Math.min(B.r, nx.e.len * 0.45); ai.node = B;
   const t1 = lanePoint(e, ai.fwd, e.len - 1, 0), ax = t1.tx, ay = t1.ty, t2 = lanePoint(nx.e, ai.nfwd, 1, 0);
   ai.turn = ax * t2.tx + ay * t2.ty < 0.8;
+  // the side of the turn, for the blinker: 1 right, -1 left (a U-turn goes left), 0 none. Nobody signals on a bicycle.
+  const cr = ax * t2.ty - ay * t2.tx;
+  ai.side = !ai.turn || v.t.pedal ? 0 : Math.abs(cr) < 0.2 ? -1 : Math.sign(cr);
 }
 function startTraffic(v, e, fwd, lane, s) {
   v.npc = true;
-  v.ai = { kind: 'traffic', e, fwd, lane: Math.min(lane, e.hw - 1), si: s == null ? -1 : edgeAt(e, s).i, cruise: rnd.range(0.88, 1.08), stuck: 0, push: 0, panic: 0, patience: rnd.range(2, 5), ne: null, nfwd: true, nlane: 0, rB: 0, rN: 0, node: null, turn: false };
+  const forgot = !v.t.pedal && thash(v.id, 40) % 40 === 0;   // one driver in forty never switches the blinker off
+  v.ai = { kind: 'traffic', e, fwd, lane: Math.min(lane, e.hw - 1), si: s == null ? -1 : edgeAt(e, s).i, cruise: rnd.range(0.88, 1.08), stuck: 0, push: 0, panic: 0, patience: rnd.range(2, 5), ne: null, nfwd: true, nlane: 0, rB: 0, rN: 0, node: null, turn: false,
+    side: 0, blink: forgot ? (thash(v.id, 41) & 1 ? 1 : -1) : 0, forgot };
   planTraffic(v);
 }
 function toTraffic(v) {
@@ -86,9 +91,10 @@ function trafficAI(v, dt) {
   if (u + look <= endU) p = lanePoint(e, ai.fwd, u + look, ai.lane);
   else p = lanePoint(ai.ne, ai.nfwd, Math.min(ai.ne.len, ai.rN + (u + look - endU)), ai.nlane);
   const tx = p.x, ty = p.y;
-  if (toBox < 12) {   // in the junction: move on to the next road once we are on it
+  if (ai.side && toBox < 100 + Math.max(0, v.speed) * 1.6) ai.blink = ai.side;   // the blinker goes on before the junction
+  if (toBox < 12) {   // in the junction: move on to the next road once we are on it, and the blinker goes off
     const ne = ai.ne, pn = edgeProject(ne, v.x, v.y, ai.nfwd ? 0 : ne.pts.length - 2), u2 = ai.nfwd ? pn.s : ne.len - pn.s;
-    if (u2 >= ai.rN * 0.6 || (ne === e && toBox < 4)) { ai.e = ne; ai.fwd = ai.nfwd; ai.lane = ai.nlane; ai.si = pn.i; planTraffic(v); return; }
+    if (u2 >= ai.rN * 0.6 || (ne === e && toBox < 4)) { ai.e = ne; ai.fwd = ai.nfwd; ai.lane = ai.nlane; ai.si = pn.i; if (!ai.forgot) ai.blink = 0; planTraffic(v); return; }
   }
   if (ai.turn && toBox < 90) target = Math.min(target, 105);
   if (toBox < 70 && toBox > -10 && ai.push <= 0 && ai.panic <= 0 && ai.node.adj.length > 2 && junctionBusy(v)) target = 0;
@@ -237,7 +243,7 @@ function stepHeli(dt) {
   let hl = G.heli;
   const wet = P.swim || (P.veh && P.veh.t.boat);
   if (!hl) {
-    if (!P.dead && G.heliT <= 0 && (h.level >= 4 || (h.level >= 3 && wet))) { const a = rnd() * TAU; hl = G.heli = { x: P.x + Math.cos(a) * (G.viewR + 500), y: P.y + Math.sin(a) * (G.viewR + 500), vx: 0, vy: 0, a, hp: 260, sx: P.x, sy: P.y, cd: 2, burst: 0, sees: false, leave: false, t: 0 }; toast('Helicopter. Get under the trees or keep moving.'); }
+    if (!P.dead && G.heliT <= 0 && (h.level >= 4 || (h.level >= 3 && wet))) { const a = rnd() * TAU; hl = G.heli = { x: P.x + Math.cos(a) * (G.viewR + 500), y: P.y + Math.sin(a) * (G.viewR + 500), vx: 0, vy: 0, a, hp: 260, sx: P.x, sy: P.y, lx: h.seen ? P.x : h.lastX, ly: h.seen ? P.y : h.lastY, cd: 2, burst: 0, sees: false, leave: false, t: 0 }; toast('Helicopter. Get under the trees or keep moving.'); }
     else return;
   }
   hl.t += dt;
@@ -253,8 +259,14 @@ function stepHeli(dt) {
   const sp = Math.hypot(hl.vx, hl.vy); if (sp > 640) { hl.vx *= 640 / sp; hl.vy *= 640 / sp; }
   hl.x += hl.vx * dt; hl.y += hl.vy * dt;
   hl.a += clamp(angDiff(hl.a, hl.sees ? Math.atan2(P.y - hl.y, P.x - hl.x) : Math.atan2(hl.vy, hl.vx)), -2.5 * dt, 2.5 * dt);
-  const lx = hl.sees ? P.x : hl.x + Math.cos(hl.t * 1.3) * 160, ly = hl.sees ? P.y : hl.y + Math.sin(hl.t * 1.7) * 160;
-  hl.sx += (lx - hl.sx) * Math.min(1, dt * 3.5); hl.sy += (ly - hl.sy) * Math.min(1, dt * 3.5);
+  // The searchlight (hl.sx, hl.sy), which is only drawn: it eases onto you while the helicopter sees you, and
+  // sweeps a slow figure of eight round the last place it saw you (hl.lx, hl.ly) while it does not. It stays
+  // within the helicopter's reach.
+  if (hl.sees) { hl.lx = P.x; hl.ly = P.y; }
+  const o8 = hl.t * 0.55, lx = hl.sees ? P.x : hl.lx + Math.sin(o8) * 150, ly = hl.sees ? P.y : hl.ly + Math.sin(o8 * 2) * 75, ease = Math.min(1, dt * (hl.sees ? 3.5 : 1.6));
+  hl.sx += (lx - hl.sx) * ease; hl.sy += (ly - hl.sy) * ease;
+  const sd = dist(hl.sx, hl.sy, hl.x, hl.y);
+  if (sd > 520) { hl.sx = hl.x + (hl.sx - hl.x) * 520 / sd; hl.sy = hl.y + (hl.sy - hl.y) * 520 / sd; }
   hl.cd -= dt;
   if (h.level >= 5 && hl.sees && hl.cd <= 0 && d < 420) { hl.cd = hl.burst > 0 ? 0.12 : 2.2; hl.burst = hl.burst > 0 ? hl.burst - 1 : 3; fire(hl, WEAPONS.smg, Math.atan2(P.y - hl.y, P.x - hl.x) + (rnd() - 0.5) * 0.3, 'cop'); }
 }
