@@ -93,7 +93,7 @@ function makeVehicle(type, x, y, a, o) {
   const v = { id: _id++, type, t, x, y, a, vx: 0, vy: 0, z: 0, vz: 0, air: 0, jump: null, speed: 0, slip: 0, hp: t.hp, maxHp: t.hp,
     color: FIXED_COLOR[type] || rnd.pick(CAR_COLORS), up: { eng: 0, tire: 0, arm: 0, nos: 0 }, boost: 0,
     in: { thr: 0, steer: 0, hb: false, nos: false }, ai: null, npc: false, parked: false, fire: 0, wreck: false, wreckT: 0, gone: false, q: null, spot: -1, moor: -1, flash: 0, siren: false, smokeT: 0, dead: false, owned: false, gid: 0, tag: '', tagCol: '', knockT: 0,
-    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0 };
+    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0, radio: '' };
   Object.assign(v, o);
   if (o && o.up) { v.up = Object.assign({ eng: 0, tire: 0, arm: 0, nos: 0 }, o.up); v.maxHp = t.hp * (1 + 0.25 * v.up.arm); if (!(o.hp > 0)) v.hp = v.maxHp; v.nitro = v.up.nos || t.pedal ? 1 : 0; }
   G.vehicles.push(v);

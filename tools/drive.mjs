@@ -9,9 +9,9 @@ import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const W = +opt('w', 1280), H = +opt('h', 720), mobile = args.includes('--mobile');
-const page = pathToFileURL(resolve(opt('page', 'index.html'))).href;
+const page = /^https?:/.test(opt('page', '')) ? opt('page') : pathToFileURL(resolve(opt('page', 'index.html'))).href;   // a file, or a URL from tools/serve.mjs
 const port = 9300 + Math.floor(Math.random() * 500);
-const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run',
   '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'hb-')), '--remote-debugging-port=' + port, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws, id = 0; const pending = new Map(), logs = [];

@@ -87,6 +87,25 @@ export default async ({ evaluate, sleep }) => {
   // (edgeAt hands back one shared object, so these checks copy it)
   // a fast car at people standing in the road: most of them dive clear, a slow car moves nobody, and the dial in the car box is drawn
   check('dive and dial', await ev(`const go = sp => { const at = (e, d) => Object.assign({}, edgeAt(e, d)), e = W.edges.find(e => { if (e.rural || e.len < 760) return false; const a = at(e, 60), b = at(e, 700); return a.tx * b.tx + a.ty * b.ty > 0.9999 && Math.abs((b.x - a.x) * a.ty - (b.y - a.y) * a.tx) < 2; }), q = at(e, 60); clearStreets(); P.veh = null; const v = h.makeVehicle('sedan', q.x, q.y, Math.atan2(q.ty, q.tx), {}); P.x = q.x; P.y = q.y; h.enterVehicle(v); const ps = []; for (let i = 0; i < 8; i++) { const w = at(e, 300 + i * 45), p = h.makePed('civ', w.x, w.y, {}); p.state = 'wait'; ps.push(p); } let dived = 0, dial = 0; for (let i = 0; i < 200; i++) { v.vx = q.tx * sp; v.vy = q.ty * sp; step(1 / 60); for (const p of ps) if (p.diveT > 0 && !p.dv) { p.dv = 1; dived++; } } updateHud(1 / 60); { const d = document.getElementById('dash'); dial = d.width > 10 ? d.getContext('2d').getImageData(d.width >> 1, d.height >> 1, 1, 1).data[3] : 0; } const o = { dived, dead: ps.filter(p => p.dead).length, dial }; h.exitVehicle(); v.gone = true; clearStreets(); return o; }; const fast = go(330), slow = go(80); if (fast.dived < 4 || slow.dived || !fast.dial) throw new Error('dive: ' + JSON.stringify({ fast, slow })); return { fast, slow }`));
+  // the radio: with two test songs on every recorded station (a tone, tools/radio-test.mp3), each kind of vehicle
+  // favours its own stations, R goes round the whole dial, the garage keeps the station, a recorded station plays
+  // and moves on to its next song, and a synthesised one or getting out stops it
+  check('radio', await ev(`window.__n0 = TRACKS.length; for (const s of STATIONS) if (!s.bpm) for (const k of [1, 2]) TRACKS.push({ st: s.key, id: '../../tools/radio-test', title: s.key + ' ' + k, by: 'Test', d: 3 });
+    const air = onAir().map(s => s.key), share = (type, key) => { let c = 0; for (let i = 0; i < 600; i++) if (carStation({ type, radio: '' }).key === key) c++; return +(c / 600).toFixed(2); };
+    const o = { air: air.length, truck: share('truck', 'country'), tractor: share('tractor', 'country'), taxi: share('taxi', 'fusion'), superCountry: share('super', 'country') };
+    if (P.veh) h.exitVehicle(); clearStreets(); const f = W.districts[W.starter].fronts[3]; P.x = f.rx; P.y = f.ry;
+    const v = h.makeVehicle('sedan', P.x, P.y, 0, {}); h.enterVehicle(v); const s0 = v.radio, seen = []; for (let i = 0; i < air.length; i++) { nextStation(true); seen.push(v.radio); }
+    o.dial = new Set(seen).size; o.round = v.radio === s0; o.kept = carRecord(v).radio === v.radio; const pop = TRACKS.filter(t => t.st === 'pop'); RADIO.sched.pop = { order: pop, i: 0, t0: G.time }; v.radio = 'pop'; o.song = onNow(STATION.pop);
+    if (o.air !== 11 || o.truck < 0.4 || o.tractor < 0.6 || o.taxi < 0.25 || o.superCountry > 0.05 || o.dial !== 11 || !o.round || !o.kept || !/^pop /.test(o.song)) throw new Error('radio: ' + JSON.stringify(o)); return o`));
+  await sleep(1200);
+  check('  plays', await ev(`const e = RADIO.el, o = { src: (e && e.src || '').split('/').pop(), playing: !!e && !e.paused, at: e ? +e.currentTime.toFixed(1) : 0, song: RADIO.cur && RADIO.cur.title }; window.__first = RADIO.cur;
+    if (!o.playing || o.src !== 'radio-test.mp3' || !(o.at > 0) || !/^pop /.test(o.song)) throw new Error('not playing: ' + JSON.stringify(o)); return o`));
+  let next = null;
+  for (let i = 0; i < 14 && !next; i++) { await sleep(800); next = await evaluate(`(() => { const e = RADIO.el; return RADIO.cur && RADIO.cur.title === 'pop 2' && !e.paused ? JSON.stringify({ song: RADIO.cur.title, at: +e.currentTime.toFixed(1), toast: [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).filter(t => t === '♪ pop 2 · Test') }) : null; })()`); }
+  check('  next song', next && JSON.parse(next).toast.length ? JSON.parse(next) : 'ERR no next song: ' + next);
+  check('  stops', await ev(`const e = RADIO.el, v = P.veh; v.radio = 'neon'; for (let i = 0; i < 3; i++) stepAudio(); const synth = e.paused; v.radio = 'pop'; stepAudio(); h.exitVehicle(); stepAudio(); const o = { synth, out: e.paused, on: RADIO.on };
+    TRACKS.length = window.__n0; for (const k in RADIO.sched) delete RADIO.sched[k]; RADIO.cur = null; v.gone = true;
+    if (!o.synth || !o.out || o.on) throw new Error('radio stays on: ' + JSON.stringify(o)); return o`));
   const errs = await evaluate('JSON.stringify(window.__err || [])');
   console.log('errors:', errs, fails ? '· ' + fails + ' FAILED' : '');
 };

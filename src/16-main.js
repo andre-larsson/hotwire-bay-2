@@ -243,7 +243,7 @@ function boot(data) {
   $('seedIn').value = seed;
   loadWorld(seed);
   if (save) startGame(seed, save); else showTitle();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); IN.k = {}; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); IN.k = {}; radioHush(); } });
   requestAnimationFrame(frame);
 }
 

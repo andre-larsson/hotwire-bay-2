@@ -1,0 +1,25 @@
+# Wanted media for Gemini. Run with the gemini-gen skill: queue gemini/wanted-media.tsv
+radio/my-car-was-gone/take-1.mp3	@radio/my-car-was-gone/prompt.txt	then run: node tools/radio.mjs import
+radio/neon-getaway/take-1.mp3	@radio/neon-getaway/prompt.txt	then run: node tools/radio.mjs import
+radio/rush-hour-in-seven/take-1.mp3	@radio/rush-hour-in-seven/prompt.txt	then run: node tools/radio.mjs import
+radio/no-keys/take-1.mp3	@radio/no-keys/prompt.txt	then run: node tools/radio.mjs import
+radio/lose-them-then-call-me/take-1.mp3	@radio/lose-them-then-call-me/prompt.txt	then run: node tools/radio.mjs import
+radio/weigh-station-sleeping/take-1.mp3	@radio/weigh-station-sleeping/prompt.txt	then run: node tools/radio.mjs import
+radio/hall-of-the-precinct-king/take-1.mp3	@radio/hall-of-the-precinct-king/prompt.txt	then run: node tools/radio.mjs import
+radio/redline/take-1.mp3	@radio/redline/prompt.txt	then run: node tools/radio.mjs import
+radio/paint-and-plates/take-1.mp3	@radio/paint-and-plates/prompt.txt	then run: node tools/radio.mjs import
+radio/mullet-in-the-wind/take-1.mp3	@radio/mullet-in-the-wind/prompt.txt	then run: node tools/radio.mjs import
+radio/smooth-ride/take-1.mp3	@radio/smooth-ride/prompt.txt	then run: node tools/radio.mjs import
+radio/five-bars/take-1.mp3	@radio/five-bars/prompt.txt	then run: node tools/radio.mjs import
+radio/no-gears/take-1.mp3	@radio/no-gears/prompt.txt	then run: node tools/radio.mjs import
+radio/she-took-the-burro/take-1.mp3	@radio/she-took-the-burro/prompt.txt	then run: node tools/radio.mjs import
+radio/speed-shop-overture/take-1.mp3	@radio/speed-shop-overture/prompt.txt	then run: node tools/radio.mjs import
+radio/my-heart-is-a-scrapyard/take-1.mp3	@radio/my-heart-is-a-scrapyard/prompt.txt	then run: node tools/radio.mjs import
+radio/helicopter-blues/take-1.mp3	@radio/helicopter-blues/prompt.txt	then run: node tools/radio.mjs import
+radio/dont-stop-at-the-roadblock/take-1.mp3	@radio/dont-stop-at-the-roadblock/prompt.txt	then run: node tools/radio.mjs import
+radio/gear-ratio/take-1.mp3	@radio/gear-ratio/prompt.txt	then run: node tools/radio.mjs import
+radio/goat/take-1.mp3	@radio/goat/prompt.txt	then run: node tools/radio.mjs import
+radio/skeeter-summer/take-1.mp3	@radio/skeeter-summer/prompt.txt	then run: node tools/radio.mjs import
+radio/my-old-ox/take-1.mp3	@radio/my-old-ox/prompt.txt	then run: node tools/radio.mjs import
+radio/smash-a-dor/take-1.mp3	@radio/smash-a-dor/prompt.txt	then run: node tools/radio.mjs import
+radio/born-to-be-mild/take-1.mp3	@radio/born-to-be-mild/prompt.txt	then run: node tools/radio.mjs import

@@ -63,8 +63,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   Patrols are rare until you give them a reason.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
-- **Car radio.** Three synthesised stations. `R`, or a click on the station
-  name in the car box, moves to the next one.
+- **Car radio.** Three synthesised stations. Every vehicle has its own station
+  on, picked by its kind: the cab has its favourite, a sports car another.
+  `R`, or a click on the station name in the car box, moves up the dial.
 - **Your own character.** Build, skin, hair, headwear, top, trousers and
   shoes, chosen in a wardrobe with a portrait of the result. It is free to
   change, from the opening card, the pause menu or a safehouse. Everybody in

@@ -130,7 +130,7 @@ function enterVehicle(v) {
   if (v.up.nos) tip('nos', IN.touch ? 'This car has nitro. Hold BOOST.' : 'This car has nitro. Hold Shift.');
   if (v.t.pedal) tip('pedal', IN.touch ? 'A bicycle. Hold BOOST to pedal hard until your legs give out.' : 'A bicycle. Hold Shift to pedal hard until your legs give out.');
   else if (v.t.ev) tip('ev', 'Electric. No gears: it pulls hardest from a standstill and slows itself when you lift off.');
-  if (!v.t.pedal) startRadio();
+  if (!v.t.pedal) startRadio(true);
 }
 function exitVehicle() {
   const v = P.veh;
