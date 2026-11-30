@@ -147,6 +147,11 @@ function gearbox(v, vf, thr, dt) {
   const q = Math.min(r, 1);
   return GEAR_PULL * (q < 0.7 ? 0.94 + 0.3 * q / 0.7 : 1.24 - 0.44 * (q - 0.7) / 0.3);
 }
+// How quickly a land vehicle gathers and sheds speed. ENGINE scales the pull and the drag together, so every
+// top speed (on the road and off it) stays where it was and only the time to reach it changes: at 0.5 a car
+// takes twice as long to get to speed as the figures in VTYPES alone would give. BRAKE is the pedal, as a
+// multiple of the type's `acc`. Boats are left alone: their top speed comes from the balance of pull and water.
+const ENGINE = 0.5, BRAKE = 1.8;
 const GEAR_PULL = 1.15;   // makes up for the gear changes: a geared car covers a straight within 3% of the time it took before it had gears
 function shiftGear(v, dir) {
   const t = v.t;
@@ -212,7 +217,7 @@ function stepVehicle(v, dt) {
   }
   if (surf === 3) { sinkVehicle(v); return; }
   const sK = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72), wetK = G.wet > 0.35 && surf === 0 && !(G.quest && G.quest.ev) ? 0.82 : 1;
-  let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * perk * hpK * (1 + 0.09 * up.eng);
+  let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * ENGINE * perk * hpK * (1 + 0.09 * up.eng);
   if (t.pedal) {   // a bicycle sprints on its rider's legs: a short burst that comes back when you ease off
     if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.28; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
   } else if (i.nos && v.nitro > 0.02 && !v.dead) {
@@ -224,8 +229,8 @@ function stepVehicle(v, dt) {
   if (t.gears) pull = gearbox(v, vf, thr, dt);
   else { v.gear = vf < -4 ? -1 : 0; v.rpm = clamp(Math.abs(vf) / t.max, 0, 1); if (t.ev || t.pedal) pull = 1.36 - 0.62 * clamp(vf / max, 0, 1); }
   if (thr > 0) { if (vf < max) vf += acc * thr * dt * (vf < 0 ? 2 : (1 - 0.55 * clamp(vf / max, 0, 1)) * pull); }
-  else if (thr < 0) { if (vf > 8) vf += t.acc * 2.4 * thr * dt; else if (vf > -max * 0.38) vf += acc * 0.7 * thr * dt; }
-  vf -= vf * (0.22 + (1 - sK) * 2.3) * dt;
+  else if (thr < 0) { if (vf > 8) vf += t.acc * BRAKE * thr * dt; else if (vf > -max * 0.38) vf += acc * 0.7 * thr * dt; }
+  vf -= vf * (0.22 + (1 - sK) * 2.3) * ENGINE * dt;
   if (thr === 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), (t.ev ? 140 : 55) * dt);   // an electric motor brakes the car when you lift off
   if (hb) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 260 * dt);
   const sp = Math.abs(vf), slip = Math.abs(vl), gripK = (surf === 0 ? 1 : 0.5 + 0.4 * sK) * wetK * (1 + 0.1 * up.tire);
@@ -257,7 +262,8 @@ function vehRamps(v) {
     if (Math.abs(lx) > 24 || Math.abs(ly) > 32) continue;
     const along = v.vx * c + v.vy * s;
     if (along < 150) continue;
-    v.vz = clamp(along * 0.8, 130, 440); v.z = 1; v.air = 0; v.jump = { r, x0: v.x, y0: v.y };
+    // the kick is generous enough that a plain car clears the quarry pond from the rally's short run-up
+    v.vz = clamp(along * 0.9, 130, 440); v.z = 1; v.air = 0; v.jump = { r, x0: v.x, y0: v.y };
     if (v === P.veh) sfx('swing');
     return;
   }

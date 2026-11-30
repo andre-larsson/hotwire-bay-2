@@ -470,7 +470,7 @@ function figure(c, L, o) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   // legs and shoes: a foot shows in front of the body, then behind it, as the figure walks
   if (!o.ride && !o.swim) for (const s of [-1, 1]) {
-    const fx = s * sw, y = s * 3 * B[1];
+    const fx = o.dive ? -8.5 : s * sw, y = s * 3 * B[1];
     limb(0, y, fx, y, 3.4, L.legs);
     el(fx + 1.7, y, 3.3, 2.4, ink); el(fx + 1.7, y, 2.7, 1.8, L.shoes);
   }
@@ -483,6 +483,7 @@ function figure(c, L, o) {
     const sy = s * (by - 1.4);
     let ax = -s * sw * 0.7 + 1.6, ay = s * (by + 0.5);
     if (o.dead) { ax = 2.5 * s; ay = s * (by + 4.5); }
+    else if (o.dive) { ax = 9.5; ay = s * (by - 1.6); }
     else if (o.ride) { ax = 6.2; ay = s * (by - 2.6); }
     else if (o.swim) { ax = 2 + s * Math.sin(G.time * 5) * 5; ay = s * (by + 1.5); }
     else if (s > 0 && wp === 'bat') { ax = 4.6; ay = 5.2 * B[1]; }
@@ -625,6 +626,11 @@ function drawPed(c, p) {
     const k = 0.5 + 0.5 * Math.sin(G.time * 5);
     c.strokeStyle = 'rgba(230,248,248,' + (0.5 - 0.3 * k) + ')'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 10 + k * 5, 0, TAU); c.stroke();
     c.rotate(p.a); c.scale(FIG, FIG); figure(c, L, { swim: true }); c.restore(); return;
+  }
+  if (p.diveT > 0 || p.downT > 0) {   // thrown flat: a hop off the ground, then lying where they landed
+    const up = p.diveT > 0 ? Math.sin(clamp(p.diveT / 0.3, 0, 1) * Math.PI) : 0;
+    c.fillStyle = 'rgba(42,39,64,.26)'; c.save(); c.rotate(p.a); c.beginPath(); c.ellipse(1 + up * 3, up * 5, 12, 6, 0, 0, TAU); c.fill(); c.restore();
+    c.rotate(p.a); c.scale(FIG * (1 + up * 0.14), FIG * (1 + up * 0.14)); figure(c, L, { dive: true }); c.restore(); return;
   }
   c.fillStyle = 'rgba(42,39,64,.26)'; c.beginPath(); c.ellipse(2, 3.5, 8.5, 6.5, 0, 0, TAU); c.fill();
   if (me) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 12.5, 0, TAU); c.stroke(); }   // a ring on the ground, to find yourself in a crowd

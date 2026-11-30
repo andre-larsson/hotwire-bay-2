@@ -4,7 +4,7 @@
 // (police attention), getting knocked out or booked, and the camera.
 // ---------------------------------------------------------------------------
 const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
-const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9 };
+const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9, pinch: { on: false, t0: -1e9, d0: 1, z0: 1 } };
 const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
 
 function bindInput() {
@@ -21,12 +21,12 @@ function bindInput() {
   cv.addEventListener('mousedown', e => { if (e.button !== 0 || performance.now() - IN.lastTouch < 1200) return; IN.mdown = true; if (IN.touch) { IN.touch = false; setTouchUI(false); } });
   addEventListener('mouseup', e => { if (e.button === 0) IN.mdown = false; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('wheel', e => { if (G.state === 'play' && !G.paused) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  cv.addEventListener('wheel', e => { if (G.state === 'play' && !G.paused) zoomBy(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0012)); }, { passive: true });
 
   // touch: left half is a floating stick, buttons on the right
   const stick = $('stick'), knob = $('knob'), zone = $('stickZone'), st = IN.stick;
   const place = (x, y) => { stick.style.left = x + 'px'; stick.style.top = y + 'px'; stick.hidden = false; };
-  zone.addEventListener('pointerdown', e => { if (st.on) return; st.on = true; st.id = e.pointerId; st.ox = e.clientX; st.oy = e.clientY; st.x = st.y = 0; const r = zone.getBoundingClientRect(); place(e.clientX - r.left, e.clientY - r.top); knob.style.transform = ''; zone.setPointerCapture(e.pointerId); e.preventDefault(); });
+  zone.addEventListener('pointerdown', e => { if (st.on || IN.pinch.on) return; st.on = true; st.id = e.pointerId; st.ox = e.clientX; st.oy = e.clientY; st.x = st.y = 0; const r = zone.getBoundingClientRect(); place(e.clientX - r.left, e.clientY - r.top); knob.style.transform = ''; zone.setPointerCapture(e.pointerId); e.preventDefault(); });
   zone.addEventListener('pointermove', e => { if (!st.on || e.pointerId !== st.id) return; let dx = e.clientX - st.ox, dy = e.clientY - st.oy; const d = Math.hypot(dx, dy), m = 46; if (d > m) { dx *= m / d; dy *= m / d; } st.x = dx / m; st.y = dy / m; knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
   const end = e => { if (e.pointerId !== st.id) return; st.on = false; st.x = st.y = 0; stick.hidden = true; };
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
@@ -37,7 +37,23 @@ function bindInput() {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   }
   addEventListener('touchstart', () => { IN.lastTouch = performance.now(); if (!IN.touch) { IN.touch = true; setTouchUI(true); } }, { passive: true });
+  // Two fingers put down together, neither on a button, pinch the camera in and out. A thumb that has
+  // been steering for a while is not half of a pinch, so a stray second touch does not take the stick away.
+  const pin = IN.pinch, free = t => !(t.target && t.target.closest && t.target.closest('button, #overlay, #title'));
+  const span = e => { const a = [...e.touches].filter(free); return a.length === 2 ? Math.hypot(a[0].clientX - a[1].clientX, a[0].clientY - a[1].clientY) : 0; };
+  addEventListener('touchstart', e => {
+    const now = performance.now(), d = span(e);
+    if (d > 0 && now - pin.t0 < 350 && G.state === 'play' && !G.paused) { pin.on = true; pin.d0 = Math.max(30, d); pin.z0 = S.zoom; st.on = false; st.x = st.y = 0; stick.hidden = true; }
+    if (e.touches.length === 1) pin.t0 = now;
+  }, { passive: true });
+  addEventListener('touchmove', e => { if (!pin.on) return; const d = span(e); if (d > 0) setZoom(pin.z0 * d / pin.d0); }, { passive: true });
+  const unpin = e => { if (pin.on && e.touches.length < 2) pin.on = false; };
+  addEventListener('touchend', unpin, { passive: true }); addEventListener('touchcancel', unpin, { passive: true });
 }
+// The player's own zoom: a factor on top of what the camera does by itself (closer on foot, wider at speed).
+const ZOOM_MIN = 0.7, ZOOM_MAX = 1.4;
+function setZoom(z) { S.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX); }
+function zoomBy(k) { setZoom((S.zoom || 1) * k); }
 const hitKey = (...codes) => codes.some(c => IN.hit[c]);
 
 function cycleWeapon(dir) {
@@ -192,8 +208,10 @@ function stepPlayer(dt) {
     let mx = stickOn ? st.x : ax, my = stickOn ? st.y : ay;
     const m = Math.hypot(mx, my);
     P.swim = W.tileAt(P.x, P.y) === T.WATER;
-    const sprint = !P.swim && m > 0.01 && (k.ShiftLeft || k.ShiftRight || (stickOn && sm > 0.93)) && P.stamina > 0.03;
-    const sp = (P.swim ? 66 : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1);
+    // Backing away from where you face is slower than walking at it, and nobody sprints backwards. Sideways costs nothing.
+    const back = m > 0.01 && !P.swim ? clamp(-(mx * Math.cos(P.a) + my * Math.sin(P.a)) / m, 0, 1) : 0;
+    const sprint = !P.swim && m > 0.01 && back < 0.35 && (k.ShiftLeft || k.ShiftRight || (stickOn && sm > 0.93)) && P.stamina > 0.03;
+    const sp = (P.swim ? 66 : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1) * (1 - 0.42 * back);
     if (m > 0.01) {
       mx /= m; my /= m;
       const o = pushOut(clamp(P.x + mx * sp * dt, 90, W.PW - 90), clamp(P.y + my * sp * dt, 90, W.PH - 90), P.r, M_CAR);
@@ -215,6 +233,7 @@ function stepPlayer(dt) {
     P.a += clamp(angDiff(P.a, aim), -14 * dt, 14 * dt);
     if (firing || k.Space) tryFire(P.a);
   }
+  if (k.Minus || k.NumpadSubtract) zoomBy(Math.exp(-dt * 1.1)); else if (k.Equal || k.NumpadAdd) zoomBy(Math.exp(dt * 1.1));
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
   for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
   if (hitKey('KeyE', 'KeyF', 'Enter', 'tb_act')) doAction();
@@ -367,7 +386,7 @@ function stepPolice(dt) {
       break;
     }
   }
-  if (n >= (wet ? 2 : [0, 1, 2, 3, 5, 7][h.level])) return;
+  if (n >= (wet ? 2 : [0, 1, 2, 3, 4, 6][h.level])) return;
   const pv = P.veh;
   // a roadblock ahead, when you are running down a country road
   if (h.level >= 3 && G.blockT <= 0 && pv && !pv.t.boat && Math.abs(pv.speed) > 240 && W.districtAt(P.x, P.y) < 0) {
@@ -391,7 +410,7 @@ function stepPolice(dt) {
   const roll = rnd(), type = h.level >= 4 ? (roll < 0.35 ? 'swat' : roll < 0.7 ? 'pursuit' : 'police') : h.level === 3 && roll < 0.3 ? 'pursuit' : 'police';
   const v = makeVehicle(type, nd.x, nd.y, Math.atan2(nx.y - nd.y, nx.x - nd.x));
   startPolice(v); v.vx = Math.cos(v.a) * 200; v.vy = Math.sin(v.a) * 200;
-  G.polT = 2.4 - h.level * 0.3;
+  G.polT = 3.8 - h.level * 0.4;
 }
 
 function stepCamera(dt) {
@@ -399,8 +418,8 @@ function stepCamera(dt) {
   const base = Math.min(G.vw, G.vh) / (G.vw < 720 ? 560 : 700);
   // On foot the camera moves in close while things are quiet, and pulls back for a fight: a gun in the hand, heat, or a recent hit.
   const calm = !v && !G.heat.level && ['fist', 'bat'].includes(P.weapon) && G.time - P.lastHurt > 6 && !(G.quest && G.quest.gang);
-  const tz = base * (v ? lerp(0.94, 0.56, clamp(sp / 620, 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : calm ? 1.5 : 1.12);
-  cam.zoom += (tz - cam.zoom) * Math.min(1, dt * 2);
+  const tz = base * (S.zoom || 1) * (v ? lerp(0.94, 0.56, clamp(sp / 620, 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : calm ? 1.5 : 1.12);
+  cam.zoom += (tz - cam.zoom) * Math.min(1, dt * (IN.pinch.on ? 12 : 2));
   const lx = v ? clamp(v.vx * 0.36, -230, 230) : Math.cos(P.a) * 34, ly = v ? clamp(v.vy * 0.36, -230, 230) : Math.sin(P.a) * 34;
   cam.x += (P.x + lx - cam.x) * Math.min(1, dt * 4.5); cam.y += (P.y + ly - cam.y) * Math.min(1, dt * 4.5);
   G.shake = Math.max(0, G.shake - dt * 30);

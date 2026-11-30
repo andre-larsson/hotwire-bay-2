@@ -31,7 +31,7 @@ function makePed(kind, x, y, o) {
   const K = KIND[kind];
   const p = { id: _id++, kind, x, y, a: rnd() * TAU, r: 7, hp: K.hp, maxHp: K.hp, run: K.run, state: 'wander', t: 0, walk: rnd() * 6, moving: false, tx: x, ty: y, dir: rnd.int(0, 3),
     speed: rnd.range(36, 56), shirt: K.shirt || rnd.pick(SHIRT), skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), hat: K.hat || null, weapon: K.weapon || null, pref: K.pref || 150, acc: K.acc || 0.2, rateK: K.rateK || 2.4,
-    cd: rnd() * 1.2, dead: false, deadT: 0, gone: false, hostile: false, aggro: 0, q: null, home: null, stuck: 0, fleeT: 0, fx: 0, fy: 0, jit: 0, strT: 0, strDir: 0, punch: 0, ax: x, ay: y, ox: rnd.range(-11, 11), oy: rnd.range(-11, 11), boarded: false };
+    cd: rnd() * 1.2, dead: false, deadT: 0, gone: false, hostile: false, aggro: 0, q: null, home: null, stuck: 0, fleeT: 0, fx: 0, fy: 0, jit: 0, strT: 0, strDir: 0, punch: 0, ax: x, ay: y, ox: rnd.range(-11, 11), oy: rnd.range(-11, 11), boarded: false, diveT: 0, downT: 0, dvx: 0, dvy: 0, lookT: 0 };
   Object.assign(p, o);
   if (o && o.hp) p.maxHp = o.hp;
   G.peds.push(p);
@@ -93,9 +93,38 @@ function pedCombat(p, dt) {
     if (p.cd <= 0) { fire(p, wd, aim + (rnd() - 0.5) * p.acc, isLaw(p) ? 'cop' : 'gang'); p.cd = wd.rate * rnd.range(p.rateK, p.rateK * 1.7) + 0.25; }
   }
 }
+// A bystander in the way of a fast car throws themselves clear. The cars that count are yours and the ones
+// that chase or race you: ordinary traffic brakes for people instead. Anyone in its path jumps, and at highway
+// speed so do the people it would only brush past. Not everybody sees it coming, least of all from behind.
+function carComing(p) {
+  for (const v of G.fast) {
+    const dx = p.x - v.x, dy = p.y - v.y, sp = Math.hypot(v.vx, v.vy), ux = v.vx / sp, uy = v.vy / sp;
+    const along = dx * ux + dy * uy, side = -dx * uy + dy * ux;
+    if (along < 0 || along > v.t.len / 2 + sp * 0.62 || Math.abs(side) > v.t.wid / 2 + (sp > 300 ? 22 : 10)) continue;
+    p.lookT = 1.1;
+    const behind = Math.cos(p.a) * ux + Math.sin(p.a) * uy > 0.3;   // walking the same way as the car: it is at their back
+    if (rnd() > (behind ? 0.55 : 0.88)) return;
+    const g = Math.abs(side) < 3 ? (rnd() < 0.5 ? 1 : -1) : Math.sign(side), k = rnd.range(215, 275);
+    p.dvx = -uy * g * k + ux * 40; p.dvy = ux * g * k + uy * 40; p.diveT = 0.3; p.a = Math.atan2(p.dvy, p.dvx); p.fx = v.x; p.fy = v.y;
+    return;
+  }
+}
 function stepPed(p, dt) {
   if (p.dead) { p.deadT += dt; if (p.deadT > 26) p.gone = true; return; }
   p.cd -= dt; p.t += dt; p.punch = Math.max(0, p.punch - dt);
+  if (p.diveT > 0) {   // in the air, then face down on the pavement for a moment
+    p.diveT -= dt;
+    const o = pushOut(p.x + p.dvx * dt, p.y + p.dvy * dt, p.r, M_PED);
+    p.x = o.x; p.y = o.y; p.moving = false;
+    if (p.diveT <= 0) { p.downT = rnd.range(0.55, 1); sfxAt('thud', p.x, p.y); }
+    return;
+  }
+  if (p.downT > 0) {
+    p.downT -= dt; p.moving = false;
+    if (p.downT <= 0 && (p.state === 'wander' || p.state === 'flee')) { p.state = 'flee'; p.fleeT = rnd.range(2.5, 4.5); p.jit = 0; }   // up, and away from the road
+    return;
+  }
+  if (p.kind === 'civ' && !p.q && G.fast.length && (p.lookT -= dt) <= 0) carComing(p);
   const d = dist(p.x, p.y, P.x, P.y);
   if (p.state === 'flee') {
     p.fleeT -= dt;

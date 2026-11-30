@@ -298,7 +298,7 @@ function genDetail(g) {
 // scrapyard. They come last and from their own random stream, so they cannot shift anything else in
 // the county, and a seed always gives the same courses (best times are kept per save).
 // par: seconds for bronze, silver and gold.
-const EVENT_PACE = { rally: [185, 255, 345], regatta: [170, 280, 360] };   // px/s that earn each medal, measured with tools/events.mjs
+const EVENT_PACE = { rally: [172, 238, 322], regatta: [170, 280, 360] };   // px/s that earn each medal, measured with tools/events.mjs
 function genEvents(g) {
   const { TW, TH, tiles, rmap, sites } = g, R = makeRng((g.seed ^ 0x2f6e2b1) >>> 0), events = g.events = [];
   const site = k => sites.find(s => s.kind === k), at = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, tx, ty });
@@ -353,7 +353,7 @@ function genEvents(g) {
   // airstrip: down the runway towards the ramp, round the far marker and back to the line
   if ((s = site('airstrip'))) {
     const y = (s.y0 + 3) * TILE, p = at(s.x0 + 15, s.y0 + 8), a = { x: (s.x0 + 7) * TILE, y }, b = { x: (s.x1 - 9) * TILE, y }, len = (b.x - a.x) * 2;
-    add('drag', s, { title: 'Runway dash', need: 'car', x: p.x, y: p.y, r: 130, pts: [a, b, a], len, par: [14.5, 11.5, 9.5],
+    add('drag', s, { title: 'Runway dash', need: 'car', x: p.x, y: p.y, r: 130, pts: [a, b, a], len, par: [14, 11, 9],
       text: 'A standing start, ' + Math.round(len / 20) + ' m of runway, round the far marker and back. It comes down to the car and to how late you brake. Too late, and the ramp at the end takes you.' });
   }
   // quarry: a lap of gates in the rough outside, then in through the gap and over the pond

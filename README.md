@@ -26,9 +26,12 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   boat. You can swim, for a while.
 - **Engines that differ.** Petrol cars and motorbikes change gear by
   themselves: the pull sags for a moment at each change, the engine note
-  drops, and a rev bar shows where you are in the gear. Three electric cars
+  drops, and the rev band on the dial shows where you are in the gear. Three electric cars
   and an electric scooter have no gears: they pull hardest from a standstill,
-  whine instead of growl, and slow themselves when you lift off.
+  whine instead of growl, and slow themselves when you lift off. Top speeds
+  are close to real ones (a hatchback does 119 km/h, the supercar 230). Cars
+  still get there and stop far quicker than real ones: a hatchback reaches
+  100 km/h in under four seconds.
 - **Two wheels.** A sport bike, a cruiser, a dirt bike that is as fast on
   grass as on the road, and a scooter. And two bicycles, which run on your
   legs: hold Shift to sprint until they give out. They have a bell.
@@ -57,6 +60,7 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   seed.
 - **Harder police.** Interceptors on the highways, roadblocks, harbour patrol
   boats, and a helicopter at high heat. Trees hide you from the helicopter.
+  Patrols are rare until you give them a reason.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
 - **Car radio.** Three synthesised stations. `R`, or a click on the station
@@ -78,6 +82,15 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **A card for every job.** Taking a job shows who it is for, what it is
   called, the first thing to do and what it pays. It leaves after three
   seconds, or at once on any key or tap.
+- **A dashboard.** The car box has a dial like the one behind a steering
+  wheel: a needle over a speed scale that fits the vehicle, a rev band with
+  a red zone, the gear on the centre cap and the speed in figures.
+- **Zoom.** The mouse wheel, `-` and `+`, or a pinch on a touch screen. The
+  camera still moves in on foot and pulls back at speed. The pause menu has
+  three presets.
+- **People who jump.** Bystanders in the way of a fast car throw themselves
+  clear, land flat and run. Not all of them see it coming. On foot, backing
+  away from where you face is slower than walking at it.
 - **A first day.** A new game opens on a card that offers a guided first job:
   walk to your car, drive to the contact, deliver a parcel with one light of
   heat on it, go home and rest. Each step waits until you have done it. It
@@ -103,7 +116,8 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | `E` or `F` | Get in or out, talk, shop |
 | `Space` | Handbrake in a car, fire on foot |
 | `Shift` | Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle |
-| `Q`, mouse wheel, `1`–`8` | Switch weapon |
+| `Q`, `1`–`8` | Switch weapon |
+| Mouse wheel, `-` and `+` | Zoom the camera out and in |
 | `R` | Next radio station (or click the station in the car box) |
 | `T` | Start a cab shift (in a Bay Cab) |
 | `H` | Horn, or the bell on a bicycle |
@@ -111,7 +125,7 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | `Esc` or `P` | Pause |
 
 On a touch screen, drag the left half of the screen to move or steer and use
-the buttons on the right.
+the buttons on the right. Pinch with two fingers to zoom.
 
 ## Working on it
 
@@ -134,7 +148,7 @@ They share one global scope, so there are no imports.
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
-| `14-ui.js` | HUD, radar, panels, faces, map, first-day card, job card, guide |
+| `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
 | `16-main.js` | Game state, spawning, weather, the loop, boot |
 

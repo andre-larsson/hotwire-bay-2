@@ -55,24 +55,27 @@ function waterSpot(x, y, rMin, rMax) {
 }
 
 // ---- generators -------------------------------------------------------------
+// Every road job's clock is its distance at a fair pace plus a fixed allowance, times CLOCK. It makes up for
+// ENGINE in 08-vehicles.js: cars that take longer to get back to speed after each corner need a little more time.
+const CLOCK = 1.12;
 const QGEN = {
   courier(o, poi, d, lv, who) {
     const far = S.rank >= 2 && rnd.chance(0.35), a = pickFront({ near: poi, min: 300, max: 1500 }), b = far ? pickFront({ d: farDistrict(d).id }) : pickFront({ near: a, min: 1500 + lv * 400, max: 2800 + lv * 800 });
     const variant = S.rank >= 2 ? rnd.weighted([['plain', 5], ['hot', 2.5], ['fragile', 2.5]]) : 'plain', item = rnd.pick(NM.cargo), rd = roadDist(a.x, a.y, b.x, b.y);
-    o.data = { a, b, variant, item, time: Math.round(rd / (variant === 'fragile' ? 190 : 225) + 24) };
+    o.data = { a, b, variant, item, time: Math.round((rd / (variant === 'fragile' ? 190 : 225) + 24) * CLOCK) };
     o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.mult = variant === 'plain' ? 1 : 1.35;
     o.title = variant === 'hot' ? 'Hot parcel' : variant === 'fragile' ? 'Handle with care' : far ? 'Out-of-town delivery' : 'Courier run';
     o.text = who + ' needs ' + item + ' moved from ' + dn(a.d) + ' to ' + dn(b.d) + '.' + (variant === 'hot' ? ' The cops are watching the pickup.' : variant === 'fragile' ? ' Every dent comes out of your cut.' : ' The clock starts at pickup.');
   },
   sprint(o, poi, d, lv) {
     const r = raceRoute(poi.rx, poi.ry, 4 + Math.min(4, lv), 700);
-    o.data = { pts: r.cps, time: Math.round(r.total / (232 + lv * 12) + 7) };
+    o.data = { pts: r.cps, time: Math.round((r.total / (232 + lv * 12) + 7) * CLOCK) };
     o.travel = r.total; o.title = 'Street sprint';
     o.text = (r.cps.length - 1) + ' checkpoints starting in ' + d.name + '. The clock starts at the first flag. Any car will do. A fast one will do better.';
   },
   fare(o, poi, d, lv) {
     const a = pickFront({ near: poi, min: 300, max: 1400 }), b = pickFront({ near: a, min: 1600 + lv * 400, max: 3000 + lv * 700 }), who = rnd.pick(NM.first) + ' ' + rnd.pick(NM.last), rd = roadDist(a.rx, a.ry, b.rx, b.ry);
-    o.data = { a, b, who, time: Math.round(rd / 185 + 28) };
+    o.data = { a, b, who, time: Math.round((rd / 185 + 28) * CLOCK) };
     o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.title = 'A quiet ride';
     o.text = who + ' needs a lift from ' + dn(a.d) + ' to ' + dn(b.d) + ' and does not want to be seen walking. Bring a car. Smooth driving earns a tip.';
   },
@@ -81,13 +84,13 @@ const QGEN = {
     for (let g = 0; stops.length < n && g < 60; g++) { const f = pickFront({ d: d.id }); if (stops.every(s => dist(s.x, s.y, f.x, f.y) > 240)) stops.push(f); }
     let len = 0, cx = poi.x, cy = poi.y; const left = stops.slice();
     while (left.length) { left.sort((p, q) => dist(cx, cy, p.x, p.y) - dist(cx, cy, q.x, q.y)); const s = left.shift(); len += dist(cx, cy, s.x, s.y) * 1.35; cx = s.x; cy = s.y; }
-    o.data = { stops, time: Math.round(len / 150 + 13 * stops.length), resist: lv >= 2 };
+    o.data = { stops, time: Math.round((len / 150 + 13 * stops.length) * CLOCK), resist: lv >= 2 };
     o.travel = len; o.title = 'Collection rounds';
     o.text = stops.length + ' businesses in ' + d.name + ' owe ' + who + ' an envelope each. Any order, before the banks close.' + (lv >= 2 ? ' Some of them have hired help.' : '');
   },
   haul(o, poi, d, lv, who) {
     const td = farDistrict(d), a = pickFront({ near: poi, min: 100, max: 700 }), b = pickFront({ d: td.id }), rd = roadDist(a.rx, a.ry, b.rx, b.ry), bus = !o.big && rnd.chance(0.25);
-    o.data = { a, b, d: td.id, vtype: bus ? 'bus' : 'truck', time: Math.round(rd / 205 + 40), chase: lv >= 2 ? Math.min(3, 1 + (lv >> 1)) : 0 };
+    o.data = { a, b, d: td.id, vtype: bus ? 'bus' : 'truck', time: Math.round((rd / 205 + 40) * CLOCK), chase: lv >= 2 ? Math.min(3, 1 + (lv >> 1)) : 0 };
     o.travel = rd; o.title = bus ? 'The night bus' : 'Long haul';
     o.text = (bus ? 'A Bayliner full of people who paid cash has to be in ' : 'An Oxcart loaded with something heavy has to be in ') + td.name + ' on time. ' + who + ' left the keys in it. Keep it in one piece.' + (lv >= 2 ? ' Somebody else wants the load.' : '');
   },
@@ -126,7 +129,7 @@ const QGEN = {
       if (sp[i]) cars.push({ x: sp[i].x, y: sp[i].y, a: sp[i].a, type: rnd.pick(['van', 'pickup', 'sedan', 'suv']) });
       else { const f = pickFront({ d: td.id }); cars.push({ x: f.rx, y: f.ry, a: f.nx ? Math.PI / 2 : 0, type: rnd.pick(['van', 'pickup', 'sedan']) }); }
     }
-    o.data = { cars, d: td.id, guards: Math.ceil(lv / 1.5), time: Math.round(85 + n * 32 + roadDist(poi.x, poi.y, cars[0].x, cars[0].y) / 190) };
+    o.data = { cars, d: td.id, guards: Math.ceil(lv / 1.5), time: Math.round((85 + n * 32 + roadDist(poi.x, poi.y, cars[0].x, cars[0].y) / 190) * CLOCK) };
     o.travel = dist(poi.x, poi.y, cars[0].x, cars[0].y) * 1.4; o.title = 'Wrecking crew';
     o.text = td.gang.name[0].toUpperCase() + td.gang.name.slice(1) + ' park like they own ' + td.name + '. Wreck ' + n + ' of their rides. Ram them, shoot them, your call.';
   },
@@ -620,7 +623,7 @@ const QRUN = {
     next(q) {
       const a = pickFront({ near: P, min: 350, max: 1300 });
       q.a = a; q.vip = makePed('vip', a.x, a.y, { state: 'wait', q, shirt: rnd.pick(SHIRT), hat: null }); q.ents.push(q.vip);
-      q.stage = 0; q.timed = true; q.timer = 40 + dist(P.x, P.y, a.x, a.y) / 120; q.markers = [mk(a.rx, a.ry, 'pickup', 64)]; q.obj = 'Fare waiting in ' + dn(a.d); G.gpsT = 0;
+      q.stage = 0; q.timed = true; q.timer = (40 + dist(P.x, P.y, a.x, a.y) / 120) * CLOCK; q.markers = [mk(a.rx, a.ry, 'pickup', 64)]; q.obj = 'Fare waiting in ' + dn(a.d); G.gpsT = 0;
     },
     update(q, dt) {
       if (awayCheck(q, dt, 8, '')) return;
@@ -629,7 +632,7 @@ const QRUN = {
       else if (q.stage === 1) {
         if (!q.vip.boarded) return;
         const b = pickFront({ near: q.a, min: 1400, max: 3600 }), rd = roadDist(q.a.rx, q.a.ry, b.rx, b.ry);
-        q.b = b; q.pay = Math.round((60 + rd * 0.045) * (1 + Math.min(q.fares, 8) * 0.1) / 5) * 5; q.stage = 2; q.timed = true; q.timer = rd / 190 + 20; q.markers = [mk(b.rx, b.ry, 'goal', 64)]; q.obj = 'Fare to ' + dn(b.d) + ' · ' + fmtCash(q.pay); G.gpsT = 0;
+        q.b = b; q.pay = Math.round((60 + rd * 0.045) * (1 + Math.min(q.fares, 8) * 0.1) / 5) * 5; q.stage = 2; q.timed = true; q.timer = (rd / 190 + 20) * CLOCK; q.markers = [mk(b.rx, b.ry, 'goal', 64)]; q.obj = 'Fare to ' + dn(b.d) + ' · ' + fmtCash(q.pay); G.gpsT = 0;
       } else if (reach(q.markers[0], true)) {
         const s = sidePos(q.car, 1), p = makePed('vip', s.x, s.y, { state: 'leave' }); pickWander(p);
         q.fares++; q.earned += q.pay; addCash(q.pay); addXp(8); S.stats.fares++; sfx('cash'); floater(P.x, P.y - 30, '+' + fmtCash(q.pay), '#8ff0a8', 18);

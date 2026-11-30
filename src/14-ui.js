@@ -55,11 +55,7 @@ function updateHud(dt) {
   setVis('carBox', !!v);
   if (v) {
     const hp = clamp(v.hp / v.maxHp, 0, 1), lvl = hp < 0.25 ? 'pill bad' : hp < 0.45 ? 'pill worn' : 'pill';   // the same marks as smoke and lost power
-    setTxt('carName', v.t.name); setTxt('carKmh', String(Math.round(Math.abs(v.speed) * (v.t.kmh || 0.36)))); setTxt('carUnit', v.t.boat ? 'kn' : 'km/h');
-    const eng = !v.t.boat && !v.t.pedal;   // the rev counter: gears for an engine, one long sweep for a motor
-    setVis('revLbl', eng); setVis('carRev', eng); setVis('carGearS', eng);
-    if (eng) { const g = v.gear < 0 ? 'R' : v.t.ev ? 'EV' : !v.t.gears ? 'A' : Math.abs(v.speed) < 3 && !v.in.thr ? 'N' : String(v.gear);   // the short form is the badge a small screen shows
-      setTxt('revTxt', v.t.ev ? 'Motor' : 'Revs'); setTxt('carGearS', g); setTxt('carGear', { R: 'Reverse', EV: 'Electric', A: 'No gears', N: 'Neutral' }[g] || 'Gear ' + g); setW('carRev', clamp(v.rpm, 0, 1) * 100); const red = !v.t.ev && v.rpm > 0.9; if (UI.last.red !== red) { UI.last.red = red; $('carRev').classList.toggle('red', red); } }
+    setTxt('carName', v.t.name); drawDash(v, dt);
     setTxt('carPct', Math.ceil(hp * 100) + '%'); setW('carHp', hp * 100);
     if (UI.last.carLvl !== lvl) { UI.last.carLvl = lvl; $('carBox').className = lvl; }
     const tank = v.up.nos > 0 || !!v.t.pedal; setVis('carNos', tank); setVis('nosLbl', tank); if (tank) { setTxt('nosTxt', v.t.pedal ? 'Legs' : 'Nitro'); setW('carNos', v.nitro * 100); }
@@ -76,6 +72,66 @@ function updateHud(dt) {
   setVis('prompt', !!pr && !IN.touch); if (pr) setTxt('prompt', pr);
   if (IN.touch) { setTxt('tbAct', v ? (pr ? 'USE' : 'EXIT') : pr ? (pr.includes('Jack') || pr.includes('Take the') ? 'DRIVE' : 'USE') : 'USE'); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal)); $('tbAct').classList.toggle('ready', !!pr || !!v); }
   drawRadar();
+}
+
+// ---- the instrument in the car box -------------------------------------------
+// One dial, drawn like the one behind a steering wheel: a needle over a speed scale that fits the vehicle,
+// a rev band round the rim with a red zone, the gear on the centre cap, and the speed in figures below it.
+// An electric motor has a blue band and no red zone. A boat or a bicycle has a needle and figures only.
+const DASH = { c: null, face: null, key: '', px: 0, v: 0 };
+const DASH_A0 = Math.PI * 5 / 6, DASH_SW = Math.PI * 4 / 3;   // the scale runs 240 degrees, from lower left over the top
+function dashScale(v) {
+  const top = v.t.max * (v.t.kmh || 0.36) * (1 + 0.07 * v.up.eng) * 1.2;
+  for (const st of [5, 10, 20, 40, 50]) if (Math.ceil(top / st) <= 8) return { step: st, max: Math.ceil(top / st) * st };
+  return { step: 100, max: Math.ceil(top / 100) * 100 };
+}
+function dashFace(px, dpr, R, sm, sc, eng, ev, unit) {
+  const f = document.createElement('canvas'), c = f.getContext('2d'), t = Math.asin(0.7), cream = '#fff8ea';
+  f.width = px; f.height = Math.round(px * 0.85); c.scale(dpr, dpr); c.translate(R, R);
+  c.fillStyle = c.strokeStyle = INK; c.lineJoin = 'round'; c.lineWidth = 8;
+  c.beginPath(); c.arc(0, 0, R - 4, Math.PI - t, TAU + t); c.closePath(); c.fill(); c.stroke();   // a round face with a flat foot
+  if (eng) {
+    c.lineWidth = sm ? 4 : 5; c.strokeStyle = 'rgba(255,248,234,.16)'; c.beginPath(); c.arc(0, 0, R - 7, DASH_A0, DASH_A0 + DASH_SW); c.stroke();
+    if (!ev) { c.strokeStyle = 'rgba(226,87,63,.8)'; c.beginPath(); c.arc(0, 0, R - 7, DASH_A0 + DASH_SW * 0.9, DASH_A0 + DASH_SW); c.stroke(); }
+  }
+  const n = sc.max / sc.step, r0 = R - (sm ? 12 : 14);   // a small dial has ticks and no numbers: the figures below carry the reading
+  c.strokeStyle = c.fillStyle = cream; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineCap = 'round';
+  for (let i = 0; i <= n * 2; i++) {
+    const a = DASH_A0 + DASH_SW * i / (n * 2), major = i % 2 === 0, r1 = r0 - (major ? (sm ? 6 : 8) : 3), ca = Math.cos(a), sa = Math.sin(a);
+    c.globalAlpha = major ? 1 : 0.5; c.lineWidth = major ? (sm ? 1.6 : 2) : 1.2;
+    c.beginPath(); c.moveTo(ca * r0, sa * r0); c.lineTo(ca * r1, sa * r1); c.stroke();
+    if (!major || sm) continue;
+    c.globalAlpha = 0.92; c.font = '600 12px ' + FONT; c.fillText(String(i / 2 * sc.step), ca * (r0 - 18), sa * (r0 - 18) + 0.5);
+  }
+  c.globalAlpha = 0.65; c.font = '600 ' + (sm ? 10 : 10.5) + 'px ' + FONT; c.fillText(unit, 0, -R * (sm ? 0.46 : eng ? 0.4 : 0.34));
+  return f;
+}
+function drawDash(v, dt) {
+  const el = $('dash'), cw = el.clientWidth;
+  if (!cw) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), px = Math.round(cw * dpr), R = cw / 2, sm = R < 64;
+  if (DASH.px !== px) { DASH.px = px; el.width = px; el.height = Math.round(px * 0.85); DASH.key = ''; DASH.c = el.getContext('2d'); }
+  const c = DASH.c, sc = dashScale(v), eng = !v.t.boat && !v.t.pedal, ev = !!v.t.ev, kmh = Math.abs(v.speed) * (v.t.kmh || 0.36);
+  const key = [px, sc.max, sc.step, eng, ev, v.t.boat ? 1 : 0].join();
+  if (key !== DASH.key) { DASH.key = key; DASH.face = dashFace(px, dpr, R, sm, sc, eng, ev, v.t.boat ? 'kn' : 'km/h'); DASH.v = kmh; }
+  DASH.v += (kmh - DASH.v) * Math.min(1, dt * 9);   // the needle has a little weight
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, el.width, el.height); c.drawImage(DASH.face, 0, 0);
+  c.setTransform(dpr, 0, 0, dpr, R * dpr, R * dpr);
+  if (eng) {
+    const rpm = clamp(v.rpm, 0, 1);
+    c.lineCap = 'butt'; c.lineWidth = sm ? 4 : 5; c.strokeStyle = ev ? '#7fd4ff' : rpm > 0.9 ? '#ff5a4d' : '#ffc93c';
+    c.beginPath(); c.arc(0, 0, R - 7, DASH_A0, DASH_A0 + DASH_SW * rpm); c.stroke();
+  }
+  const a = DASH_A0 + DASH_SW * clamp(DASH.v / sc.max, 0, 1), ca = Math.cos(a), sa = Math.sin(a), tip = R - (sm ? 17 : 21);
+  c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = sm ? 4.6 : 5.6; c.beginPath(); c.moveTo(0, 0); c.lineTo(ca * tip, sa * tip); c.stroke();
+  c.strokeStyle = '#ff6a4d'; c.lineWidth = sm ? 2.6 : 3.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(ca * tip, sa * tip); c.stroke();
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (eng) {   // the gear, on the cap the needle turns on. Without gears it is D, as on an automatic.
+    const g = v.gear < 0 ? 'R' : Math.abs(v.speed) < 3 && !v.in.thr ? 'N' : v.t.gears ? String(v.gear) : 'D', hr = R * 0.215;
+    c.fillStyle = g === 'R' ? '#ff6a4d' : '#fff8ea'; c.beginPath(); c.arc(0, 0, hr, 0, TAU); c.fill();
+    c.globalAlpha = v.shiftT > 0 ? 0.4 : 1; c.fillStyle = g === 'R' ? '#fff' : INK; c.font = '700 ' + Math.round(R * 0.29) + 'px ' + FONT; c.fillText(g, 0, R * 0.012); c.globalAlpha = 1;
+  } else { c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(0, 0, sm ? 4 : 5, 0, TAU); c.fill(); }
+  c.fillStyle = '#fff8ea'; c.font = '700 ' + Math.round(R * (sm ? 0.42 : 0.38)) + 'px ' + FONT; c.fillText(String(Math.round(kmh)), 0, R * 0.47);
 }
 
 function drawRadar() {
@@ -276,7 +332,7 @@ function renderPanel() {
   } else if (pn.kind === 'pause') {
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Your look', 'wardrobe') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart'))
       + (P.veh && P.veh.type === 'taxi' && !G.quest ? btn('Start a cab shift', 'cab') : '') + (G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the current job', 'abandon') : '')
-      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + (S.music ? btn('Station: ' + STATIONS[S.station].name, 'station') : '') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>';
+      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + (S.music ? btn('Station: ' + STATIONS[S.station].name, 'station') : '') + btn('Camera: ' + (S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal'), 'zoom') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
   } else if (pn.kind === 'look') {
@@ -334,7 +390,7 @@ function renderPanel() {
   panelAnim();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q, wheel, 1–8', 'Switch weapon'], ['R', 'Next radio station. A click on the station name in the car box does the same'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station. A click on the station name in the car box does the same'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
     + '<p>On a touch screen: drag the left half of the screen to move or steer, and use the buttons on the right.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
@@ -342,7 +398,8 @@ function helpHtml() {
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
     + '<p><b>Weather:</b> showers come and go. A wet road grips less until it dries, about a minute and a half after the rain stops. The landmark events are run dry.</p>'
     + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
-    + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the rev bar under the speed shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold Shift to sprint until they give out.</p>'
+    + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the band round the dial shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold Shift to sprint until they give out.</p>'
+    + '<p><b>Bystanders:</b> people in the way of a fast car throw themselves clear, if they see it coming. Fewer do when it comes from behind. Nobody pays you for hitting them.</p>'
     + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car. Nitro does not fit an electric motor, and nothing fits a bicycle.</p>'
     + '<p><b>Contacts:</b> each one has a trade and pays extra for it, more as they come to trust you. At 100% pull they offer one big job.</p>'
     + '<p><b>Taking the coast:</b> reach 100% pull in a district, pull off its contact’s big job, buy its safehouse, hit the rank it asks for, then launch the takeover. Every district you hold pays each morning, for the hours you spent on the street, and each kind gives a standing advantage (see the Districts tab). Hold every district to win.</p>'
@@ -395,8 +452,8 @@ function tutorialPages() {
   return [
     { title: 'Getting around', sub: tc ? 'Touch controls' : 'Keyboard and mouse',
       body: (tc
-        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
-        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q or wheel', 'Switch weapon'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
+        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
+        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
         + '<p>When you can do something, a prompt near the bottom of the screen says what ' + use + ' will do.</p>' },
     { title: 'Take any car. Or boat', sub: 'Everything with an engine is up for grabs.',
       body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out. Boats wait at the piers. You can swim to one, but not far.</p>'
@@ -511,6 +568,7 @@ function panelAct(act, arg) {
     case 'sound': S.sound = !S.sound; auMute(); break;
     case 'music': S.music = !S.music; if (S.music && P.veh) startRadio(); else stopRadio(); break;
     case 'station': nextStation(true); break;
+    case 'zoom': setZoom(S.zoom > 1.12 ? 1 : S.zoom < 0.9 ? 1.3 : 0.75); break;   // close, normal, wide, and round again
     case 'depth': S.depth = !S.depth; G.depthK = S.depth ? 1 : 0; break;
     case 'quit': saveGame(); closePanel(); toTitle(); return;
   }

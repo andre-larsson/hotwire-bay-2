@@ -16,7 +16,7 @@
     <div id="hudL">
       <div id="radarBox" class="card"><canvas id="radar" width="300" height="300" aria-label="Radar"></canvas></div>
       <div id="place" class="pill"><span id="district"></span><span id="clock"></span></div>
-      <div id="carBox" class="pill" hidden><span id="carName"></span><span id="carSpeed"><b id="carKmh">0</b><span id="carUnit">km/h</span><b id="carGearS"></b></span><span class="gauge" id="revLbl"><span id="revTxt">Revs</span><b id="carGear"></b></span><i id="carRev" class="bar"><b></b></i><span class="gauge"><span id="carLbl">Condition</span><b id="carPct"></b></span><i id="carHp" class="bar"><b></b></i><span class="gauge" id="nosLbl" hidden><span id="nosTxt">Nitro</span></span><i id="carNos" class="bar" hidden><b></b></i><button id="radioBtn" type="button" hidden><span id="radioTxt"></span><b id="radioKey"></b></button></div>
+      <div id="carBox" class="pill" hidden><span id="carName"></span><canvas id="dash" role="img" aria-label="Speedometer, rev counter and gear"></canvas><span class="gauge"><span id="carLbl">Condition</span><b id="carPct"></b></span><i id="carHp" class="bar"><b></b></i><span class="gauge" id="nosLbl" hidden><span id="nosTxt">Nitro</span></span><i id="carNos" class="bar" hidden><b></b></i><button id="radioBtn" type="button" hidden><span id="radioTxt"></span><b id="radioKey"></b></button></div>
       <div id="toasts" role="status" aria-live="polite"></div>
     </div>
     <div id="hudR">
@@ -63,8 +63,8 @@
         <button id="btnNew" class="btn primary" type="button">Start in this county</button>
         <details>
           <summary>Controls</summary>
-          <p><kbd>WASD</kbd> move or drive · <kbd>Mouse</kbd> aim and fire · <kbd>E</kbd> cars, boats, people, shops · <kbd>Space</kbd> handbrake · <kbd>Shift</kbd> sprint or nitro · <kbd>Q</kbd> weapon · <kbd>R</kbd> radio · <kbd>M</kbd> map · <kbd>Esc</kbd> pause.</p>
-          <p>Touch: drag the left half of the screen to move or steer, buttons on the right.</p>
+          <p><kbd>WASD</kbd> move or drive · <kbd>Mouse</kbd> aim and fire · <kbd>E</kbd> cars, boats, people, shops · <kbd>Space</kbd> handbrake · <kbd>Shift</kbd> sprint or nitro · <kbd>Q</kbd> weapon · <kbd>Wheel</kbd> zoom · <kbd>R</kbd> radio · <kbd>M</kbd> map · <kbd>Esc</kbd> pause.</p>
+          <p>Touch: drag the left half of the screen to move or steer, buttons on the right, pinch to zoom.</p>
         </details>
       </div>
     </div>

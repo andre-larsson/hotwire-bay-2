@@ -63,20 +63,16 @@ h1 em { font-style: italic; color: var(--coral); }
 #place { display: flex; flex-direction: column; }
 #district { font: 400 calc(var(--t-hud) + 3px)/1.08 var(--f-display); text-wrap: balance; }
 #clock { white-space: nowrap; margin-top: 3px; font: 600 var(--t-cap)/1.3 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-/* The vehicle you are in: its name, the speed as the one big figure, then labelled gauges. */
+/* The vehicle you are in: its name, the dial (drawn by drawDash in 14-ui.js), then labelled gauges. */
 #carBox { display: flex; flex-direction: column; }
 #carName { font-weight: 700; font-size: var(--t-hud); line-height: 1.15; }
-#carSpeed { display: flex; align-items: baseline; gap: 6px; margin: 0 0 6px; }
-#carKmh { font: 700 34px/1 var(--f-ui); letter-spacing: -.01em; }
-#carUnit { font-size: var(--t-sm); color: var(--dim); }
-#carGearS { display: none; margin-left: auto; align-self: center; min-width: 22px; padding: 3px 5px; text-align: center; font: 700 var(--t-sm)/1 var(--f-ui); color: var(--paper); background: var(--ink); border-radius: 5px; }
+#dash { display: block; width: 100%; aspect-ratio: 1 / .85; margin: 5px 0 1px; }
 .gauge { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--t-sm); line-height: 1.2; color: var(--dim); margin-bottom: 3px; }
 .gauge b { font-weight: 700; color: var(--ink); }
-#carBox .gauge { margin-top: 7px; } #carSpeed + .gauge { margin-top: 0; }
+#carBox .gauge { margin-top: 7px; }
 .bar { display: block; height: 14px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); overflow: hidden; }
 .bar b { display: block; height: 100%; width: 0; background: var(--ink); }
 #carBox .bar { height: 8px; border: 0; background: var(--paper-3); }
-#carRev { height: 6px; } #carRev b { background: var(--teal); } #carRev.red b { background: var(--stop); }
 #carBox.worn #carHp b { background: #e89b1c; } #carBox.worn #carPct { color: #b06a00; }
 #carBox.bad #carHp b { background: var(--stop); } #carBox.bad #carPct { color: var(--stop); }
 #carNos b { background: var(--sky); }
@@ -292,8 +288,8 @@ h1 em { font-style: italic; color: var(--coral); }
   #hudL, #hudR { gap: 7px; top: 10px; }
   .pill { padding: 5px 9px 6px; border-radius: 9px; }
   #radarBox { padding: 4px; box-shadow: 3px 3px 0 var(--ink); }
-  .bar { height: 11px; } #carBox .bar { height: 6px; } #carRev { height: 5px; } #brBar { height: 8px; }
-  #carKmh { font-size: 25px; } #carSpeed { margin-bottom: 3px; } #carBox .gauge { margin-top: 5px; } #radioBtn { margin-top: 6px; padding-top: 4px; }
+  .bar { height: 11px; } #carBox .bar { height: 6px; } #brBar { height: 8px; }
+  #dash { margin: 3px 0 0; } #carBox .gauge { margin-top: 5px; } #radioBtn { margin-top: 6px; padding-top: 4px; }
   #plate { min-width: 118px; padding: 3px 11px 4px; box-shadow: 3px 3px 0 var(--ink); } #plate small { font-size: 9.5px; } #cash { font-size: 24px; }
   #heat i { width: 18px; height: 11px; } #heatTxt { padding: 4px 6px; }
   #hudBtns button { padding: 7px 10px 8px; }
@@ -323,8 +319,8 @@ h1 em { font-style: italic; color: var(--coral); }
   :root { --hudw: 124px; }
   #sign, #rank, #radioBtn { display: none; }
   #clock { letter-spacing: 0; }
-  /* a short screen: the gear becomes a badge beside the speed, and the rev bar sits right under them */
-  #carBox #revLbl { display: none; } #carGearS { display: block; } #carKmh { font-size: 22px; } #carSpeed { gap: 4px; margin-bottom: 4px; }
+  /* a short screen: a smaller dial, no name over it, and the nitro bar goes without its label */
+  #carName, #nosLbl { display: none; } #dash { width: 92px; margin: 0 auto; } #carNos { margin-top: 5px; }
   #toasts { position: absolute; left: calc(100% + 10px); top: 50px; width: min(300px, 42vw); }
   .toast { font-size: 13.5px; }
   #job { padding: 6px 13px 7px; max-width: calc(100% - 2 * 190px); }

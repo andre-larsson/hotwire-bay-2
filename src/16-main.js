@@ -5,7 +5,7 @@
 const G = {
   state: 'title', paused: false, time: 0, frame: 0, clock: 480, payDay: 0,
   vehicles: [], peds: [], bullets: [], pickups: [], particles: [], decals: [], floaters: [], sprays: [], broken: [],
-  cam: { x: 0, y: 0, zoom: 1 }, shx: 0, shy: 0, shake: 0, quest: null,
+  cam: { x: 0, y: 0, zoom: 1 }, fast: [], shx: 0, shy: 0, shake: 0, quest: null,
   heat: { v: 0, level: 0, seen: false, unseen: 0, evade: 0, lastX: 0, lastY: 0 }, arrest: 0, polT: 0, blockT: 0, heli: null, heliT: 0,
   night: 0, rain: 0, wet: 0, wx: { t: 200, on: false, k: 0, lock: false }, vw: 800, vh: 600, dpr: 1, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
   gps: null, gpsT: 0, nav: null, waypoint: null, boards: {}, hotType: 'sports', downT: 0, god: false, titleA: rnd() * TAU,
@@ -39,7 +39,7 @@ function spawnTraffic(rMin, rMax, warm) {
     let clear = true;
     for (const v of G.vehicles) if (Math.abs(v.x - x) + Math.abs(v.y - y) < 110) { clear = false; break; }
     if (!clear) continue;
-    const d = W.districtAt(x, y), type = rnd() < 0.045 ? 'police' : rnd.weighted(TRAFFIC_MIX[d >= 0 ? W.districts[d].type : 'rural']);
+    const d = W.districtAt(x, y), type = rnd() < 0.02 ? 'police' : rnd.weighted(TRAFFIC_MIX[d >= 0 ? W.districts[d].type : 'rural']);
     const v = makeVehicle(type, x, y, Math.atan2(ty, tx));
     startTraffic(v, e, fwd, lane, s); v.vx = tx * e.speed * 0.6; v.vy = ty * e.speed * 0.6;
     return;
@@ -49,7 +49,7 @@ function spawnPed(rMin, rMax, warm) {
   for (let i = 0; i < 6; i++) {
     const a = rnd() * TAU, r = rnd.range(rMin, rMax), x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r;
     if (W.tileAt(x, y) !== T.WALK || (!warm && onScreen(x, y, 30))) continue;
-    pickWander(makePed(rnd() < 0.04 ? 'cop' : 'civ', x, y));
+    pickWander(makePed(rnd() < 0.015 ? 'cop' : 'civ', x, y));
     return;
   }
 }
@@ -146,6 +146,9 @@ function stepWorld(dt) {
     stepVehicle(v, dt);
   }
   collideVehicles();
+  // the cars a bystander jumps clear of: yours and the ones after you, at any speed that would hurt
+  G.fast.length = 0;
+  for (const v of G.vehicles) if (!v.gone && !v.wreck && !v.t.boat && v.z < 10 && (v === P.veh || (v.npc && v.ai && v.ai.kind !== 'traffic')) && Math.hypot(v.vx, v.vy) > (v.t.pedal ? 230 : 115)) G.fast.push(v);
   for (const p of G.peds) if (!p.gone) stepPed(p, dt);
   vehiclesVsPeople();
   stepBullets(dt); stepPickups(dt); stepEffects(dt); stepSprays(dt);
