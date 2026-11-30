@@ -613,4 +613,44 @@ function buildMap() {
     c.beginPath(); e.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke();
   }
   for (const t of W.tracks) { c.strokeStyle = '#5b5670'; c.lineWidth = 3; c.beginPath(); t.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke(); }
+  fogArt = null; fogCv = null;
+}
+
+// ---- fog over the overview map (see FOG in 13-progress.js) ---------------------
+// fogArt is the whole map under a wash of paper, with the coast and the country roads drawn again in thin
+// ink, so the shape of the county shows through where you have not been. fogLayer() cuts it down to the
+// cells still unseen: a mask of one pixel per cell, scaled up smoothly so that its edge is soft. It is
+// drawn over mapCv, at the same size, by the big map and the radar.
+let fogArt = null, fogCv = null, fogMask = null, fogVer = -1, fogT = 0;
+function buildFogArt() {
+  const w = mapCv.width, h = mapCv.height, k = MAPS / TILE, wet = i => W.tiles[i] === T.WATER || W.tiles[i] === T.BRIDGE;
+  fogArt = document.createElement('canvas'); fogArt.width = w; fogArt.height = h;
+  const c = fogArt.getContext('2d');
+  c.drawImage(mapCv, 0, 0);
+  c.fillStyle = 'rgba(247,236,215,.82)'; c.fillRect(0, 0, w, h);   // --paper-2
+  c.fillStyle = 'rgba(42,39,64,.4)'; c.beginPath();
+  for (let y = 1; y < W.TH - 1; y++) for (let x = 1; x < W.TW - 1; x++) { const i = y * W.TW + x; if (W.tiles[i] === T.WATER && !(wet(i - 1) && wet(i + 1) && wet(i - W.TW) && wet(i + W.TW))) c.rect(x * MAPS, y * MAPS, MAPS, MAPS); }
+  c.fill();
+  c.strokeStyle = 'rgba(42,39,64,.3)'; c.lineJoin = 'round'; c.lineCap = 'round';
+  for (const e of W.edges) { if (!e.rural) continue; c.lineWidth = e.kind === 'highway' ? 1.6 : e.kind === 'road' ? 1 : 0.7; c.beginPath(); e.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke(); }
+}
+// now: draw the cells cleared since the last call at once. Otherwise the fog is redrawn at most once a second.
+function fogLayer(now) {
+  const t = performance.now();
+  if (fogCv && (fogVer === FOG.ver || (!now && t - fogT < 1000))) return fogCv;
+  if (!fogArt) buildFogArt();
+  // the mask has a cell of margin all round, a copy of the edge, so the blur does not thin the fog at the county's edge
+  const mw = FOG.w + 2, mh = FOG.h + 2, cp = FOG_CELL * MAPS / TILE;
+  fogMask = fogMask || document.createElement('canvas'); fogMask.width = mw; fogMask.height = mh;
+  const mc = fogMask.getContext('2d'), img = mc.createImageData(mw, mh);
+  for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) img.data[(y * mw + x) * 4 + 3] = FOG.seen[clamp(y - 1, 0, FOG.h - 1) * FOG.w + clamp(x - 1, 0, FOG.w - 1)] ? 0 : 255;
+  mc.putImageData(img, 0, 0);
+  fogCv = fogCv || document.createElement('canvas'); fogCv.width = fogArt.width; fogCv.height = fogArt.height;
+  const c = fogCv.getContext('2d');
+  c.drawImage(fogArt, 0, 0);
+  c.globalCompositeOperation = 'destination-in'; c.imageSmoothingEnabled = true; c.filter = 'blur(3px)';   // rounds off the steps of the cells, where the browser can
+  c.drawImage(fogMask, -cp, -cp, mw * cp, mh * cp);
+  c.globalCompositeOperation = 'source-over'; c.filter = 'none';
+  fogVer = FOG.ver; fogT = t;
+  return fogCv;
 }

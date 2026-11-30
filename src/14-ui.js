@@ -139,14 +139,14 @@ function drawRadar() {
   UI.rz = lerp(UI.rz || 1900, v ? lerp(2100, 4200, clamp(Math.abs(v.speed) / 560, 0, 1)) : 1700, 0.05);
   const sc = s / UI.rz;
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2f9bb0'; c.fillRect(0, 0, s, s);
-  c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.restore();
+  c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.drawImage(fogLayer(), 0, 0); c.restore();
   const X = x => R + (x - P.x) * sc, Y = y => R + (y - P.y) * sc;
   for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(255,201,60,.34)'; c.fillRect(X(d.x0 * TILE), Y(d.y0 * TILE), (d.x1 - d.x0) * TILE * sc, (d.y1 - d.y0) * TILE * sc); }
   if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
-  for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10) continue; poiIcon(c, p.type, px, py, is); }
-  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s) continue; c.save(); c.translate(px, py); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -4.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.restore(); }
+  for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
+  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -4.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.restore(); }
   if (G.heat.level > 0) {
     const on = Math.floor(G.time * 5) % 2;
     for (const u of G.vehicles) if (u.npc && !u.wreck && isCop(u)) { c.fillStyle = on ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6, 0, TAU); c.fill(); }
@@ -314,7 +314,7 @@ function renderPanel() {
     const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['help', 'Help']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''), faceMe());
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
-    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
+    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
       for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) {
         const s = S.districts[D.id], tk = takeoverState(D);
@@ -503,6 +503,7 @@ function drawBigMap() {
   const c = cvs.getContext('2d'), mk2 = MAPS / TILE;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = true;
   c.drawImage(mapCv, ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);
+  c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
   const X = x => (x - ox) * m, Y = y => (y - oy) * m;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const d of W.districts) {
@@ -512,15 +513,15 @@ function drawBigMap() {
   }
   if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
-  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
-  for (const r of W.ramps) { if (S.jumps[r.id]) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(-3.5, -4); c.lineTo(-3.5, 4); c.closePath(); c.fill(); c.restore(); }
+  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
+  for (const r of W.ramps) { if (S.jumps[r.id] || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(-3.5, -4); c.lineTo(-3.5, 4); c.closePath(); c.fill(); c.restore(); }
   const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = bg; rr(c, tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5, 3); c.fill(); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };
   c.font = '700 ' + fs + 'px ' + FONT;
   // the whole-county view names the towns and the city; the close view names every district
   for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? '#ffc93c' : '#2a2740', own ? '#2a2740' : '#fff8ea'); }
   if (!local) { const o = W.towns[0], n = o.districts.filter(i => S.districts[i].owned).length; tag('THE CITY · ' + (n ? n + ' OF ' : '') + o.districts.length + ' DISTRICTS', X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#2a2740', '#fff8ea'); }
   c.font = '600 ' + (fs - 1.5) + 'px ' + FONT;
-  for (const s of W.sites) if (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#2a2740');
+  for (const s of W.sites) if (fogSeen(s.x, s.y) && (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind)))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#2a2740');
   if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = '#2a2740'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = q.k === 'target' ? '#e2332f' : q.k === 'pickup' ? '#f2a900' : '#e0349a'; c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
   if (G.waypoint) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(G.waypoint.x), Y(G.waypoint.y), 7, 0, TAU); c.stroke(); }
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();

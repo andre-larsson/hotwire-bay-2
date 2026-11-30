@@ -29,7 +29,7 @@ const VTYPES = {
   esedan:    { name: 'Eel',           len: 47, wid: 22, max: 530, acc: 470, grip: 8.5, hp: 105, mass: 1.3,  value: 2400, off: 0.48, ev: true },
   epickup:   { name: 'Manta',         len: 51, wid: 24, max: 400, acc: 340, grip: 7,   hp: 175, mass: 1.8,  value: 1300, off: 0.85, ev: true },
   // two wheels with an engine
-  bike:      { name: 'Wasp',          len: 30, wid: 11, max: 570, acc: 560, grip: 10,  hp: 55,  mass: 0.45, value: 900,  off: 0.6,  bike: true, gears: 6, shift: 0.1 },
+  bike:      { name: 'Wasp',          len: 30, wid: 11, max: 470, acc: 500, grip: 10,  hp: 55,  mass: 0.45, value: 900,  off: 0.6,  bike: true, gears: 6, shift: 0.1 },
   cruiser:   { name: 'Longhorn',      len: 34, wid: 12, max: 455, acc: 390, grip: 7.5, hp: 85,  mass: 0.62, value: 1000, off: 0.5,  bike: true, gears: 5, shift: 0.2 },
   dirtbike:  { name: 'Hornet',        len: 29, wid: 10, max: 420, acc: 480, grip: 9,   hp: 50,  mass: 0.38, value: 550,  off: 1,    bike: true, gears: 5, shift: 0.12 },
   scooter:   { name: 'Gnat',          len: 26, wid: 10, max: 300, acc: 290, grip: 9,   hp: 40,  mass: 0.3,  value: 180,  off: 0.55, bike: true },

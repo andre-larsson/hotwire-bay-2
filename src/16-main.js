@@ -30,6 +30,16 @@ function loadWorld(seedText) {
 }
 
 // ---- keeping the streets, roads and water populated around the player ---------
+// The village you start in is a quiet place: nothing faster than CALM_MAX px/s parks or drives there, or on
+// the country roads within CALM_REACH tiles of it. The fast cars and bikes are out in the other towns, the
+// city and the wider county. Spots with a fixed type (the airstrip, the speedway) keep their cars.
+const CALM_MAX = 420, CALM_REACH = 40;
+function calmAt(x, y, d) {
+  if (d >= 0) return d === W.starter;
+  const o = W.towns[W.districts[W.starter].town];
+  return x > (o.X0 - CALM_REACH) * TILE && x < (o.X1 + CALM_REACH) * TILE && y > (o.Y0 - CALM_REACH) * TILE && y < (o.Y1 + CALM_REACH) * TILE;
+}
+function mixAt(x, y, d) { const m = TRAFFIC_MIX[d >= 0 ? W.districts[d].type : 'rural']; return calmAt(x, y, d) ? m.filter(e => VTYPES[e[0]].max <= CALM_MAX) : m; }
 function spawnTraffic(rMin, rMax, warm) {
   for (let tries = 0; tries < 3; tries++) {
     const a = rnd() * TAU, r = rnd.range(Math.max(rMin, 120), rMax), ne = nearestEdge(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, 520, true);
@@ -39,7 +49,7 @@ function spawnTraffic(rMin, rMax, warm) {
     let clear = true;
     for (const v of G.vehicles) if (Math.abs(v.x - x) + Math.abs(v.y - y) < 110) { clear = false; break; }
     if (!clear) continue;
-    const d = W.districtAt(x, y), type = rnd() < 0.02 ? 'police' : rnd.weighted(TRAFFIC_MIX[d >= 0 ? W.districts[d].type : 'rural']);
+    const d = W.districtAt(x, y), type = rnd() < 0.02 ? 'police' : rnd.weighted(mixAt(x, y, d));
     const v = makeVehicle(type, x, y, Math.atan2(ty, tx));
     startTraffic(v, e, fwd, lane, s); v.vx = tx * e.speed * 0.6; v.vy = ty * e.speed * 0.6;
     return;
@@ -80,7 +90,7 @@ function stepSpawns(dt, warm) {
     if (far > reachR || (!warm && far < vr + 50)) continue;
     let clear = true;
     for (const v of G.vehicles) if (Math.abs(v.x - s.x) + Math.abs(v.y - s.y) < 60) { clear = false; break; }
-    if (clear) s.v = makeVehicle(s.type || rnd.weighted(TRAFFIC_MIX[s.d >= 0 ? W.districts[s.d].type : 'rural'].filter(m => m[0] !== 'taxi' && m[0] !== 'bus')), s.x, s.y, s.a, { parked: true, spot: s.id });
+    if (clear) s.v = makeVehicle(s.type || rnd.weighted(mixAt(s.x, s.y, s.d).filter(m => m[0] !== 'taxi' && m[0] !== 'bus')), s.x, s.y, s.a, { parked: true, spot: s.id });
   }
   // boats at the piers, and a few out on the water
   for (const m of W.moor) {
@@ -164,7 +174,7 @@ function step(dt) {
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);
-  stepHeat(dt); stepQuest(dt); stepStyle(dt); stepGps(dt); stepCamera(dt);
+  stepHeat(dt); stepQuest(dt); stepStyle(dt); stepGps(dt); stepCamera(dt); stepFog(dt);
   sweep();
   G.saveT += dt; if (G.saveT > 45) { G.saveT = 0; saveGame(); }
 }

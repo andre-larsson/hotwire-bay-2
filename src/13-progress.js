@@ -40,7 +40,7 @@ function newSave(seedText) {
   return { v: 1, seed: seedText, cash: 200, xp: 0, rank: 1, perkPts: 0, perks: { tough: 0, lead: 0, gear: 0, sharp: 0, deep: 0, low: 0, run: 0, talk: 0, show: 0 },
     weapons: {}, ammo: { pistol: 0, smg: 0, shotgun: 0, grenade: 0, rifle: 0, launcher: 0 }, hp: 100, armor: 0, weapon: 'fist', districts: [], safe: [], garage: [], tapes: [], jumps: [], medals: {}, champ: false, clock: 480, day: 1, awake: 0,
     stats: { jobs: 0, failed: 0, kills: 0, stolen: 0, jacked: 0, sold: 0, dist: 0, sea: 0, kos: 0, busts: 0, escapes: 0, earned: 0, wrecked: 0, smashed: 0, style: 0, bestChain: 0, air: 0, helis: 0, wins: 0, heists: 0, fares: 0, events: 0 },
-    tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, station: 0, depth: true, zoom: 1 };
+    tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, station: 0, depth: true, zoom: 1, fog: '' };
 }
 let S = newSave('');
 function initProgress() {
@@ -56,8 +56,38 @@ function initProgress() {
   for (let i = 0; i < W.tapes.length; i++) S.tapes[i] = S.tapes[i] ? 1 : 0;
   for (let i = 0; i < W.ramps.length; i++) S.jumps[i] = S.jumps[i] ? 1 : 0;
   P.maxHp = 100 + 25 * S.perks.tough;
-  countHolds();
+  countHolds(); initFog();
   G.depthK = S.depth ? 1 : 0;
+}
+
+// ---- fog on the map ---------------------------------------------------------------
+// The county is cut into FOG_CELL px cells. A cell clears for good once the player has been near it: within
+// the screen's half-diagonal, or FOG_NEAR px if that is more. FOG.seen holds a byte per cell, and the save
+// holds the same as bits in base64 (S.fog). A new game, or a save from before the fog, starts with the home
+// district and every district it holds clear. FOG.ver goes up with each cell cleared, so the map and the
+// radar know when to draw their fog again (fogLayer in 06-render.js).
+const FOG_CELL = 80, FOG_NEAR = 1000;
+let FOG = { w: 1, h: 1, seen: new Uint8Array(1), ver: 0, t: 0 };
+function initFog() {
+  const w = Math.ceil(W.PW / FOG_CELL), h = Math.ceil(W.PH / FOG_CELL), n = w * h;
+  FOG = { w, h, seen: new Uint8Array(n), ver: 1, t: 0 };
+  let ok = false;
+  if (S.fog) try { const b = atob(S.fog); if (b.length === (n + 7) >> 3) { for (let i = 0; i < n; i++) FOG.seen[i] = (b.charCodeAt(i >> 3) >> (i & 7)) & 1; ok = true; } } catch (e) { /* a damaged string: start again */ }
+  if (!ok) for (const d of W.districts) if (d.id === W.starter || S.districts[d.id].owned) clearFog((d.x0 + d.x1) / 2 * TILE, (d.y0 + d.y1) / 2 * TILE, Math.hypot(d.x1 - d.x0, d.y1 - d.y0) / 2 * TILE + FOG_CELL);
+}
+function clearFog(x, y, r) {
+  const C = FOG_CELL, x0 = Math.max(0, Math.floor((x - r) / C)), x1 = Math.min(FOG.w - 1, Math.floor((x + r) / C)), y0 = Math.max(0, Math.floor((y - r) / C)), y1 = Math.min(FOG.h - 1, Math.floor((y + r) / C));
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    const i = cy * FOG.w + cx;
+    if (!FOG.seen[i] && Math.hypot((cx + 0.5) * C - x, (cy + 0.5) * C - y) < r) { FOG.seen[i] = 1; FOG.ver++; }
+  }
+}
+function stepFog(dt) { FOG.t -= dt; if (FOG.t > 0) return; FOG.t = 0.25; clearFog(P.x, P.y, Math.max(FOG_NEAR, G.viewR)); }
+const fogSeen = (x, y) => FOG.seen[clamp(Math.floor(y / FOG_CELL), 0, FOG.h - 1) * FOG.w + clamp(Math.floor(x / FOG_CELL), 0, FOG.w - 1)] === 1;
+function fogSave() {
+  let s = '';
+  for (let i = 0; i < FOG.seen.length; i += 8) { let b = 0; for (let k = 0; k < 8; k++) if (FOG.seen[i + k]) b |= 1 << k; s += String.fromCharCode(b); }
+  S.fog = btoa(s);
 }
 // ---- what holding a district is worth: see perk and perkText in DKIND -----------
 let HOLD = {};
@@ -145,7 +175,7 @@ function recordEvent(ev, secs) {
 
 function saveGame() {
   if (G.state !== 'play') return;
-  S.clock = G.clock; S.hp = P.hp; S.armor = P.armor; S.weapon = P.weapon;
+  S.clock = G.clock; S.hp = P.hp; S.armor = P.armor; S.weapon = P.weapon; fogSave();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage may be unavailable */ }
 }
 function readSave() {

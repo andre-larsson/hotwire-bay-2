@@ -11,6 +11,18 @@ export default async ({ evaluate, sleep }) => {
   await ev(`G.god = true; S.rank = 12; S.cash = 1e6; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   let fails = 0;
   const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };
+  // the village you start in has no fast cars or bikes, parked or driving, but the city does
+  check('calm start', await ev(`const fast = G.vehicles.filter(v => v.type !== 'police' && v.t.max > CALM_MAX).map(v => v.type), city = W.districts.find(d => d.type === 'downtown');
+    const o = { vehicles: G.vehicles.length, fast: fast.length, cityFast: mixAt(city.cx, city.cy, city.id).filter(m => VTYPES[m[0]].max > CALM_MAX).length };
+    if (o.vehicles < 5 || fast.length || !o.cityFast) throw new Error('calm start: ' + JSON.stringify(o) + ' ' + fast.join(' ')); return o`));
+  // fog: home is clear at the start and the far end of the county is not; going there clears it, the map
+  // draws, and what has been seen survives a save
+  check('fog', await ev(`const far = W.districts.reduce((a, d) => dist(d.cx, d.cy, W.home.x, W.home.y) > dist(a.cx, a.cy, W.home.x, W.home.y) ? d : a), count = () => FOG.seen.reduce((a, b) => a + b, 0);
+    const o = { home: fogSeen(W.home.x, W.home.y), far: fogSeen(far.cx, far.cy), seen: count() };
+    P.x = far.cx; P.y = far.cy; FOG.t = 0; stepFog(0.25); o.there = fogSeen(far.cx, far.cy); o.after = count();
+    h.openPanel('status', null, 'map'); document.querySelector('#panel [data-act=mapmode][data-arg=local]').click(); document.querySelector('#panel .x').click();
+    fogSave(); o.bytes = S.fog.length; const was = FOG.seen.slice(); initFog(); o.kept = FOG.seen.every((v, i) => v === was[i]);
+    if (!o.home || o.far || !o.there || !o.kept || o.after <= o.seen) throw new Error('fog: ' + JSON.stringify(o)); return o`));
   // every job type: generate from a contact, start, run, then fail it
   const types = ['courier', 'sprint', 'fare', 'rounds', 'haul', 'race', 'boost', 'smuggle', 'wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist'];
   for (const t of types) {
