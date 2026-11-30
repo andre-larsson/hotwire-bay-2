@@ -381,19 +381,43 @@ function findPath(from, to) {
   const path = r.nodes; path.len = r.cost; path.edges = r.edges;
   return path;
 }
-// A drivable polyline from one point to another along the roads: { pts, len } or null.
+// A drivable polyline from one point to another along the roads: { pts, len } or null. The points are on the
+// centre lines, and each carries o, how far right of it lane 0 is (as lanePoint has it): 0 at the two ends.
+const laneOff = e => (e.kind === 'dirt' ? 0.2 : 0.5) * TILE;
 function routePts(ax, ay, bx, by) {
   const A = nearestEdge(ax, ay, 3200), B = nearestEdge(bx, by, 3200);
   if (!A || !B) return null;
-  const pts = [{ x: ax, y: ay }];
-  if (A.e === B.e) { spanPts(A.e, A.s, B.s, pts); pts.push({ x: bx, y: by }); return { pts, len: Math.abs(A.s - B.s) + A.d + B.d }; }
+  const pts = [{ x: ax, y: ay, o: 0 }], span = (e, s0, s1) => { const n = pts.length; spanPts(e, s0, s1, pts); for (let i = n; i < pts.length; i++) pts[i].o = laneOff(e); };
+  if (A.e === B.e) { span(A.e, A.s, B.s); pts.push({ x: bx, y: by, o: 0 }); return { pts, len: Math.abs(A.s - B.s) + A.d + B.d }; }
   const r = astar([[A.e.a, A.s], [A.e.b, A.e.len - A.s]], new Map([[B.e.a, B.s], [B.e.b, B.e.len - B.s]]), bx, by);
   if (!r) return null;
   const first = r.nodes[0], last = r.nodes[r.nodes.length - 1];
-  spanPts(A.e, A.s, first === A.e.a ? 0 : A.e.len, pts);
-  for (let i = 0; i < r.edges.length; i++) { const e = r.edges[i], fwd = e.a === r.nodes[i]; spanPts(e, fwd ? 0 : e.len, fwd ? e.len : 0, pts); }
-  spanPts(B.e, last === B.e.a ? 0 : B.e.len, B.s, pts);
-  pts.push({ x: bx, y: by });
+  span(A.e, A.s, first === A.e.a ? 0 : A.e.len);
+  for (let i = 0; i < r.edges.length; i++) { const e = r.edges[i], fwd = e.a === r.nodes[i]; span(e, fwd ? 0 : e.len, fwd ? e.len : 0); }
+  span(B.e, last === B.e.a ? 0 : B.e.len, B.s);
+  pts.push({ x: bx, y: by, o: 0 });
   return { pts, len: r.cost + A.d + B.d };
+}
+// A route moved into the lane a car drives in: each point right of the way by its o. The way at a point is the
+// mean of the two segments that meet there, and the move is stretched so that the two moved segments meet at a
+// corner (at most twice o, for a hairpin): a right turn cuts tight and a left turn swings wide. A point next to
+// an end (o = 0, the car or the goal) moves square to its road segment, so the line does not hook back there.
+function lanePts(pts) {
+  const n = pts.length, dx = [], dy = [], out = [];
+  for (let i = 0; i + 1 < n; i++) { const x = pts[i + 1].x - pts[i].x, y = pts[i + 1].y - pts[i].y, l = Math.hypot(x, y); dx.push(l > 0.5 ? x / l : NaN); dy.push(l > 0.5 ? y / l : NaN); }
+  for (let i = 1; i < dx.length; i++) if (isNaN(dx[i])) { dx[i] = dx[i - 1]; dy[i] = dy[i - 1]; }   // a segment too short to have a way takes its neighbour's
+  for (let i = dx.length - 2; i >= 0; i--) if (isNaN(dx[i])) { dx[i] = dx[i + 1]; dy[i] = dy[i + 1]; }
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], o = p.o || 0;
+    if (!o || isNaN(dx[0])) { out.push({ x: p.x, y: p.y }); continue; }
+    const inn = i > 0 && pts[i - 1].o, outw = i < n - 1 && pts[i + 1].o;
+    let ax = i > 0 ? dx[i - 1] : dx[i], ay = i > 0 ? dy[i - 1] : dy[i], bx = i < n - 1 ? dx[i] : ax, by = i < n - 1 ? dy[i] : ay;
+    if (inn && !outw) { bx = ax; by = ay; } else if (outw && !inn) { ax = bx; ay = by; }
+    const mx = ax + bx, my = ay + by, ml = Math.hypot(mx, my);
+    if (ml < 0.01) { out.push({ x: p.x - ay * o, y: p.y + ax * o }); continue; }   // straight back the way it came: square to the way in
+    const k = o * Math.min(2, 2 / ml);   // ml / 2 is the cosine of half the angle between the two ways
+    out.push({ x: p.x - my / ml * k, y: p.y + mx / ml * k });
+  }
+  return out;
 }
 const roadDist = (ax, ay, bx, by) => { const r = routePts(ax, ay, bx, by); return r ? r.len + 200 : dist(ax, ay, bx, by) * 1.4; };

@@ -640,9 +640,10 @@ function drawPed(c, p) {
 }
 const FIG = 1.1;   // people are drawn a little larger than they collide
 
+// The route on the road, in the lane you drive in (G.gps.lane, made in stepGps).
 function drawGps(c) {
-  const g = G.gps;
-  if (!g || !g.pts || g.pts.length < 2) return;
+  const g = G.gps, l = g && g.lane;
+  if (!l || l.length < 2) return;
   c.strokeStyle = 'rgba(224,52,154,.42)'; c.lineWidth = 9; c.lineJoin = 'round'; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(g.pts[0].x, g.pts[0].y); for (let i = 1; i < g.pts.length; i++) c.lineTo(g.pts[i].x, g.pts[i].y); c.stroke();
+  c.beginPath(); c.moveTo(l[0].x, l[0].y); for (let i = 1; i < l.length; i++) c.lineTo(l[i].x, l[i].y); c.stroke();
 }
