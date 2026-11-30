@@ -368,10 +368,11 @@ function renderPanel() {
       + row('Try again', 'Back to ' + (cp.timed ? 'where the clock started' : 'where you took it') + (car ? ', in the ' + esc(car) : '') + ', with the health and ammo you had there. The police forget you.', btn('Retry', 'retry', '', false, 'primary go'))
       + row('Let it go', down ? (P.deadKind === 'ko' ? 'Wake up at the clinic and pay the bill.' : 'Pay the fine at the precinct. They keep your ammo and armour.') : 'The job is gone. There is always more work.', btn(down ? 'Give up' : 'Let it go', 'close', '', false, 'ghost')) + '</div>';
   } else if (pn.kind === 'intro') {
-    // The opening card. It has no close button: it goes away with one of its two answers.
+    // The opening card. It has no close button: it goes away with one of its two answers. The face is yours,
+    // so it changes when you come back from the wardrobe. The contact's face shows when you meet them.
     const tc = IN.touch, d = W.districts[W.starter], first = esc(firstName(d));
     const keys = tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
-    h += '<header><div><div class="eyebrow">Day ' + S.day + ' · seed ' + esc(W.seedText) + '</div><h2>First day in ' + esc(d.name) + '</h2><p class="sub">' + first + ' has an errand for a new driver.</p></div>' + face(d, 1) + '</header>'
+    h += '<header><div><div class="eyebrow">Day ' + S.day + ' · seed ' + esc(W.seedText) + '</div><h2>First day in ' + esc(d.name) + '</h2><p class="sub">' + first + ' has an errand for a new driver.</p></div>' + faceMe() + '</header>'
       + '<div class="body"><p>It takes about three minutes and shows you how the county works: your car, a job, the police and your safehouse.</p>'
       + '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
       + '<p>The dark card with the yellow edge always says what to do next.</p>'
