@@ -437,13 +437,16 @@ const SHIRT = ['#c94f4f', '#4f7ec9', '#e6dccb', '#5aa06a', '#d9a13a', '#8f6bb5',
 const CLOTH = ['#e2573f', '#ffc93c', '#fff3dc', '#3d9a5f', '#0f8b8d', '#3f8fc4', '#3b3a5c', '#9a6fc0', '#e36a9a', '#a8683a', '#8d8a97', '#23242b'];
 const LEGS = ['#3b3a5c', '#23242b', '#4f6f9c', '#8a7a5c', '#6b4a3a', '#d9cdb6', '#5f7a4a'], SHOES = ['#fff8ea', '#23242b', '#7a4a2a', '#e2573f', '#ffc93c'];
 const BUILDS = { slim: [0.86, 0.87], mid: [1, 1], broad: [1.08, 1.17], heavy: [1.32, 1.12] };   // how deep the body is, and how wide the shoulders
-const HAIRS = ['short', 'long', 'bun', 'tail', 'afro', 'mohawk', 'bald'], HATS = ['none', 'cap', 'beanie', 'brim'], TOPS = ['tee', 'jacket', 'hoodie', 'vest'];
+const HAIRS = ['short', 'long', 'bun', 'tail', 'afro', 'mohawk', 'bald', 'mullet'], HATS = ['none', 'cap', 'beanie', 'brim'], TOPS = ['tee', 'jacket', 'hoodie', 'vest'];
+// pedLook and contactLook pick a haircut from the first seven by index, so the faces players know stay as they
+// were. The mullet came later: bystanders get it by a roll of their own (1 in MULLET_ODDS), contacts never.
+const HAIR_PICK = HAIRS.slice(0, 7), MULLET_ODDS = 30;
 const BEARDS = ['none', 'stubble', 'tache', 'full'], SPECS = ['none', 'glasses', 'shades'];   // these two show on a portrait only: from above they are under the head
 const defaultLook = () => ({ build: 'mid', skin: SKIN[2], hair: 'short', hairCol: HAIR[0], hat: 'cap', hatCol: '#ffc93c', top: 'jacket', topCol: '#e2573f', inner: '#fff3dc', legs: LEGS[0], shoes: SHOES[0], beard: 'none', specs: 'none' });
 function pedLook(p) {
   const h = (p.id * 2654435761) >>> 0, pick = (a, s) => a[(h >>> s) % a.length], law = p.kind === 'cop' || p.kind === 'swat';
   const uni = { cop: 'cap', swat: 'beanie', vip: 'brim', crew: 'beanie', target: 'cap' }[p.kind];
-  return { build: pick(['slim', 'mid', 'mid', 'mid', 'broad', 'heavy'], 3), skin: p.skin, hair: pick(HAIRS, 7), hairCol: p.hair, hat: p.hat ? uni || 'cap' : (h >>> 11) % 6 === 0 ? pick(['cap', 'beanie', 'brim'], 13) : 'none', hatCol: p.hat || pick(SHIRT, 17),
+  return { build: pick(['slim', 'mid', 'mid', 'mid', 'broad', 'heavy'], 3), skin: p.skin, hair: thash(p.id, 1984) % MULLET_ODDS === 0 ? 'mullet' : pick(HAIR_PICK, 7), hairCol: p.hair, hat: p.hat ? uni || 'cap' : (h >>> 11) % 6 === 0 ? pick(['cap', 'beanie', 'brim'], 13) : 'none', hatCol: p.hat || pick(SHIRT, 17),
     top: law ? 'tee' : p.kind === 'vip' ? 'jacket' : pick(TOPS, 19), topCol: p.shirt, inner: pick(['#fff3dc', '#e6dccb', '#3d4250', '#c9d6e8'], 23), legs: law ? '#23242b' : pick(LEGS, 25), shoes: law ? '#23242b' : pick(SHOES, 28) };
 }
 // The face of a district's contact: worked out from the seed, and dressed for the kind of place it is.
@@ -455,7 +458,7 @@ const FACE_STYLE = {
 function contactLook(d) {
   if (d.look) return d.look;
   const R = makeRng(thash(W.seed, d.id * 7919 + 31)), st = FACE_STYLE[d.key] || FACE_STYLE.residential, old = R() < 0.3, sharp = d.key === 'downtown' || d.key === 'commercial';
-  const hair = R.pick(HAIRS), beard = hair === 'long' || hair === 'bun' || hair === 'tail' ? 'none' : R.pick(['none', 'none', 'none', 'stubble', 'full', 'tache']);
+  const hair = R.pick(HAIR_PICK), beard = hair === 'long' || hair === 'bun' || hair === 'tail' ? 'none' : R.pick(['none', 'none', 'none', 'stubble', 'full', 'tache']);
   return (d.look = { build: R.pick(['slim', 'mid', 'mid', 'broad', 'heavy']), skin: R.pick(SKIN), hair, hairCol: old ? '#8c8c8c' : R.pick(HAIR.slice(0, 7)), hat: R.pick(st[0]), hatCol: R.pick(sharp ? ['#23242b', '#3b3a5c', '#8d8a97'] : CLOTH),
     top: R.pick(st[1]), topCol: R.pick(sharp ? ['#23242b', '#3b3a5c', '#8d8a97', '#a8683a'] : CLOTH), inner: R.pick(['#fff3dc', '#fff3dc', '#e36a9a', '#3f8fc4', '#ffc93c']), legs: R.pick(LEGS), shoes: R.pick(SHOES),
     beard, specs: R.pick(sharp ? ['none', 'glasses', 'shades'] : d.key === 'resort' ? ['none', 'shades', 'shades'] : ['none', 'none', 'none', 'glasses']) });
@@ -515,6 +518,11 @@ function figure(c, L, o) {
     else if (hair === 'tail') { const k = o.moving ? Math.sin((o.walk || 0) + 1) * 1.6 : 0; c.fillStyle = ink; c.beginPath(); c.moveTo(hx - 2.6, -2.1); c.lineTo(hx - 9.6, k); c.lineTo(hx - 2.6, 2.1); c.closePath(); c.fill(); c.fillStyle = hc; c.beginPath(); c.moveTo(hx - 2.8, -1.3); c.lineTo(hx - 8.4, k); c.lineTo(hx - 2.8, 1.3); c.closePath(); c.fill(); }
     else if (hair === 'afro') { el(hx - 0.5, 0, 5.9, 5.9, ink); el(hx - 0.5, 0, 5.3, 5.3, hc); }
   }
+  if (hair === 'mullet') {   // short on top, long at the back: a broad flap on the shoulders that swings as they walk, and shows under a sun hat too
+    const k = o.moving ? Math.sin((o.walk || 0) + 1) * 1.3 : 0;
+    c.fillStyle = hc; c.beginPath(); c.moveTo(hx - 1, -3.5); c.quadraticCurveTo(hx - 5, -4.5 + k * 0.4, hx - 7.7, -3 + k); c.lineTo(hx - 6.8, -1.5 + k); c.lineTo(hx - 8.4, k); c.lineTo(hx - 6.8, 1.5 + k); c.lineTo(hx - 7.7, 3 + k); c.quadraticCurveTo(hx - 5, 4.5 + k * 0.4, hx - 1, 3.5); c.closePath();
+    c.fill(); c.strokeStyle = ink; c.lineWidth = 1.1; c.stroke();
+  }
   const afro = hair === 'afro' && L.hat !== 'brim', hr = afro ? 5.3 : 3.75, hcx = afro ? hx - 0.5 : hx;
   if (!afro) { el(hx, -3.6, 1.3, 1.3, ink); el(hx, 3.6, 1.3, 1.3, ink); }                                // ears
   el(hx + 3.5, 0, 1.4, 1.5, ink);                                                                        // the nose shows which way they face
@@ -545,8 +553,12 @@ function portrait(c, L, t, mood) {
   c.lineJoin = 'round'; c.lineCap = 'round';
   const hy = 36, sy = 68 + br;   // head centre, shoulder line
   // behind everything: long hair, an afro, a hood
-  if (hat !== 'brim' || hair === 'long') {
-    if (hair === 'long') { c.beginPath(); c.moveTo(-22, hy - 6); c.quadraticCurveTo(-30, hy + 30, -24, sy + 16); c.lineTo(24, sy + 16); c.quadraticCurveTo(30, hy + 30, 22, hy - 6); c.closePath(); paint(hc); }
+  if (hat !== 'brim' || hair === 'long' || hair === 'mullet') {
+    if (hair === 'mullet') {   // short at the sides, then it falls from behind the ears to the shoulders and flicks out there
+      c.beginPath(); c.moveTo(-15, hy - 12); c.lineTo(-19.5, hy + 6); c.quadraticCurveTo(-18, hy + 17, -23, sy - 7); c.quadraticCurveTo(-26, sy - 3, -32, sy - 3); c.lineTo(-19, sy + 6); c.lineTo(-13, sy + 2); c.lineTo(-6, sy + 6);
+      c.lineTo(6, sy + 6); c.lineTo(13, sy + 2); c.lineTo(19, sy + 6); c.lineTo(32, sy - 3); c.quadraticCurveTo(26, sy - 3, 23, sy - 7); c.quadraticCurveTo(18, hy + 17, 19.5, hy + 6); c.lineTo(15, hy - 12); c.closePath(); paint(hc);
+    }
+    else if (hair === 'long') { c.beginPath(); c.moveTo(-22, hy - 6); c.quadraticCurveTo(-30, hy + 30, -24, sy + 16); c.lineTo(24, sy + 16); c.quadraticCurveTo(30, hy + 30, 22, hy - 6); c.closePath(); paint(hc); }
     else if (hair === 'afro') el(0, hy - 6, 32, 30, hc);
     else if (hair === 'tail') { c.beginPath(); c.moveTo(14, hy - 14); c.quadraticCurveTo(40, hy - 6, 32, hy + 34); c.quadraticCurveTo(24, hy + 12, 14, hy + 2); c.closePath(); paint(hc); }
     else if (hair === 'bun' && hat === 'none') el(0, hy - 27, 9.5, 9, hc);
@@ -609,7 +621,7 @@ function portrait(c, L, t, mood) {
   if (hat === 'none') {
     if (hair === 'mohawk') box(-5.5, hy - 31, 11, 22, 5, hc);
     else if (hair === 'afro') cap(-4, hc);
-    else if (hair !== 'bald') cap(hair === 'long' ? 3 : -1, hc);
+    else if (hair !== 'bald') cap(hair === 'long' ? 3 : hair === 'mullet' ? -6 : -1, hc);   // a mullet is cut high at the sides
     if (hair === 'bald') el(-7, hy - 13, 5, 2.4, 'rgba(255,255,255,.3)', true);
   } else if (hair !== 'bald' && hair !== 'mohawk') { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 20, hy - 6); c.lineTo(s * 20.5, hy + 4); c.lineTo(s * 16.5, hy - 5); c.closePath(); paint(hc); } }
   // headwear
