@@ -1,21 +1,26 @@
 # Radio songs
 
-The recorded songs of the car radio, made with Gemini's music tool. This file is the source:
-edit a song here, then run `node tools/radio.mjs prompts` to rewrite its prompt and queue it.
+The recorded songs of the car radio. This file is the source: edit a song here, then run
+`node tools/radio.mjs prompts` to rewrite its prompt, the copy page and the queue.
 
 - `## key · Station name` starts a station. `Genre:` is how the prompt names its music.
 - `### id · Title · Artist` starts a song. The id is the file name. The artist is fictional and only shown in the game.
+- `Source:` takes a finished song from a file (Brinelight's songs) instead of making one with Gemini.
+- `Batch:` is when to make a Gemini song: `1` puts every station on the air, `2` gives the thin stations
+  variety, `3` is for later, and `shelved` is not planned (the station has enough).
 - `Genre:` under a song names the music it parodies, when the station mixes two kinds.
 - `Style:` goes into the prompt as it is. The newest take goes into the game, unless `Take: 2` picks take 2.
 - The rest, up to the next heading, is the lyrics. `Instrumental.` alone makes an instrumental.
 
-Every melody is new, except on Overture 87.7, which sets new words to public-domain classics.
-No song copies a real song's words or tune, and no prompt names a real singer or band.
+Every melody made with Gemini is new, except on Overture 87.7, which sets new words to public-domain
+classics. No song copies a real song's words or tune, and no prompt names a real singer or band.
+The game's synthesised pieces (Neon, Odd Meter) are not here: see the radio plan in AGENTS.md.
 
 ## classical · Overture 87.7
 Genre: classical music with new comic words
 
 ### hall-of-the-precinct-king · In the Hall of the Precinct King · The Bay Philharmonic and Chorus
+Batch: 1
 Style: orchestral comic piece built on the public-domain melody of Edvard Grieg's "In the Hall of the Mountain King" (1875), key of B minor. It starts very quiet and slow with pizzicato strings and bassoons, then gets faster and louder all the way through, from 80 to 180 BPM, to a frantic, crashing finale with cymbals and brass. A mixed opera chorus sings the words: whispering at first, shouting at the end, and a single quiet voice for the last line.
 
 [Part 1, quiet and slow]
@@ -47,6 +52,7 @@ Catch him! Catch him! Catch him! Catch him!
 [A single voice, quietly] ...He got away.
 
 ### speed-shop-overture · The Speed Shop Overture · The Overture Players
+Batch: 1
 Style: fast orchestral galop built on the public-domain finale of Gioachino Rossini's "William Tell Overture" (1829), 152 BPM, key of E major. Galloping strings, trumpet fanfares, timpani and snare drum. A comic-opera chorus, with a male lead and a soprano, sings very fast patter words in the galloping rhythm.
 
 [Fanfare]
@@ -77,6 +83,7 @@ And a little bit of nitro on a mountain bike called Goat
 Nitro! Nitro! Nitro! Nitro! NITRO!
 
 ### smash-a-dor · Smash-a-dor · The Bay Opera Company
+Batch: 1
 Style: comic grand-opera aria for a booming bass-baritone with orchestra and a male chorus, built on the public-domain melody of the "Toreador Song" from Georges Bizet's opera "Carmen" (1875). A swaggering march, 108 BPM, key of F minor moving to F major for the refrain. Brass, strings, castanets and timpani. Sung with enormous pomp.
 
 [Verse 1]
@@ -105,11 +112,125 @@ In the derby!
 [Finale]
 Smash-a-dor! Smash-a-dor! Smash! A! Dor!
 
+## neon · Neon 88.1
+Genre: synthwave and the eighties
+The game mixes these with synthesised pieces of its own.
+
+### neon-getaway · Neon Getaway · The Shoulder Pads
+Batch: 1
+Style: 1980s synth-pop anthem, 118 BPM, key of B minor. Big gated-reverb drums, an analog synth bass arpeggio, bright synth brass stabs, chorused clean guitar, a saxophone solo. Earnest, soaring male lead with a female backing choir. A dramatic key change up a step for the last two choruses.
+
+[Verse 1]
+Midnight on the coast road, the city's in the mirror
+Headlights off, the radio on, I've never seen it clearer
+You said "Baby, take the wheel," I said "Baby, whose car is this?"
+You said "Don't ask questions, just drive," and then you blew a kiss
+
+[Pre-Chorus]
+And the sirens sing in harmony (ooh-ooh)
+With the synthesizer inside of me
+
+[Chorus]
+Neon getaway, we're never comin' back
+Neon getaway, on the wrong side of the track
+Hearts on fire, and the engine's on fire too
+Neon getaway, me and you
+
+[Verse 2]
+We stopped at a gas station, you bought two pairs of shades
+It's three o'clock in the morning, but they suit our escapades
+There's a roadblock up ahead and a helicopter too
+I said "Babe, what's the plan?" You said "I thought the plan was you"
+
+[Pre-Chorus]
+
+[Chorus]
+
+[Saxophone solo]
+
+[Bridge]
+We were young, we were wild, we were wanted in three towns
+And here comes the key change, so turn the radio up loud
+
+[Key change]
+[Chorus]
+[Chorus]
+
+### mullet-in-the-wind · Mullet in the Wind · Rick Strobe
+Batch: 3
+Style: 1980s pop-rock, 132 BPM, key of E major. Bright palm-muted electric guitars, synth pads, gated snare, cowbell, a talk-box guitar solo. Confident, cheesy male voice having the time of his life, with gang vocals on the "whoa-oh".
+
+[Verse 1]
+I got business in the front, I got a party in the back
+Got a Brawler with the windows down and a tape deck in the rack
+The girls at the gas station, they all know my name
+They say "Rick, it's not the eighties," I say "Baby, it's the same"
+
+[Chorus]
+My mullet in the wind (whoa-oh)
+Doin' ninety round the bend (whoa-oh)
+Hairspray, highway, never gonna end
+I got my mullet in the wind
+
+[Verse 2]
+A cop pulled me over by the lighthouse on the shore
+He said "Son, d'you know how fast you were..." I said "What's a speed limit for?"
+He looked at my hair and he took off his hat
+He said "I can't write a ticket to a man who looks like that"
+
+[Chorus]
+
+[Talk-box solo]
+
+[Bridge]
+Some guys got a mortgage, some guys got a plan
+I got a can of hairspray and a cassette in my hand
+
+[Chorus]
+[Chorus]
+
+### dont-stop-at-the-roadblock · Don't Stop at the Roadblock · Stadium Hair
+Batch: 3
+Style: 1980s arena power-pop, 120 BPM, key of E major. A piano intro, big synths, stadium drums, a soaring guitar solo. High, heroic male tenor going for every high note, and a crowd singing along on the last chorus. Sung like the most inspirational song ever written. Key change up a step for the final chorus.
+
+[Verse 1]
+There's a line of cars across the road and a man with a megaphone
+He says "This is your final warning," I say "Sir, I'm in the zone"
+My mama always told me there are two kinds of drivers, son
+The ones who hit the brakes, and the legends. Be the second one
+
+[Chorus]
+Don't stop at the roadblock
+Don't you ever touch the brakes
+Find the gap between the bumpers
+It's the only gap it takes
+Don't stop at the roadblock
+Let your heartbeat be the clock
+When the world puts up a wall, child
+Don't stop at the roadblock
+
+[Verse 2]
+I cut across a lavender field and flattened half the crop
+The farmer's waving both his arms, I think he wants me to stop
+But I've been reading self-help books, and here is what I've got
+The only roadblocks in your life are the ones that you forgot
+
+[Chorus]
+
+[Bridge]
+[Spoken, over soft piano] Somewhere tonight there's a kid with a dream, and a car with three good wheels. This one's for you.
+
+[Guitar solo]
+
+[Key change]
+[Chorus]
+
 ## country · Gravel 97.3
 Genre: country and blues
 
 ### weigh-station-sleeping · Weigh Station Sleeping · Dusty Kilometer
 Genre: country and trucker songs
+Batch: 1
 Style: classic trucker country, 104 BPM, key of G major. Train-beat drums, twangy electric guitar, pedal steel, fiddle, a boom-chick bass. A deep, warm baritone male storyteller. The intro is spoken like a call over a CB radio.
 
 [Intro]
@@ -147,6 +268,7 @@ But the weigh stations are sleepin', and I'm ready for the next load
 
 ### my-car-was-gone · My Car Was Gone · Howlin' Hubcap
 Genre: slow, greasy electric blues
+Batch: 1
 Style: slow 12-bar electric blues in a 12/8 shuffle, 66 BPM, key of E. Electric guitar with bends and call-and-response licks after every vocal line, harmonica, bass, brushed drums, a little barroom piano. Gravelly older male voice, deadpan and weary, with a short spoken last line.
 
 [Verse 1]
@@ -177,6 +299,7 @@ Woke up this morning...
 
 ### she-took-the-burro · She Took the Burro · Earl Gravelton
 Genre: country and trucker songs
+Batch: 1
 Style: heartbroken honky-tonk country, 92 BPM, key of D major. Crying pedal steel, fiddle, piano, shuffle drums, and a twangy male tenor with a catch in his voice. A comic tearjerker, sung completely straight.
 
 [Verse 1]
@@ -212,6 +335,7 @@ And if she ever comes back, well, she ain't gettin' the Goat
 
 ### paint-and-plates · Paint and Plates · Slim Tailpipe
 Genre: slow, greasy electric blues
+Batch: 2
 Style: up-tempo Texas blues shuffle, 112 BPM, key of A. Twangy electric guitar, walking bass, shuffle drums, Hammond organ. Sly, swaggering male voice, with a backing group answering the bridge.
 
 [Verse 1]
@@ -245,6 +369,7 @@ They're lookin' for a red car, and this one's lilac, so they won't
 
 ### my-old-ox · My Old Ox · The Furrow Brothers
 Genre: country and trucker songs
+Batch: 2
 Style: gentle bluegrass-country waltz in 3/4 time, 88 BPM, key of C major. Banjo, mandolin, fiddle, acoustic guitar, upright bass. Two male voices in warm, close harmony. A sincere love song to an old tractor.
 
 [Verse 1]
@@ -279,6 +404,7 @@ That's just me and my Old Ox, ploughin' still
 
 ### helicopter-blues · Helicopter Blues · Big Mama Mudflap
 Genre: slow, greasy electric blues
+Batch: 2
 Style: slow minor blues, 60 BPM, key of G minor. Slide guitar, Hammond organ, slow heavy drums, a horn section with stabs on the turnarounds. A female blues belter with a huge, rich voice.
 
 [Verse 1]
@@ -306,8 +432,100 @@ Don't you wave, don't you call my name, just look down at your feet
 ## hiphop · Curbside 99.1
 Genre: hip-hop and pop
 
+### pop-the-shell · Pop the Shell · Barnaby
+Source: ../brinelight/music/songs/pop-the-shell.mp3
+Style: Southern rap: a crab flexes the glowing wares of his shell shop.
+
+### it-went-dark-on-my-watch · It Went Dark on My Watch · Wren
+Source: ../brinelight/music/songs/it-went-dark-on-my-watch.mp3
+Style: Sincere boom-bap storytelling rap: a young lighthouse keeper whose lamp went out.
+
+### ring-for-the-deep · Ring for the Deep · Two Old Bells
+Source: ../brinelight/music/songs/ring-for-the-deep.mp3
+Style: Hardcore trap: two sunken bells trade verses.
+
+### lose-them-then-call-me · Lose Them (Then Call Me) · Kaycee Glitter
+Genre: bright modern pop
+Batch: 2
+Style: bright modern pop, 120 BPM, key of A major. Punchy synth bass, claps, sparkly synth plucks, a huge catchy chorus with stacked harmonies. A sweet, breathy female pop voice, a playful love song.
+
+[Verse 1]
+You've got sirens in your rear-view, I've got popcorn on the couch
+I've seen you on the news three times, and you looked good, I'll vouch
+I don't need a dinner date, I don't need a rose
+Just a boy who gets away, wherever the getaway goes
+
+[Pre-Chorus]
+So when the helicopter's circling
+And your heart is pounding, mine is too
+
+[Chorus]
+Lose them, then call me
+Shake them off and drive to me
+I'll be waiting at the motel
+Room nineteen, I'll leave the light on, baby
+Lose them, then call me
+Hide your car beneath a tree
+Don't come over with the cops, boy
+Lose them, then call me
+
+[Verse 2]
+My mama says you're trouble, says you never pay for gas
+She says you stole a tractor once, I said "Mama, that's the past"
+Every car you pick me up in is a different shade of blue
+But the boy behind the wheel is always you
+
+[Pre-Chorus]
+
+[Chorus]
+
+[Bridge]
+Don't text, they can trace it
+Don't call me from your phone
+Use the payphone by the harbour
+Let it ring three times, then I'll know you're coming home
+
+[Chorus]
+
+### no-gears · No Gears · The Volts
+Genre: bright modern pop
+Batch: 2
+Style: synth-pop love song, 112 BPM, key of E-flat major. Smooth synth arpeggios, airy pads, tight electronic drums, and a whining synth that rises in pitch like an electric motor speeding up. A duet: a cool female lead, and a male voice who sings the first half of the bridge.
+
+[Verse 1]
+Other cars were loud, they roared to get my attention
+Shifting through their gears like they had something to mention
+Then you came along, so quiet I could hear my heart
+And you pulled the hardest right from the very start
+
+[Chorus]
+No gears, no gears
+Nothing in between us, dear
+From zero to forever with no hesitation here
+No gears, no gears
+Just a hum I love to hear
+You're the smoothest thing that ever happened, no gears
+
+[Verse 2]
+When I lift my foot, you slow down on your own
+Like you know I need a minute, like you know I'm not alone
+You never stop for gasoline, you never smell of smoke
+You just plug in every evening, and you charge me when I'm broke
+
+[Chorus]
+
+[Bridge]
+[Male voice] I used to drive a Brawler, four gears and a growl
+[Male voice] It drank a tank a day and made the neighbours howl
+[Female voice] Now you're riding with me, silent through the night
+[Both] And the only thing that's roaring is my heart tonight
+
+[Chorus]
+[Chorus]
+
 ### no-keys · No Keys · MC Ignition
 Genre: hip-hop
+Batch: 3
 Style: boom-bap hip-hop, 92 BPM, key of C minor. A dusty piano loop, deep bass, crisp drums with vinyl crackle, turntable scratches on the chorus. A confident, playful male rapper with clear diction, and a sung chorus. Clean lyrics, no swearing.
 
 [Intro]
@@ -352,50 +570,43 @@ They're chasin' a description of a car from long ago
 [Outro]
 Return your cars, kids. Eventually.
 
-### lose-them-then-call-me · Lose Them (Then Call Me) · Kaycee Glitter
+### skeeter-summer · Skeeter Summer · Coco and the Cabanas
 Genre: bright modern pop
-Style: bright modern pop, 120 BPM, key of A major. Punchy synth bass, claps, sparkly synth plucks, a huge catchy chorus with stacked harmonies. A sweet, breathy female pop voice, a playful love song.
+Batch: 3
+Style: sunny beach pop with tropical-house touches, 104 BPM, key of G major. Steel drums, ukulele, marimba, plucky bass, finger snaps. A bright, carefree female voice, with a group of friends singing the "oh-oh-oh". A summer holiday anthem.
 
 [Verse 1]
-You've got sirens in your rear-view, I've got popcorn on the couch
-I've seen you on the news three times, and you looked good, I'll vouch
-I don't need a dinner date, I don't need a rose
-Just a boy who gets away, wherever the getaway goes
-
-[Pre-Chorus]
-So when the helicopter's circling
-And your heart is pounding, mine is too
+Sunscreen on my nose and the beach is waking up
+Borrowed someone's jet ski and a pink umbrella cup
+The harbour patrol is waving, so I'm waving back
+I think they want to party, they're right on my track
 
 [Chorus]
-Lose them, then call me
-Shake them off and drive to me
-I'll be waiting at the motel
-Room nineteen, I'll leave the light on, baby
-Lose them, then call me
-Hide your car beneath a tree
-Don't come over with the cops, boy
-Lose them, then call me
+It's a Skeeter summer (oh-oh-oh)
+Bouncing on the bay (oh-oh-oh)
+Salt water in my hair and the lighthouse far away
+It's a Skeeter summer (oh-oh-oh)
+I'll bring it back someday (oh-oh-oh)
+Sun's out, splash out, Skeeter summer all day
 
 [Verse 2]
-My mama says you're trouble, says you never pay for gas
-She says you stole a tractor once, I said "Mama, that's the past"
-Every car you pick me up in is a different shade of blue
-But the boy behind the wheel is always you
-
-[Pre-Chorus]
+Jumped a little wave and then I jumped a little more
+Landed with a splash, and they heard it on the shore
+Someone's yelling "That's my jet ski!" from the end of the pier
+I yell back "It's lovely, thank you! See you all next year!"
 
 [Chorus]
 
 [Bridge]
-Don't text, they can trace it
-Don't call me from your phone
-Use the payphone by the harbour
-Let it ring three times, then I'll know you're coming home
+Wet ride, sunshine, ice cream, no plans
+Sand in my sandals and a sunburn on my hands
 
+[Chorus]
 [Chorus]
 
 ### five-bars · Five Bars · Lil Respray
 Genre: hip-hop
+Batch: 3
 Style: modern hip-hop with a trap beat, 140 BPM in a half-time feel, key of F minor. Rolling hi-hats, deep 808 bass, a dark synth pad, a two-note police-siren synth motif. A male rapper with a fast, witty flow and a catchy sung chorus with light auto-tune. Clean lyrics, no swearing.
 
 [Chorus]
@@ -427,43 +638,9 @@ Four, three, two, one, I'm the quietest guy in town
 [Outro]
 Zero bars. ...Wait. Zero bars on the phone too? Hello? Hello?
 
-### no-gears · No Gears · The Volts
-Genre: bright modern pop
-Style: synth-pop love song, 112 BPM, key of E-flat major. Smooth synth arpeggios, airy pads, tight electronic drums, and a whining synth that rises in pitch like an electric motor speeding up. A duet: a cool female lead, and a male voice who sings the first half of the bridge.
-
-[Verse 1]
-Other cars were loud, they roared to get my attention
-Shifting through their gears like they had something to mention
-Then you came along, so quiet I could hear my heart
-And you pulled the hardest right from the very start
-
-[Chorus]
-No gears, no gears
-Nothing in between us, dear
-From zero to forever with no hesitation here
-No gears, no gears
-Just a hum I love to hear
-You're the smoothest thing that ever happened, no gears
-
-[Verse 2]
-When I lift my foot, you slow down on your own
-Like you know I need a minute, like you know I'm not alone
-You never stop for gasoline, you never smell of smoke
-You just plug in every evening, and you charge me when I'm broke
-
-[Chorus]
-
-[Bridge]
-[Male voice] I used to drive a Brawler, four gears and a growl
-[Male voice] It drank a tank a day and made the neighbours howl
-[Female voice] Now you're riding with me, silent through the night
-[Both] And the only thing that's roaring is my heart tonight
-
-[Chorus]
-[Chorus]
-
 ### goat · G.O.A.T. · Young Spokes
 Genre: hip-hop
+Batch: 3
 Style: upbeat old-school party hip-hop, 98 BPM, key of G major. A funky bassline, funk guitar, handclaps, a bicycle bell ringing on the beat. A cheerful, energetic male rapper with comic timing, and a crowd shouting the hook. Clean lyrics, no swearing.
 
 [Hook]
@@ -501,44 +678,20 @@ Ring ring, who's that? (It's the Goat!)
 
 [Hook]
 
-### skeeter-summer · Skeeter Summer · Coco and the Cabanas
-Genre: bright modern pop
-Style: sunny beach pop with tropical-house touches, 104 BPM, key of G major. Steel drums, ukulele, marimba, plucky bass, finger snaps. A bright, carefree female voice, with a group of friends singing the "oh-oh-oh". A summer holiday anthem.
-
-[Verse 1]
-Sunscreen on my nose and the beach is waking up
-Borrowed someone's jet ski and a pink umbrella cup
-The harbour patrol is waving, so I'm waving back
-I think they want to party, they're right on my track
-
-[Chorus]
-It's a Skeeter summer (oh-oh-oh)
-Bouncing on the bay (oh-oh-oh)
-Salt water in my hair and the lighthouse far away
-It's a Skeeter summer (oh-oh-oh)
-I'll bring it back someday (oh-oh-oh)
-Sun's out, splash out, Skeeter summer all day
-
-[Verse 2]
-Jumped a little wave and then I jumped a little more
-Landed with a splash, and they heard it on the shore
-Someone's yelling "That's my jet ski!" from the end of the pier
-I yell back "It's lovely, thank you! See you all next year!"
-
-[Chorus]
-
-[Bridge]
-Wet ride, sunshine, ice cream, no plans
-Sand in my sandals and a sunburn on my hands
-
-[Chorus]
-[Chorus]
-
 ## fusion · Odd Meter 103.3
 Genre: jazz fusion and smooth jazz
 The game mixes these with synthesised pieces of its own.
 
+### harbour-bells-at-dawn · Harbour Bells at Dawn · The Harbour Quartet
+Source: ../brinelight/music/songs/harbour-bells-at-dawn.mp3
+Style: Wordless, pastoral late-1980s group fusion.
+
+### high-tide-departure · High Tide Departure · The Harbour Quartet
+Source: ../brinelight/music/songs/high-tide-departure.mp3
+Style: Instrumental early-1980s jazz fusion.
+
 ### smooth-ride · Smooth Ride · Lance Velour
+Batch: 2
 Style: smooth jazz with a jazz-fusion band, 84 BPM, key of D-flat major. Rhodes piano, fretless bass, soprano saxophone, soft drums with rimshots. A male crooner who half-sings and half-speaks in a very low, over-the-top seductive voice, completely serious. The spoken lines are spoken, not sung.
 
 [Intro]
@@ -566,21 +719,40 @@ Got a soft-close door, and a car I didn't earn
 [Outro]
 [Spoken] Smooth. ...That's the police behind us, isn't it. ...Hold on to your drink.
 
-### rush-hour-in-seven · Rush Hour in Seven · The Interchange Collective
-Style: instrumental jazz fusion in 7/8 time, 140 BPM, key of D Dorian. Fretless electric bass, Rhodes electric piano, tight and busy drums, a synth lead and an alto saxophone trading solos, a tricky unison riff that returns between the solos. No vocals.
-
-Instrumental.
-
-### gear-ratio · Gear Ratio · Odd Meter All-Stars
-Style: high-energy jazz fusion, 152 BPM, switching between 5/4 and 7/8, key of E minor. A virtuoso electric guitar, Rhodes and synth, slap bass, crashing drums. A wordless female scat vocal doubles the main melody in unison. No words.
-
-Instrumental.
-
 ## rock · Redline 105.9
-Genre: rock, power ballads and the eighties
+Genre: rock and metal
+
+### king-of-the-herrings · King of the Herrings · Saltmere
+Source: ../brinelight/music/songs/king-of-the-herrings.mp3
+Style: Classic early-1980s British heavy metal, a sea epic about a giant oarfish.
+
+### ring-it-once-again · Ring It Once Again · Saltmere
+Source: ../brinelight/music/songs/ring-it-once-again.mp3
+Style: Epic heavy metal: drowned bell-ringers who will not let the silence pass.
+
+### the-gardener · The Gardener · Stiltwalker
+Source: ../brinelight/music/songs/the-gardener.mp3
+Style: Extreme nu-metal, mostly sung: a creature that notices what you took. "Put it back!"
+
+### nobody-in-the-dress · Nobody in the Dress · The Hollow Divers
+Source: ../brinelight/music/songs/nobody-in-the-dress.mp3
+Style: Nu-metal ghost story: old diving suits walking with nobody inside.
+
+### remember-the-eye · Remember the Eye · The Yearlings
+Source: ../brinelight/music/songs/remember-the-eye.mp3
+Style: Off-kilter late-1990s math metal: a one-eyed creature drawn to a greater bell.
+
+### down-on-the-chain · Down on the Chain · Wild Peal
+Source: ../brinelight/music/songs/down-on-the-chain.mp3
+Style: Djent: a drowned bell buoy still ringing for a lost boat.
+
+### the-toll-of-the-sunken-stair · The Toll of the Sunken Stair · Bellwether
+Source: ../brinelight/music/songs/the-toll-of-the-sunken-stair.mp3
+Style: Serious heavy song: a keeper calling down to a sunken bell.
 
 ### redline · Redline · Torque
 Genre: rock and power ballads
+Batch: shelved
 Style: driving hard rock anthem, 144 BPM, key of E minor. Crunchy distorted guitars, a galloping bass, pounding drums, a screaming guitar solo. Gritty, powerful male rock vocals with gang shouts on the chorus.
 
 [Verse 1]
@@ -617,48 +789,9 @@ I said no, no, NO!
 [Chorus]
 [Chorus]
 
-### neon-getaway · Neon Getaway · The Shoulder Pads
-Genre: 1980s synth-pop and pop-rock
-Style: 1980s synth-pop anthem, 118 BPM, key of B minor. Big gated-reverb drums, an analog synth bass arpeggio, bright synth brass stabs, chorused clean guitar, a saxophone solo. Earnest, soaring male lead with a female backing choir. A dramatic key change up a step for the last two choruses.
-
-[Verse 1]
-Midnight on the coast road, the city's in the mirror
-Headlights off, the radio on, I've never seen it clearer
-You said "Baby, take the wheel," I said "Baby, whose car is this?"
-You said "Don't ask questions, just drive," and then you blew a kiss
-
-[Pre-Chorus]
-And the sirens sing in harmony (ooh-ooh)
-With the synthesizer inside of me
-
-[Chorus]
-Neon getaway, we're never comin' back
-Neon getaway, on the wrong side of the track
-Hearts on fire, and the engine's on fire too
-Neon getaway, me and you
-
-[Verse 2]
-We stopped at a gas station, you bought two pairs of shades
-It's three o'clock in the morning, but they suit our escapades
-There's a roadblock up ahead and a helicopter too
-I said "Babe, what's the plan?" You said "I thought the plan was you"
-
-[Pre-Chorus]
-
-[Chorus]
-
-[Saxophone solo]
-
-[Bridge]
-We were young, we were wild, we were wanted in three towns
-And here comes the key change, so turn the radio up loud
-
-[Key change]
-[Chorus]
-[Chorus]
-
 ### my-heart-is-a-scrapyard · My Heart Is a Scrapyard · Velvet Crowbar
 Genre: rock and power ballads
+Batch: shelved
 Style: over-the-top 1980s-style rock power ballad, 72 BPM, key of D major with a key change up to E for the last chorus. It starts with gentle piano, then huge drums, a soaring distorted guitar solo and a choir. A male tenor with an enormous, emotional voice that hits very high notes. Ends quietly on piano.
 
 [Verse 1]
@@ -698,41 +831,9 @@ For a heart that used to roar, and now it only knocks
 My heart is a scrapyard...
 [Spoken, whispered] ...open nine to five.
 
-### mullet-in-the-wind · Mullet in the Wind · Rick Strobe
-Genre: 1980s synth-pop and pop-rock
-Style: 1980s pop-rock, 132 BPM, key of E major. Bright palm-muted electric guitars, synth pads, gated snare, cowbell, a talk-box guitar solo. Confident, cheesy male voice having the time of his life, with gang vocals on the "whoa-oh".
-
-[Verse 1]
-I got business in the front, I got a party in the back
-Got a Brawler with the windows down and a tape deck in the rack
-The girls at the gas station, they all know my name
-They say "Rick, it's not the eighties," I say "Baby, it's the same"
-
-[Chorus]
-My mullet in the wind (whoa-oh)
-Doin' ninety round the bend (whoa-oh)
-Hairspray, highway, never gonna end
-I got my mullet in the wind
-
-[Verse 2]
-A cop pulled me over by the lighthouse on the shore
-He said "Son, d'you know how fast you were..." I said "What's a speed limit for?"
-He looked at my hair and he took off his hat
-He said "I can't write a ticket to a man who looks like that"
-
-[Chorus]
-
-[Talk-box solo]
-
-[Bridge]
-Some guys got a mortgage, some guys got a plan
-I got a can of hairspray and a cassette in my hand
-
-[Chorus]
-[Chorus]
-
 ### born-to-be-mild · Born to Be Mild · The Indicators
 Genre: rock and power ballads
+Batch: shelved
 Style: upbeat 1970s-style biker rock, 126 BPM, key of A. A fuzzy guitar riff, Hammond organ, tambourine, driving drums. A rough, tough-sounding male singer who sings very polite, careful words with total conviction.
 
 [Verse 1]
@@ -762,40 +863,4 @@ I'm a rebel who respects the traffic laws
 [Guitar solo]
 
 [Chorus]
-[Chorus]
-
-### dont-stop-at-the-roadblock · Don't Stop at the Roadblock · Stadium Hair
-Genre: 1980s synth-pop and pop-rock
-Style: 1980s arena power-pop, 120 BPM, key of E major. A piano intro, big synths, stadium drums, a soaring guitar solo. High, heroic male tenor going for every high note, and a crowd singing along on the last chorus. Sung like the most inspirational song ever written. Key change up a step for the final chorus.
-
-[Verse 1]
-There's a line of cars across the road and a man with a megaphone
-He says "This is your final warning," I say "Sir, I'm in the zone"
-My mama always told me there are two kinds of drivers, son
-The ones who hit the brakes, and the legends. Be the second one
-
-[Chorus]
-Don't stop at the roadblock
-Don't you ever touch the brakes
-Find the gap between the bumpers
-It's the only gap it takes
-Don't stop at the roadblock
-Let your heartbeat be the clock
-When the world puts up a wall, child
-Don't stop at the roadblock
-
-[Verse 2]
-I cut across a lavender field and flattened half the crop
-The farmer's waving both his arms, I think he wants me to stop
-But I've been reading self-help books, and here is what I've got
-The only roadblocks in your life are the ones that you forgot
-
-[Chorus]
-
-[Bridge]
-[Spoken, over soft piano] Somewhere tonight there's a kid with a dream, and a car with three good wheels. This one's for you.
-
-[Guitar solo]
-
-[Key change]
 [Chorus]

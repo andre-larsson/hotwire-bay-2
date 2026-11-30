@@ -1,13 +1,14 @@
 // The recorded songs of the car radio, from lyrics to the game.
-//   node tools/radio.mjs prompts   writes gemini/radio/<id>/prompt.txt for every song in gemini/radio/songs.md,
-//                                  a page to copy them from (gemini/radio/prompts.html), and queues the songs
-//                                  with no take yet in gemini/wanted-media.tsv, for the gemini-gen skill
+//   node tools/radio.mjs prompts   writes gemini/radio/<id>/prompt.txt for every Gemini song in gemini/radio/songs.md,
+//                                  a page to copy the planned ones from (gemini/radio/prompts.html), batch by batch,
+//                                  and the queue of those with no take yet (gemini/wanted-media.tsv, for gemini-gen)
 //   node tools/radio.mjs import    takes new downloads from gemini/radio/inbox/<id>.mp3 as the song's next take,
-//                                  converts the newest take of each song (or the one `Take: N` names) into
-//                                  radio/<station>/<id>.mp3 at one loudness, and rewrites src/15-tracks.js
+//                                  converts the newest take of each song (or the one `Take: N` names, or its
+//                                  `Source:` file) into radio/<station>/<id>.mp3 at one loudness, and rewrites
+//                                  src/15-tracks.js
 //   node tools/radio.mjs check     every track in src/15-tracks.js has its file, and every file is listed
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => join(root, ...p);
 const SONGS = at('gemini/radio/songs.md'), QUEUE = at('gemini/wanted-media.tsv'), TRACKS = at('src/15-tracks.js'), INBOX = at('gemini/radio/inbox');
 const AUDIO = ['.mp3', '.m4a', '.wav', '.ogg', '.mp4'];
+const BATCHES = { 1: 'Batch 1 · puts every station on the air', 2: 'Batch 2 · variety for the thin stations', 3: 'Batch 3 · later' };
 
 function parseSongs() {
   const stations = [], songs = [];
@@ -24,26 +26,32 @@ function parseSongs() {
     if ((m = line.match(/^## (\S+) · (.+)$/))) { st = { key: m[1], name: m[2].trim(), genre: '' }; stations.push(st); song = null; continue; }
     if ((m = line.match(/^### (\S+) · (.+?) · (.+)$/))) {
       if (!st) throw new Error('song before any station: ' + line);
-      song = { st: st.key, station: st, id: m[1], title: m[2].trim(), by: m[3].trim(), style: '', take: 0, lines: [] }; songs.push(song); continue;
+      song = { st: st.key, station: st, id: m[1], title: m[2].trim(), by: m[3].trim(), style: '', take: 0, batch: '', source: '', lines: [] }; songs.push(song); continue;
     }
     if (!st) continue;
     if (!song) { if ((m = line.match(/^Genre: (.+)$/))) st.genre = m[1].trim(); continue; }
     if (!song.style && !song.genre && (m = line.match(/^Genre: (.+)$/))) { song.genre = m[1].trim(); continue; }
     if (!song.style && (m = line.match(/^Style: (.+)$/))) { song.style = m[1].trim(); continue; }
     if ((m = line.match(/^Take: (\d+)$/))) { song.take = +m[1]; continue; }
+    if ((m = line.match(/^Batch: (\S+)$/))) { song.batch = m[1]; continue; }
+    if ((m = line.match(/^Source: (.+)$/))) { song.source = m[1].trim(); continue; }
     song.lines.push(line);
   }
   for (const s of songs) {
     s.lyrics = s.lines.join('\n').trim(); delete s.lines;
     s.instrumental = s.lyrics === 'Instrumental.';
+    if (s.source) continue;   // a finished song from a file: no prompt
     if (!s.style || !s.lyrics || !s.station.genre) throw new Error('song ' + s.id + ' needs a Style, lyrics (or "Instrumental.") and a station Genre');
+    if (!BATCHES[s.batch] && s.batch !== 'shelved') throw new Error('song ' + s.id + ' needs a Batch: 1, 2, 3 or shelved');
   }
   const ids = songs.map(s => s.id), dup = ids.find((id, i) => ids.indexOf(id) !== i);
   if (dup) throw new Error('two songs have the id ' + dup);
   // the first song of every station, then the second ones, and so on, so each station gets on the air early
   const order = [];
   for (let i = 0; ; i++) { const row = stations.map(x => songs.filter(s => s.st === x.key)[i]).filter(Boolean); if (!row.length) break; order.push(...row); }
-  return { stations, songs: order };
+  // the Gemini songs still planned, batch by batch
+  const wanted = order.filter(s => !s.source && BATCHES[s.batch]).sort((a, b) => a.batch - b.batch);
+  return { stations, songs: order, wanted };
 }
 
 // Gemini knows nothing about the game, so every prompt stands alone.
@@ -61,6 +69,7 @@ function prompt(s) {
 
 // The takes of a song are gemini/radio/<id>/take-<n>.<ext>. The game uses the newest, or the one `Take: N` names.
 function takes(s) {
+  if (s.source) return existsSync(at(s.source)) ? [{ n: 0, file: at(s.source) }] : [];
   const dir = at('gemini/radio', s.id);
   return existsSync(dir) ? readdirSync(dir).map(f => { const m = f.match(/^take-(\d+)(\.\w+)$/); return m && AUDIO.includes(m[2].toLowerCase()) ? { n: +m[1], file: join(dir, f) } : null; }).filter(Boolean).sort((a, b) => a.n - b.n) : [];
 }
@@ -69,14 +78,15 @@ const outRel = s => 'radio/' + s.st + '/' + s.id + '.mp3';
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function cmdPrompts() {
-  const { stations, songs } = parseSongs();
+  const { stations, songs, wanted } = parseSongs(), gem = songs.filter(s => !s.source);
   mkdirSync(INBOX, { recursive: true });
-  for (const s of songs) { mkdirSync(at('gemini/radio', s.id), { recursive: true }); writeFileSync(at('gemini/radio', s.id, 'prompt.txt'), prompt(s)); }
-  const q = existsSync(QUEUE) ? readFileSync(QUEUE, 'utf8') : '# Wanted media for Gemini. Run with the gemini-gen skill: queue gemini/wanted-media.tsv\n';
-  const add = songs.filter(s => !q.includes('radio/' + s.id + '/') && !takes(s).length && !existsSync(at(outRel(s))));
-  writeFileSync(QUEUE, q.replace(/\n*$/, '\n') + add.map(s => ['radio/' + s.id + '/take-1.mp3', '@radio/' + s.id + '/prompt.txt', 'then run: node tools/radio.mjs import'].join('\t') + '\n').join(''));
-  writeSheet(stations, songs);
-  console.log('prompts: ' + songs.length + ' songs on ' + stations.length + ' stations. Queued ' + add.length + ' new. Copy them from ' + at('gemini/radio/prompts.html'));
+  for (const s of gem) { mkdirSync(at('gemini/radio', s.id), { recursive: true }); writeFileSync(at('gemini/radio', s.id, 'prompt.txt'), prompt(s)); }
+  for (const d of readdirSync(at('gemini/radio'))) if (existsSync(at('gemini/radio', d, 'prompt.txt')) && !gem.some(s => s.id === d)) { rmSync(at('gemini/radio', d, 'prompt.txt')); if (!readdirSync(at('gemini/radio', d)).length) rmSync(at('gemini/radio', d), { recursive: true }); console.log('prompts: ' + d + ' is no longer a Gemini song, its prompt is gone'); }
+  const todo = wanted.filter(s => !takes(s).length && !existsSync(at(outRel(s))));
+  writeFileSync(QUEUE, '# Wanted media for Gemini, written by `node tools/radio.mjs prompts` from gemini/radio/songs.md. Run with the gemini-gen skill: queue gemini/wanted-media.tsv\n'
+    + todo.map(s => ['radio/' + s.id + '/take-1.mp3', '@radio/' + s.id + '/prompt.txt', 'then run: node tools/radio.mjs import'].join('\t') + '\n').join(''));
+  writeSheet(stations, wanted);
+  console.log('prompts: ' + gem.length + ' Gemini songs, ' + wanted.length + ' of them planned, ' + todo.length + ' not made yet. Copy them from ' + at('gemini/radio/prompts.html'));
 }
 
 // A page to make the songs by hand: copy a prompt into a new chat with Gemini's music tool, then save the
@@ -91,8 +101,8 @@ function writeSheet(stations, songs) {
   writeFileSync(at('gemini/radio/prompts.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Radio songs to make</title>
 <style>
 body { margin: 0; padding: 28px 20px 60px; background: #f6efe0; color: #2a2740; font: 16px/1.45 system-ui, sans-serif; }
-main { max-width: 820px; margin: 0 auto; } h1 { font-size: 28px; margin: 0 0 6px; } p { margin: 0 0 10px; }
-ol { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+main { max-width: 820px; margin: 0 auto; } h1 { font-size: 28px; margin: 0 0 6px; } h2 { font-size: 20px; margin: 30px 0 0; } p { margin: 0 0 10px; }
+ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
 li { background: #fffaf0; border: 2px solid #2a2740; border-radius: 12px; padding: 14px 16px; box-shadow: 3px 3px 0 #2a2740; }
 li.in { opacity: .55; } li.done { background: #eef6ec; }
 .top { display: flex; align-items: center; gap: 12px; } .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ffc93c; border: 2px solid #2a2740; font-weight: 700; }
@@ -105,8 +115,8 @@ details { margin-top: 10px; } summary { cursor: pointer; color: #5d5870; font-si
 </style><main><h1>Radio songs to make</h1>
 <p>For each song: open a <b>new chat</b> in Gemini, choose the music tool, paste the prompt and send. Download the track as <b>Audio only</b>, listen to it, and if it is a keeper save it as the file name shown, into:</p>
 <p><code>${esc(INBOX)}</code></p>
-<p>Then <code>node tools/radio.mjs import</code> takes it into the game. A second download for the same song becomes its next take and replaces the first. ${songs.length} songs on ${stations.length} stations, listed so that every station gets a song first.</p>
-<ol>${songs.map(card).join('')}</ol></main>
+<p>Then <code>node tools/radio.mjs import</code> takes it into the game. A second download for the same song becomes its next take and replaces the first. ${songs.length} songs, in batches: the first puts every station on the air.</p>
+${Object.keys(BATCHES).map(b => { const list = songs.map((s, i) => [s, i]).filter(([s]) => s.batch === b); return list.length ? '<h2>' + esc(BATCHES[b]) + '</h2><ol>' + list.map(([s, i]) => card(s, i)).join('') + '</ol>' : ''; }).join('')}</main>
 <script>
 const KEY = 'hb2-radio-made';
 const made = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -140,12 +150,12 @@ function convert(src, dst) {
 }
 
 function cmdImport() {
-  const { stations, songs } = parseSongs();
+  const { stations, songs, wanted } = parseSongs();
   // new downloads in the inbox become the next take of their song
   if (existsSync(INBOX)) for (const f of readdirSync(INBOX)) {
     const ext = extname(f).toLowerCase(), id = f.slice(0, -ext.length), s = songs.find(x => x.id === id);
     if (!AUDIO.includes(ext)) continue;
-    if (!s) { console.log('import: ' + f + ' in the inbox matches no song id, left there'); continue; }
+    if (!s || s.source) { console.log('import: ' + f + ' in the inbox matches no Gemini song, left there'); continue; }
     const n = takes(s).reduce((a, t) => Math.max(a, t.n), 0) + 1, to = at('gemini/radio', s.id, 'take-' + n + ext);
     renameSync(join(INBOX, f), to);
     console.log('import: inbox/' + f + ' is take ' + n + ' of ' + s.id);
@@ -155,18 +165,18 @@ function cmdImport() {
     const t = chosen(s), dst = at(outRel(s));
     if (t && (!existsSync(dst) || statSync(t.file).mtimeMs > statSync(dst).mtimeMs)) {
       const r = convert(t.file, dst);
-      console.log('import: ' + s.id + ' take ' + t.n + ' (' + seconds(t.file).toFixed(1) + ' s at ' + r.lufs + ' LUFS) -> ' + outRel(s) + ', ' + seconds(dst).toFixed(1) + ' s, ' + Math.round(statSync(dst).size / 1024) + ' kB');
+      console.log('import: ' + s.id + (s.source ? ' from ' + s.source : ' take ' + t.n) + ' (' + seconds(t.file).toFixed(1) + ' s at ' + r.lufs + ' LUFS) -> ' + outRel(s) + ', ' + seconds(dst).toFixed(1) + ' s, ' + Math.round(statSync(dst).size / 1024) + ' kB');
     }
     if (existsSync(dst)) have.push(s);
   }
-  const rows = have.map(s => '  ' + JSON.stringify({ st: s.st, id: s.id, title: s.title, by: s.by, d: Math.round(seconds(at(outRel(s))) * 10) / 10 }).replace(/"(\w+)":/g, '$1: ') + ',');
+  const rows = have.map(s => '  { ' + Object.entries({ st: s.st, id: s.id, title: s.title, by: s.by, d: Math.round(seconds(at(outRel(s))) * 10) / 10 }).map(([k, v]) => k + ': ' + JSON.stringify(v)).join(', ') + ' },');
   writeFileSync(TRACKS, "'use strict';\n// The recorded songs of the car radio, one file each in radio/<station>/<id>.mp3, `d` long in seconds.\n// Written by `node tools/radio.mjs import` from gemini/radio/songs.md. Do not edit by hand.\nconst TRACKS = [\n" + rows.join('\n') + (rows.length ? '\n' : '') + '];\n');
-  writeSheet(stations, songs);
-  console.log('import: ' + have.length + ' of ' + songs.length + ' songs are in the game. Not made yet: ' + (songs.filter(s => !have.includes(s)).map(s => s.id).join(', ') || 'none'));
+  writeSheet(stations, wanted);
+  console.log('import: ' + have.length + ' songs are in the game. Planned and not made yet: ' + (wanted.filter(s => !have.includes(s)).map(s => s.id).join(', ') || 'none'));
 }
 
 function cmdCheck() {
-  const src = readFileSync(TRACKS, 'utf8'), list = [...src.matchAll(/st: "([^"]+)", id: "([^"]+)"/g)].map(m => 'radio/' + m[1] + '/' + m[2] + '.mp3');
+  const src = readFileSync(TRACKS, 'utf8'), list = [...src.matchAll(/st:\s*"([^"]+)",\s*id:\s*"([^"]+)"/g)].map(m => 'radio/' + m[1] + '/' + m[2] + '.mp3');
   const files = existsSync(at('radio')) ? readdirSync(at('radio')).flatMap(d => readdirSync(at('radio', d)).map(f => 'radio/' + d + '/' + f)) : [];
   const missing = list.filter(f => !existsSync(at(f))), extra = files.filter(f => !list.includes(f));
   if (missing.length || extra.length) { console.error('radio check: ' + (missing.length ? 'listed with no file: ' + missing.join(', ') + '. ' : '') + (extra.length ? 'files not listed: ' + extra.join(', ') : '')); process.exit(1); }

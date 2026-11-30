@@ -100,11 +100,11 @@ function stepAudio() {
 // browser's speech instead. A station with nothing to play is off the air.
 const STATIONS = [
   { key: 'classical', name: 'Overture 87.7', genre: 'Classics, with words' },
-  { key: 'neon', name: 'Neon 88.1', genre: 'Electronic' },
+  { key: 'neon', name: 'Neon 88.1', genre: 'Synthwave and the eighties' },
   { key: 'country', name: 'Gravel 97.3', genre: 'Country and blues' },
   { key: 'hiphop', name: 'Curbside 99.1', genre: 'Hip-hop and pop' },
   { key: 'fusion', name: 'Odd Meter 103.3', genre: 'Jazz fusion' },
-  { key: 'rock', name: 'Redline 105.9', genre: 'Rock and the eighties' },
+  { key: 'rock', name: 'Redline 105.9', genre: 'Rock and metal' },
   { key: 'talk', name: 'Bay Talk 1090 AM', genre: 'News, calls and adverts', talk: true },
 ];
 const STATION = {};
@@ -154,7 +154,9 @@ const RADIO_MIX = {
 // the same piece twice in a row). `el`: the media element of the recorded songs, `out` its gain when it goes
 // through WebAudio. `sched`: where each station is.
 const RADIO = { on: false, next: 0, step: 0, vid: 0, slot: '', cur: null, el: null, out: null, seek: -1, tryT: 0, sched: {} };
-const REC_GAP = 1.5, REC_GAIN = 0.6;   // seconds of air between two pieces; the recorded songs against the synthesised ones
+// REC_GAIN: the songs (at -16 LUFS) a little above the synthesised pieces, measured in the browser: 0.6 put them
+// some 9 dB louder.
+const REC_GAP = 1.5, REC_GAIN = 0.28;   // seconds of air between two pieces
 const playlist = key => PIECES.filter(p => p.st === key).concat(TRACKS.filter(t => t.st === key && !t.bad));
 const onAir = () => STATIONS.filter(s => (s.talk ? !!talkCast() : playlist(s.key).length > 0));
 function carStation(v) {

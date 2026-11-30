@@ -101,7 +101,7 @@ export default async ({ evaluate, sleep }) => {
     if (P.veh) h.exitVehicle(); clearStreets(); const f = W.districts[W.starter].fronts[3]; P.x = f.rx; P.y = f.ry;
     const v = h.makeVehicle('sedan', P.x, P.y, 0, {}); h.enterVehicle(v); const s0 = v.radio, seen = []; for (let i = 0; i < air.length; i++) { nextStation(true); seen.push(v.radio); }
     o.dial = new Set(seen).size; o.round = v.radio === s0; o.kept = carRecord(v).radio === v.radio;
-    RADIO.sched.hiphop = { order: TRACKS.filter(t => t.st === 'hiphop'), i: 0, n: 0, t0: G.time }; v.radio = 'hiphop'; o.song = onNow(STATION.hiphop);
+    RADIO.sched.hiphop = { order: TRACKS.filter(t => t.st === 'hiphop' && t.by === 'Test'), i: 0, n: 0, t0: G.time }; v.radio = 'hiphop'; o.song = onNow(STATION.hiphop);
     if (o.air !== STATIONS.length || o.truck < 0.4 || o.tractor < 0.6 || o.taxi < 0.3 || o.superCountry > 0.05 || o.dial !== o.air || !o.round || !o.kept || o.song !== 'hiphop 1') throw new Error('radio: ' + JSON.stringify(o)); return o`));
   await sleep(1200);
   check('  plays', await ev(`const e = RADIO.el, o = { src: (e && e.src || '').split('/').pop(), playing: !!e && !e.paused, at: e ? +e.currentTime.toFixed(1) : 0, song: RADIO.cur && RADIO.cur.title };
