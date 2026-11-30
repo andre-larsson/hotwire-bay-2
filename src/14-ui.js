@@ -134,6 +134,17 @@ function drawDash(v, dt) {
   c.fillStyle = '#fff8ea'; c.font = '700 ' + Math.round(R * (sm ? 0.42 : 0.38)) + 'px ' + FONT; c.fillText(String(Math.round(kmh)), 0, R * 0.47);
 }
 
+// A district's outline on a map, clockwise from the top left, with a notch at each corner the town left open
+// (cuts, see genTown). X and Y turn world px into the map's px.
+function districtPath(c, d, X, Y) {
+  const cut = k => d.cuts.find(q => q.k === k), P = [], at = (x, y) => P.push([X(x * TILE), Y(y * TILE)]);
+  let q;
+  if ((q = cut('tl'))) { at(d.x0, q.y1); at(q.x1, q.y1); at(q.x1, d.y0); } else at(d.x0, d.y0);
+  if ((q = cut('tr'))) { at(q.x0, d.y0); at(q.x0, q.y1); at(d.x1, q.y1); } else at(d.x1, d.y0);
+  if ((q = cut('br'))) { at(d.x1, q.y0); at(q.x0, q.y0); at(q.x0, d.y1); } else at(d.x1, d.y1);
+  if ((q = cut('bl'))) { at(q.x1, d.y1); at(q.x1, q.y0); at(d.x0, q.y0); } else at(d.x0, d.y1);
+  c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
+}
 function drawRadar() {
   const c = UI.radar, s = 300, R = s / 2, v = P.veh, mk2 = MAPS / TILE;
   UI.rz = lerp(UI.rz || 1900, v ? lerp(2100, 4200, clamp(Math.abs(v.speed) / 560, 0, 1)) : 1700, 0.05);
@@ -141,7 +152,7 @@ function drawRadar() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2f9bb0'; c.fillRect(0, 0, s, s);
   c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.drawImage(fogLayer(), 0, 0); c.restore();
   const X = x => R + (x - P.x) * sc, Y = y => R + (y - P.y) * sc;
-  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(255,201,60,.34)'; c.fillRect(X(d.x0 * TILE), Y(d.y0 * TILE), (d.x1 - d.x0) * TILE * sc, (d.y1 - d.y0) * TILE * sc); }
+  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(255,201,60,.34)'; districtPath(c, d, X, Y); c.fill(); }
   if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
@@ -503,14 +514,16 @@ function drawBigMap() {
   const c = cvs.getContext('2d'), mk2 = MAPS / TILE;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = true;
   c.drawImage(mapCv, ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);
-  c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
   const X = x => (x - ox) * m, Y = y => (y - oy) * m;
   c.textAlign = 'center'; c.textBaseline = 'middle';
+  // the district outlines go under the fog: where you have not been, only the faded town shows through
   for (const d of W.districts) {
-    const own = S.districts[d.id].owned, x = X(d.x0 * TILE), y = Y(d.y0 * TILE), dw = (d.x1 - d.x0) * TILE * m, dh = (d.y1 - d.y0) * TILE * m;
-    c.fillStyle = own ? 'rgba(255,201,60,.22)' : 'rgba(42,39,64,.1)'; c.fillRect(x, y, dw, dh);
-    c.strokeStyle = own ? '#ffc93c' : 'rgba(42,39,64,.55)'; c.lineWidth = own ? 2.5 : 1; c.strokeRect(x + 1, y + 1, dw - 2, dh - 2);
+    const own = S.districts[d.id].owned;
+    districtPath(c, d, X, Y);
+    c.fillStyle = own ? 'rgba(255,201,60,.22)' : 'rgba(42,39,64,.1)'; c.fill();
+    c.strokeStyle = own ? '#ffc93c' : 'rgba(42,39,64,.55)'; c.lineWidth = own ? 2.5 : 1; c.stroke();
   }
+  c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
   if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
   for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
@@ -519,7 +532,7 @@ function drawBigMap() {
   c.font = '700 ' + fs + 'px ' + FONT;
   // the whole-county view names the towns and the city; the close view names every district
   for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? '#ffc93c' : '#2a2740', own ? '#2a2740' : '#fff8ea'); }
-  if (!local) { const o = W.towns[0], n = o.districts.filter(i => S.districts[i].owned).length; tag('THE CITY · ' + (n ? n + ' OF ' : '') + o.districts.length + ' DISTRICTS', X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#2a2740', '#fff8ea'); }
+  if (!local) { const o = W.towns[0]; tag(o.name.toUpperCase(), X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#2a2740', '#fff8ea'); }
   c.font = '600 ' + (fs - 1.5) + 'px ' + FONT;
   for (const s of W.sites) if (fogSeen(s.x, s.y) && (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind)))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#2a2740');
   if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = '#2a2740'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = q.k === 'target' ? '#e2332f' : q.k === 'pickup' ? '#f2a900' : '#e0349a'; c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }

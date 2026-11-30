@@ -56,7 +56,9 @@ function genSites(g) {
     s.pois.push(['motel', s.x0 + 9, s.y0 + 3, s.name], ['phone', s.x0 + 16, s.y0 + 3, 'Payphone']);
     entrance(s);
   }
-  if ((s = place('scrapyard', 16, 12, 400, nearRoad(16, 12)))) {
+  // the derby is fought in the open round the scrapyard, so it keeps away from rock, which pins cars against it
+  const rocky = (x, y, w, h, m) => { let n = 0; for (let yy = y - m; yy < y + h + m; yy += 2) for (let xx = x - m; xx < x + w + m; xx += 2) if (get(xx, yy) === T.ROCK) n++; return n; };
+  if ((s = place('scrapyard', 16, 12, 400, (x, y) => nearRoad(16, 12)(x, y) - rocky(x, y, 16, 12, 18) * 4))) {
     fill(s.x0, s.y0, s.x1, s.y1, T.PLAZA, 0);
     for (let y = s.y0 + 1; y < s.y1 - 1; y += 2) for (let x = s.x0 + 1; x + 2 <= s.x0 + 9; x += 3) if (R.chance(0.7)) g.addBuilding(x, y, 2, 1, 'container', -1, 0);
     g.addBuilding(s.x0 + 11, s.y0 + 1, 4, 3, 'warehouse', -1, 2);
@@ -87,7 +89,7 @@ function genSites(g) {
     s.name = 'The Diggings'; s.ex = west ? s.x0 : s.x1 - 1; s.ey = my;
   }
   // airstrip: the longest straight in the county, and a ramp off the end of it
-  if ((s = place('airstrip', 60, 11, 600, nearRoad(60, 11)))) {
+  if ((s = place('airstrip', 60, 11, 600, (x, y) => nearRoad(60, 11)(x, y) - rocky(x, y, 60, 11, 6) * 4))) {   // no rock beside the runway to catch a wide turn
     fill(s.x0, s.y0, s.x1, s.y0 + 6, T.TARMAC, 1);
     fill(s.x0 + 2, s.y0 + 7, s.x0 + 24, s.y1, T.PLAZA, 2);
     fill(s.x0 + 16, s.y0 + 6, s.x0 + 22, s.y0 + 7, T.TARMAC, 0);
@@ -392,7 +394,12 @@ function genEvents(g) {
     let st = null, bd = 1e9;
     for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) if (sea(cx + dx, cy + dy) && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; st = at(cx + dx, cy + dy); }
     const F = st && field(st.tx, st.ty, 90, sea), laps = b => lapOf(F, b, 6, 14, 26, any) || lapOf(F, b, 5, 10, 20, any) || lapOf(F, b, 4, 7, 15, any) || lapOf(F, b, 3, 5, 12, any), p = at(s.x0 + 4, s.y0 + 4);
-    let lap = st && laps(st);
+    // the loaner stays moored close in (dock), but the start and finish buoy goes out to the nearest water with
+    // open sea four tiles all round, so that a fast boat running wide at the line does not end up on the beach
+    const open = (x, y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (!sea(x + dx, y + dy)) return false; return true; };
+    let b0 = st;
+    if (st) { const fe = flood(st.tx, st.ty, 20, sea); let bo = 1e9; for (let dy = -20; dy <= 20; dy++) for (let dx = -20; dx <= 20; dx++) { const d = fe(st.tx + dx, st.ty + dy); if (d >= 0 && d < bo && open(st.tx + dx, st.ty + dy)) { bo = d; b0 = at(st.tx + dx, st.ty + dy); } } }
+    let lap = st && laps(b0);
     if (st && !lap) {   // a narrow inlet: start from the nearest water that has room for a lap
       const fe = flood(st.tx, st.ty, 48, sea), starts = [];
       for (let dy = -48; dy <= 48; dy += 4) for (let dx = -48; dx <= 48; dx += 4) { const d = fe(st.tx + dx, st.ty + dy); if (d >= 8) starts.push({ d, p: at(st.tx + dx, st.ty + dy) }); }
@@ -545,7 +552,7 @@ function placeName(x, y) {
   const d = W.districtAt(x, y);
   if (d >= 0) return W.districts[d].name;
   for (const s of W.sites) if (x > (s.x0 - 3) * TILE && x < (s.x1 + 3) * TILE && y > (s.y0 - 3) * TILE && y < (s.y1 + 3) * TILE) return s.name;
-  for (const o of W.towns) if (x > (o.X0 - 12) * TILE && x < (o.X1 + 12) * TILE && y > (o.Y0 - 12) * TILE && y < (o.Y1 + 12) * TILE) return o.metro ? 'City limits' : W.districts[o.districts[0]].name + ' outskirts';
+  for (const o of W.towns) if (x > (o.X0 - 12) * TILE && x < (o.X1 + 12) * TILE && y > (o.Y0 - 12) * TILE && y < (o.Y1 + 12) * TILE) return o.metro ? o.name + ' city limits' : W.districts[o.districts[0]].name + ' outskirts';
   const t = W.tileAt(x, y), r = W.roadAt(x, y), b = W.bay;
   const inBay = ((x / TILE - b.x) / b.rx) ** 2 + ((y / TILE - b.y) / b.ry) ** 2 < 1.3;
   if (t === T.BRIDGE) return inBay ? 'Bay Bridge' : 'River bridge';

@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 function genTown(g, o) {
   const { R, TW, tiles, aux, dmap, bmap, strips, districts, buildings, spots, props, blocks, fill, get } = g;
-  const { X0, Y0, X1, Y1 } = o, RW = o.metro ? 2 : 1, s0 = strips.length;
+  const { X0, Y0, X1, Y1 } = o, RW = o.metro ? 2 : 1, s0 = strips.length, land = tiles.slice();   // the ground as it was, for the corners left open
   fill(X0 - 3, Y0 - 3, X1 + 4, Y1 + 4, T.GRASS, 0);
 
   // ---- road strips. A strip is an axis-aligned road: o = 'h'|'v', c = centreline,
@@ -96,7 +96,7 @@ function genTown(g, o) {
       cx: (r.x0 + r.x1) / 2 * TILE, cy: (r.y0 + r.y1) / 2 * TILE, tier: 0, kind: o.metro ? DTYPES[type].label : o.label,
       gang: { name: 'the ' + g.gA[id % g.gA.length] + ' ' + g.gB[id % g.gB.length], color: g.gcol[id % g.gcol.length] },
       contact: { name: personName(R), trade: R.pick(DKIND[o.metro ? type : o.kind].trades) },
-      blocks: [], fronts: [], spots: [], pois: {}, nodeIds: [],
+      blocks: [], fronts: [], spots: [], pois: {}, nodeIds: [], cuts: [],
     };
     districts.push(d); o.districts.push(id);
     for (let y = d.y0; y < d.y1; y++) for (let x = d.x0; x < d.x1; x++) dmap[y * TW + x] = id;
@@ -156,18 +156,48 @@ function genTown(g, o) {
       if (iw >= ih) { if (ix1 - split >= 3) parkingRect(split + 1, iy0, ix1, iy1, d.id); } else if (iy1 - split >= 3) parkingRect(ix0, split + 1, ix1, iy1, d.id);
     }
   };
+  // ---- so that a settlement is not a plain rectangle, the block at one or two of its corners (both of the
+  // city's landward corners, never one on the harbour side) stays open ground, and the ring road turns in
+  // along the streets round it. A corner block too big for the town keeps its buildings.
+  // A cut is kept in tiles on the centrelines, like a district's box (x0..x1, y0..y1), with the streets on its
+  // inner sides (iv, ih). d.cuts lists the cuts of a district, for its outline on the map.
+  const shore = { n: 'tl tr', s: 'bl br', w: 'tl bl', e: 'tr br' }[o.side] || '';
+  const want = R.shuffle(['tl', 'tr', 'bl', 'br'].filter(k => !shore.includes(k))).slice(0, o.metro ? 2 : R.int(1, 2));
+  o.cuts = [];
+  const cutCorner = (reg, d) => {
+    const s = reg.s, k = (s.t === rT && s.b !== rB ? 't' : s.b === rB && s.t !== rT ? 'b' : '') + (s.l === rL && s.r !== rR ? 'l' : s.r === rR && s.l !== rL ? 'r' : '');
+    if (k.length < 2 || !want.includes(k) || o.cuts.some(c => c.k === k)) return false;
+    if ((reg.x1 - reg.x0) * (reg.y1 - reg.y0) > (d.x1 - d.x0) * (d.y1 - d.y0) * (o.metro ? 0.35 : 0.3)) return false;
+    // two cuts on one side leave at least 18 tiles of ring road between them, for a gate
+    for (const c of o.cuts) if ((c.k[0] === k[0] && (k[1] === 'l' ? c.x0 - reg.x1 : reg.x0 - c.x1) < 18) || (c.k[1] === k[1] && (k[0] === 't' ? c.y0 - reg.y1 : reg.y0 - c.y1) < 18)) return false;
+    const c = { k, x0: reg.x0, y0: reg.y0, x1: reg.x1, y1: reg.y1, iv: k[1] === 'l' ? s.r : s.l, ih: k[0] === 't' ? s.b : s.t };
+    o.cuts.push(c); d.cuts.push(c);
+    // the gap belongs to no district: it is countryside, as far as the inner streets
+    const xa = k[1] === 'l' ? c.x0 : c.x0 + c.iv.hw, xb = k[1] === 'l' ? c.x1 - c.iv.hw : c.x1, ya = k[0] === 't' ? c.y0 : c.y0 + c.ih.hw, yb = k[0] === 't' ? c.y1 - c.ih.hw : c.y1;
+    for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) dmap[y * TW + x] = -1;
+    return true;
+  };
   const subdivide = (reg, d, depth) => {
     const cfg = DTYPES[d.type], w = reg.x1 - reg.x0, h = reg.y1 - reg.y0;
     const needV = w > cfg.mx, needH = h > cfg.mx, canV = w >= cfg.mn * 2, canH = h >= cfg.mn * 2;
     let vert = null;
     if (needV && needH) vert = w >= h; else if (needV) vert = true; else if (needH) vert = false;
     else if ((canV || canH) && R.chance(0.3)) vert = canV && canH ? w >= h : canV;
-    if (vert === null) { makeBlock(reg, d); return; }
+    if (vert === null) { if (!cutCorner(reg, d)) makeBlock(reg, d); return; }
     const s = vert ? pickSplit(reg.x0, reg.x1, cfg.mn, reg.s.t, reg.s.b) : pickSplit(reg.y0, reg.y1, cfg.mn, reg.s.l, reg.s.r);
     const [a, b] = cut(reg, vert, s, depth === 0 && Math.min(w, h) > 40 ? 2 : 1);
     subdivide(a, d, depth + 1); subdivide(b, d, depth + 1);
   };
   dregs.forEach((r, i) => subdivide(r, mine[i], 0));
+  // the ring road stops where it meets the inner street at each cut, and the gap gets back the ground the
+  // town was built over, up to a verge of grass beside the inner streets
+  for (const c of o.cuts) {
+    const h = c.k[0] === 't' ? rT : rB, v = c.k[1] === 'l' ? rL : rR, left = c.k[1] === 'l', top = c.k[0] === 't';
+    if (left) { h.a = c.x1; h.ea = c.iv.hw; h.nodes = h.nodes.filter(p => p >= c.x1); } else { h.b = c.x0; h.eb = c.iv.hw; h.nodes = h.nodes.filter(p => p <= c.x0); }
+    if (top) { v.a = c.y1; v.ea = c.ih.hw; v.nodes = v.nodes.filter(p => p >= c.y1); } else { v.b = c.y0; v.eb = c.ih.hw; v.nodes = v.nodes.filter(p => p <= c.y0); }
+    const xa = left ? X0 - 3 : c.x0 + c.iv.hw + 1, xb = left ? c.x1 - c.iv.hw - 1 : X1 + 4, ya = top ? Y0 - 3 : c.y0 + c.ih.hw + 1, yb = top ? c.y1 - c.ih.hw - 1 : Y1 + 4;
+    for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) { const i = y * TW + x; tiles[i] = land[i]; aux[i] = 0; }
+  }
 
   // ---- gates: where the roads from the countryside meet the ring road
   const sideStrip = { n: rT, s: rB, w: rL, e: rR };

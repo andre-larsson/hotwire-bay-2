@@ -11,8 +11,8 @@ export default async ({ evaluate, sleep }) => {
   await ev(`G.god = true; S.rank = 12; S.cash = 1e6; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   let fails = 0;
   const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };
-  // the village you start in has no fast cars or bikes, parked or driving, but the city does
-  check('calm start', await ev(`const fast = G.vehicles.filter(v => v.type !== 'police' && v.t.max > CALM_MAX).map(v => v.type), city = W.districts.find(d => d.type === 'downtown');
+  // the village you start in has no fast cars or bikes, parked or driving, but the city does (boats at the piers are not counted)
+  check('calm start', await ev(`const fast = G.vehicles.filter(v => v.type !== 'police' && !v.t.boat && v.t.max > CALM_MAX).map(v => v.type), city = W.districts.find(d => d.type === 'downtown');
     const o = { vehicles: G.vehicles.length, fast: fast.length, cityFast: mixAt(city.cx, city.cy, city.id).filter(m => VTYPES[m[0]].max > CALM_MAX).length };
     if (o.vehicles < 5 || fast.length || !o.cityFast) throw new Error('calm start: ' + JSON.stringify(o) + ' ' + fast.join(' ')); return o`));
   // fog: home is clear at the start and the far end of the county is not; going there clears it, the map

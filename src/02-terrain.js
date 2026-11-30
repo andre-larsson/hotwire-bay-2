@@ -78,7 +78,8 @@ function genTerrain(g) {
   // ---- the metropolis sits on the bay; the bay opens to the south or the north edge
   const bayS = R.chance(0.5), MW = 184, MH = 128;
   const mx0 = R.int(Math.round(TW * 0.3), Math.round(TW * 0.41)), my0 = bayS ? R.int(84, 108) : TH - MH - R.int(84, 108);
-  const metro = { id: 0, metro: true, kind: 'metro', dt: null, label: 'City', X0: mx0, Y0: my0, X1: mx0 + MW, Y1: my0 + MH, side: bayS ? 's' : 'n' };
+  // the city's name comes from a hash of the seed, not from R, so that naming it moved nothing else in a county
+  const metro = { id: 0, metro: true, kind: 'metro', dt: null, label: 'City', name: NM.city[thash(g.seed, 5309) % NM.city.length], X0: mx0, Y0: my0, X1: mx0 + MW, Y1: my0 + MH, side: bayS ? 's' : 'n' };
   metro.canalX = Math.round(lerp(metro.X0, metro.X1, R.range(0.38, 0.62)));
   const towns = g.towns = [metro];
   const hy = bayS ? metro.Y1 : metro.Y0, sg = bayS ? 1 : -1;
