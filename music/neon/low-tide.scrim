@@ -1,0 +1,159 @@
+title    Low Tide
+composer Slow Wipers
+about    A late-night cruise along the shore at low speed with the windows down: electric piano, a loose soft beat and a round fretless bass under a gentle synth lead, with the sea just audible.
+tempo    80
+beats    4
+steps    4        # 16 sixteenth steps per bar; one bar is 3 seconds
+swing    0.12
+reverb   0.4
+key      D dorian # the verses; the choruses and the bridge turn to D minor
+
+# the sea, low, under the whole piece
+bed   tide   sea      vol=0.3 bright=1.5 swell=14   # brighter, so the swells reach a small speaker
+
+# melody: a soft triangle lead, a flute for the counter-lines and the bridge
+voice lead   triangle vol=0.95 bright=0.8 att=0.03 rel=0.45 glide=0.12 rev=0.45
+voice flute  flute    vol=0.62 pan=-0.25 att=0.08 rel=0.3 rev=0.5
+# keys: a mellow piano as the electric piano, vibes for echoes of the hook
+voice ep     piano    vol=0.62 pan=-0.12 bright=0.5 rev=0.35
+voice tine   vibes    vol=0.5  pan=0.3 bright=0.8 rev=0.5
+voice glint  celesta  vol=0.28 pan=0.45 center=A5 chance=0.6 jitter=0.03 rev=0.6
+voice arp    square   vol=0.2  pan=0.35 center=A4 arp=updown rate=2 span=2 gate=0.45 bright=0.35 chance=0.9 rev=0.4
+# a wide pad: the lower notes on the left, the top note on the right
+voice padl   pad      vol=0.32 pan=-0.45 att=1.2 rel=2 bright=0.7 rev=0.6
+voice padr   pad      vol=0.4  pan=0.45 att=1.2 rel=2 bright=0.7 rev=0.6
+voice bass   fretless vol=0.9  bright=1.4 rev=0.1
+# the beat
+voice kick   kick     vol=0.8
+voice snare  snare    vol=0.38 pan=-0.05 rev=0.5
+voice clap   clap     vol=0.22 pan=0.08 rev=0.5
+voice rim    rim      vol=0.42 pan=0.12 rev=0.3
+voice ghost  rim      vol=0.22 pan=0.15 chance=0.45 jitter=0.012 rev=0.3
+voice shaker shaker   vol=0.3  pan=0.35 chance=0.85 jitter=0.015
+voice hat    hat      vol=0.22 pan=-0.3 chance=0.9 jitter=0.01
+voice ohat   ohat     vol=0.16 pan=-0.3
+voice surf   surf     vol=0.4
+
+# punch for the kick above the door speaker's low cut, presence for the bass, a clean low end
+eq kick  peak=120,+3,1.2
+eq bass  peak=180,+2,1
+eq padl  highpass=180
+eq padr  highpass=180
+eq ep    highpass=110
+
+# ============================================================= intro: the Dm9-G9 vamp, the hook hinted on vibes (4 bars)
+pattern intro
+harmony | Dm9 | G9 | Dm9 | G9 |
+ep      | F3+A3+C4+E4:16 | F3+A3+B3+D4:16 | F3+A3+C4+E4:9 .:1 F3+A3+C4+E4?:6 | F3+A3+B3+D4:9 .:1 F3+A3+B3+D4?:6 |
+padl    | A3+F4:16 | B3+F4:16 | A3+F4:16 | B3+F4:16 |
+padr    | C5:16 | D5:16 | C5:16 | D5:16 |
+tine    | _ | _ | A4:3 C5:3 D5:2 E5:6 .:2 | D5:3 B4:3 G4:2 A4:8 |
+bass    | _ | _ | D2:16 | G2:12 F2:2 E2:2 |
+shaker  | _ | _ | o.o. o.o. o.o. o.o. | x.ox x.ox x.ox x.oo |
+rim     | _ | _ | _ | .... .... .... ..oo |
+surf    | X... .... .... .... | _ | _ | _ |
+
+# ============================================================= verse: the hook on the lead, rim and shaker (8 bars)
+pattern verse
+harmony | Dm9 | G9 | Dm9 | G9 | Fmaj9 | Em7 | Dm9 | Am7 |
+lead    | A4:3 C5:3 D5:2 E5:6 .:2 | D5:3 B4:3 G4:2 A4:8 | A4:3 C5:3 D5:2 F5:4 E5:2 C5:2 | D5:3 B4:3 A4:2 B4:4 D5:2 E5:2 |
+lead    | A5:6 G5:2 E5:8 | G5:6 E5:2 D5:8 | F5:3 E5:3 D5:2 A4:8 | .:16 |
+tine    | _ | _ | _ | _ | _ | _ | _ | {E5 G5}:3 C5:3 A4:2 {G4 E4}:8 |
+ep      | F3+A3+C4+E4:9 .:1 F3+A3+C4+E4?:6 | F3+A3+B3+D4:9 .:1 F3+A3+B3+D4?:6 | F3+A3+C4+E4:9 .:1 F3+A3+C4+E4?:6 | F3+A3+B3+D4:9 .:1 F3+A3+B3+D4?:6 |
+ep      | A3+C4+E4+G4:9 .:1 A3+C4+E4+G4?:6 | B3+D4+E4+G4:9 .:1 B3+D4+E4+G4?:6 | C4+E4+F4+A4:9 .:1 C4+E4+F4+A4?:6 | C4+E4+G4+A4:9 .:1 C4+E4+G4+A4?:6 |
+padl    | A3+F4:16 | B3+F4:16 | A3+F4:16 | B3+F4:16 | E4+A4:16 | D4+G4:16 | C4+F4:16 | C4+E4:16 |
+padr    | C5:16 | D5:16 | C5:16 | D5:16 | C5:16 | B4:16 | A4:16 | G4:16 |
+bass    | D2:7 .:3 D2:2 F2:2 G2:2 | G2:7 .:3 G2:2 F2:2 E2:2 | D2:7 .:3 D2:2 F2:2 G2:2 | G2:7 .:3 B2:2 A2:2 G2:2 |
+bass    | F2:7 .:3 C3:2 A2:2 F2:2 | E2:7 .:3 B2:2 G2:2 E2:2 | D2:7 .:3 D2:2 A2:2 C3:2 | A2:7 .:3 E2:2 G2:2 A2:2 |
+kick    | X... .... ..x. .... | X... ...x ..x. .... | X... .... ..x. .... | X... ...x ..x. ..x. |
+kick    | X... .... ..x. .... | X... ...x ..x. .... | X... .... ..x. .... | X... ...x .x.. .... |
+rim     | .... x... .... x... | % | % | % | % | % | % | .... x... .... x.x. |
+ghost   | ..o. ...o ..o. .o.o | % | % | % | % | % | % | % |
+shaker  | x.ox x.ox x.ox x.ox | % | % | % | % | % | % | % |
+
+# ============================================================= chorus: the lift to D minor, a soaring line, soft snare (8 bars)
+pattern chorus
+key     D minor
+harmony | Bbmaj9 | C6 | Am7 | Dm9 | Bbmaj9 | C6 | Gm9 | A7sus4 |
+lead    | F5:4 ~A5:8 G5:2 F5:2 | E5:4 G5:8 F5:2 E5:2 | E5:8 C5:4 A4:4 | C5:4 D5:12 |
+lead    | F5:4 ~A5:8 G5:2 F5:2 | E5:4 G5:8 A5:2 C6:2 | D6:6 C6:2 Bb5:4 A5:4 | A5:12 .:4 |
+tine    | _ | _ | _ | .:8 F5:3 A5:3 C6:2 | _ | _ | _ | .:8 E5:3 D5:3 A4:2 |
+ep      | D4+F4+A4+C5:6 D4+F4+A4+C5?:4 D4+F4+A4+C5:6 | E4+G4+A4+C5:6 E4+G4+A4+C5?:4 E4+G4+A4+C5:6 | C4+E4+G4+A4:6 C4+E4+G4+A4?:4 C4+E4+G4+A4:6 | C4+E4+F4+A4:6 C4+E4+F4+A4?:4 C4+E4+F4+A4:6 |
+ep      | D4+F4+A4+C5:6 D4+F4+A4+C5?:4 D4+F4+A4+C5:6 | E4+G4+A4+C5:6 E4+G4+A4+C5?:4 E4+G4+A4+C5:6 | Bb3+D4+F4+A4:6 Bb3+D4+F4+A4?:4 Bb3+D4+F4+A4:6 | G3+A3+D4+E4:16 |
+padl    | D4+A4:16 | E4+A4:16 | = | D4+F4:16 | D4+A4:16 | E4+A4:16 | D4+Bb4:16 | D4+A4:16 |
+padr    | F5:16 | C5:16 | = | A4:16 | F5:16 | C5:16 | F5:16 | E5:16 |
+bass    | Bb2:7 .:3 F2:2 A2:2 Bb2:2 | C3:7 .:3 G2:2 E2:2 G2:2 | A2:7 .:3 A2:2 G2:2 E2:2 | D2:7 .:3 D2:2 F2:2 A2:2 |
+bass    | Bb2:7 .:3 F2:2 A2:2 Bb2:2 | C3:7 .:3 C3:2 Bb2:2 A2:2 | G2:7 .:3 D2:2 F2:2 G2:2 | A2:7 .:3 A2:2 G2:2 E2:2 |
+kick    | X... .... ..x. .... | X... ...x ..x. .... | X... .... ..x. .... | X... ...x ..x. ..x. |
+kick    | X... .... ..x. .... | X... ...x ..x. .... | X... .... ..x. .... | X... .... x... .... |
+snare   | .... x... .... x... | % | % | % | % | % | % | .... x... .... x.oo |
+ghost   | ..o. ...o ..o. .o.o | % | % | % | % | % | % | % |
+shaker  | x.ox x.ox x.ox x.ox | % | % | % | % | % | % | % |
+
+# ============================================================= interlude: the beat halves, the hook rings on vibes an octave up (4 bars)
+pattern inter
+harmony | Dm9 | G9 | Dm9 | G9 |
+tine    | A5:3 C6:3 D6:2 E6:6 .:2 | D6:3 B5:3 G5:2 A5:8 | A5:3 C6:3 D6:2 F6:4 E6:2 C6:2 | D6:3 B5:3 A5:2 B5:8 |
+ep      | F3+A3+C4+E4:9 .:1 F3+A3+C4+E4?:6 | F3+A3+B3+D4:9 .:1 F3+A3+B3+D4?:6 | F3+A3+C4+E4:9 .:1 F3+A3+C4+E4?:6 | F3+A3+B3+D4:9 .:1 F3+A3+B3+D4?:6 |
+padl    | A3+F4:16 | B3+F4:16 | A3+F4:16 | B3+F4:16 |
+padr    | C5:16 | D5:16 | C5:16 | D5:16 |
+bass    | D2:16 | G2:16 | D2:16 | G2:12 F2:2 E2:2 |
+kick    | X... .... .... .... | X... .... ..x. .... | X... .... .... .... | X... .... ..x. .... |
+rim     | .... .... x... .... | % | % | .... .... x... ..oo |
+shaker  | x.ox x.ox x.ox x.ox | % | % | % |
+
+# ============================================================= verse 2: the hook again, a flute line under it, hats (8 bars)
+pattern verse2 from verse
+mute    tine
+flute   | .:8 C5:6 .:2 | .:8 F4:8 | .:8 A4:8 | .:8 G4:4 B4:4 |
+flute   | C5:8 A4:8 | B4:8 G4:8 | A4:8 F4:8 | C5:3 D5:3 E5:2 G5:6 .:2 |
+hat     | x.x. x.x. x.x. x.x. | % | % | % | % | % | % | x.x. x.x. x.xx x.x. |
+
+# ============================================================= chorus 2: the same lift with a square-wave arpeggio and hats (8 bars)
+pattern chorus2 from chorus
+arp     | [*]:16 | % | % | % | % | % | % | [*]:12 .:4 |
+hat     | x.x. x.x. x.x. x.x. | % | % | % | % | % | % | x.x. x.x. x.x. .... |
+
+# ============================================================= bridge: the beat drops out, falling maj7 chords, the flute takes the tune (8 bars)
+pattern bridge
+key     D minor
+harmony | Gm9 | Fmaj9 | Ebmaj9 | Dm9 | Gm9 | Fmaj9 | Ebmaj9 | A7sus4 |
+flute   | D5:6 F5:2 A5:8 | G5:6 E5:2 C5:8 | F5:6 D5:2 Bb4:8 | A4:12 .:4 |
+flute   | Bb4:3 D5:3 F5:2 A5:6 .:2 | G5:3 E5:3 C5:2 E5:8 | G4:3 Bb4:3 D5:2 F5:6 G5:2 | A5:8 G5:4 E5:4 |
+glint   | .:4 {chord}:4 .:2 {chord}:2 .:4 | % | % | % | % | % | % | .:16 |
+ep      | Bb3+D4+F4+A4:16 | A3+C4+E4+G4:16 | G3+Bb3+D4+F4:16 | F3+A3+C4+E4:16 |
+ep      | Bb3+D4+F4+A4:9 .:1 Bb3+D4+F4+A4?:6 | A3+C4+E4+G4:9 .:1 A3+C4+E4+G4?:6 | G3+Bb3+D4+F4:9 .:1 G3+Bb3+D4+F4?:6 | G3+A3+D4+E4:16 |
+padl    | D4+Bb4:16 | C4+A4:16 | Bb3+G4:16 | A3+F4:16 | D4+Bb4:16 | C4+A4:16 | Bb3+G4:16 | A3+E4:16 |
+padr    | F5:16 | E5:16 | D5:16 | C5:16 | F5:16 | E5:16 | D5:16 | D5:16 |
+bass    | G2:16 | F2:16 | Eb2:16 | D2:16 |
+bass    | G2:7 .:3 D2:2 F2:2 G2:2 | F2:7 .:3 C2:2 E2:2 F2:2 | Eb2:7 .:3 Eb2:2 F2:2 G2:2 | A2:7 .:3 E2:2 G2:2 A2:2 |
+kick    | _ | _ | _ | _ | X... .... ..x. .... | X... ...x ..x. .... | X... .... ..x. .... | X... .... x... .... |
+rim     | _ | _ | .... .... x... .... | .... .... x... .... | .... x... .... x... | % | % | .... x... .... .... |
+snare   | _ | _ | _ | _ | _ | _ | _ | .... .... o.o. oxxX |
+shaker  | x.o. x.o. x.o. x.o. | % | % | % | x.ox x.ox x.ox x.ox | % | % | % |
+surf    | X... .... .... .... | _ | _ | _ | _ | _ | _ | _ |
+
+# ============================================================= last chorus: the flute in thirds under the lead, the hook answers on vibes, claps (8 bars)
+pattern chorus3 from chorus2
+flute   | D5:4 F5:8 E5:2 D5:2 | C5:4 E5:8 D5:2 C5:2 | C5:8 A4:4 E4:4 | A4:4 F4:12 |
+flute   | D5:4 F5:8 E5:2 D5:2 | C5:4 E5:8 F5:2 A5:2 | Bb5:6 A5:2 G5:4 F5:4 | E5:12 .:4 |
+tine    | _ | _ | _ | .:4 A5:3 C6:3 D6:2 E6:4 | _ | _ | _ | .:4 D6:3 E6:3 D6:2 A5:4 |
+clap    | .... x... .... x... | % | % | % | % | % | % | % |
+ohat    | .... ..x. .... ..x. | % | % | % | % | % | % | .... ..x. .... .... |
+
+# ============================================================= outro: the hook one last time, then Dm9 held to ring out (6 bars)
+pattern outro
+harmony | Dm9 | G9 | Bbmaj9 | A7sus4 | Dm9 | = |
+lead    | A4:3 C5:3 D5:2 E5:6 .:2 | D5:3 B4:3 G4:2 A4:8 | .:16 | .:16 | A4:3 C5:3 D5:10 | -:12 .:4 |
+tine    | _ | _ | F5:3 D5:3 C5:2 A4:8 | G4:3 A4:3 D5:2 E5:8 | .:8 A5:3 C6:3 D6:2 | E6:12 .:4 |
+ep      | F3+A3+C4+E4:9 .:1 F3+A3+C4+E4?:6 | F3+A3+B3+D4:9 .:1 F3+A3+B3+D4?:6 | D4+F4+A4+C5:16 | G3+A3+D4+E4:16 | D3+A3+C4+E4:16 | = |
+padl    | A3+F4:16 | B3+F4:16 | D4+A4:16 | = | = | = |
+padr    | C5:16 | D5:16 | F5:16 | E5:16 | F5:16 | = |
+bass    | D2:7 .:3 D2:2 F2:2 G2:2 | G2:7 .:3 D2:2 F2:2 A2:2 | Bb2:16 | A2:16 | D2:16 | = |
+kick    | X... .... ..x. .... | X... ...x ..x. .... | X... .... .... .... | _ | x... .... .... .... | _ |
+rim     | .... x... .... x... | % | .... .... x... .... | _ | _ | _ |
+shaker  | x.ox x.ox x.ox x.ox | % | x.o. x.o. x.o. x.o. | x... x... x... .... | _ | _ |
+surf    | _ | _ | _ | _ | X... .... .... .... | _ |
+
+cue song
+play intro verse chorus inter verse2 chorus2 bridge chorus3 outro

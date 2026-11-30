@@ -1,9 +1,17 @@
-Make a complete song, about 3 minutes long, with sung vocals in English.
+Make a complete song with sung vocals in English, about 3 minutes long, titled "My Old Ox".
 
-What it is for: one song on a fictional radio station in a video game. The game, Hotwire Bay 2, is a light-hearted, cartoonish top-down driving game set in a sunny coastal county: a city on a bay, beach resorts, farm towns with lavender and sunflower fields, a fishing village, highways and a speedway. Players borrow cars without asking, outrun the police and do odd jobs. The song plays on the car radio, on the station "Gravel 97.3" (country and blues), while the player drives. It is a comedy song: a loving parody of country and trucker songs, performed completely straight by a first-class band, with funny words sung clearly enough to follow.
+Sound: gentle but crisp bluegrass-country waltz in 3/4 time, 88 BPM, key of C major. A rolling banjo picked bright and snappy, a mandolin chopping on beats two and three, fiddle, acoustic guitar, an upright bass slapped on beat one. Two male voices in warm, close harmony. A sincere love song to an old tractor.
 
-Title: "My Old Ox"
-Style: gentle bluegrass-country waltz in 3/4 time, 88 BPM, key of C major. Banjo, mandolin, fiddle, acoustic guitar, upright bass. Two male voices in warm, close harmony. A sincere love song to an old tractor.
+The hook: The banjo plays a little putt-putt-putt figure like an old tractor engine idling. It opens the song and comes back after every chorus. "My Old Ox" is a big, simple two-voice line that falls to a low, rumbling bass note on "Ox". The mandolin solo is fast and dazzling. The last verse drops to the voices and one guitar, then the whole band comes in for a slow last chorus, and the banjo's engine figure sputters to a stop.
+
+Make it a standout, not background music:
+- A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
+- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
+- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+
+It plays on "Gravel 97.3" (country and blues), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
 
 Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
@@ -37,4 +45,4 @@ That's just me and my Old Ox, ploughin' still
 
 [Chorus]
 
-Avoid: imitating any real singer or band, explicit language, silence at the start, a long fade-out (end on a clear final note), radio DJ talk, car sound effects.
+Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.

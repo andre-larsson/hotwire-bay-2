@@ -66,9 +66,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Car radio.** Seven stations, and every vehicle has its own on, picked by
   its kind: the cab has its favourite, a sports car another. Rap on Curbside
   99.1, jazz fusion on Odd Meter 103.3, sea metal on Redline 105.9 (all three
-  with songs from [Brinelight](https://andre-larsson.github.io/brinelight/)), synthesised
-  music on Neon 88.1, and Bay Talk 1090 AM, which reads the county's news,
-  takes calls about stolen cars and runs adverts in your browser's own voices.
+  with songs from [Brinelight](https://andre-larsson.github.io/brinelight/)), synthwave and
+  eighties metal on Neon 88.1, and RoboTalk 1090 AM, which reads the county's news,
+  takes calls about stolen cars and runs adverts in your browser's own robotic voices.
   Country and the classics come on the air as their songs are recorded. `R`,
   or a click on the station name in the car box, moves up the dial.
 - **Your own character.** Build, skin, hair, headwear, top, trousers and
@@ -136,7 +136,9 @@ the buttons on the right. Pinch with two fingers to zoom.
 ## Working on it
 
 The source is plain JavaScript with no dependencies and no build step.
-`index.html` loads the files in `src/` as classic scripts, in file-name order.
+`index.html` loads the files in `src/` as classic scripts, in file-name order,
+after [musicbox](https://github.com/andre-larsson/musicbox), which plays the
+radio's instrumental pieces from text scores (bundled in `vendor/musicbox/`).
 They share one global scope, so there are no imports.
 
 | File | Contents |
@@ -156,6 +158,8 @@ They share one global scope, so there are no imports.
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
 | `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
+| `15-scores.js` | The radio's instrumental pieces, as scores (written by `tools/radio.mjs scores` from `music/`) |
+| `15-tracks.js` | The radio's recorded songs in `radio/` (written by `tools/radio.mjs import`) |
 | `16-main.js` | Game state, spawning, weather, the loop, boot |
 
 Tests (the browser ones need `google-chrome` on the path):
@@ -174,7 +178,7 @@ node tools/serve.mjs                            # serves the folder at http://lo
 ```
 
 A push to `main` runs the syntax and generator checks and then publishes
-`index.html`, `style.css` and `src/` to GitHub Pages
+`index.html`, `style.css`, `src/`, `vendor/` and `radio/` to GitHub Pages
 (`.github/workflows/pages.yml`).
 
 Add `--mobile --w 390 --h 844` to a `drive.mjs` run for a phone-sized touch

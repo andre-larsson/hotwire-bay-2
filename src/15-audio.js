@@ -2,7 +2,8 @@
 // ---------------------------------------------------------------------------
 // Sound: everything is synthesised with WebAudio, except the car radio's
 // recorded songs, which play from radio/, and its talk station, which the
-// browser speaks.
+// browser speaks. The radio's instrumental pieces are musicbox scores,
+// synthesised too (vendor/musicbox/musicbox.js).
 // ---------------------------------------------------------------------------
 const AU = { ctx: null, out: null, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
@@ -94,10 +95,10 @@ function stepAudio() {
 }
 
 // ---- car radio ---------------------------------------------------------------
-// Seven stations, in the order of the dial. A music station plays a shuffled list of pieces, synthesised ones
-// (PIECES) and recorded songs (TRACKS, radio/<key>/<id>.mp3, listed in 15-tracks.js), one after another on the
-// game clock, whether anybody listens or not, so you tune in partway through. Bay Talk reads a script with the
-// browser's speech instead. A station with nothing to play is off the air.
+// Seven stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
+// (SCORES, in 15-scores.js, from music/<key>/<id>.scrim) and recorded songs (TRACKS, radio/<key>/<id>.mp3, listed
+// in 15-tracks.js), one after another on the game clock, whether anybody listens or not, so you tune in partway
+// through. RoboTalk reads a script with the browser's speech instead. A station with nothing to play is off the air.
 const STATIONS = [
   { key: 'classical', name: 'Overture 87.7', genre: 'Classics, with words' },
   { key: 'neon', name: 'Neon 88.1', genre: 'Synthwave and the eighties' },
@@ -105,18 +106,10 @@ const STATIONS = [
   { key: 'hiphop', name: 'Curbside 99.1', genre: 'Hip-hop and pop' },
   { key: 'fusion', name: 'Odd Meter 103.3', genre: 'Jazz fusion' },
   { key: 'rock', name: 'Redline 105.9', genre: 'Rock and metal' },
-  { key: 'talk', name: 'Bay Talk 1090 AM', genre: 'News, calls and adverts', talk: true },
+  { key: 'talk', name: 'RoboTalk 1090 AM', genre: 'News, calls and adverts, read by computers', talk: true },
 ];
 const STATION = {};
 for (const s of STATIONS) STATION[s.key] = s;
-// Synthesised pieces, played by a small step sequencer for `bars` bars: a tempo, four chords (one bar each) and a
-// pattern per voice, in sixteenth notes. `seed` varies the notes that a '?' picks.
-const PIECES = [
-  { st: 'neon', id: 'neon-mile', title: 'Neon Mile', by: 'The Night Shift', seed: 0, bpm: 104, bars: 48, chords: [[57, 0, 3, 7], [53, 0, 4, 7], [48, 0, 4, 7], [55, 0, 4, 7]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx', bass: 'x.x.x.x.x.x.x.xx', lead: '0.1.2.1.3.2.1.2.', bassW: 'sawtooth', leadW: 'square', pad: false },
-  { st: 'neon', id: 'krust', title: 'Krust', by: 'The Night Shift', seed: 1, bpm: 128, bars: 64, chords: [[52, 0, 7, 12], [55, 0, 7, 12], [57, 0, 7, 12], [50, 0, 7, 12]], kick: 'x.....x.x.......', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.x.', bass: 'x..x..x.x..x.x..', lead: '0..0.2..0..3.2..', bassW: 'sawtooth', leadW: 'sawtooth', pad: false },
-  { st: 'neon', id: 'low-tide', title: 'Low Tide', by: 'The Night Shift', seed: 2, bpm: 80, bars: 32, chords: [[50, 0, 3, 7, 10], [55, 0, 4, 7, 10], [48, 0, 4, 7, 11], [57, 0, 3, 7, 10]], kick: 'x.........x.....', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.....x...x.....', lead: '?...?.?...?..?..', bassW: 'triangle', leadW: 'triangle', pad: true },
-];
-for (const p of PIECES) p.d = p.bars * 240 / p.bpm;   // seconds, at four beats a bar
 // What each kind of vehicle tends to have on, as weights. Every station on the air gets 0.15 besides, so any car
 // can surprise you. A vehicle picks its station the first time you get in (`v.radio`) and keeps it, also in the
 // garage.
@@ -152,12 +145,13 @@ const RADIO_MIX = {
 };
 // `vid`: the vehicle the radio last played in. `slot`: the station and turn of what is playing (a station can play
 // the same piece twice in a row). `el`: the media element of the recorded songs, `out` its gain when it goes
-// through WebAudio. `sched`: where each station is.
-const RADIO = { on: false, next: 0, step: 0, vid: 0, slot: '', cur: null, el: null, out: null, seek: -1, tryT: 0, sched: {} };
-// REC_GAIN: the songs (at -16 LUFS) a little above the synthesised pieces, measured in the browser: 0.6 put them
-// some 9 dB louder.
-const REC_GAP = 1.5, REC_GAIN = 0.28;   // seconds of air between two pieces
-const playlist = key => PIECES.filter(p => p.st === key).concat(TRACKS.filter(t => t.st === key && !t.bad));
+// through WebAudio. `mb`: the musicbox player of the scores, `mbSlot` the slot it plays, `mbOut` its gain.
+// `sched`: where each station is.
+const RADIO = { on: false, vid: 0, slot: '', cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, sched: {} };
+// REC_GAP: seconds of air between two pieces. REC_GAIN: the level of the songs (at -16 LUFS) and MB_GAIN that of the
+// scores, measured in the browser.
+const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;
+const playlist = key => SCORES.filter(p => p.st === key && !p.bad).concat(TRACKS.filter(t => t.st === key && !t.bad));
 const onAir = () => STATIONS.filter(s => (s.talk ? !!talkCast() : playlist(s.key).length > 0));
 function carStation(v) {
   const air = onAir();
@@ -170,42 +164,8 @@ function carStation(v) {
   return STATION[v.radio] || null;
 }
 
-const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-function rTone(freq, t, dur, type, vol, slide) {
-  const a = AU.ctx, o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(AU.music); o.start(t); o.stop(t + dur + 0.03);
-}
-function rNoise(t, dur, vol, freq, q, type) {
-  const a = AU.ctx, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-  s.buffer = AU.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f); f.connect(g); g.connect(AU.music); s.start(t, Math.random() * 0.5, dur + 0.05);
-}
-function stepSynth(now, st) {
-  const sd = 60 / st.bpm / 4;
-  if (RADIO.next < now) RADIO.next = now + 0.06;
-  while (RADIO.next < now + 0.14) {
-    const n = RADIO.step++, i = n % 16, bar = Math.floor(n / 16), ch = st.chords[bar % 4], t = RADIO.next, fill = bar % 4 === 3 && i >= 12;
-    RADIO.next += sd;
-    if (bar >= st.bars) continue;   // the piece is over: the station is quiet until the next one
-    if (st.kick[i] === 'x') rTone(150, t, 0.16, 'sine', 0.9, 42);
-    if (st.snare[i] === 'x' || (fill && i % 2 === 0)) { rNoise(t, 0.13, st.pad ? 0.25 : 0.45, 1900, 0.7, 'bandpass'); rTone(190, t, 0.06, 'triangle', 0.2, 120); }
-    if (st.hat[i] === 'x') rNoise(t, 0.035, st.pad ? 0.1 : 0.16, 7000, 1.2, 'highpass');
-    if (st.bass[i] === 'x') rTone(mtof(ch[0] - 12 + (i === 14 && !st.pad ? 12 : 0)), t, sd * (st.pad ? 3.5 : 1.7), st.bassW, st.pad ? 0.5 : 0.34);
-    const l = st.lead[i];
-    if (l !== '.') {
-      const h = thash(n * 7 + 3, bar % 8 + st.seed * 31), deg = l === '?' ? h % (ch.length - 1) : +l;
-      if (l !== '?' || bar % 2 === 0 || h % 3) rTone(mtof(ch[0] + (deg + 1 < ch.length ? ch[deg + 1] : 12) + 12), t, sd * (st.pad ? 3 : 1.5), st.leadW, st.pad ? 0.2 : 0.11);
-    }
-    if (st.pad && i === 0) for (let k = 1; k < ch.length; k++) rTone(mtof(ch[0] + ch[k]), t, sd * 15, 'sine', 0.085);
-    if (!st.pad && i === 0 && bar % 2 === 0) for (let k = 1; k < 3; k++) rTone(mtof(ch[0] + ch[k]), t, sd * 7, 'triangle', 0.07);
-  }
-}
-
 // Where a music station is now: its piece (`t`), how far into it (`pos`), and the turn (`n`). `t0` is when the
-// current piece began. While you listen to a recorded song, the song itself keeps the clock.
+// current piece began. While you listen, the song or the score itself keeps the clock.
 const trackUrl = t => 'radio/' + t.st + '/' + t.id + '.mp3';
 function shuffled(list, last) {
   const a = list.slice();
@@ -234,24 +194,49 @@ function onNow(st) { if (st.talk) return TALK.show || st.genre; const a = nowOn(
 function stepRadio(now, st) {
   stepTalk(st && st.talk ? st : null);
   const a = st && !st.talk ? nowOn(st.key) : null, t = a && a.t, el = RADIO.el;
-  const playing = !!t && !t.bpm && RADIO.slot === a.slot && !!el && !el.paused;
+  const playing = !!t && RADIO.slot === a.slot && (t.score ? !!RADIO.mb && RADIO.mb.state.playing : !!el && !el.paused);
   const gap = !a || a.pos < 0 || (a.pos > t.d - 0.3 && !playing);   // between two pieces: nothing to start
   if (a && !gap && RADIO.slot !== a.slot) {   // a piece begins, or you tune in to one
     if (RADIO.slot.split(':')[0] === st.key && RADIO.cur !== t) toast('♪ ' + t.title + ' · ' + t.by);   // the next one on the station you have on
-    RADIO.slot = a.slot; RADIO.cur = t; RADIO.next = 0;
-    if (!t.bpm) { const e = recEl(); RADIO.seek = a.pos; RADIO.tryT = 0; e.src = trackUrl(t); }
+    RADIO.slot = a.slot; RADIO.cur = t;
+    if (!t.score) { const e = recEl(); RADIO.seek = a.pos; RADIO.tryT = 0; e.src = trackUrl(t); }
     if ('mediaSession' in navigator && window.MediaMetadata) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.by, album: st.name }); } catch (err) { /* no lock-screen title, then */ }
   }
   const mine = a && !gap && RADIO.slot === a.slot;
-  if (mine && t.bpm) { if (!RADIO.next) RADIO.step = Math.floor(a.pos * t.bpm / 15); stepSynth(now, t); } else RADIO.next = 0;
-  stepRec(mine && !t.bpm ? a : null);
+  stepScore(mine && t.score ? a : null);
+  stepRec(mine && !t.score ? a : null);
+}
+// The musicbox piece of this frame, or null to stop it. One player, on the game's AudioContext, through the same
+// door speaker as the songs. A piece starts where the station is, so tuning in late starts it partway.
+function stepScore(a) {
+  const mb = RADIO.mb;
+  if (!a) { if (RADIO.mbSlot) { RADIO.mbSlot = ''; if (mb) mb.stop(0.25); } return; }
+  if (!mb && !mbPlayer()) return;
+  if (RADIO.mbSlot !== a.slot) {
+    RADIO.mbSlot = a.slot;
+    try {
+      if (!a.t.song) a.t.song = Musicbox.compile(a.t.score);
+      RADIO.mb.load(a.t.song);
+      RADIO.mb.play('song', { part: 'intro', time: a.pos });
+    } catch (err) { a.t.bad = true; RADIO.slot = ''; RADIO.mbSlot = ''; }   // a score that does not compile: skip it
+    return;
+  }
+  const s = RADIO.mb.state;
+  if (s.playing) a.s.t0 = G.time - s.time;
+}
+function mbPlayer() {
+  if (!AU.ctx || !window.Musicbox) return null;
+  const a = AU.ctx, hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = RADIO.mbOut = a.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 90; lp.type = 'lowpass'; lp.frequency.value = 6500; g.gain.value = MB_GAIN;
+  hp.connect(lp); lp.connect(g); g.connect(AU.out);
+  return (RADIO.mb = new Musicbox.MusicPlayer({ context: a, destination: hp }));
 }
 function recEl() {
   if (RADIO.el) return RADIO.el;
   const e = RADIO.el = new Audio();
   e.preload = 'auto';
   e.addEventListener('loadedmetadata', () => { if (RADIO.seek >= 0) { e.currentTime = Math.max(0, Math.min(RADIO.seek, e.duration - 1)); RADIO.seek = -1; } });
-  e.addEventListener('error', () => { const t = RADIO.cur; if (t && !t.bpm && e.src.endsWith(trackUrl(t))) { t.bad = true; RADIO.slot = ''; } });   // a missing file: skip it
+  e.addEventListener('error', () => { const t = RADIO.cur; if (t && !t.score && e.src.endsWith(trackUrl(t))) { t.bad = true; RADIO.slot = ''; } });   // a missing file: skip it
   // Through the door speaker, like the synthesised pieces, but less muffled. A page opened from a file cannot route
   // a media element through WebAudio (the browser silences it), so there it plays straight, at the same level.
   if (AU.ctx && location.protocol !== 'file:') try {
@@ -288,12 +273,13 @@ function radioUnlock() {
   if (p && p.then) p.then(() => { if (e.src === url) e.pause(); }, () => {});
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
 }
-function radioHush() { if (RADIO.el && !RADIO.el.paused) RADIO.el.pause(); stepTalk(null); }   // the tab is hidden, and no frame runs to stop it
+function radioHush() { if (RADIO.el && !RADIO.el.paused) RADIO.el.pause(); stepScore(null); stepTalk(null); }   // the tab is hidden, and no frame runs to stop it
 
-// ---- Bay Talk ----------------------------------------------------------------
+// ---- RoboTalk ----------------------------------------------------------------
+// Its name owns up to the voices: the browser's speech sounds like a machine, so the station is run by machines.
 // A talk station, read by the browser's own speech from a script filled in from the county and what you do in
 // it. A provisional test of how the voices sound: they differ between browsers and devices, they skip the door
-// speaker (speech does not go through WebAudio), and a browser with no English voice has no Bay Talk. The browser
+// speaker (speech does not go through WebAudio), and a browser with no English voice has no RoboTalk. The browser
 // speaks one line at a time: `u` is the line being spoken, `until` a limit in case its end never reports.
 const TALK = { on: false, lines: [], i: 0, show: '', seg: 0, u: null, until: 0, waitT: 0, cast: null };
 function talkCast() {
@@ -336,7 +322,7 @@ function talkSegment(n) {
   const spots = W.pois.filter(p => p.name && p.d >= 0 && ['motel', 'clinic', 'hardware', 'dealer', 'modshop', 'garage', 'chop'].includes(p.type));
   if (kind === 'news') {
     const mins = Math.floor(G.clock) % 1440, held = D.filter(d => S.districts[d.id].owned), d = pick(D);
-    const lines = [H('Bay Talk, ten ninety AM. It is ' + Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') + ' in ' + city + ', and this is the news.')];
+    const lines = [H('RoboTalk, ten ninety AM, where every voice is a computer. It is ' + Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') + ' in ' + city + ', and this is the news.')];
     if (G.heat.level && v) lines.push(H('Police are looking for a ' + (COLOR_NAME[v.color] ? COLOR_NAME[v.color] + ' ' : '') + v.t.name + ', last seen around ' + placeName(P.x, P.y) + '. If you see it, do not try to stop it. Nobody else has managed.'));
     else lines.push(H('Police say ' + Math.max(3, S.stats.stolen + S.stats.jacked) + ' cars have gone missing in the county this year. They are following several leads. The leads have also gone missing.'));
     lines.push(held.length && Math.random() < 0.6 ? H('Shop owners in ' + pick(held).name + ' say a new crew is collecting at their doors, and nobody has seen the old one for days.') : H(cap(d.gang.name) + ' still run ' + d.name + ', and they would like everyone to know it.'));

@@ -9,7 +9,10 @@ The recorded songs of the car radio. This file is the source: edit a song here, 
 - `Batch:` is when to make a Gemini song: `1` puts every station on the air, `2` gives the thin stations
   variety, `3` is for later, and `shelved` is not planned (the station has enough).
 - `Genre:` under a song names the music it parodies, when the station mixes two kinds.
-- `Style:` goes into the prompt as it is. The newest take goes into the game, unless `Take: 2` picks take 2.
+- `Style:` is the sound: genre, tempo, key, instruments and voices. It goes into the prompt as it is.
+- `Hook:` is the song's trick: the catchy line, the gimmick, the stops and hits that make it stand out. Name
+  concrete musical events, not adjectives. `Avoid:` adds to the prompt's list of things to avoid.
+- The newest take goes into the game, unless `Take: 2` picks take 2.
 - The rest, up to the next heading, is the lyrics. `Instrumental.` alone makes an instrumental.
 
 Every melody made with Gemini is new, except on Overture 87.7, which sets new words to public-domain
@@ -22,6 +25,8 @@ Genre: classical music with new comic words
 ### hall-of-the-precinct-king · In the Hall of the Precinct King · The Bay Philharmonic and Chorus
 Batch: 1
 Style: orchestral comic piece built on the public-domain melody of Edvard Grieg's "In the Hall of the Mountain King" (1875), key of B minor. It starts very quiet and slow with pizzicato strings and bassoons, then gets faster and louder all the way through, from 80 to 180 BPM, to a frantic, crashing finale with cymbals and brass. A mixed opera chorus sings the words: whispering at first, shouting at the end, and a single quiet voice for the last line.
+Hook: The famous theme, note for note: B C# D E F# D F#, then E# C# E#, then E C E, played first by bassoons alone, staccato and sly. Each of the four parts plays the theme faster and louder than the last and adds instruments: bassoons and plucked basses, then all the strings, then the brass, then the whole orchestra with crashing cymbals and timpani on every downbeat. The chorus sings in tight, crisp rhythmic unison, spitting out the consonants like a drum, not long operatic vowels. Before the finale the orchestra stops dead for one beat of silence. After the last shouted "Catch him!" the orchestra hits one enormous chord and cuts off, and a lone quiet voice sings the last line.
+Avoid: operatic vibrato on every word, a slow, polite start that never builds
 
 [Part 1, quiet and slow]
 Someone took a car tonight
@@ -53,7 +58,9 @@ Catch him! Catch him! Catch him! Catch him!
 
 ### speed-shop-overture · The Speed Shop Overture · The Overture Players
 Batch: 1
-Style: fast orchestral galop built on the public-domain finale of Gioachino Rossini's "William Tell Overture" (1829), 152 BPM, key of E major. Galloping strings, trumpet fanfares, timpani and snare drum. A comic-opera chorus, with a male lead and a soprano, sings very fast patter words in the galloping rhythm.
+Style: breakneck orchestral galop built on the public-domain finale of Gioachino Rossini's "William Tell Overture" (1829), 152 BPM, key of E major. Strings galloping in machine-gun repeated notes, blazing trumpet fanfares, a shrieking piccolo, timpani and snare drum, and a percussion section of anvils, ratchets and a struck brake drum played in rhythm. A rapid-fire comic patter baritone, and a coloratura soprano who sings her verse at astonishing speed. Crisp diction, every word clear.
+Hook: The song opens with the famous galloping trumpet fanfare, alone and dry, then the orchestra crashes in. In the chorus the whole choir shouts each "Nitro!" as a hard, clipped hit on the downbeat with an anvil strike, and the rest of the line tumbles out in the galloping rhythm. Each chorus is a little faster than the last, until the players are barely holding on. The soprano ends her verse on a ridiculously high held note, answered by a cymbal crash. The finale: four "Nitro!" hits, one beat of total silence, then one last enormous "NITRO!" with every instrument, cut off dead.
+Avoid: slow grand-opera singing, long vowels, a soft or blurry orchestra
 
 [Fanfare]
 
@@ -84,7 +91,9 @@ Nitro! Nitro! Nitro! Nitro! NITRO!
 
 ### smash-a-dor · Smash-a-dor · The Bay Opera Company
 Batch: 1
-Style: comic grand-opera aria for a booming bass-baritone with orchestra and a male chorus, built on the public-domain melody of the "Toreador Song" from Georges Bizet's opera "Carmen" (1875). A swaggering march, 108 BPM, key of F minor moving to F major for the refrain. Brass, strings, castanets and timpani. Sung with enormous pomp.
+Style: swaggering comic aria on the public-domain melody of the "Toreador Song" from Georges Bizet's opera "Carmen" (1875), 108 BPM, key of F minor, the refrain in F major. A bullring band, not a polite opera house: blaring paso-doble trumpets, snare drum, tuba, timpani, and a flamenco section of castanets, hand-claps and stamping heels, recorded close and dry. A huge, chest-thumping bass-baritone showman who rolls his Rs and milks every word, and a rowdy male crowd as the chorus.
+Hook: In the refrain, every "Smash-a-dor!" is a hard shout from the crowd, hit with a brass stab, a cymbal and a bass drum together like two cars colliding, then answered by a crowd "Olé!". The verses run on castanets, claps and stamping heels alone, close-up and crisp, and the band crashes back in for the refrain. A wild paso-doble trumpet fanfare between the refrains. "Gold! Silver! Bronze!" are three separate full-band hits. The finale shouts "Smash! A! Dor!" as three hits, each louder, then a bar of silence and a single castanet click.
+Avoid: polite grand-opera singing with heavy vibrato on every word, a soft or blurry orchestra
 
 [Verse 1]
 In the scrapyard, where the cranes are sleeping
@@ -118,7 +127,9 @@ The game mixes these with synthesised pieces of its own.
 
 ### neon-getaway · Neon Getaway · The Shoulder Pads
 Batch: 1
-Style: 1980s synth-pop anthem, 118 BPM, key of B minor. Big gated-reverb drums, an analog synth bass arpeggio, bright synth brass stabs, chorused clean guitar, a saxophone solo. Earnest, soaring male lead with a female backing choir. A dramatic key change up a step for the last two choruses.
+Style: 1980s synth-pop anthem at full blast, 118 BPM, key of B minor. A huge gated-reverb snare that cracks like a gunshot, a punchy drum machine, a pulsing analog synth bass in eighth notes, sampler orchestra hits, bright synth-brass stabs, a chorused clean guitar, a screaming saxophone solo. An earnest, soaring male lead with a big female backing choir.
+Hook: The chorus starts with a stuttered vocal chop, "Ne-ne-ne-neon getaway!", and every "getaway" lands on an orchestra hit and a gated snare crack. Between the chorus lines a sawtooth synth lead plays a four-note counter-hook that slides up like a siren. The pre-chorus builds on a snare roll and stops dead for one full bar of silence before the chorus slams in. The saxophone solo climbs into screaming high notes. "And here comes the key change" is followed by a huge tom fill and the key change. The song ends on one orchestra hit and the echo of the snare.
+Avoid: soft, dreamy, washed-out synthwave, a polite mid-tempo groove
 
 [Verse 1]
 Midnight on the coast road, the city's in the mirror
@@ -231,7 +242,8 @@ Genre: country and blues
 ### weigh-station-sleeping · Weigh Station Sleeping · Dusty Kilometer
 Genre: country and trucker songs
 Batch: 1
-Style: classic trucker country, 104 BPM, key of G major. Train-beat drums, twangy electric guitar, pedal steel, fiddle, a boom-chick bass. A deep, warm baritone male storyteller. The intro is spoken like a call over a CB radio.
+Style: hard-driving trucker country, 104 BPM, key of G major. Snappy chicken-pickin' electric guitar with sharp, percussive attacks, a train-beat snare, a boom-chick bass, pedal steel, fiddle. A deep, warm baritone storyteller. The intro is spoken like a call over a crackly CB radio.
+Hook: A tight, twangy guitar riff that sounds like an engine turning over opens the song and answers every chorus line. After "Roll on by, roll on by" the band stops dead and the horn section answers with two loud, low blasts like a truck's air horn. Each chorus goes up a key, like shifting up a gear. The fiddle solo is a call-and-response duel with the guitar, faster and faster. The song ends with the riff, one hard stop, and the horn section's two blasts.
 
 [Intro]
 [Spoken] Breaker, breaker, this here's the Oxcart, haulin' a load of somethin' nobody told me about. Over.
@@ -269,7 +281,8 @@ But the weigh stations are sleepin', and I'm ready for the next load
 ### my-car-was-gone · My Car Was Gone · Howlin' Hubcap
 Genre: slow, greasy electric blues
 Batch: 1
-Style: slow 12-bar electric blues in a 12/8 shuffle, 66 BPM, key of E. Electric guitar with bends and call-and-response licks after every vocal line, harmonica, bass, brushed drums, a little barroom piano. Gravelly older male voice, deadpan and weary, with a short spoken last line.
+Style: slow, greasy 12-bar electric blues in a 12/8 shuffle, 66 BPM, key of E. A stinging electric guitar with huge bends, a wailing harmonica, bass, heavy drums that hit hard on the stops, a little barroom piano. A gravelly older male voice, deadpan and weary.
+Hook: Stop-time verses: after each sung line the band stops dead, the guitar answers with one stinging, crying bend, and the whole band slams back in together. On the word "gone" the band hits a huge unison stab and cuts off. The harmonica answers with a wail that bends up and down like a siren. The guitar solo starts with one long, screaming bent note. The last line is spoken over silence, then one final guitar sting and a hard stop.
 
 [Verse 1]
 Woke up this morning, my car was gone
@@ -300,7 +313,8 @@ Woke up this morning...
 ### she-took-the-burro · She Took the Burro · Earl Gravelton
 Genre: country and trucker songs
 Batch: 1
-Style: heartbroken honky-tonk country, 92 BPM, key of D major. Crying pedal steel, fiddle, piano, shuffle drums, and a twangy male tenor with a catch in his voice. A comic tearjerker, sung completely straight.
+Style: heartbroken honky-tonk country, 92 BPM, key of D major. A crying pedal steel, a fiddle, a tinkling honky-tonk piano, shuffle drums with a crisp snare. A twangy male tenor with a catch in his voice and a yodel break. A comic tearjerker, sung completely straight.
+Hook: After each "She took the Burro" in the chorus the fiddle answers with a donkey's "hee-haw", a wide two-note slide up and down, and the pedal steel cries. The singer's voice breaks into a yodel on the word "Burro". The spoken bridge is over a lonely clip-clop of wood blocks and one held steel note, then the band crashes back in and the last chorus goes up a key. It ends on a big, sobbing steel slide and one last "hee-haw" from the fiddle.
 
 [Verse 1]
 She left a note on the fridge door, it said "Don't follow me"
@@ -336,7 +350,8 @@ And if she ever comes back, well, she ain't gettin' the Goat
 ### paint-and-plates · Paint and Plates · Slim Tailpipe
 Genre: slow, greasy electric blues
 Batch: 2
-Style: up-tempo Texas blues shuffle, 112 BPM, key of A. Twangy electric guitar, walking bass, shuffle drums, Hammond organ. Sly, swaggering male voice, with a backing group answering the bridge.
+Style: up-tempo Texas blues shuffle, 112 BPM, key of A. Twangy, snapping electric guitar, a walking bass, hard shuffle drums, a Hammond organ that swells and stabs. A sly, swaggering male voice, with a backing group answering the bridge.
+Hook: In the chorus the band stops dead on "Paint and plates, paint and plates", and two sharp guitar stabs answer each one like a spray can, then the shuffle crashes back. In the bridge the backing group shouts "No they don't!" hard and close. The guitar solo is fast and twangy, full of snapping bends. It ends on a sudden stop and one last guitar stab.
 
 [Verse 1]
 Monday she was red, Tuesday she was green
@@ -370,7 +385,8 @@ They're lookin' for a red car, and this one's lilac, so they won't
 ### my-old-ox · My Old Ox · The Furrow Brothers
 Genre: country and trucker songs
 Batch: 2
-Style: gentle bluegrass-country waltz in 3/4 time, 88 BPM, key of C major. Banjo, mandolin, fiddle, acoustic guitar, upright bass. Two male voices in warm, close harmony. A sincere love song to an old tractor.
+Style: gentle but crisp bluegrass-country waltz in 3/4 time, 88 BPM, key of C major. A rolling banjo picked bright and snappy, a mandolin chopping on beats two and three, fiddle, acoustic guitar, an upright bass slapped on beat one. Two male voices in warm, close harmony. A sincere love song to an old tractor.
+Hook: The banjo plays a little putt-putt-putt figure like an old tractor engine idling. It opens the song and comes back after every chorus. "My Old Ox" is a big, simple two-voice line that falls to a low, rumbling bass note on "Ox". The mandolin solo is fast and dazzling. The last verse drops to the voices and one guitar, then the whole band comes in for a slow last chorus, and the banjo's engine figure sputters to a stop.
 
 [Verse 1]
 Some men love a sports car, some men love a boat
@@ -405,7 +421,8 @@ That's just me and my Old Ox, ploughin' still
 ### helicopter-blues · Helicopter Blues · Big Mama Mudflap
 Genre: slow, greasy electric blues
 Batch: 2
-Style: slow minor blues, 60 BPM, key of G minor. Slide guitar, Hammond organ, slow heavy drums, a horn section with stabs on the turnarounds. A female blues belter with a huge, rich voice.
+Style: slow, heavy minor blues, 60 BPM, key of G minor. Slide guitar, Hammond organ, slow, hard-hitting drums, a horn section with stabs on the turnarounds. A female blues belter with a huge, rich voice.
+Hook: The drums play a heavy, chopping pattern on the toms, like rotor blades, in the intro and under every "There's a helicopter followin' me". The horn section hits hard on the turnarounds. The singer holds "everywhere" on a huge, shouted high note. Before the slide guitar solo the band stops for one beat of silence, then the slide comes in with a scream. It ends on a final horn stab and a choked cymbal.
 
 [Verse 1]
 There's a helicopter followin' me everywhere I go
@@ -447,31 +464,32 @@ Style: Hardcore trap: two sunken bells trade verses.
 ### lose-them-then-call-me · Lose Them (Then Call Me) · Kaycee Glitter
 Genre: bright modern pop
 Batch: 2
-Style: bright modern pop, 120 BPM, key of A major. Punchy synth bass, claps, sparkly synth plucks, a huge catchy chorus with stacked harmonies. A sweet, breathy female pop voice, a playful love song.
+Style: bright, punchy modern pop, 120 BPM, key of A major. A bouncy synth bass, hard-hitting claps, snappy plucked synths, a huge chorus with stacked harmonies. A sweet, breathy female pop voice that turns bold and playful in the chorus.
+Hook: "Lose them, then call me" is sung on a simple playground-chant melody, answered by a pitched-up vocal chop of "call me" and a two-note synth that rings like a phone. The pre-chorus strips down to her voice and a ticking pluck, then one beat of silence, and the chorus drops in with the bass. The bridge is whispered close to the microphone over claps alone. The last chorus goes up a key, with a gang of friends shouting "Call me!".
 
 [Verse 1]
-You've got sirens in your rear-view, I've got popcorn on the couch
-I've seen you on the news three times, and you looked good, I'll vouch
+You've got engines in your mirror, I've got popcorn on the couch
+I've seen you on the TV three times, and you looked good, I'll vouch
 I don't need a dinner date, I don't need a rose
-Just a boy who gets away, wherever the getaway goes
+Just a boy who takes the lead, wherever the racing goes
 
 [Pre-Chorus]
-So when the helicopter's circling
+So when the final lap is coming
 And your heart is pounding, mine is too
 
 [Chorus]
 Lose them, then call me
-Shake them off and drive to me
+Leave them in the dust for me
 I'll be waiting at the motel
 Room nineteen, I'll leave the light on, baby
 Lose them, then call me
-Hide your car beneath a tree
-Don't come over with the cops, boy
+Take the flag and drive to me
+Don't bring all your friends along, boy
 Lose them, then call me
 
 [Verse 2]
 My mama says you're trouble, says you never pay for gas
-She says you stole a tractor once, I said "Mama, that's the past"
+She says you raced a tractor once, I said "Mama, that's the past"
 Every car you pick me up in is a different shade of blue
 But the boy behind the wheel is always you
 
@@ -480,7 +498,7 @@ But the boy behind the wheel is always you
 [Chorus]
 
 [Bridge]
-Don't text, they can trace it
+Don't text me from the pit lane
 Don't call me from your phone
 Use the payphone by the harbour
 Let it ring three times, then I'll know you're coming home
@@ -490,7 +508,8 @@ Let it ring three times, then I'll know you're coming home
 ### no-gears · No Gears · The Volts
 Genre: bright modern pop
 Batch: 2
-Style: synth-pop love song, 112 BPM, key of E-flat major. Smooth synth arpeggios, airy pads, tight electronic drums, and a whining synth that rises in pitch like an electric motor speeding up. A duet: a cool female lead, and a male voice who sings the first half of the bridge.
+Style: synth-pop love song, 112 BPM, key of E-flat major. Glossy synth arpeggios, tight, punchy electronic drums, and a whining synth that rises smoothly in pitch like an electric motor speeding up. A duet: a cool female lead, and a male voice who sings the first half of the bridge.
+Hook: The motor-whine synth sweeps up into every chorus and answers its lines. "No gears, no gears" is sung as a tight, clipped duet, with a gated stab on each "gears". For the male lines of the bridge the band switches to a growling, chugging rock guitar and pounding drums, then cuts straight back to the smooth synths for her line. The last chorus rises a key, carried by the motor whine.
 
 [Verse 1]
 Other cars were loud, they roared to get my attention
@@ -693,6 +712,7 @@ Style: Instrumental early-1980s jazz fusion.
 ### smooth-ride · Smooth Ride · Lance Velour
 Batch: 2
 Style: smooth jazz with a jazz-fusion band, 84 BPM, key of D-flat major. Rhodes piano, fretless bass, soprano saxophone, soft drums with rimshots. A male crooner who half-sings and half-speaks in a very low, over-the-top seductive voice, completely serious. The spoken lines are spoken, not sung.
+Hook: Each "Smooth ride, baby" is answered by a slinky three-note soprano saxophone lick and a rimshot crack. Under the spoken lines the band drops to almost nothing and the voice is close to the microphone. The saxophone solo is outrageously sultry, with long bends. On the last spoken line the band suddenly doubles its tempo into a frantic fusion chase for four bars, then stops on a single cymbal hit.
 
 [Intro]
 [Spoken] Hey there. Is this seat taken? ...No? Good. I'm taking the car, too.

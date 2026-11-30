@@ -1,9 +1,17 @@
-Make a complete song, about 3 minutes long, with sung vocals in English.
+Make a complete song with sung vocals in English, about 3 minutes long, titled "Paint and Plates".
 
-What it is for: one song on a fictional radio station in a video game. The game, Hotwire Bay 2, is a light-hearted, cartoonish top-down driving game set in a sunny coastal county: a city on a bay, beach resorts, farm towns with lavender and sunflower fields, a fishing village, highways and a speedway. Players borrow cars without asking, outrun the police and do odd jobs. The song plays on the car radio, on the station "Gravel 97.3" (country and blues), while the player drives. It is a comedy song: a loving parody of slow, greasy electric blues, performed completely straight by a first-class band, with funny words sung clearly enough to follow.
+Sound: up-tempo Texas blues shuffle, 112 BPM, key of A. Twangy, snapping electric guitar, a walking bass, hard shuffle drums, a Hammond organ that swells and stabs. A sly, swaggering male voice, with a backing group answering the bridge.
 
-Title: "Paint and Plates"
-Style: up-tempo Texas blues shuffle, 112 BPM, key of A. Twangy electric guitar, walking bass, shuffle drums, Hammond organ. Sly, swaggering male voice, with a backing group answering the bridge.
+The hook: In the chorus the band stops dead on "Paint and plates, paint and plates", and two sharp guitar stabs answer each one like a spray can, then the shuffle crashes back. In the bridge the backing group shouts "No they don't!" hard and close. The guitar solo is fast and twangy, full of snapping bends. It ends on a sudden stop and one last guitar stab.
+
+Make it a standout, not background music:
+- A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
+- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
+- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+
+It plays on "Gravel 97.3" (country and blues), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
 
 Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
@@ -36,4 +44,4 @@ They're lookin' for a red car, and this one's lilac, so they won't
 
 [Chorus]
 
-Avoid: imitating any real singer or band, explicit language, silence at the start, a long fade-out (end on a clear final note), radio DJ talk, car sound effects.
+Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.

@@ -1,0 +1,183 @@
+title    Neon Mile
+composer The Night Shift
+about    Classic synthwave for a night drive along the coast highway, with an octave synth bass, a big gated snare, a running arpeggio and a saw lead that sings the hook.
+tempo    104
+beats    4
+steps    4        # 16 sixteenth-note steps per bar
+swing    0
+reverb   0.35
+key      A minor
+
+# leads: a singing saw for the tune, a square for the harmony on the last chorus, vibes for the counter-lines
+voice lead   saw     vol=0.92 pan=-0.06 bright=0.6  att=0.012 rel=0.2  rev=0.4  glide=0.06
+voice lead2  square  vol=0.55 pan=0.32  bright=0.5  att=0.012 rel=0.2  rev=0.42
+voice keys   vibes   vol=0.5  pan=0.38  rev=0.45
+# the sequencer: sixteenth-note arpeggio, and a slower two-octave sweep for the breakdown and last choruses
+voice arp    square  vol=0.36 pan=-0.28 bright=0.45 gate=0.5  rev=0.3  arp=up
+voice arp2   saw     vol=0.22 pan=0.42  bright=0.35 gate=0.45 rev=0.45 center=A4 arp=updown rate=2 span=2
+voice pad    pad     vol=0.36 center=B3 att=0.45 rel=1.6 rev=0.5
+voice bass   synbass vol=0.88 bright=1.5 gate=0.72 rev=0.04
+# kit, one voice per drum; the snare and clap are layered and sent to the reverb for the big 80s snare
+voice kick   kick    vol=0.95
+voice snare  snare   vol=0.88 rev=0.6
+voice clap   clap    vol=0.32 pan=0.06 rev=0.55
+voice hat    hat     vol=0.3  pan=0.22
+voice tick   hat     vol=0.2  pan=0.3  chance=0.55 jitter=0.006
+voice ohat   ohat    vol=0.34 pan=0.22
+voice crash  crash   vol=0.48 pan=-0.3
+voice tomh   tomhi   vol=0.7  pan=-0.3 rev=0.4 chance=0.9
+voice tomm   tommid  vol=0.72 pan=0    rev=0.4 chance=0.9
+voice toml   tomlo   vol=0.74 pan=0.3  rev=0.4 chance=0.9
+
+# a door speaker loses everything under about 90 Hz: put the bass, kick and snare body in the upper bass
+eq lead   highpass=200 peak=1.4k,+2,1.2
+eq lead2  highpass=220
+eq arp    highpass=150
+eq arp2   highpass=250
+eq pad    highpass=140
+eq bass   peak=170,+3,1
+eq kick   peak=120,+2,1.4
+eq snare  peak=190,+3,1.2
+
+# ============================================================= intro: arp and pad alone, then bass, kick and hats
+pattern intro
+harmony | Am | Fmaj7 | C | G | Am | Fmaj7 | C | G |
+arp     | A3+E4+A4+C5:16? | F3+C4+E4+A4:16? | G3+C4+E4+G4:16? | G3+D4+G4+B4:16? |
+arp     | A3+E4+A4+C5:16 | F3+C4+E4+A4:16 | G3+C4+E4+G4:16 | G3+D4+G4+B4:16 |
+pad     | [*]:16 | % | % | % | % | % | % | % |
+bass    | _ | _ | _ | _ |
+bass    | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 B2:2 |
+kick    | _ | _ | _ | _ | X... x... X... x... | % | % | X... x... X... X... |
+hat     | _ | _ | _ | _ | ..x. ..x. ..x. ..x. | % | % | ..x. ..x. .... .... |
+snare   | _ | _ | _ | _ | _ | _ | _ | .... X... .... .... |
+crash   | _ | _ | _ | _ | X... .... .... .... | _ | _ | _ |
+tomh    | _ | _ | _ | _ | _ | _ | _ | .... .... xx.. .... |
+tomm    | _ | _ | _ | _ | _ | _ | _ | .... .... ..xx .... |
+toml    | _ | _ | _ | _ | _ | _ | _ | .... .... .... xxXX |
+
+# ============================================================= verse: the saw lead low and conversational
+pattern A
+harmony | Am | Fmaj7 | C | G | Am | Fmaj7 | C | G |
+lead    | A4:3 C5:3 E5:2 D5:2 C5:2 B4:2 C5:2 | A4:8 .:4 G4:2 A4:2 | G4:3 C5:3 E5:2 D5:2 C5:2 D5:2 E5:2 | D5:12 .:4 |
+lead    | A4:3 C5:3 E5:2 A5:6 G5:2 | E5:4 C5:4 A4:8 | G4:3 C5:3 E5:2 G5:4 E5:4 | D5:12 .:4 |
+arp     | A3+E4+A4+C5:16 | F3+C4+E4+A4:16 | G3+C4+E4+G4:16 | G3+D4+G4+B4:16 |
+arp     | A3+E4+A4+C5:16 | F3+C4+E4+A4:16 | G3+C4+E4+G4:16 | G3+D4+G4+B4:16 |
+pad     | [*]:16 | % | % | % | % | % | % | % |
+bass    | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 B2:2 |
+bass    | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 |
+kick    | X... x... X... x... | % | % | % | % | % | % | % |
+snare   | .... X... .... X... | % | % | % | % | % | % | .... X... ..x. X.xx |
+hat     | x.x. x.x. x.x. x.x. | % | % | x.x. x.x. x.x. x... | x.x. x.x. x.x. x.x. | % | % | x.x. x.x. x.x. x... |
+ohat    | _ | _ | _ | .... .... .... ..x. | _ | _ | _ | .... .... .... ..x. |
+crash   | X... .... .... .... | _ | _ | _ | _ | _ | _ | _ |
+
+# ============================================================= second verse: vibes answer the lead in its gaps, clap and ghost hats join
+pattern A2 from A
+keys    | _ | .:2 C6:2 A5:2 F5:2 E5:4 C5:4 | _ | .:4 G5:2 B5:2 D6:4 B5:2 A5:2 |
+keys    | _ | .:8 C6:2 A5:2 G5:2 E5:2 | _ | .:4 D6:2 B5:2 G5:4 A5:2 B5:2 |
+clap    | .... x... .... x... | % | % | % | % | % | % | % |
+tick    | .o.o .o.o .o.o .o.o | % | % | % | % | % | % | % |
+
+# ============================================================= pre-chorus: falling arpeggios in the lead, a snare roll into the chorus
+pattern B
+harmony | Dm | F | G | Esus4:8 E:8 |
+lead    | A5:6 F5:2 D5:8 | C6:6 A5:2 F5:8 | B5:6 G5:2 D5:8 | B4:8 G#4:6 .:2 |
+arp     | A3+D4+F4+A4:16 | F3+C4+F4+A4:16 | G3+D4+G4+B4:16 | B3+E4+A4+B4:8 B3+E4+G#4+B4:8 |
+pad     | [*]:16 | % | % | [*]:8 [*]:8 |
+bass    | D2:2 D3:2 D2:2 D3:2 D2:2 D3:2 D2:2 D3:2 | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 | E2:2 E3:2 E2:2 E3:2 E2:2 E3:2 E2:2 E3:2 |
+kick    | X... x... X... x... | % | % | X... X... X... X... |
+snare   | .... X... .... X... | % | .... X... ..x. X.x. | o.o. x.x. xxxx XXXX |
+clap    | .... x... .... x... | % | % | .... x... .... .... |
+hat     | x.x. x.x. x.x. x... | x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x... | x.x. x.x. .... .... |
+ohat    | .... .... .... ..x. | _ | .... .... .... ..x. | _ |
+
+# ============================================================= chorus: the hook, a rising three-step sequence that lands on A
+pattern C
+harmony | F | G | Am | Am | F | G | C:8 E:8 | Am |
+lead    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 F5:2 D5:4 | C5:3 E5:3 A5:10 | .:4 G5:2 E5:2 C5:4 D5:2 E5:2 |
+lead    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 A5:2 B5:4 | C6:6 G5:2 B5:4 G#5:4 | A5:12 .:4 |
+arp     | F3+C4+F4+A4:16 | G3+D4+G4+B4:16 | A3+E4+A4+C5:16 | % |
+arp     | F3+C4+F4+A4:16 | G3+D4+G4+B4:16 | G3+C4+E4+G4:8 B3+E4+G#4+B4:8 | A3+E4+A4+C5:16 |
+pad     | [*]:16 | % | % | % | % | % | [*]:8 [*]:8 | [*]:16 |
+bass    | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 | % |
+bass    | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 | C2:2 C3:2 C2:2 C3:2 E2:2 E3:2 E2:2 E3:2 | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 |
+kick    | X... x... X... x... | % | % | % | % | % | % | X... x... X... x.x. |
+snare   | .... X... .... X... | % | % | % | % | % | % | .... X... ..x. X.xx |
+clap    | .... x... .... x... | % | % | % | % | % | % | % |
+hat     | xx.x xx.x xx.x xx.x | % | % | % | % | % | % | xx.x xx.x xx.. .... |
+ohat    | ..x. ..x. ..x. ..x. | % | % | % | % | % | % | ..x. ..x. .... ..x. |
+crash   | X... .... .... .... | _ | _ | _ | X... .... .... .... | _ | _ | _ |
+
+# ============================================================= lead solo over the verse chords, two versions picked at random
+pattern solo
+harmony | Am | Fmaj7 | C | G | Am | Fmaj7 | Dm | E |
+lead    | E5:4 ~A5:4 G5:2 E5:2 D5:2 C5:2 | A4:2 C5:2 F5:2 A5:2 C6:6 A5:2 | G5:2 E5:2 G5:2 C6:2 E6:4 D6:2 C6:2 | D6:4 B5:2 G5:2 A5:2 G5:2 {F5 D5 B4}:2 D5:2 |
+lead    | E5 A5 C6 E6 C6 A5 E5 A5 C6:4 B5:2 A5:2 | F5 A5 C6 F6 C6 A5 F5 A5 C6:4 E6:4 | D6:4 C6:2 A5:2 F5:4 A5:2 D6:2 | E6:4 ~D6:2 B5:2 G#5:4 E5:4 |
+arp     | A3+E4+A4+C5:16 | F3+C4+E4+A4:16 | G3+C4+E4+G4:16 | G3+D4+G4+B4:16 |
+arp     | A3+E4+A4+C5:16 | F3+C4+E4+A4:16 | A3+D4+F4+A4:16 | B3+E4+G#4+B4:16 |
+pad     | [*]:16 | % | % | % | % | % | % | % |
+bass    | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 C2:2 C3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 B2:2 |
+bass    | A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 A2:2 A3:2 | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | D2:2 D3:2 D2:2 D3:2 D2:2 D3:2 D2:2 D3:2 | E2:2 E3:2 E2:2 E3:2 E2:2 E3:2 E2:2 E3:2 |
+kick    | X... x... X... x... | % | % | % | % | % | % | X... x... X... .... |
+snare   | .... X... .... X... | % | % | % | % | % | % | .... X... ..X. X.XX |
+clap    | .... x... .... x... | % | % | % | % | % | % | .... x... .... x... |
+hat     | xx.x xx.x xx.x xx.x | % | % | % | % | % | % | xx.x xx.x .... .... |
+ohat    | ..x. ..x. ..x. ..x. | % | % | % | % | % | % | ..x. ..x. .... .... |
+crash   | X... .... .... .... | _ | _ | _ | X... .... .... .... | _ | _ | _ |
+
+pattern solo2 from solo
+lead    | A5:6 ~C6:2 B5:2 A5:2 G5:2 E5:2 | F5:2 E5:2 C5:2 A4:2 C5:4 E5:4 | G5 E5 C5 E5 G5 C6 E6 G6 E6:8 | D6:6 C6:2 B5:4 G5:4 |
+lead    | C6:3 B5:3 A5:2 E5:3 C5:3 A4:2 | A4:2 C5:2 E5:2 F5:2 A5:4 C6:4 | D6:4 {C6 E6}:2 A5:2 F5:2 E5:2 D5:4 | B5:4 G#5:4 E5:4 ~D5:2 B4:2 |
+
+# ============================================================= breakdown: the drums drop out, the arpeggios and pad carry the hook on vibes
+pattern brk
+harmony | Fmaj7 | G | Am | Am | Fmaj7 | G | Esus4 | E |
+arp     | F3+C4+E4+A4:16 | G3+D4+G4+B4:16 | A3+E4+A4+C5:16 | % |
+arp     | F3+C4+E4+A4:16 | G3+D4+G4+B4:16 | B3+E4+A4+B4:16 | B3+E4+G#4+B4:16 |
+arp2    | [*]:16 | % | % | % | % | % | % | % |
+pad     | [*]:16 | % | % | % | % | % | % | % |
+keys    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 F5:2 D5:4 | C5:3 E5:3 A5:10 | .:4 G5:2 E5:2 C5:4 D5:2 E5:2 |
+keys    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 A5:2 B5:4 | A5:16 | G#5:12 .:4 |
+bass    | F2:16 | G2:16 | A2:16 | = | F2:16 | G2:16 |
+bass    | E2:2 E3:2 E2:2 E3:2 E2:2 E3:2 E2:2 E3:2 | % |
+crash   | x... .... .... .... | _ | _ | _ | _ | _ | _ | _ |
+kick    | _ | _ | _ | _ | _ | _ | x... x... x... x... | X... X... X... X... |
+snare   | _ | _ | _ | _ | _ | _ | .... o... o.o. x.x. | x.x. x.x. xxxx XXXX |
+
+# ============================================================= last chorus: a square lead joins in harmony under the saw
+pattern C3 from C
+lead2   | F4:3 A4:3 D5:4 C5:2 A4:4 | G4:3 B4:3 E5:4 D5:2 B4:4 | A4:3 C5:3 E5:10 | .:4 E5:2 C5:2 A4:4 B4:2 C5:2 |
+lead2   | F4:3 A4:3 D5:4 C5:2 A4:4 | G4:3 B4:3 E5:4 F5:2 G5:4 | E5:8 G#5:4 E5:4 | E5:12 .:4 |
+arp2    | [*]:16 | % | % | % | % | % | % | % |
+
+# and once more, with the vibes doubling the hook and a tom fill into the tag
+pattern C3b from C3
+keys    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 F5:2 D5:4 | C5:3 E5:3 A5:10 | .:4 G5:2 E5:2 C5:4 D5:2 E5:2 |
+keys    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 A5:2 B5:4 | C6:6 G5:2 B5:4 G#5:4 | A5:12 .:4 |
+snare   | .... X... .... X... | % | % | % | % | % | % | .... X... .... .... |
+tomh    | _ | _ | _ | _ | _ | _ | _ | .... .... xx.. .... |
+tomm    | _ | _ | _ | _ | _ | _ | _ | .... .... ..xx .... |
+toml    | _ | _ | _ | _ | _ | _ | _ | .... .... .... xxXX |
+
+# ============================================================= tag and ending: the hook's first line once more, a final hit on A, the pad rings out
+pattern end
+harmony | F | G | Am | Am |
+lead    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 A5:2 B5:4 | A5!:12 .:4 | _ |
+lead2   | F4:3 A4:3 D5:4 C5:2 A4:4 | G4:3 B4:3 E5:4 F5:2 G5:4 | E5!:12 .:4 | _ |
+keys    | A4:3 C5:3 F5:4 E5:2 C5:4 | B4:3 D5:3 G5:4 A5:2 B5:4 | A5!:16 | _ |
+arp     | F3+C4+F4+A4:16 | G3+D4+G4+B4:16 | A3 C4 E4 A4 C5 E5 A5:10 | _ |
+arp2    | [*]:16 | % | _ | _ |
+pad     | [*]:16 | % | [*]!:16 | = |
+bass    | F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 F2:2 F3:2 | G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 G2:2 G3:2 | A2!:12 .:4 | _ |
+kick    | X... x... X... x... | X... x... X... X... | X... .... .... .... | _ |
+snare   | .... X... .... X... | .... X... .... .... | X... .... .... .... | _ |
+clap    | .... x... .... x... | .... x... .... .... | x... .... .... .... | _ |
+hat     | xx.x xx.x xx.x xx.x | xx.x xx.x .... .... | _ | _ |
+ohat    | ..x. ..x. ..x. ..x. | ..x. ..x. .... .... | _ | _ |
+crash   | X... .... .... .... | _ | X... .... .... .... | _ |
+tomh    | _ | .... .... xx.. .... | _ | _ |
+tomm    | _ | .... .... ..xx .... | _ | _ |
+toml    | _ | .... .... .... xxXX | _ | _ |
+
+cue song
+play intro A B C A2 B C {solo solo2} brk C3 C3b end

@@ -38,7 +38,7 @@ jobs:
         run: node tools/radio.mjs check
       # Publish only the game itself, not tools/ or the docs.
       - name: Collect the site
-        run: mkdir site && cp -r index.html style.css src site/ && if [ -d radio ]; then cp -r radio site/; fi
+        run: mkdir site && cp -r index.html style.css src vendor site/ && if [ -d radio ]; then cp -r radio site/; fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5.0.0
         with:

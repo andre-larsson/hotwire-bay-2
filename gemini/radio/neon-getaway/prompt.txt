@@ -1,9 +1,17 @@
-Make a complete song, about 3 minutes long, with sung vocals in English.
+Make a complete song with sung vocals in English, about 3 minutes long, titled "Neon Getaway".
 
-What it is for: one song on a fictional radio station in a video game. The game, Hotwire Bay 2, is a light-hearted, cartoonish top-down driving game set in a sunny coastal county: a city on a bay, beach resorts, farm towns with lavender and sunflower fields, a fishing village, highways and a speedway. Players borrow cars without asking, outrun the police and do odd jobs. The song plays on the car radio, on the station "Neon 88.1" (synthwave and the eighties), while the player drives. It is a comedy song: a loving parody of synthwave and the eighties, performed completely straight by a first-class band, with funny words sung clearly enough to follow.
+Sound: 1980s synth-pop anthem at full blast, 118 BPM, key of B minor. A huge gated-reverb snare that cracks like a gunshot, a punchy drum machine, a pulsing analog synth bass in eighth notes, sampler orchestra hits, bright synth-brass stabs, a chorused clean guitar, a screaming saxophone solo. An earnest, soaring male lead with a big female backing choir.
 
-Title: "Neon Getaway"
-Style: 1980s synth-pop anthem, 118 BPM, key of B minor. Big gated-reverb drums, an analog synth bass arpeggio, bright synth brass stabs, chorused clean guitar, a saxophone solo. Earnest, soaring male lead with a female backing choir. A dramatic key change up a step for the last two choruses.
+The hook: The chorus starts with a stuttered vocal chop, "Ne-ne-ne-neon getaway!", and every "getaway" lands on an orchestra hit and a gated snare crack. Between the chorus lines a sawtooth synth lead plays a four-note counter-hook that slides up like a siren. The pre-chorus builds on a snare roll and stops dead for one full bar of silence before the chorus slams in. The saxophone solo climbs into screaming high notes. "And here comes the key change" is followed by a huge tom fill and the key change. The song ends on one orchestra hit and the echo of the snare.
+
+Make it a standout, not background music:
+- A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
+- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
+- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+
+It plays on "Neon 88.1" (synthwave and the eighties), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
 
 Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
@@ -43,4 +51,4 @@ And here comes the key change, so turn the radio up loud
 [Chorus]
 [Chorus]
 
-Avoid: imitating any real singer or band, explicit language, silence at the start, a long fade-out (end on a clear final note), radio DJ talk, car sound effects.
+Avoid: soft, dreamy, washed-out synthwave, a polite mid-tempo groove, bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
