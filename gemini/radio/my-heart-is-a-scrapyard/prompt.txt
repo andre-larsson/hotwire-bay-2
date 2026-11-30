@@ -1,23 +1,26 @@
 Make a complete song with sung vocals in English, about 3 minutes long, titled "My Heart Is a Scrapyard".
 
-Sound: over-the-top 1980s-style rock power ballad, 72 BPM, key of D major with a key change up to E for the last chorus. It starts with gentle piano, then huge drums, a soaring distorted guitar solo and a choir. A male tenor with an enormous, emotional voice that hits very high notes. Ends quietly on piano.
+Sound: over-the-top 1980s-style rock power ballad, 72 BPM, key of D major with a key change up to E for the last chorus. It starts with bare, aching piano, then huge drums, a soaring distorted guitar solo and a choir. A male tenor with an enormous, emotional voice that hits very high notes. Ends on the piano alone.
+
+The hook: It starts with a solo piano and a voice raw with heartbreak. The drums come in with one enormous snare hit at the first chorus. "My heart is a scrapyard" climbs to a long, high held note on "scrapyard", answered by the choir. The guitar solo starts on one long, crying bent note and builds to fast runs. A tom fill, the key change, and the last chorus with the full choir and the tenor wailing above it. Then everything cuts off, leaving the bare piano and the last line, breathed right into the microphone.
 
 Make it a standout, not background music:
 - A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
-- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
-- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
-- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. A loud, vivid, up-front mix.
+- One piece, not a medley: the same band and the same sound from start to end, and every change set up by a fill or a pickup, so the sections flow into each other. One big contrast only: a dead stop, one held breath, before the biggest entrance.
+- Each section adds one thing to what is already playing: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
 - The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+- Full-blooded and passionate: every singer and player at full commitment, as if this were the performance of their lives.
 
-It plays on "Redline 105.9" (rock and metal), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
+It plays on "Neon 88.1" (synthwave and the eighties), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with burning conviction and perfect comic timing, and never wink.
 
-Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
+Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions: never sing or say them. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
 [Verse 1]
 I remember the night you drove away
 In the car I worked two whole years to pay
 You left me with a hubcap and a note that said goodbye
-And a parking ticket on the windscreen, and I wondered why
+And an oil stain on the driveway, and I wondered why
 
 [Pre-Chorus]
 And now I'm just a pile of parts, rusting in the rain
@@ -46,8 +49,8 @@ For a heart that used to roar, and now it only knocks
 [Key change]
 [Chorus]
 
-[Outro, quiet piano]
+[Outro, bare piano]
 My heart is a scrapyard...
-[Spoken, whispered] ...open nine to five.
+[Spoken, right into the microphone] ...open nine to five.
 
-Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
+Avoid: imitating any real singer or band, explicit language, a delayed start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.

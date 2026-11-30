@@ -443,7 +443,7 @@ const QRUN = {
       q.obj = 'Checkpoint ' + q.cp + ' of ' + (cps.length - 1); q.hud = ordinal(place) + ' of 4';
       if (dist(P.x, P.y, m.x, m.y) < m.r) {
         q.cp++; sfx('pick'); G.gpsT = 0;
-        if (q.cp >= cps.length) { const done = q.rivals.filter(v => v.ai && v.ai.done).length + 1; if (done >= 4) failQuest('Last place pays nothing.'); else { q.win = ordinal(done).toUpperCase() + ' PLACE'; if (done === 1) S.stats.wins++; finishQuest([1.6, 1, 0.5][done - 1]); } return; }
+        if (q.cp >= cps.length) { const done = q.rivals.filter(v => v.ai && v.ai.done).length + 1; talkRace(q, done < 4 ? done : 0); if (done >= 4) failQuest('Last place pays nothing.'); else { q.win = ordinal(done).toUpperCase() + ' PLACE'; if (done === 1) S.stats.wins++; finishQuest([1.6, 1, 0.5][done - 1]); } return; }
         q.markers = [mk(cps[q.cp].x, cps[q.cp].y, 'goal', 85)];
       }
       if (q.rivals.every(v => !v.ai || v.ai.done || v.wreck || v.gone) && q.rivals.filter(v => v.ai && v.ai.done).length >= 3) failQuest('They are already at the bar.');
@@ -462,7 +462,7 @@ const QRUN = {
       const place = racePlace(q, q.pp / total, total), nx = pts[(q.pp + 1) % n];
       q.markers = [mk(nx.x, nx.y, 'goal', 60)]; q.markers[0].dim = true;
       q.obj = 'Lap ' + Math.min(L, Math.floor(q.pp / n) + 1) + ' of ' + L; q.hud = ordinal(place) + ' of 5';
-      if (q.pp >= total) { const pl = q.done + 1; if (pl > 3) failQuest(ordinal(pl) + '. Only the top three get paid.'); else { q.win = ordinal(pl).toUpperCase() + ' PLACE'; if (pl === 1) S.stats.wins++; finishQuest([1, 0.5, 0.25][pl - 1]); } return; }
+      if (q.pp >= total) { const pl = q.done + 1; talkRace(q, pl > 3 ? 0 : pl); if (pl > 3) failQuest(ordinal(pl) + '. Only the top three get paid.'); else { q.win = ordinal(pl).toUpperCase() + ' PLACE'; if (pl === 1) S.stats.wins++; finishQuest([1, 0.5, 0.25][pl - 1]); } return; }
       if (q.done >= 4) failQuest('They have all gone home.');
     },
   },

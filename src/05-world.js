@@ -547,18 +547,21 @@ function pickFront(o) {
   }
   return best;
 }
-// What to call the place the player is in.
-function placeName(x, y) {
+// Where a point is: a district (`d`), a rural site (`s`), the edge of a town (`o`), or else the lie of the land
+// (`k`). The talk station says it too (`talkPlace`).
+function placeOf(x, y) {
   const d = W.districtAt(x, y);
-  if (d >= 0) return W.districts[d].name;
-  for (const s of W.sites) if (x > (s.x0 - 3) * TILE && x < (s.x1 + 3) * TILE && y > (s.y0 - 3) * TILE && y < (s.y1 + 3) * TILE) return s.name;
-  for (const o of W.towns) if (x > (o.X0 - 12) * TILE && x < (o.X1 + 12) * TILE && y > (o.Y0 - 12) * TILE && y < (o.Y1 + 12) * TILE) return o.metro ? o.name + ' city limits' : W.districts[o.districts[0]].name + ' outskirts';
+  if (d >= 0) return { d };
+  for (const s of W.sites) if (x > (s.x0 - 3) * TILE && x < (s.x1 + 3) * TILE && y > (s.y0 - 3) * TILE && y < (s.y1 + 3) * TILE) return { s };
+  for (const o of W.towns) if (x > (o.X0 - 12) * TILE && x < (o.X1 + 12) * TILE && y > (o.Y0 - 12) * TILE && y < (o.Y1 + 12) * TILE) return { o };
   const t = W.tileAt(x, y), r = W.roadAt(x, y), b = W.bay;
   const inBay = ((x / TILE - b.x) / b.rx) ** 2 + ((y / TILE - b.y) / b.ry) ** 2 < 1.3;
-  if (t === T.BRIDGE) return inBay ? 'Bay Bridge' : 'River bridge';
-  if (t === T.WATER) return inBay ? 'The bay' : 'Open water';
-  if (r === 3) return 'County highway';
-  if (r === 2) return 'Back road';
-  if (r === 1) return 'Dirt track';
-  return t === T.FOREST ? 'Pine barrens' : t === T.DIRT || t === T.ROCK ? 'Dry flats' : t === T.FIELD ? 'Farmland' : t === T.SAND ? 'The shore' : 'Open country';
+  return { k: t === T.BRIDGE ? (inBay ? 'bridge' : 'river') : t === T.WATER ? (inBay ? 'bay' : 'sea') : r === 3 ? 'highway' : r === 2 ? 'back' : r === 1 ? 'dirt'
+    : t === T.FOREST ? 'forest' : t === T.DIRT || t === T.ROCK ? 'flats' : t === T.FIELD ? 'fields' : t === T.SAND ? 'shore' : 'country' };
+}
+const LAND_NAME = { bridge: 'Bay Bridge', river: 'River bridge', bay: 'The bay', sea: 'Open water', highway: 'County highway', back: 'Back road', dirt: 'Dirt track', forest: 'Pine barrens', flats: 'Dry flats', fields: 'Farmland', shore: 'The shore', country: 'Open country' };
+// What to call the place the player is in.
+function placeName(x, y) {
+  const p = placeOf(x, y);
+  return p.d != null ? W.districts[p.d].name : p.s ? p.s.name : p.o ? (p.o.metro ? p.o.name + ' city limits' : W.districts[p.o.districts[0]].name + ' outskirts') : LAND_NAME[p.k];
 }

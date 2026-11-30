@@ -1,5 +1,5 @@
-/* musicbox e4ebe87: https://github.com/andre-larsson/musicbox
-   Apache License 2.0; see LICENSE and NOTICE beside this file. Bundled by tools/radio.mjs from src/score.js, src/random.js, src/synth.js, src/player.js,
+/* musicbox 65d5621: https://github.com/andre-larsson/musicbox
+   Apache License 2.0; see LICENSE and NOTICE beside this file. Bundled by tools/radio.mjs from src/score.js, src/random.js, src/synth.js, src/vocals.js, src/player.js,
    unchanged apart from the import and export lines. Sets window.Musicbox = { MusicPlayer, compile }. */
 (function () {
 const M = {};
@@ -23,6 +23,11 @@ const DRUMS = ['kick', 'snare', 'rim', 'hat', 'ohat', 'ride', 'crash', 'shaker',
 // musicbox: beds are continuous sounds that run under every cue
 const BEDS = ['sea', 'wind', 'rain', 'drone'];
 const ARPS = ['up', 'down', 'updown', 'random'];
+// musicbox: the sounds of English in ARPAbet, for pronounce lines (sung lyrics)
+const ARPA_VOWELS = ['aa', 'ae', 'ah', 'ao', 'aw', 'ay', 'eh', 'er', 'ey', 'ih', 'iy', 'ow', 'oy', 'uh', 'uw'];
+const ARPABET = ARPA_VOWELS.concat(['b', 'ch', 'd', 'dh', 'f', 'g', 'hh', 'jh', 'k', 'l', 'm', 'n', 'ng', 'p', 'r', 's', 'sh', 't', 'th', 'v', 'w', 'y', 'z', 'zh']);
+// musicbox: one sung syllable: tol- -ling -a- word, with punctuation after it if you like
+const T_SYL = /^(-?)([A-Za-z']+)([,.!?;:]*)(-?)$/;
 
 const PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const NOTE_RE = /^([A-Ga-g])(##|bb|#|b)?([0-8])$/;
@@ -207,7 +212,7 @@ function parse(text) {
   const song = {
     title: 'Untitled', composer: '', about: '', tempo: 120, beats: 4, steps: 4, swing: 0,
     reverb: 0.3, mixEq: [], eqLines: [], master: masterDefaults(), key: null, voices: [], voiceMap: {}, patterns: {}, patternOrder: [],
-    cues: {}, cueOrder: [], transitions: [], beds: [], bedMap: {}
+    cues: {}, cueOrder: [], transitions: [], beds: [], bedMap: {}, pronounce: {}
   };
   let cur = null;
   let curCue = null;
@@ -294,7 +299,7 @@ function parse(text) {
         const name = words[1];
         if (!name || !NAME_RE.test(name)) { err(ln, 'Pattern names use letters, digits and _ (for example: pattern A2).'); cur = null; return; }
         if (song.patterns[name]) err(ln, `Pattern "${name}" is defined twice; the later one wins.`);
-        cur = { name, ln, from: null, opts: {}, raw: {}, voiceOrder: [], mute: new Set() };
+        cur = { name, ln, from: null, opts: {}, raw: {}, voiceOrder: [], mute: new Set(), lyrics: {} };
         for (let k = 2; k < words.length; k++) {
           const w = words[k];
           if (w.toLowerCase() === 'from') { cur.from = words[++k]; continue; }
@@ -339,6 +344,31 @@ function parse(text) {
         else cue.then = { name: words[1], ln };
         break;
       }
+      case 'lyrics': { // musicbox: lyrics VOICE | syl- -la-bles | ... , one bar for each bar of the voice
+        const m = /^lyrics\s+([A-Za-z_]\w*)\s*\|(.*)$/i.exec(line);
+        if (!m) { err(ln, 'Write lyrics as: lyrics VOICE | words and syl- -la-bles | … with one bar for each bar of the voice.'); break; }
+        if (!cur) { err(ln, 'Lyrics go inside a pattern, under the voice that sings them.'); break; }
+        const parts = m[2].split('|').map(s => s.trim());
+        while (parts.length && parts[parts.length - 1] === '') parts.pop();
+        const bars = [];
+        parts.forEach((b, k) => {
+          if (b === '') err(ln, `Empty bar ${k + 1} in the lyrics for "${m[1]}". Use _ for a bar with nothing sung.`);
+          else bars.push(b);
+        });
+        (cur.lyrics[m[1]] = cur.lyrics[m[1]] || []).push({ bars, ln });
+        break;
+      }
+      case 'pronounce': { // musicbox: pronounce WORD SOUNDS…, in ARPAbet, for words the dictionary doesn't know
+        const word = (words[1] || '').toLowerCase();
+        const sounds = words.slice(2).map(p => p.toLowerCase().replace(/[012]$/, ''));
+        if (!/^[a-z']+$/.test(word) || !sounds.length) { err(ln, 'Write: pronounce WORD, then its sounds in ARPAbet, like: pronounce brinelight b r ay n l ay t'); break; }
+        const bad = sounds.filter(p => !ARPABET.includes(p));
+        if (bad.length) { err(ln, `Unknown sound${bad.length > 1 ? 's' : ''} "${bad.join(' ')}" for "${word}". The ARPAbet sounds are: ${ARPABET.join(' ')}.`); break; }
+        if (!sounds.some(p => ARPA_VOWELS.includes(p))) { err(ln, `"${word}" needs at least one vowel sound (${ARPA_VOWELS.join(' ')}).`); break; }
+        if (song.pronounce[word]) err(ln, `"${word}" is pronounced twice; the later one wins.`);
+        song.pronounce[word] = sounds;
+        break;
+      }
       case 'bed': parseBed(words.slice(1), ln); break; // musicbox
       case 'beds': { // musicbox: which beds sound in this cue, and how loud
         if (!curCue) { err(ln, '"beds" goes in a cue, below its cue line. Without a beds line, a cue plays every bed.'); break; }
@@ -375,7 +405,7 @@ function parse(text) {
         break;
       }
       default:
-        err(ln, `Unknown line "${words[0]}". Lines start with a setting (title, tempo, key, voice, bed, pattern, play, loop, cue, switch…) or a voice name followed by |.`);
+        err(ln, `Unknown line "${words[0]}". Lines start with a setting (title, tempo, key, voice, bed, pattern, play, loop, cue, switch, lyrics…) or a voice name followed by |.`);
     }
   });
 
@@ -389,8 +419,8 @@ function parse(text) {
     if (!isDrum && !MELODIC.includes(instL)) { err(ln, `Unknown instrument "${inst}".`); return; }
     const v = {
       name, inst: instL, drum: isDrum, vol: 0.8, pan: 0, rev: null, trans: 0, glide: 0.07,
-      gate: 1, center: 62, bright: 1, att: null, rel: null, layer: 0,
-      chance: 1, jitter: 0, arp: null, rate: 1, pool: 'chord', span: 1, human: 1, eq: null, ln // musicbox
+      gate: 1, center: 62, bright: 1, att: null, rel: null, ring: null, layer: 0,
+      chance: 1, jitter: 0, arp: null, rate: 1, pool: 'chord', span: 1, human: 1, eq: null, color: null, formant: 0, ln // musicbox
     };
     for (const opt of w.slice(2)) {
       const kv = /^(\w+)=(.+)$/.exec(opt);
@@ -407,6 +437,7 @@ function parse(text) {
         case 'bright': v.bright = num(val, 0.1, 4, 1); break;
         case 'att': v.att = num(val, 0.001, 4, 0.01); break;
         case 'rel': v.rel = num(val, 0.005, 6, 0.1); break;
+        case 'ring': v.ring = num(val, 0.02, 6, 0.3); break; // musicbox: mallets damp their short notes, see synth.js
         case 'layer': v.layer = Math.round(num(val, 0, 9, 0)); break; // musicbox
         // musicbox: chance and looseness, rolled each time a note comes round
         case 'chance': v.chance = num(val, 0, 1, 1); break;
@@ -421,6 +452,9 @@ function parse(text) {
           else v.arp = a;
           break;
         }
+        // musicbox: sung voices: the voicebank's voice color, and the formant shift (below 0 is deeper)
+        case 'color': if (/^[A-Za-z_]\w*$/.test(val)) v.color = val.toLowerCase(); else err(ln, `color= takes a name, like color=root; got "${val}".`); break;
+        case 'formant': v.formant = num(val, -1, 1, 0); break;
         case 'rate': v.rate = Math.round(num(val, 1, 48, 1)); break;
         case 'span': v.span = Math.round(num(val, 1, 4, 1)); break;
         case 'pool': {
@@ -760,6 +794,68 @@ function parseHarmonyBars(bars, barSteps, ctx) {
   return out;
 }
 
+// musicbox: lyrics. Each bar holds one item for each note that starts in that bar of the voice:
+// a word, a syllable of a longer word (tol- -ling, be- -yond, mo- -ment- -ous), ~ to hold the
+// syllable before over this note, or _ for a note that isn't sung. A bar with no notes is _.
+// Returns the sung notes in order, { step, len, midi, syl, kind, word } where kind is single,
+// begin, middle, end or hold, and the words ({ text, syllables }).
+function parseLyrics(bars, events, barSteps, voice, ctx) {
+  const notes = [], words = [];
+  const evs = events.slice().sort((a, b) => a.step - b.step);
+  const nBars = Math.max(bars.length, ...evs.map(e => Math.floor(e.step / barSteps) + 1));
+  const s = n => (n === 1 ? '' : 's');
+  let open = null, prev = null, lastEv = null, lastUnsung = false;
+  for (let bi = 0; bi < nBars; bi++) {
+    const where = `bar ${bi + 1} of the lyrics for "${voice.name}" in pattern ${ctx.pattern}`;
+    const Where = where[0].toUpperCase() + where.slice(1);
+    const inBar = evs.filter(e => e.step >= bi * barSteps && e.step < (bi + 1) * barSteps);
+    if (bi >= bars.length) {
+      if (inBar.length) ctx.err(`Bar ${bi + 1} of "${voice.name}" in pattern ${ctx.pattern} has notes, but its lyrics stop at bar ${bars.length}. Add a bar with a syllable for each note, or _ for notes that aren't sung.`);
+      continue;
+    }
+    const toks = bars[bi].trim().split(/\s+/);
+    if (toks.length === 1 && toks[0] === '_' && !inBar.length) continue;
+    if (toks.length !== inBar.length) {
+      ctx.err(`${Where} has ${toks.length} item${s(toks.length)}, but ${inBar.length} note${s(inBar.length)} start${inBar.length === 1 ? 's' : ''} in that bar. Give each note one: a word, a syllable (tol- -ling), ~ to hold the syllable before, or _ for a note that isn't sung.`);
+      open = null; prev = null; lastEv = inBar[inBar.length - 1] || lastEv; lastUnsung = false;
+      continue;
+    }
+    toks.forEach((tok, k) => {
+      const e = inBar[k];
+      if ((lastEv && lastEv.step + lastEv.len < e.step) || lastUnsung) {
+        if (open) { ctx.err(`In ${where}, a rest or an unsung note cuts the word "${open.text}-" before its next syllable. Keep a word's syllables on notes that follow each other.`); open = null; }
+        prev = null;
+      }
+      lastEv = e; lastUnsung = tok === '_';
+      if (tok === '_') {
+        if (open) { ctx.err(`In ${where}, the word "${open.text}-" isn't finished before a note that isn't sung.`); open = null; }
+        prev = null;
+        return;
+      }
+      if (e.pick || e.arp) { ctx.err(`${Where} sings a random note. Sung notes are rendered ahead of time, so write them out.`); return; }
+      if (e.notes.length !== 1) { ctx.err(`${Where} sings a chord. A voice sings one note at a time.`); return; }
+      if (tok === '~') {
+        if (!prev) { ctx.err(`In ${where}, ~ holds the syllable before it over this note, but no syllable comes right before it.`); return; }
+        prev = { step: e.step, len: e.len, midi: e.notes[0], syl: prev.syl, kind: 'hold', word: prev.word };
+        notes.push(prev);
+        return;
+      }
+      const m = T_SYL.exec(tok);
+      if (!m) { ctx.err(`Can't read "${tok}" in ${where}. Write words with letters and apostrophes, split long words into syl- -la- -bles, ~ to hold a syllable, or _ for a note that isn't sung.`); return; }
+      const lead = m[1] === '-', trail = m[4] === '-';
+      if (lead && !open) { ctx.err(`"${tok}" in ${where} continues a word, but no word was started before it. End the syllable before with a hyphen: tol- -ling.`); return; }
+      if (!lead && open) { ctx.err(`In ${where}, the word "${open.text}-" isn't finished: its next syllable starts with a hyphen, like -${m[2]}.`); open = null; }
+      let wi;
+      if (lead) { wi = words.indexOf(open); open.text += m[2].toLowerCase(); open.syllables++; if (!trail) open = null; }
+      else { const w = { text: m[2].toLowerCase(), syllables: 1 }; words.push(w); wi = words.length - 1; if (trail) open = w; }
+      prev = { step: e.step, len: e.len, midi: e.notes[0], syl: m[2], kind: lead ? (trail ? 'middle' : 'end') : (trail ? 'begin' : 'single'), word: wi };
+      notes.push(prev);
+    });
+  }
+  if (open) ctx.err(`The word "${open.text}-" in the lyrics for "${voice.name}" in pattern ${ctx.pattern} isn't finished: its last syllable is missing.`);
+  return { notes, words };
+}
+
 /* ---------------------------------------------------------------- compile */
 function compile(text) {
   const { song, errors, warnings } = parse(text);
@@ -771,19 +867,21 @@ function compile(text) {
     if (resolved[name]) return resolved[name];
     const p = song.patterns[name];
     if (!p) return null;
-    let raw = {}, opts = {}, order = [], mute = new Set();
+    let raw = {}, opts = {}, order = [], mute = new Set(), lyrics = {};
     if (p.from) {
       if (stack.includes(p.from)) { err(p.ln, `Pattern "${name}" builds on itself through "from".`); }
       else {
         const base = resolve(p.from, stack.concat(name));
         if (!base) err(p.ln, `Pattern "${name}" builds on "${p.from}", which doesn't exist.`);
-        else { raw = Object.assign({}, base.raw); opts = Object.assign({}, base.opts); order = base.order.slice(); mute = new Set(base.mute); }
+        else { raw = Object.assign({}, base.raw); opts = Object.assign({}, base.opts); order = base.order.slice(); mute = new Set(base.mute); lyrics = Object.assign({}, base.lyrics); }
       }
     }
-    for (const v of p.voiceOrder) { raw[v] = p.raw[v]; mute.delete(v); if (!order.includes(v)) order.push(v); }
+    // musicbox: new notes for a voice drop the lyrics it inherited, unless the pattern gives new ones
+    for (const v of p.voiceOrder) { raw[v] = p.raw[v]; mute.delete(v); if (!order.includes(v)) order.push(v); delete lyrics[v]; }
+    Object.assign(lyrics, p.lyrics);
     p.mute.forEach(v => mute.add(v));
     Object.assign(opts, p.opts);
-    return (resolved[name] = { name, ln: p.ln, raw, opts, order, mute });
+    return (resolved[name] = { name, ln: p.ln, raw, opts, order, mute, lyrics });
   }
 
   const compiled = {};
@@ -837,6 +935,19 @@ function compile(text) {
       barCounts[vName] = { bars: bars.length, ln: lines[0].ln };
       nBars = Math.max(nBars, bars.length);
     }
+    // musicbox: lyrics turn a voice's notes into sung syllables
+    const sung = {};
+    for (const vName in r.lyrics) {
+      const lines = r.lyrics[vName];
+      const voice = song.voiceMap[vName];
+      if (!voice) { err(lines[0].ln, `There are lyrics for "${vName}", but it isn't a voice. Declare it first: voice ${vName} INSTRUMENT`); continue; }
+      if (r.mute.has(vName)) continue;
+      if (voice.drum) { err(lines[0].ln, `"${vName}" is a drum (${voice.inst}), so it can't sing.`); continue; }
+      if (!perVoice[vName]) { err(lines[0].ln, `There are lyrics for "${vName}" in pattern ${name}, but it has no notes there.`); continue; }
+      if (voice.arp) { err(lines[0].ln, `"${vName}" has arp=, so it can't sing: the arpeggiator picks its notes as it plays.`); continue; }
+      if (voice.chance < 1) { err(lines[0].ln, `"${vName}" has chance=, so it can't sing: sung notes are rendered ahead of time and always play.`); continue; }
+      sung[vName] = parseLyrics([].concat(...lines.map(l => l.bars)), perVoice[vName], barSteps, voice, ctxFor(lines));
+    }
     if (!nBars) err(r.ln, `Pattern "${name}" has no music lines.`);
     // musicbox: a short part is usually a mistake, so say so
     for (const vName in barCounts) {
@@ -844,7 +955,7 @@ function compile(text) {
       if (n < nBars) warn(barCounts[vName].ln, `"${vName}" has ${n} bar${n === 1 ? '' : 's'} in pattern ${name}, but the pattern is ${nBars} bars long, so it's silent for the last ${nBars - n}. Fill the gap with _ bars if that's intended.`);
     }
     return (compiled[name] = {
-      name, ln: r.ln, tempo, beats, steps, swing, key, barSteps, bars: Math.max(1, nBars), perVoice, harmony, barCounts
+      name, ln: r.ln, tempo, beats, steps, swing, key, barSteps, bars: Math.max(1, nBars), perVoice, harmony, barCounts, sung
     });
   }
 
@@ -961,6 +1072,9 @@ function compile(text) {
   for (const tr of song.transitions) if (tr.via) used.add(tr.via.name);
   for (const n of song.patternOrder) if (song.patterns[n].from) used.add(song.patterns[n].from);
   for (const n of song.patternOrder) if (!used.has(n)) warn(song.patterns[n].ln, `Pattern "${n}" is never played. Add it to a play or loop line, or use it as a via.`);
+  // musicbox: color= and formant= only change sung voices
+  const sings = new Set(Object.values(compiled).flatMap(p => p ? Object.keys(p.sung) : []));
+  for (const v of voices) if ((v.color || v.formant) && !sings.has(v.name)) warn(v.ln, `"${v.name}" has color= or formant=, which only change a voice with lyrics.`);
 
   errors.sort((a, b) => a.line - b.line);
   warnings.sort((a, b) => a.line - b.line);
@@ -969,10 +1083,10 @@ function compile(text) {
     beats: song.beats, steps: song.steps, reverb: song.reverb, mixEq: song.mixEq, master: song.master, key: song.key,
     voices, intro: cues[defaultCue].intro, loop: cues[defaultCue].loop,
     cues, cueOrder: song.cueOrder.slice(), defaultCue, transitions, beds: song.beds,
-    patterns: compiled, errors, warnings, patternCount: song.patternOrder.length
+    patterns: compiled, errors, warnings, patternCount: song.patternOrder.length, pronounce: song.pronounce
   };
 }
-return { parse, compile, masterDefaults, noteToMidi, chordToMidis, chordInfo, parseKey, transposeChord, assemble, scaleNotes, MELODIC, DRUMS, BEDS, ARPS, CHORDS, MODES };
+return { parse, compile, masterDefaults, noteToMidi, chordToMidis, chordInfo, parseKey, transposeChord, assemble, scaleNotes, MELODIC, DRUMS, BEDS, ARPS, CHORDS, MODES, MODE_OFFSET, ARPABET, ARPA_VOWELS };
 })();
 
 M.random = (function () {
@@ -1302,8 +1416,17 @@ function pianoTone(S, f) {
   return (S.ks[id] = { buf, f0 });
 }
 
+// musicbox: a mallet or a bell rings out, whatever the note's length, unless the voice has a rel=: then the bar
+// is damped when the written note ends (as a player lays the mallet or a hand on it), over about that time.
+// With a ring=, the voice has a player's touch: a note that sounds that long or longer rings out, and a shorter
+// one is damped when it ends, the shorter the sooner, so runs stay clean and long notes sing.
+const dampAt = (p, t, d) => {
+  if (p.ring) return d >= p.ring ? {} : { damp: t + d, dampTau: Math.max(0.004, (p.rel || 0.3) / 4 * (d / p.ring)) };
+  return p.rel ? { damp: t + d, dampTau: Math.max(0.004, p.rel / 4) } : {};
+};
+
 /* ------------------------------------------------------------ instruments */
-// play(S, out, t, dur, freq, vel, p) ; p = {from, glide, bright, att, rel, dyn, cents}
+// play(S, out, t, dur, freq, vel, p) ; p = {from, glide, bright, att, rel, ring, dyn, cents}
 // musicbox: optional per instrument: cents (how far a player's tuning strays, note to note) and
 // loose (how much of the human timing and loudness it gets; 0 for plain synths)
 const INST = {
@@ -1317,7 +1440,7 @@ const INST = {
   } },
   marimba: { rev: 0.18, level: 0.5, play(S, out, t, d, f, v, p) {
     const tau = clamp(0.26 * Math.sqrt(330 / f), 0.08, 0.6);
-    partial(S, out, t, f, { a: .002, tau, peak: v * .8 });
+    partial(S, out, t, f, { a: .002, tau, peak: v * .8, ...dampAt(p, t, d) });
     partial(S, out, t, f * 3.98, { a: .001, tau: tau * .18, peak: v * .22 * p.bright });
     partial(S, out, t, f * 9.9, { a: .001, tau: tau * .05, peak: v * .05 * p.bright });
     noise(S, out, t, { f: f * 2.5, q: 1.2, tau: .004, peak: v * .06 });
@@ -1328,32 +1451,32 @@ const INST = {
     const end = t + Math.min(tau * 7, d + 2.2);
     const lfo = S.ctx.createOscillator(); lfo.frequency.value = 5.2;
     const lg = G(S, 0.18); lfo.connect(lg).connect(trem.gain); lfo.start(t); lfo.stop(end);
-    partial(S, trem, t, f, { a: .002, tau, peak: v * .7, damp: t + d + 1.2, dampTau: .2 });
+    partial(S, trem, t, f, { a: .002, tau, peak: v * .7, damp: t + d + 1.2, dampTau: .2, ...dampAt(p, t, d) });
     partial(S, trem, t, f * 4, { a: .001, tau: .18, peak: v * .14 * p.bright });
     noise(S, trem, t, { f: f * 3, q: 1, tau: .004, peak: v * .03 });
   } },
   celesta: { rev: 0.35, level: 0.63, play(S, out, t, d, f, v, p) {
     const tau = clamp(0.55 * Math.pow(440 / f, 0.3), 0.2, 0.9);
-    partial(S, out, t, f, { a: .002, tau, peak: v * .7 });
-    partial(S, out, t, f * 2, { a: .001, tau: tau * .4, peak: v * .14 });
+    partial(S, out, t, f, { a: .002, tau, peak: v * .7, ...dampAt(p, t, d) });
+    partial(S, out, t, f * 2, { a: .001, tau: tau * .4, peak: v * .14, ...dampAt(p, t, d) });
     partial(S, out, t, f * 4.02, { a: .001, tau: tau * .12, peak: v * .1 * p.bright * dynB(p) }); // musicbox: dynB
     noise(S, out, t, { f: 5000, q: 1, tau: .003, peak: v * .04 });
   } },
   glock: { rev: 0.35, level: 0.53, play(S, out, t, d, f, v, p) {
-    partial(S, out, t, f, { a: .001, tau: .7, peak: v * .6 });
-    partial(S, out, t, f * 2.76, { a: .001, tau: .22, peak: v * .25 * p.bright });
+    partial(S, out, t, f, { a: .001, tau: .7, peak: v * .6, ...dampAt(p, t, d) });
+    partial(S, out, t, f * 2.76, { a: .001, tau: .22, peak: v * .25 * p.bright, ...dampAt(p, t, d) });
     partial(S, out, t, f * 5.4, { a: .001, tau: .07, peak: v * .14 * p.bright });
     partial(S, out, t, f * 8.93, { a: .001, tau: .03, peak: v * .06 * p.bright });
   } },
   xylophone: { rev: 0.2, level: 0.72, play(S, out, t, d, f, v, p) {
     const tau = clamp(0.13 * Math.sqrt(440 / f), 0.05, 0.25);
-    partial(S, out, t, f, { a: .001, tau, peak: v * .75 });
+    partial(S, out, t, f, { a: .001, tau, peak: v * .75, ...dampAt(p, t, d) });
     partial(S, out, t, f * 3, { a: .001, tau: tau * .4, peak: v * .35 * p.bright });
     partial(S, out, t, f * 6, { a: .001, tau: tau * .15, peak: v * .1 * p.bright });
     noise(S, out, t, { f: 4000, q: 1, tau: .004, peak: v * .1 });
   } },
   musicbox: { rev: 0.4, level: 0.64, play(S, out, t, d, f, v, p) {
-    partial(S, out, t, f, { a: .001, tau: .5, peak: v * .7 });
+    partial(S, out, t, f, { a: .001, tau: .5, peak: v * .7, ...dampAt(p, t, d) });
     partial(S, out, t, f * 3, { a: .001, tau: .12, peak: v * .12 });
     partial(S, out, t, f * 5.2, { a: .001, tau: .05, peak: v * .06 * p.bright });
     noise(S, out, t, { f: 7000, q: 2, tau: .002, peak: v * .05 });
@@ -2057,8 +2180,20 @@ function createSynth(ctx, dest, opts = {}) {
         const into = def.body ? def.body(S, input, v, fn => stops.push(fn)) : input;
         return { v, def, input, into };
       });
+      const clips = new Set(); // musicbox: sung vocal clips playing in this session
       return {
         bus, sendBus, ch,
+        // musicbox: a rendered clip (sung vocals) on voice vi, from `offset` seconds into it, at time t.
+        // It enters after the instrument's body, so the voice's vol=, layer, eq, pan and reverb apply.
+        // CLIP_LEVEL lifts a clip (about -20 dBFS) so vol=1 sits like a lead instrument at vol=1.
+        playClip(vi, buffer, t, offset = 0) {
+          const c = ch[vi]; if (!c) return;
+          const src = ctx.createBufferSource(); src.buffer = buffer;
+          const g = G(S, CLIP_LEVEL / (c.def.level || 1)); src.connect(g).connect(c.input);
+          src.onended = () => { clips.delete(src); try { g.disconnect(); } catch (e) { } };
+          clips.add(src);
+          src.start(t, offset);
+        },
         play(ev, t) {
           const c = ch[ev.v]; if (!c) return;
           try {
@@ -2070,7 +2205,7 @@ function createSynth(ctx, dest, opts = {}) {
             if (c.v.drum) { c.def.hit(S, c.input, t + wob() * .004, ev.vel * (1 + wob() * .1)); return; }
             const n = ev.m.length, dyn = ev.vel * (1 + wob() * .08), vs = dyn / Math.sqrt(n);
             ev.m.forEach((m, i) => {
-              const p = { bright: c.v.bright, att: c.v.att, rel: c.v.rel, glide: c.v.glide, dyn,
+              const p = { bright: c.v.bright, att: c.v.att, rel: c.v.rel, ring: c.v.ring, glide: c.v.glide, dyn,
                 from: (ev.g != null && i === n - 1) ? mtof(ev.g) : null, cents: wob() * (c.def.cents || 0) };
               c.def.play(S, c.into, t + wob() * .008, ev.d, mtof(m), vs * (1 + wob() * .05), p);
             });
@@ -2081,7 +2216,11 @@ function createSynth(ctx, dest, opts = {}) {
           bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(0, now, fade);
           sendBus.gain.cancelScheduledValues(now); sendBus.gain.setTargetAtTime(0, now, fade);
           // musicbox: wait for long fades before disconnecting
-          setTimeout(() => { try { bus.disconnect(); sendBus.disconnect(); } catch (e) { } stops.forEach(fn => { try { fn(); } catch (e) { } }); }, 1500 + fade * 5000);
+          setTimeout(() => {
+            try { bus.disconnect(); sendBus.disconnect(); } catch (e) { }
+            stops.forEach(fn => { try { fn(); } catch (e) { } });
+            clips.forEach(src => { try { src.stop(); } catch (e) { } }); // musicbox
+          }, 1500 + fade * 5000);
         }
       };
     }
@@ -2089,6 +2228,8 @@ function createSynth(ctx, dest, opts = {}) {
 }
 
 // render a compiled song offline, scheduling in small chunks like the live player
+const CLIP_LEVEL = 1.6; // musicbox: +4 dB for sung clips, see playClip
+
 async function renderOffline(song, seconds, sampleRate = 44100, opts = {}) { // musicbox: opts.seed, opts.cue
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
   const syn = createSynth(ctx, ctx.destination, opts);
@@ -2122,6 +2263,115 @@ async function renderOffline(song, seconds, sampleRate = 44100, opts = {}) { // 
 return { createSynth, renderOffline, INST, DRUM, BED, mtof, biquadQ, highpassStages, EQ_TYPE };
 })();
 
+M.vocals = (function () {
+'use strict';
+// Sung vocals: the lines a score sings, and the clips that play them.
+//
+// A voice with lyrics sings in every pattern that gives it lyrics. `musicbox sing FILE.scrim`
+// renders each sung line the cues can play (each pattern, at each transposition it is played
+// at) to an audio clip in a NAME.vocals/ folder next to the score, listed in vocals.json. The
+// player plays a clip in place of the voice's own notes for that pattern while the clip's hash
+// still matches the score. Without a matching clip the voice's instrument plays the notes, as a
+// guide, so a score always plays, even before its vocals are rendered.
+//
+// The hash covers everything that changes the sound of a line: its notes, timing and pitch,
+// the lyrics and their pronunciations, the voice's color= and formant=, and RENDER_VERSION.
+// It needs no crypto, so the browser and Node compute the same one.
+
+const RENDER_VERSION = 1;
+
+/** The key of one sung line: pattern, transposition and voice, like "verse+2:lead". */
+function partKey(pattern, trans, voice) {
+  return `${pattern}${trans ? (trans > 0 ? '+' : '') + trans : ''}:${voice}`;
+}
+
+/** A clip's file name in the vocals folder, like "verse.up2.lead.ogg". */
+function clipFile(part) {
+  const t = part.trans > 0 ? `.up${part.trans}` : part.trans < 0 ? `.down${-part.trans}` : '';
+  return `${part.pattern}${t}.${part.voice}.ogg`;
+}
+
+/** Where a score's vocals live: song.scrim -> song.vocals/ */
+function vocalsDir(scorePath) {
+  return scorePath.replace(/\.scrim$/i, '') + '.vocals/';
+}
+
+const round = x => Math.round(x * 1e6) / 1e6;
+
+// cyrb53, a small, well-mixed 53-bit string hash
+function hash53(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+// One sung line. Times are seconds from the start of the pattern, at the written lengths (gate=
+// doesn't shorten sung notes), with the pattern's swing.
+function buildPart(song, p, trans, voice) {
+  const stepDur = 60 / p.tempo / p.steps;
+  const sw = p.steps % 2 === 0 ? p.swing : 0;
+  const timeOf = s => (s + (s % 2 === 1 ? sw : 0)) * stepDur;
+  const total = p.bars * p.barSteps;
+  const { notes, words } = p.sung[voice.name];
+  const part = {
+    key: partKey(p.name, trans, voice.name), pattern: p.name, trans, voice: voice.name,
+    color: voice.color || null, formant: voice.formant || 0, dur: round(timeOf(total)),
+    notes: notes.filter(n => n.step < total).map(n => ({
+      t: round(timeOf(n.step)), d: round(timeOf(Math.min(total, n.step + n.len)) - timeOf(n.step)),
+      midi: n.midi + voice.trans + trans, syl: n.syl, kind: n.kind, word: n.word
+    })),
+    words: words.map(w => ({ text: w.text, sounds: (song.pronounce && song.pronounce[w.text]) || null }))
+  };
+  part.hash = hash53(JSON.stringify([RENDER_VERSION, part.color, part.formant, part.notes, part.words]));
+  return part;
+}
+
+/** Every sung line the score's cues and transitions can play, once each. */
+function sungParts(song) {
+  const out = new Map();
+  const tls = [];
+  for (const name of song.cueOrder || []) {
+    const c = song.cues[name];
+    tls.push(c.intro, c.loop, ...(c.introSlots || []).flat(), ...(c.loopSlots || []).flat());
+  }
+  for (const t of song.transitions || []) if (t.via) tls.push(t.via);
+  for (const tl of tls) {
+    for (const sec of (tl && tl.sections) || []) {
+      const p = song.patterns[sec.name];
+      if (!p || !p.sung) continue;
+      for (const vName of Object.keys(p.sung)) {
+        const key = partKey(sec.name, sec.trans, vName);
+        if (out.has(key)) continue;
+        const voice = song.voices.find(v => v.name === vName);
+        if (voice) out.set(key, buildPart(song, p, sec.trans, voice));
+      }
+    }
+  }
+  return [...out.values()];
+}
+
+/**
+ * How a vocals.json manifest matches a score: `ready`, the sung lines with a clip that matches,
+ * `missing`, the ones without (not rendered yet, or rendered from an older version of the score).
+ */
+function vocalsStatus(song, manifest) {
+  const clips = new Map(((manifest && manifest.clips) || []).map(c => [c.key, c]));
+  const ready = [], missing = [];
+  for (const part of sungParts(song)) {
+    const c = clips.get(part.key);
+    (c && c.hash === part.hash ? ready : missing).push(part);
+  }
+  return { ready, missing };
+}
+return { RENDER_VERSION, partKey, clipFile, vocalsDir, sungParts, vocalsStatus };
+})();
+
 M.player = (function () {
 'use strict';
 // Runtime music player for browser games.
@@ -2133,6 +2383,7 @@ M.player = (function () {
 //   music.setIntensity(2);                 // fades layers in and out, keeping everything in sync
 //   music.on('cue', ({ cue }) => ...);     // fires when a cue becomes audible
 //   music.seek(12, 'loop');                // jump 12 s into the loop of the cue playing
+//   await music.loadVocals('music/theme.vocals/');  // sung lines rendered by `musicbox sing`
 //
 // Scheduling: notes are queued on the AudioContext a short lookahead in advance. A cue
 // switch happens on a musical boundary after everything already queued, so nothing has to
@@ -2144,12 +2395,17 @@ M.player = (function () {
 // are queued, from a seeded generator: play(cue, { seed }) repeats the same music.
 // Beds (sea, wind, rain, drone) belong to the player, not to a run: they keep going across
 // cue switches and only change level.
+// Sung vocals are clips rendered ahead of time (src/vocals.js). A clip plays in place of its
+// voice's notes for the pattern it belongs to, through the voice's channel, so layers, mutes
+// and fades treat it like the voice. A clip that no longer matches the score is not used.
 
 const { compile } = M.score;
 const { createSynth } = M.synth;
 const { createRng, randomSeed, realize, pass } = M.random;
+const { sungParts, partKey } = M.vocals;
 
 const AT = ['now', 'beat', 'bar', 'pattern', 'loop'];
+const NO_CLIPS = { list: [], vis: new Set() };
 
 // Seconds from the start of timeline `tl` to the first `at` boundary at or after `t`.
 // Never later than the end of the timeline.
@@ -2205,6 +2461,8 @@ class MusicPlayer {
     this.rng = createRng(1);
     this.beds = new Map();    // bed name -> { key, def, node }
     this.bedCue = null;       // the cue whose bed levels are set
+    this.vocals = new Map();  // sung line key -> { hash, offset, buffer }
+    this.clipCache = new WeakMap();
   }
 
   static compile(text) { return compile(text); }
@@ -2308,6 +2566,40 @@ class MusicPlayer {
     this.levelBeds(this.bedCue, t, fade);
   }
 
+  /**
+   * Use rendered vocals. `dir` is the score's vocals folder (song.vocals/), with vocals.json and
+   * the clips. With `opts.song`, a compiled score, only the clips that match it are fetched.
+   * Either way a clip plays only while it matches the score playing; otherwise its voice plays
+   * its instrument. Resolves to { clips, credits }.
+   */
+  async loadVocals(dir, opts = {}) {
+    const base = dir.endsWith('/') ? dir : dir + '/';
+    const res = await fetch(base + 'vocals.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`No vocals in ${base} (HTTP ${res.status})`);
+    const manifest = await res.json();
+    const song = opts.song || null;
+    const want = song ? new Map(sungParts(song).map(p => [p.key, p.hash])) : null;
+    const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+    const decoder = this.ctx || new OAC(1, 1, 44100);
+    let clips = 0;
+    await Promise.all((manifest.clips || []).map(async c => {
+      if (want && want.get(c.key) !== c.hash) return;
+      const r = await fetch(base + encodeURIComponent(c.file), { cache: 'no-cache' });
+      if (!r.ok) return;
+      this.addVocal(c, await decoder.decodeAudioData(await r.arrayBuffer()));
+      clips++;
+    }));
+    return { clips, credits: manifest.credits || [] };
+  }
+  /** Add one decoded clip: `info` is its vocals.json entry ({ key, hash, offset }). */
+  addVocal(info, buffer) {
+    this.vocals.set(info.key, { hash: info.hash, offset: info.offset || 0, buffer });
+    this.clipCache = new WeakMap();
+  }
+  clearVocals() {
+    this.vocals.clear();
+    this.clipCache = new WeakMap();
+  }
   /** Silence a voice or a bed by name, or bring it back. */
   mute(voice, on = true) {
     if (on) this.muted.add(voice); else this.muted.delete(voice);
@@ -2470,14 +2762,17 @@ class MusicPlayer {
     let guard = 0;
     while (this.seg && guard++ < 20000) {
       const seg = this.seg, evs = seg.tl.events;
+      this.queueClips(seg, horizon, now);
       if (seg.i < evs.length) {
         const t = seg.t0 + evs[seg.i].t;
         if (t < seg.cut) {
           if (t > horizon) break;
           if (t >= now - 0.03) {
             const ev = evs[seg.i];
-            const r = realize(ev, seg.run.song.voices[ev.v], this.rng); // musicbox: roll the dice
-            if (r) seg.run.sess.play(r.ev, Math.max(t + r.dt, now + 0.005));
+            if (!this.sung(seg, ev)) {
+              const r = realize(ev, seg.run.song.voices[ev.v], this.rng); // musicbox: roll the dice
+              if (r) seg.run.sess.play(r.ev, Math.max(t + r.dt, now + 0.005));
+            }
           }
           seg.i++;
           continue;
@@ -2510,7 +2805,7 @@ class MusicPlayer {
     const run = item.run;
     if (!run.sess) this.openRun(run);
     const n = prev && prev.run === run && prev.cue === item.cue && prev.kind === item.kind ? prev.n + 1 : 1;
-    const seg = { kind: item.kind, cue: item.cue, tl: item.tl, run, t0: t0 - offset, from: t0, i: 0, cut: Infinity, next: item.after || null, fadeOut: 0, n };
+    const seg = { kind: item.kind, cue: item.cue, tl: item.tl, run, t0: t0 - offset, from: t0, clipFrom: prev ? -Infinity : t0, i: 0, ci: 0, cut: Infinity, next: item.after || null, fadeOut: 0, n };
     this.seg = seg;
     if (seg.kind !== 'via' && (!prev || prev.run !== run || prev.cue !== seg.cue || prev.kind === 'via')) this.notify(t0, 'cue', { cue: seg.cue }, seg);
     if (!prev || prev.cue !== seg.cue || prev.run !== run) this.syncBeds(run.song, seg.cue, t0, Math.max(this.opts.bedFade / 2, prev ? prev.fadeOut : this.opts.bedFade));
@@ -2531,7 +2826,7 @@ class MusicPlayer {
     let i = 0;
     for (; i < evs.length && evs[i].t < offset - 1e-6; i++) {
       const ev = evs[i], v = seg.run.song.voices[ev.v];
-      if (v.drum || ev.t + ev.d < offset + 0.05) continue;
+      if (v.drum || ev.t + ev.d < offset + 0.05 || this.sung(seg, ev)) continue;
       const rest = Object.assign({}, ev, { t: offset, d: ev.t + ev.d - offset });
       delete rest.g; // a slide happened at the note's start
       const r = realize(rest, v, this.rng);
@@ -2540,6 +2835,47 @@ class MusicPlayer {
     seg.i = i;
   }
 
+  // The vocal clips that play in section `sec` of `song`: [{ vi, clip }], and their voices.
+  sectionClips(song, sec) {
+    if (!this.vocals.size || !sec) return NO_CLIPS;
+    let cache = this.clipCache.get(song);
+    if (!cache) { cache = { want: new Map(sungParts(song).map(p => [p.key, p.hash])), secs: new Map() }; this.clipCache.set(song, cache); }
+    const k = sec.name + '|' + sec.trans;
+    let r = cache.secs.get(k);
+    if (!r) {
+      r = { list: [], vis: new Set() };
+      const p = song.patterns[sec.name];
+      for (const name of Object.keys((p && p.sung) || {})) {
+        const key = partKey(sec.name, sec.trans, name), clip = this.vocals.get(key);
+        const vi = song.voices.findIndex(v => v.name === name);
+        if (clip && vi >= 0 && clip.hash === cache.want.get(key)) { r.list.push({ vi, clip }); r.vis.add(vi); }
+      }
+      cache.secs.set(k, r);
+    }
+    return r;
+  }
+  // Is event `ev` of `seg` sung by a clip (so its voice's instrument stays quiet)?
+  sung(seg, ev) {
+    return this.vocals.size > 0 && this.sectionClips(seg.run.song, seg.tl.sections[ev.s]).vis.has(ev.v);
+  }
+  // Queue the clips of the sections of `seg` that start (less any lead-in) before `horizon`. A
+  // clip whose start has passed, or that began before the music started (a play or a seek),
+  // starts partway in. Following on from other music, a lead-in starts before its beat.
+  queueClips(seg, horizon, now) {
+    if (!this.vocals.size) return;
+    const secs = seg.tl.sections;
+    while (seg.ci < secs.length) {
+      const s = secs[seg.ci], start = seg.t0 + s.start;
+      if (start >= seg.cut) { seg.ci = secs.length; return; }
+      const { list } = this.sectionClips(seg.run.song, s);
+      if (start + Math.min(0, ...list.map(c => c.clip.offset)) > horizon) return;
+      for (const { vi, clip } of list) {
+        const t = start + clip.offset, at = Math.max(t, seg.clipFrom, now + 0.005);
+        if (at - t < clip.buffer.duration - 0.01) seg.run.sess.playClip(vi, clip.buffer, at, at - t);
+      }
+      seg.ci++;
+    }
+  }
   openRun(run) {
     run.sess = this.syn.session(run.song);
     this.runs.add(run);
@@ -2647,5 +2983,5 @@ class MusicPlayer {
 }
 return { compile, AT, boundaryAfter, MusicPlayer };
 })();
-globalThis.Musicbox = { MusicPlayer: M.player.MusicPlayer, compile: M.score.compile, version: "e4ebe87" };
+globalThis.Musicbox = { MusicPlayer: M.player.MusicPlayer, compile: M.score.compile, version: "65d5621" };
 })();

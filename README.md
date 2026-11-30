@@ -67,8 +67,14 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   its kind: the cab has its favourite, a sports car another. Rap on Curbside
   99.1, jazz fusion on Odd Meter 103.3, sea metal on Redline 105.9 (all three
   with songs from [Brinelight](https://andre-larsson.github.io/brinelight/)), synthwave and
-  eighties metal on Neon 88.1, and RoboTalk 1090 AM, which reads the county's news,
-  takes calls about stolen cars and runs adverts in your browser's own robotic voices.
+  eighties metal on Neon 88.1, and Bay Talk 1090 AM, the county's first station run
+  entirely by artificial intelligence: the news, traffic and weather, sports, a call-in
+  about stolen cars, a request line that plays the other stations' songs, and adverts,
+  with jingles and stings. The hosts are voices made with
+  [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and the station computer reads the
+  details in your browser's own voice. It talks about what you do: a police chase breaks
+  into the show with your car's colour, model, speed and where you are, the sports desk
+  has your race results and medals, and the owner of the car you are driving may call in.
   Country and the classics come on the air as their songs are recorded. `R`,
   or a click on the station name in the car box, moves up the dial.
 - **Your own character.** Build, skin, hair, headwear, top, trousers and
@@ -158,7 +164,8 @@ They share one global scope, so there are no imports.
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
 | `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
-| `15-scores.js` | The radio's instrumental pieces, as scores (written by `tools/radio.mjs scores` from `music/`) |
+| `15-scores.js` | The radio's instrumental pieces and the talk station's jingles, as scores (written by `tools/radio.mjs scores` from `music/`) |
+| `15-talk.js` | Bay Talk: its voices (`radio/talk/`, rendered by `tools/talk.py` from `talk/script.txt`), the station computer, the show and the news it reports |
 | `15-tracks.js` | The radio's recorded songs in `radio/` (written by `tools/radio.mjs import`) |
 | `16-main.js` | Game state, spawning, weather, the loop, boot |
 
@@ -176,6 +183,14 @@ node tools/drive.mjs tools/soak.mjs             # watches traffic at seven place
 HB_RAIN=1 node tools/drive.mjs tools/soak.mjs   # the same in a downpour (the tools run dry otherwise)
 node tools/serve.mjs                            # serves the folder at http://localhost:8080/
 ```
+
+The talk station's voices are rendered from `talk/script.txt`. Its whole lines come from
+[Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3), run locally:
+`../drama3-tts/.venv/bin/python tools/talk_drama.py` (or set `DRAMA3_DIR`) renders the lines that have no
+take yet and checks each take with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) at `../whisper.cpp`.
+Then a local [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) install (kokoro-onnx and misaki) renders
+the fallback with names cut in, and packs everything into `radio/talk/`:
+`../kokoro-tts/.venv/bin/python tools/talk.py` (or set `KOKORO_DIR`).
 
 A push to `main` runs the syntax and generator checks and then publishes
 `index.html`, `style.css`, `src/`, `vendor/` and `radio/` to GitHub Pages

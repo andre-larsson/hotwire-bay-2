@@ -4,5 +4,10 @@
 dist/
 gemini/radio/*/take-*
 gemini/radio/inbox/
+gemini/radio/unheard/
 gemini/radio/prompts.html
 music/listen.html
+music/*/alt/
+talk/.cache/
+talk/preview.*
+__pycache__/

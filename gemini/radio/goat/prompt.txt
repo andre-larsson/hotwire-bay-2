@@ -2,16 +2,19 @@ Make a complete song with sung vocals in English, about 3 minutes long, titled "
 
 Sound: upbeat old-school party hip-hop, 98 BPM, key of G major. A funky bassline, funk guitar, handclaps, a bicycle bell ringing on the beat. A cheerful, energetic male rapper with comic timing, and a crowd shouting the hook. Clean lyrics, no swearing.
 
+The hook: A bicycle bell rings twice, alone, and the funk bass jumps in. The crowd spells "G-O-A-T" as four hard shouts on the beat, with a hand clap on each letter, and the bell rings twice in the gap after each hook. The verses ride on bass, claps and scratchy funk guitar, and the band stops for the last word of each verse. In the bridge the crowd answers "It's the Goat!" louder each time over drums alone. The last hook adds a horn section, and the song ends on two rings of the bell.
+
 Make it a standout, not background music:
 - A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
-- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
-- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
-- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. A loud, vivid, up-front mix.
+- One piece, not a medley: the same band and the same sound from start to end, and every change set up by a fill or a pickup, so the sections flow into each other. One big contrast only: a dead stop, one held breath, before the biggest entrance.
+- Each section adds one thing to what is already playing: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
 - The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+- Full-blooded and passionate: every singer and player at full commitment, as if this were the performance of their lives.
 
-It plays on "Curbside 99.1" (hip-hop and pop), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
+It plays on "Curbside 99.1" (hip-hop and pop), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with burning conviction and perfect comic timing, and never wink.
 
-Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
+Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions: never sing or say them. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
 [Hook]
 I ride a Goat (G-O-A-T)
@@ -21,7 +24,7 @@ No gas, no plates, no license, I'm free
 (ring ring)
 
 [Verse 1]
-They towed away my car, so I'm back to the basics
+The precinct kept my car, so I'm back to the basics
 Two wheels and a bell and a smile on my face, kid
 Pedal to the top of the hill, legs on fire
 Roll down the other side like a champion flyer
@@ -35,8 +38,8 @@ Just the wind in my helmet and a cramp in my knees
 [Verse 2]
 The cops can't catch me 'cause the cops don't care
 What they gonna do, write a ticket to the air?
-I stop at the red light, yeah, I'm law-abidin'
-Till the light turns green and my calves start glidin'
+I stop at the crossing, yeah, I'm law-abidin'
+Till the road is clear and my calves start glidin'
 I'm racin' a Firefly, I'm almost even
 Then the hill comes up and I'm barely breathin'
 Sprint till my legs give out, coast for a while
@@ -48,4 +51,4 @@ Ring ring, who's that? (It's the Goat!)
 
 [Hook]
 
-Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
+Avoid: imitating any real singer or band, explicit language, a delayed start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.

@@ -165,11 +165,11 @@ function recordEvent(ev, secs) {
   let cash = 0, xp = 0;
   for (let m = rec.medal + 1; m <= medal; m++) { cash += MEDALS[m].cash; xp += MEDALS[m].xp; }
   if (pb) rec.best = secs;
-  rec.medal = Math.max(rec.medal, medal); S.stats.events++;
+  rec.medal = Math.max(rec.medal, medal); S.stats.events++; talkNews('medal', { kind: ev.kind, medal, pb: pb && !!medal, secs });
   addCash(cash);
   banner(medal ? MEDALS[medal].name.toUpperCase() + ' MEDAL' : 'NO MEDAL', fmtLap(secs) + (pb && rec.medal ? ' · personal best' : '') + (cash ? ' · ' + fmtCash(cash) + ' · +' + xp + ' rep' : medal ? '' : ' · bronze is ' + fmtLap(ev.par[0])), medal ? 'caution' : 'stop');
   sfx(medal ? 'win' : 'fail'); addXp(xp);
-  if (!S.champ && W.events.every(e => medalOf(e).medal === 3)) { S.champ = true; addCash(10000); setTimeout(() => toast('Gold at every landmark in the county. The organisers sent ' + fmtCash(10000) + '.', true), 3500); }
+  if (!S.champ && W.events.every(e => medalOf(e).medal === 3)) { S.champ = true; talkNews('champ'); addCash(10000); setTimeout(() => toast('Gold at every landmark in the county. The organisers sent ' + fmtCash(10000) + '.', true), 3500); }
   saveGame();
 }
 

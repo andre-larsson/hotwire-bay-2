@@ -1,17 +1,20 @@
 Make a complete song with sung vocals in English, about 3 minutes long, titled "Mullet in the Wind".
 
-Sound: 1980s pop-rock, 132 BPM, key of E major. Bright palm-muted electric guitars, synth pads, gated snare, cowbell, a talk-box guitar solo. Confident, cheesy male voice having the time of his life, with gang vocals on the "whoa-oh".
+Sound: 1980s pop-rock at a steady, driving 132 BPM, key of E major. One groove from the first bar to the last: bright palm-muted electric guitars chugging in eighth notes, a cowbell on every beat, a big gated snare on two and four, a big, bright synth pad. A talk-box guitar for the solo. A confident, cheesy male voice having the time of his life, with gang vocals on the "whoa-oh".
+
+The hook: The cowbell and the chugging guitar riff never stop: they run under the verses, the chorus and the solo alike. The chorus only adds to them, with the gang shouting "whoa-oh" on two notes after each line and the synth doubling the melody. Drum fills lead from each section into the next, with no stops and no change of feel. The talk-box solo "sings" the chorus melody over the same groove. The one break in the song is a falling tom fill and one held breath before the last double chorus, which ends on one held chord and a last cowbell hit.
 
 Make it a standout, not background music:
 - A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
-- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
-- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
-- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. A loud, vivid, up-front mix.
+- One piece, not a medley: the same band and the same sound from start to end, and every change set up by a fill or a pickup, so the sections flow into each other. One big contrast only: a dead stop, one held breath, before the biggest entrance.
+- Each section adds one thing to what is already playing: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
 - The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+- Full-blooded and passionate: every singer and player at full commitment, as if this were the performance of their lives.
 
-It plays on "Neon 88.1" (synthwave and the eighties), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
+It plays on "Neon 88.1" (synthwave and the eighties), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with burning conviction and perfect comic timing, and never wink.
 
-Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
+Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions: never sing or say them. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
 [Verse 1]
 I got business in the front, I got a party in the back
@@ -42,4 +45,4 @@ I got a can of hairspray and a cassette in my hand
 [Chorus]
 [Chorus]
 
-Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
+Avoid: sudden stops, a change of tempo or feel between sections, a modern rock sound, imitating any real singer or band, explicit language, a delayed start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.

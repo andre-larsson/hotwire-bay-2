@@ -1,32 +1,32 @@
 Make a complete song with sung vocals in English, about 3 minutes long, titled "Smooth Ride".
 
-Sound: smooth jazz with a jazz-fusion band, 84 BPM, key of D-flat major. Rhodes piano, fretless bass, soprano saxophone, soft drums with rimshots. A male crooner who half-sings and half-speaks in a very low, over-the-top seductive voice, completely serious. The spoken lines are spoken, not sung.
+Sound: smooth jazz with a jazz-fusion band, 84 BPM, key of D-flat major. Rhodes piano, fretless bass, soprano saxophone, tight drums with rimshots. A male crooner who half-sings and half-speaks in a very low, over-the-top seductive voice, completely serious. The spoken lines are spoken, not sung.
 
-The hook: Each "Smooth ride, baby" is answered by a slinky three-note soprano saxophone lick and a rimshot crack. Under the spoken lines the band drops to almost nothing and the voice is close to the microphone. The saxophone solo is outrageously sultry, with long bends. On the last spoken line the band suddenly doubles its tempo into a frantic fusion chase for four bars, then stops on a single cymbal hit.
+The hook: Each "Smooth ride, baby" is answered by a slinky three-note soprano saxophone lick and a rimshot crack. Under the spoken lines the band pulls right back and the voice is right up against the microphone. The saxophone solo is outrageously sultry, with long bends. On the last spoken line the band suddenly doubles its tempo into a frantic fusion chase for four bars, then stops on a single cymbal hit.
 
 Make it a standout, not background music:
 - A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
-- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
-- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
-- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
-- The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+- Fierce dynamics: the bare moments close-up, intense and exposed, the big moments enormous, every instrument vivid and up front.
+- Each section adds one thing to what is already playing: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- The genre's own habits, played by virtuosos with complete conviction.
+- Full-blooded and passionate: every singer and player at full commitment, as if this were the performance of their lives.
 
-It plays on "Odd Meter 103.3" (jazz fusion and smooth jazz), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
+It plays on "Odd Meter 103.3" (jazz fusion and smooth jazz), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with burning conviction and perfect comic timing, and never wink.
 
-Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
+Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions: never sing or say them. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
 [Intro]
 [Spoken] Hey there. Is this seat taken? ...No? Good. I'm taking the car, too.
 
 [Verse 1]
 Leather seats, and the windows down
-Cruise control through a sleepin' town
+Gliding proud through a sleepin' town
 I adjust my mirrors slow, like a man who's got all night
 You look in the rear-view, baby, there's a patrol car with its lights
 
 [Chorus]
 Smooth ride, baby (smooth ride)
-I signal every turn
+I drift through every turn
 Smooth ride, baby (so smooth)
 Got a soft-close door, and a car I didn't earn
 
@@ -40,4 +40,4 @@ Got a soft-close door, and a car I didn't earn
 [Outro]
 [Spoken] Smooth. ...That's the police behind us, isn't it. ...Hold on to your drink.
 
-Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
+Avoid: imitating any real singer or band, explicit language, a delayed start, a fade-out (end on a clear final note or chord), radio DJ talk, car sound effects.

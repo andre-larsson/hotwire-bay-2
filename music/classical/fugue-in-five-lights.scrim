@@ -1,0 +1,224 @@
+title    Fugue in Five Lights
+about    A fugue as a police chase, on mallets: the celesta makes off with the tune, four more voices come after it one by one, and a glockenspiel goes nee-naw the whole way.
+composer The Harbourside Baroque Ensemble
+tempo    80
+beats    4
+steps    4        # 4/4 in sixteenths: 16 steps a bar
+reverb   0.3
+key      D minor
+
+# The subject is two bars: a leap, a run, a leap, a run. Each new voice is one more light of heat, and each
+# entry is a notch faster than the last. The glockenspiel's two notes are the fifth and the keynote of whatever key
+# the subject is in, so they fit under every entry.
+# The mallets have a player's touch (ring=): a note that sounds 0.3 s or longer rings out, a shorter one is
+# stopped as it ends, so the slow opening sings and the runs tighten as the chase speeds up.
+voice hr    celesta     vol=0.95 pan=-0.1  ring=0.3 rel=0.2 gate=0.8 rev=0.25
+voice hl    upright     vol=0.8  pan=0     gate=0.85 rev=0.12
+voice hc    harp        vol=0.3  pan=0.1   center=F4 gate=0.45 rev=0.25
+voice vn    vibes       vol=0.8  pan=0.35  ring=0.3 rel=0.2 gate=0.8 rev=0.25
+voice tp    marimba     vol=0.95 pan=-0.35 ring=0.3 rel=0.2 gate=0.8 rev=0.25
+voice bn    tuba        vol=0.7  pan=-0.2  gate=0.9 rev=0.25
+voice ob    glock       vol=0.28 pan=0.2   oct=1 ring=0.3 rel=0.2 gate=0.7 rev=0.25
+voice pz    pizz        vol=0.5  pan=0.1   rev=0.25
+voice timp  timpani     vol=0.6  rev=0.33
+
+# a light hand on the master: 4 dB less into it, a compressor that hardly moves, and a little less top
+master gain=-4 comp=-10,1.6
+eq mix highshelf=5k,-3
+
+# ============================================================= first light: the celesta alone, with the subject (2 bars)
+pattern s1
+harmony | Dm:12 Gm:4 | A7:4 Dm:12 |
+hr      | D5- A5- F5 E5 D5 C#5 D5- A4- Bb4 A4 G4 F4 | E4- C#5- D5 E5 F5 G5 A5- F5- D5:4 |
+
+# ============================================================= the first nee-naw, and a turn towards the fifth (1 bar)
+pattern c1
+harmony | Dm:8 E7:8 |
+hr      | F5 E5 D5 E5 F5- D5- B4- E5- D5 C5 B4 G#4 |
+ob      | A5- D5- A5- D5- B5- E5- B5- E5- |
+
+# ============================================================= second light: the vibes answer a fifth up, the celesta runs under it (2 bars)
+pattern s2 tempo=86
+key     A minor
+harmony | Am:12 Dm:4 | E7:4 Am:12 |
+vn      | A5- E6- C6 B5 A5 G#5 A5- E5- F5 E5 D5 C5 | B4- G#5- A5 B5 C6 D6 E6- C6- A5:4 |
+hr      | C5 D5 C5 B4 A4- C5- A4 B4 C5 B4 D5- F4- | G#4 F#4 E4 D4 C4- E4- C5 D5 E5 C5 C5 B4 A4- |
+ob      | E5:4 A4:4 E5:4 A4:4 | % |
+
+# ============================================================= the two of them toss the run back and forth, home to D minor (2 bars)
+pattern e1 tempo=86
+harmony | Am:8 Dm:8 | Gm:8 Dm:4 A7:4 |
+vn      | E6 D6 C6 B5 C6- A5- A5 G5 F5 E5 F5- D5- | D6 C6 Bb5 A5 Bb5- G5- A5 G5 F5 E5 E5- C#5- |
+hr      | A4- C5- E5 D5 C5 B4 D4- F4- A4 G4 F4 E4 | G4- Bb4- D5 C5 Bb4 A4 A3- D4- A3 G3 E3 A3 |
+ob      | _ | .:8 A5- E5- A5- E5- |
+
+# ============================================================= third light: the tuba has the subject, down in the bass (2 bars)
+pattern s3 tempo=92
+harmony | Dm:12 Gm:4 | A7:4 Dm:12 |
+bn      | D3- A3- F3 E3 D3 C#3 D3- A2- Bb2 A2 G2 F2 | E2- C#3- D3 E3 F3 G3 A3- F3- D3:4 |
+vn      | F5 G5 F5 E5 D5- F5- D5 E5 F5 E5 G5- Bb4- | C#5 B4 A4 G4 F4- A4- F5 G5 A5 F5 F5 E5 D5- |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % |
+ob      | A5:4 D5:4 A5:4 D5:4 | % |
+
+# ============================================================= vibes and tuba run through the keys to F major (4 bars)
+pattern e2 tempo=92
+harmony | Dm:8 Gm:8 | C7:8 F:8 | Bb:8 Gm:8 | C7 |
+vn      | A5 G5 F5 E5 F5- D5- D6 C6 Bb5 A5 Bb5- G5- | G5 F5 E5 D5 E5- C5- C6 Bb5 A5 G5 A5- F5- |
+vn      | Bb4- D5- F5 E5 D5 C5 G4- Bb4- D5 C5 Bb4 A4 | E5 F5 G5 A5 Bb5 A5 G5 F5 E5- G5- C6:4 |
+bn      | D3- F3- A3 G3 F3 E3 G2- Bb2- D3 C3 Bb2 A2 | C3- G3- G3 F3 E3 D3 F2- A2- C3 Bb2 A2 G2 |
+bn      | F3 E3 D3 C3 D3- Bb2- D3 C3 Bb2 A2 Bb2- G2- | C3- E3- G3- E3- C3- G2- C3:4 |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % | % | % |
+ob      | _ | _ | _ | .:8 G5- C5- G5- C5- |
+
+# ============================================================= fourth light: the marimba, in F major (2 bars)
+pattern s4 tempo=98
+key     F major
+harmony | F:12 Bb:4 | C7:4 F:12 |
+tp      | F5- C6- A5 G5 F5 E5 F5- C5- D5 C5 Bb4 A4 | G4- E5- F5 G5 A5 Bb5 C6- A5- F5:4 |
+vn      | A4 Bb4 A4 G4 F4- A4- F4 G4 A4 G4 Bb4- D4- | E4 D4 C4 Bb3 A3- C4- A4 Bb4 C5 A4 A4 G4 F4- |
+hl      | F3- A3- F3- D3- A3- F3- Bb2- D3- | C3- C3- F3- C3- A3- F3- F3:4 |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % |
+ob      | C6:4 F5:4 C6:4 F5:4 | % |
+
+# ============================================================= the tuba answers in C, the marimba runs over it (2 bars)
+pattern s4a tempo=98
+key     C major
+harmony | C:12 F:4 | G7:4 C:12 |
+bn      | C3- G3- E3 D3 C3 B2 C3- G2- A2 G2 F2 E2 | D2- B2- C3 D3 E3 F3 G3- E3- C3:4 |
+tp      | E5 F5 E5 D5 C5- E5- C5 D5 E5 D5 F5- A4- | B4 A4 G4 F4 E4- G4- E5 F5 G5 E5 E5 D5 C5- |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % |
+ob      | G5:4 C5:4 G5:4 C5:4 | % |
+
+# ============================================================= vibes and marimba, on the way to G minor (2 bars)
+pattern e3 tempo=98
+key     G minor
+harmony | C7:8 F:8 | D7:8 Gm:4 D7:4 |
+vn      | G5 F5 E5 D5 E5- C5- C6 Bb5 A5 G5 A5- F5- | A5 G5 F#5 E5 F#5- D5- D6 C6 Bb5 A5 A5- F#5- |
+tp      | C4- G4- G4 F4 E4 D4 F4- A4- C5 Bb4 A4 G4 | D4- A4- A4 G4 F#4 E4 G4- Bb4- D4 E4 D4 C4 |
+hl      | C3:4 E3:4 F3:4 A3:4 | D3:4 F#3:4 G3:4 D3:4 |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % |
+ob      | _ | .:8 D6- G5- D6- A5- |
+
+# ============================================================= the vibes have the subject in G minor (2 bars)
+pattern s5 tempo=104
+key     G minor
+harmony | Gm:12 Cm:4 | D7:4 Gm:12 |
+vn      | G5- D6- Bb5 A5 G5 F#5 G5- D5- Eb5 D5 C5 Bb4 | A4- F#5- G5 A5 Bb5 C6 D6- Bb5- G5:4 |
+tp      | Bb4 C5 Bb4 A4 G4- Bb4- G4 A4 Bb4 A4 C5- Eb4- | F#4 E4 D4 C4 Bb3- D4- Bb4 C5 D5 Bb4 Bb4 A4 G4- |
+hl      | G2- Bb2- G2- Eb2- Bb2- G2- C3- Eb3- | D3- D3- G2- D3- Bb2- G2- G2:4 |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % |
+ob      | D6:4 G5:4 D6:4 G5:4 | % |
+
+# ============================================================= and the celesta takes it straight on in B flat, the vibes high above (2 bars)
+pattern s6 tempo=104
+key     Bb major
+harmony | Bb:12 Eb:4 | F7:4 Bb:12 |
+hr      | Bb4- F5- D5 C5 Bb4 A4 Bb4- F4- G4 F4 Eb4 D4 | C4- A4- Bb4 C5 D5 Eb5 F5- D5- Bb4:4 |
+vn      | D6 Eb6 D6 C6 Bb5- D6- Bb5 C6 D6 C6 Eb6- G5- | A5 G5 F5 Eb5 D5- F5- D6 Eb6 F6 D6 D6 C6 Bb5- |
+hl      | Bb2- D3- Bb2- G2- D3- Bb2- Eb3- G2- | F2- F2- Bb2- F2- D3- Bb2- Bb2:4 |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % |
+ob      | F5:4 Bb4:4 F5:4 Bb4:4 | % |
+
+# ============================================================= everybody runs for home: down through the keys to the dominant of D minor (4 bars)
+pattern e4 tempo=108
+harmony | Bb:8 Gm:8 | C7:8 F:8 | Em7b5:8 A7:8 | Dm:8 A7:8 |
+vn      | F6 Eb6 D6 C6 D6- Bb5- D6 C6 Bb5 A5 Bb5- G5- | _ | Bb5 A5 G5 F5 G5- E5- E5 D5 C#5 B4 C#5- A4- | F5 E5 F5 G5 A5- D6- C#6:8 |
+bn      | Bb2- D3- F3 Eb3 D3 C3 G2- Bb2- D3 C3 Bb2 A2 | _ | E2- G2- Bb2 A2 G2 F2 A2- E3- E3 D3 C#3 B2 | D3- F3- A3- D3- A2:8 |
+tp      | _ | G4 F4 E4 D4 E4- C4- C5 Bb4 A4 G4 A4- F4- | _ | D5 C#5 D5 E5 F5- F5- E5:8 |
+hr      | _ | C5- G5- G5 F5 E5 D5 F5- A5- C6 Bb5 A5 G5 | _ | _ |
+hl      | _ | C3:4 E3:4 F3:4 A2:4 | _ | _ |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % | % | % |
+ob      | _ | _ | _ | .:8 E5- A4- E5- A4- |
+
+# ============================================================= all of them at once: the head of the subject, a new voice and a new key in every bar (4 bars)
+pattern tumble tempo=112
+harmony | Dm:12 Gm:4 | Gm:12 Cm:4 | C:12 F:4 | F:12 Bb:4 |
+hr      | D5- A5- F5 E5 D5 C#5 D5- A4- Bb4 A4 G4 F4 | Bb4- G4- D5- Bb4- Bb4- G4- Eb5- C5- | G4- E4- C5- G4- G4- E4- C5- A4- | C5- A4- F4- C5- C5- A4- Bb4- F4- |
+vn      | _ | G5- D6- Bb5 A5 G5 F#5 G5- D5- Eb5 D5 C5 Bb4 | E5- C5- G5- E5- E5- C5- A5- F5- | F5- C6- A5- F5- F5- C5- F5- D5- |
+tp      | _ | _ | C5- G5- E5 D5 C5 B4 C5- G4- A4 G4 F4 E4 | A4- F4- C5- A4- A4- F4- D5- Bb4- |
+bn      | _ | _ | _ | F3- C4- A3 G3 F3 E3 F3- C3- D3 C3 Bb2 A2 |
+hl      | D3- F3- D3- Bb2- F3- D3- G2- Bb2- | G2- Bb2- G2- Eb2- Bb2- G2- C3- Eb3- | C3- E3- C3- A2- E3- C3- F2- A2- | _ |
+hc      | .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 | % | % | % |
+ob      | A5:4 D5:4 A5:4 D5:4 | D6:4 G5:4 D6:4 G5:4 | G5:4 C5:4 G5:4 C5:4 | C6:4 F5:4 C6:4 F5:4 |
+
+# ============================================================= four chords up to the dominant, one great chord, and a held breath (2 bars)
+pattern hang tempo=112
+harmony | Bb:4 Gm:4 Em7b5:4 A7:4 | A7 |
+vn      | D6:4 D6:4 D6:4 C#6:4 | C#6!:6 .:10 |
+tp      | F5:4 G5:4 G5:4 A5:4 | A5!:6 .:10 |
+ob      | Bb5:4 Bb5:4 Bb5:4 A5:4 | G5!:6 .:10 |
+bn      | Bb2:4 G2:4 E2:4 A2:4 | A2!:6 .:10 |
+hr      | Bb4 D5 F5 Bb5 G4 Bb4 D5 G5 E4 G4 Bb4 E5 A4 C#5 E5 A5 | A4+C#5+E5+G5!:6 .:10 |
+hc      | [*]:4 [*]:4 [*]:4 [*]:4 | [*]!:6 .:10 |
+timp    | _ | A2!:6 .:10 |
+
+# ============================================================= somebody tiptoes off with the subject, plucked (2 bars)
+pattern sneak tempo=100
+harmony | Dm:12 Gm:4 | A7:4 Dm:12 |
+pz      | D4- A4- F4 E4 D4 C#4 D4- A3- Bb3 A3 G3 F3 | E3- C#4- D4 E4 F4 G4 A4- F4- D4:4 |
+
+# ============================================================= fifth light: the subject in the bass, the nee-naw on top, everybody else in full cry (2 bars)
+pattern final tempo=120
+harmony | Dm:12 Gm:4 | A7:4 Dm:12 |
+bn      | D3- A3- F3 E3 D3 C#3 D3- A2- Bb2 A2 G2 F2 | E2- C#3- D3 E3 F3 G3 A3- F3- D3:4 |
+hl      | D3- A3- F3 E3 D3 C#3 D3- A2- Bb2 A2 G2 F2 | E2- C#3- D3 E3 F3 G3 A3- F3- D3:4 |
+vn      | F5 G5 F5 E5 D5- F5- D5 E5 F5 E5 G5- Bb4- | C#5 B4 A4 G4 F4- A4- F5 G5 A5 F5 F5 E5 D5- |
+tp      | A5:4 D5:4 A5:4 D5:4 | % |
+ob      | A5:4 D5:4 A5:4 D5:4 | % |
+hc      | [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 | % |
+timp    | D3:4 .:4 D3:4 .:4 | A2:4 D3:4 .:4 D3:4 |
+
+# ============================================================= and once more with the subject on top, three of them together (2 bars)
+pattern final2 tempo=120
+harmony | Dm:12 Gm:4 | A7:4 Dm:12 |
+vn      | D5- A5- F5 E5 D5 C#5 D5- A4- Bb4 A4 G4 F4 | E4- C#5- D5 E5 F5 G5 A5- F5- D5:4 |
+tp      | D5- A5- F5 E5 D5 C#5 D5- A4- Bb4 A4 G4 F4 | E4- C#5- D5 E5 F5 G5 A5- F5- D5:4 |
+hr      | D5- A5- F5 E5 D5 C#5 D5- A4- Bb4 A4 G4 F4 | E4- C#5- D5 E5 F5 G5 A5- F5- D5:4 |
+bn      | D3- F3- D3- Bb2- F3- D3- G2- Bb2- | A2- A2- D3- A2- F3- D3- D3:4 |
+hl      | D3- F3- D3- Bb2- F3- D3- G2- Bb2- | A2- A2- D3- A2- F3- D3- D3:4 |
+ob      | A5:4 D5:4 A5:4 D5:4 | % |
+hc      | [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 | % |
+timp    | D3:4 .:4 D3:4 .:4 | A2:4 D3:4 .:4 D3:4 |
+
+# ============================================================= the close: a cadence that seems sure of itself (2 bars)
+pattern coda tempo=120
+harmony | Gm:8 A7:8 | Dm:8 Gm:4 A7:4 |
+vn      | D6 C6 Bb5 A5 Bb5- G5- A5 G5 F5 E5 E5- C#5- | F5 E5 D5 E5 F5 G5 A5 F5 Bb5 A5 G5 Bb5 D6 C#6 B5 C#6 |
+tp      | D5 C5 Bb4 A4 Bb4- G4- A4 G4 F4 E4 E4- C#4- | D5:4 F5:4 G5:4 G5:2 E5:2 |
+hr      | D5 C5 Bb4 A4 Bb4- G4- A4 G4 F4 E4 E4- C#4- | D5:4 F5:4 G5:4 G5:2 E5:2 |
+bn      | G2- Bb2- D3- G2- A2- C#3- E3- A2- | D3- F3- D3- F3- G2:4 A2:4 |
+hl      | G2- Bb2- D3- G2- A2- C#3- E3- A2- | D3- F3- D3- F3- G2:4 A2:4 |
+ob      | D6:4 G5:4 A5:4 E5:4 | A5:4 D5:4 Bb5:4 A5:4 |
+hc      | [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 | % |
+timp    | .:8 A2:4 A2:4 | D3:4 .:4 D3:4 A2:4 |
+
+# ============================================================= the wrong door: the cadence lands on B flat, not on D. A shocked rest,
+# and the plucked strings make off with the subject once more, in the wrong key, the nee-naw faint behind them (2 bars)
+pattern fake tempo=100
+key     Bb major
+harmony | Bb | Bb:12 Eb:4 |
+vn      | D6!:6 .:10 | _ |
+tp      | F5!:6 .:10 | _ |
+hr      | Bb4+D5+F5!:6 .:10 | _ |
+bn      | Bb2!:6 .:10 | _ |
+hl      | Bb2!:6 .:10 | _ |
+ob      | F5!:6 .:10 | F5?:4 Bb4?:4 F5?:4 Bb4?:4 |
+hc      | [*]!:6 .:10 | _ |
+timp    | D3!:6 .:10 | _ |
+pz      | _ | Bb3- F4- D4 C4 Bb3 A3 Bb3- F3- G3 F3 Eb3 D3 |
+
+# ============================================================= caught: everybody pounces, the real cadence, a great D major chord,
+# and one last nee-naw from far away (3 bars)
+pattern home tempo=120
+harmony | Em7b5:8 A7:8 | D | D |
+vn      | Bb5:4 G5:4 E5 F5 G5 A5 B5 C#6 B5 C#6 | D6!:8 .:8 | .:12 D6:2 .:2 |
+tp      | G5:4 G5:4 A5:4 G5:4 | F#5!:8 .:8 | .:12 F#5:2 .:2 |
+hr      | E4 G4 Bb4 D5 E5 D5 Bb4 G4 A4 C#5 E5 G5 A5 G5 E5 C#5 | D5+F#5+A5!:8 .:8 | .:12 D5+F#5+A5:2 .:2 |
+bn      | E2:4 G2:4 A2:4 A2:4 | D3!:8 .:8 | .:12 D3:2 .:2 |
+hl      | E3:4 G3:4 A2:4 A2:4 | D2!:8 .:8 | .:12 D2:2 .:2 |
+ob      | Bb5:4 G5:4 A5:4 E5:4 | A5!:8 .:8 | A5?- D5?- A5??- D5??- .:8 |
+hc      | [*]:4 [*]:4 [*]:4 [*]:4 | [*]!:8 .:8 | _ |
+timp    | .:8 A2:4 A2 A2 A2 A2 | D3!:8 .:8 | .:12 D3:2 .:2 |
+
+cue song
+play s1 c1 s2 e1 s3 e2 s4 s4a e3 s5 s6 e4 tumble hang sneak final final2 coda fake home

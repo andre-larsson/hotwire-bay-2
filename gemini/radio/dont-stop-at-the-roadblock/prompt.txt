@@ -2,16 +2,19 @@ Make a complete song with sung vocals in English, about 3 minutes long, titled "
 
 Sound: 1980s arena power-pop, 120 BPM, key of E major. A piano intro, big synths, stadium drums, a soaring guitar solo. High, heroic male tenor going for every high note, and a crowd singing along on the last chorus. Sung like the most inspirational song ever written. Key change up a step for the final chorus.
 
+The hook: It starts bare and burning: one piano and the voice, already meaning every word. One huge snare hit brings the whole band in at the first chorus. "Don't stop" is two big held notes with the band hitting on each, and a crowd echoing it. The spoken bridge is over rolling piano, and the guitar solo erupts out of it on one screaming bent note. Then a drum fill, the key change, and the last chorus with a stadium crowd singing along and the tenor ad-libbing impossibly high above it. It ends on one big chord and a cymbal crash, cut off.
+
 Make it a standout, not background music:
 - A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
-- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. No soft, washed-out mix.
-- Big contrasts: at least one dead stop of total silence before a big entrance, sudden drops to almost nothing, then everything at once.
-- Something new in every section: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. A loud, vivid, up-front mix.
+- One piece, not a medley: the same band and the same sound from start to end, and every change set up by a fill or a pickup, so the sections flow into each other. One big contrast only: a dead stop, one held breath, before the biggest entrance.
+- Each section adds one thing to what is already playing: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
 - The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+- Full-blooded and passionate: every singer and player at full commitment, as if this were the performance of their lives.
 
-It plays on "Neon 88.1" (synthwave and the eighties), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with perfect comic timing, and never wink.
+It plays on "Neon 88.1" (synthwave and the eighties), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with burning conviction and perfect comic timing, and never wink.
 
-Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions, not words to sing. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
+Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions: never sing or say them. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
 
 [Verse 1]
 There's a line of cars across the road and a man with a megaphone
@@ -38,11 +41,11 @@ The only roadblocks in your life are the ones that you forgot
 [Chorus]
 
 [Bridge]
-[Spoken, over soft piano] Somewhere tonight there's a kid with a dream, and a car with three good wheels. This one's for you.
+[Spoken, over rolling piano, with total conviction] Somewhere tonight there's a kid with a dream, and a car with three good wheels. This one's for you.
 
 [Guitar solo]
 
 [Key change]
 [Chorus]
 
-Avoid: bland, smooth or polite production, a stock arrangement, a melody that wanders, a mid-tempo plod, imitating any real singer or band, explicit language, silence at the start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
+Avoid: imitating any real singer or band, explicit language, a delayed start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.

@@ -1,9 +1,10 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Sound: everything is synthesised with WebAudio, except the car radio's
-// recorded songs, which play from radio/, and its talk station, which the
-// browser speaks. The radio's instrumental pieces are musicbox scores,
-// synthesised too (vendor/musicbox/musicbox.js).
+// recorded songs, which play from radio/, and the voices of its talk station,
+// rendered with Kokoro into radio/talk/ (15-talk.js). The radio's instrumental
+// pieces and the talk station's jingles are musicbox scores, synthesised too
+// (vendor/musicbox/musicbox.js).
 // ---------------------------------------------------------------------------
 const AU = { ctx: null, out: null, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
@@ -91,6 +92,7 @@ function stepAudio() {
   if (live) for (const c of G.vehicles) if (c.siren && !c.wreck) near = Math.max(near, clamp(1 - dist(c.x, c.y, P.x, P.y) / 900, 0, 1));
   AU.sirG.gain.setTargetAtTime(near * near * 0.07, t, 0.15);
   AU.sir.frequency.setTargetAtTime(Math.sin(G.time * 4.2) > 0 ? 930 : 690, t, 0.05);
+  talkWatch();
   stepRadio(t, RADIO.on && live && S.music && v && !v.t.pedal && !document.hidden ? STATION[v.radio] || null : null);
 }
 
@@ -98,15 +100,16 @@ function stepAudio() {
 // Seven stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
 // (SCORES, in 15-scores.js, from music/<key>/<id>.scrim) and recorded songs (TRACKS, radio/<key>/<id>.mp3, listed
 // in 15-tracks.js), one after another on the game clock, whether anybody listens or not, so you tune in partway
-// through. RoboTalk reads a script with the browser's speech instead. A station with nothing to play is off the air.
+// through. Bay Talk puts a show together from recorded voices and the browser's speech instead (15-talk.js), and
+// plays a song of the other stations on request. A station with nothing to play is off the air.
 const STATIONS = [
-  { key: 'classical', name: 'Overture 87.7', genre: 'Classics, with words' },
+  { key: 'classical', name: 'Overture 87.7', genre: 'Classics, played for laughs' },
   { key: 'neon', name: 'Neon 88.1', genre: 'Synthwave and the eighties' },
   { key: 'country', name: 'Gravel 97.3', genre: 'Country and blues' },
   { key: 'hiphop', name: 'Curbside 99.1', genre: 'Hip-hop and pop' },
   { key: 'fusion', name: 'Odd Meter 103.3', genre: 'Jazz fusion' },
   { key: 'rock', name: 'Redline 105.9', genre: 'Rock and metal' },
-  { key: 'talk', name: 'RoboTalk 1090 AM', genre: 'News, calls and adverts, read by computers', talk: true },
+  { key: 'talk', name: 'Bay Talk 1090 AM', genre: 'News, traffic, sports and your calls', talk: true },
 ];
 const STATION = {};
 for (const s of STATIONS) STATION[s.key] = s;
@@ -152,7 +155,7 @@ const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: n
 // scores, measured in the browser.
 const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;
 const playlist = key => SCORES.filter(p => p.st === key && !p.bad).concat(TRACKS.filter(t => t.st === key && !t.bad));
-const onAir = () => STATIONS.filter(s => (s.talk ? !!talkCast() : playlist(s.key).length > 0));
+const onAir = () => STATIONS.filter(s => (s.talk ? !TALK.dead : playlist(s.key).length > 0));
 function carStation(v) {
   const air = onAir();
   if (!air.some(s => s.key === v.radio)) {
@@ -188,12 +191,12 @@ function nowOn(key) {
   return { s, t, pos: G.time - s.t0, slot: key + ':' + s.g + ':' + s.n };
 }
 // What a station has on now, for the car box and the toasts.
-function onNow(st) { if (st.talk) return TALK.show || st.genre; const a = nowOn(st.key); return a ? a.t.title : ''; }
+function onNow(st) { if (st.talk) return TALK.song ? TALK.song.t.title : TALK.show || st.genre; const a = nowOn(st.key); return a ? a.t.title : ''; }
 
 // Each frame, with the station to play, or null for quiet.
 function stepRadio(now, st) {
   stepTalk(st && st.talk ? st : null);
-  const a = st && !st.talk ? nowOn(st.key) : null, t = a && a.t, el = RADIO.el;
+  const a = st ? (st.talk ? talkSong() : nowOn(st.key)) : null, t = a && a.t, el = RADIO.el;   // the talk station plays a song on request
   const playing = !!t && RADIO.slot === a.slot && (t.score ? !!RADIO.mb && RADIO.mb.state.playing : !!el && !el.paused);
   const gap = !a || a.pos < 0 || (a.pos > t.d - 0.3 && !playing);   // between two pieces: nothing to start
   if (a && !gap && RADIO.slot !== a.slot) {   // a piece begins, or you tune in to one
@@ -274,76 +277,6 @@ function radioUnlock() {
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
 }
 function radioHush() { if (RADIO.el && !RADIO.el.paused) RADIO.el.pause(); stepScore(null); stepTalk(null); }   // the tab is hidden, and no frame runs to stop it
-
-// ---- RoboTalk ----------------------------------------------------------------
-// Its name owns up to the voices: the browser's speech sounds like a machine, so the station is run by machines.
-// A talk station, read by the browser's own speech from a script filled in from the county and what you do in
-// it. A provisional test of how the voices sound: they differ between browsers and devices, they skip the door
-// speaker (speech does not go through WebAudio), and a browser with no English voice has no RoboTalk. The browser
-// speaks one line at a time: `u` is the line being spoken, `until` a limit in case its end never reports.
-const TALK = { on: false, lines: [], i: 0, show: '', seg: 0, u: null, until: 0, waitT: 0, cast: null };
-function talkCast() {
-  const ss = window.speechSynthesis;
-  if (!ss || !window.SpeechSynthesisUtterance) return null;
-  if (TALK.cast) return TALK.cast;
-  const en = ss.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
-  if (!en.length) return null;
-  const good = v => (/natural|neural|online|google|samantha|daniel|karen|moira|serena|aria|jenny|guy|libby|ryan/i.test(v.name) ? 0 : 2) + (/en[-_](US|GB)/i.test(v.lang) ? 0 : 1);
-  en.sort((a, b) => good(a) - good(b));
-  const host = en[0], caller = en.find(v => v.name !== host.name) || host, ad = en.find(v => v.name !== host.name && v.name !== caller.name) || caller;
-  return (TALK.cast = { host: { voice: host, pitch: 0.95, rate: 1 }, caller: { voice: caller, pitch: caller === host ? 1.25 : 1.05, rate: 1.06 }, ad: { voice: ad, pitch: 1.15, rate: 1.12 } });
-}
-if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => { TALK.cast = null; });
-function stepTalk(st) {
-  const ss = window.speechSynthesis;
-  if (!st) {   // tuned away, out of the car or paused: stop mid-line, and say that line again next time
-    if (TALK.on) { TALK.on = false; if (TALK.u) { TALK.u = null; TALK.i = Math.max(0, TALK.i - 1); } ss.cancel(); }
-    return;
-  }
-  const cast = talkCast();
-  if (!cast) return;
-  TALK.on = true;
-  if (TALK.u) { if (G.time < TALK.until) return; TALK.u = null; }
-  if (G.time < TALK.waitT) return;
-  if (TALK.i >= TALK.lines.length) { const seg = talkSegment(TALK.seg++); TALK.show = seg.show; TALK.lines = seg.lines; TALK.i = 0; }
-  const l = TALK.lines[TALK.i++], who = cast[l.who], u = new SpeechSynthesisUtterance(l.text);
-  u.voice = who.voice; u.lang = who.voice.lang; u.pitch = who.pitch; u.rate = who.rate; u.volume = 0.9;
-  const done = () => { if (TALK.u !== u) return; TALK.u = null; TALK.waitT = G.time + (TALK.i >= TALK.lines.length ? 1.6 : 0.3); };
-  u.onend = done; u.onerror = done;
-  TALK.u = u; TALK.until = G.time + 5 + l.text.length / 8;
-  ss.speak(u);
-}
-// The show goes round news, an advert, the call-in and another advert, each made up when it comes on.
-function talkSegment(n) {
-  const pick = a => a[Math.floor(Math.random() * a.length)], cap = t => t[0].toUpperCase() + t.slice(1);
-  const H = text => ({ who: 'host', text }), C = text => ({ who: 'caller', text }), A = text => ({ who: 'ad', text });
-  const kind = ['news', 'ad', 'calls', 'ad'][n % 4], D = W.districts, city = W.towns[0].name, v = P.veh;
-  const cars = Object.values(VTYPES).filter(t => t.value > 0 && !t.boat && !t.pedal).map(t => t.name);
-  const spots = W.pois.filter(p => p.name && p.d >= 0 && ['motel', 'clinic', 'hardware', 'dealer', 'modshop', 'garage', 'chop'].includes(p.type));
-  if (kind === 'news') {
-    const mins = Math.floor(G.clock) % 1440, held = D.filter(d => S.districts[d.id].owned), d = pick(D);
-    const lines = [H('RoboTalk, ten ninety AM, where every voice is a computer. It is ' + Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') + ' in ' + city + ', and this is the news.')];
-    if (G.heat.level && v) lines.push(H('Police are looking for a ' + (COLOR_NAME[v.color] ? COLOR_NAME[v.color] + ' ' : '') + v.t.name + ', last seen around ' + placeName(P.x, P.y) + '. If you see it, do not try to stop it. Nobody else has managed.'));
-    else lines.push(H('Police say ' + Math.max(3, S.stats.stolen + S.stats.jacked) + ' cars have gone missing in the county this year. They are following several leads. The leads have also gone missing.'));
-    lines.push(held.length && Math.random() < 0.6 ? H('Shop owners in ' + pick(held).name + ' say a new crew is collecting at their doors, and nobody has seen the old one for days.') : H(cap(d.gang.name) + ' still run ' + d.name + ', and they would like everyone to know it.'));
-    lines.push(G.rain > 0.3 ? H('Rain over the county. The roads are slick, so leave room to stop.') : H('Dry roads and sunshine on the coast. Drive safely, or at least drive.'));
-    lines.push(H('That was the news. Stay with us.'));
-    return { show: 'The news', lines };
-  }
-  if (kind === 'calls') {
-    const car = pick(cars), p = pick(spots), lines = [H('You are on Lost and Found, the show about things that go missing. Caller, go ahead.')];
-    if (Math.random() < 0.5) lines.push(C('Hi. Long time listener. Somebody took my ' + car + ' from outside ' + (p ? p.name + ' in ' + dn(p.d) : 'my house') + '.'), H('I am sorry to hear that. Did you leave the keys in it?'), C('No! That is the thing. There were no keys!'), H('Two wires and a smile. We hear it every day. Next caller.'));
-    else lines.push(C('My cousin says he saw my ' + car + ' go past him on the highway, doing two hundred, in a different colour.'), H('Are you sure it was yours?'), C('It had my fluffy dice in it.'), H('Then I am afraid it was. The lines are open.'));
-    return { show: 'Lost and Found', lines };
-  }
-  const motel = W.pois.find(p => p.type === 'motel');
-  return { show: 'Adverts', lines: [A(pick([
-    'Tired of the colour of your car? So are the police. Paint and Plates. A new colour while you wait, and no questions.',
-    'The speed shop. Engine, tires, plating and nitro, fitted while you wait. The upgrades stay with the car, so keep the car.',
-    'Bay Cab. We know the way, and we drive it at a reasonable speed. Most of the time.',
-    (motel ? motel.name : 'The motel') + '. Clean sheets, quiet rooms, and a car park nobody can see from the road.',
-  ]))] };
-}
 
 // Getting in. `say`: name the station, the first time in this vehicle, unless the tips of getting in fill the
 // toasts already (the car box names it too).
