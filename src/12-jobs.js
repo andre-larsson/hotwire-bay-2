@@ -241,7 +241,7 @@ function startQuest(o, card) {
   QRUN[o.type].start(q);
   q.offer = o; G.retry = null; checkpoint(q);
   G.gpsT = 0; sfx('accept');
-  if (card) openBrief(q); else toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);
+  if (card) openBrief(q); else if (q.type !== 'intro') toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);   // the first day opens on its own card
 }
 function cleanupQuest(q) {
   for (const e of q.ents) {
@@ -791,7 +791,35 @@ function introStage(q, s) {
   q.stage = s; G.gpsT = 0;
   q.markers = s < 2 ? (car ? [mk(car.x, car.y, 'pickup', 40, car)] : []) : s === 2 ? [mk(D.who.x, D.who.y, 'goal', 130)] : s === 3 ? [mk(D.who.x, D.who.y, 'pickup', 40)] : s === 4 ? [mk(D.drop.x, D.drop.y, 'goal', 60)] : [mk(W.home.x, W.home.y, 'goal', 40)];
   if (up && s) sfx('pick');
+  introText(q);
+  // Each step opens its card once, the first time the player reaches it. Stepping back and forward again does not.
+  if (up && s > (D.carded == null ? -1 : D.carded)) { D.carded = s; openStep(introCard(q, s)); }
 }
+// The card of one step (panel kind 'step'): what to do, how, why, and the controls it needs.
+// The HUD card says the same in short while the step runs (QRUN.intro.update).
+function introCard(q, s) {
+  const D = q.data, tc = IN.touch, E = tc ? 'USE' : 'E', press = tc ? 'tap USE' : 'press E', car = introCar(q), v = P.veh, name = D.name;
+  const c = { cap: 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS, s, n: INTRO_STEPS };
+  if (s === 0) Object.assign(c, { obj: 'Walk to the grey Pip by your door', how: 'The yellow ring on the street marks it. The radar, top left, shows it too.',
+    why: 'The Pip is yours. Slow, but it runs.', keys: tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
+  else if (s === 1) Object.assign(c, { obj: car ? 'Get in the Pip' : 'Take a car', how: car ? 'Stand next to it and ' + press + '.' : 'Walk up to any car and ' + press + '.',
+    why: 'Any car on the coast can be taken this way. A parked one is quiet. Pulling a driver out is not.', keys: [[[E], 'Get in or out']] });
+  else if (s === 2) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the pink line on the road. It is the way the GPS takes.',
+    why: name + ' is a contact. Contacts and payphones hand out the jobs, and jobs pay for everything.',
+    keys: tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
+  else if (s === 3) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
+    why: 'Contacts talk face to face, never through a car window.', keys: [[[E], v ? 'Get out, then talk' : 'Talk']] });
+  else if (s === 4) Object.assign(c, { obj: 'Take the parcel to the pink marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
+    why: 'The drop counts only once the light is out. Keep out of their sight until it fades, then stop on the marker.', heat: 1 });
+  else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the pink marker. Stop there and get out, then ' + press + ' at the door and choose Rest.' : 'Home is the pink marker. At the door, ' + press + ' and choose Rest.',
+    why: 'Rest heals you, clears your heat, saves the game and sleeps until morning.', keys: [[[E], 'At the door: Rest']] });
+  return c;
+}
+// The last card, after the payout: the loop the first day was a small copy of.
+const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end: true, s: INTRO_STEPS, n: INTRO_STEPS,
+  rows: [['Jobs', 'Yellow diamonds on the radar are contacts and payphones. Every job pays cash and reputation, and builds pull in its district.'],
+    ['Districts', 'With 100% pull, the contact’s big job, the safehouse and the rank it asks for, you can take a district from its gang. Hold them all to win.'],
+    ['The map', (IN.touch ? 'The Map button' : 'M') + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });
 function introTake() {
   const q = G.quest;
   if (!q || q.type !== 'intro' || q.stage >= 4) return;
@@ -799,27 +827,32 @@ function introTake() {
 }
 function introDone() {
   S.intro = 1;
-  setTimeout(() => { if (G.state === 'play') toast('That is the loop: jobs build pull, and pull takes districts. Yellow diamonds have more work.', true); }, 4500);
-  setTimeout(() => { if (G.state === 'play') toast((IN.touch ? 'The Map button' : 'M') + ' opens the map. The full guide is in the pause menu, under How to play.', true); }, 12500);
+  // after the banner has had its moment; if another panel is open by then, it waits for that to close
+  const end = () => { if (G.state !== 'play') return; if (UI.panel) setTimeout(end, 700); else openStep(introEnd()); };
+  setTimeout(end, 2600);
 }
 QRUN.intro = {
-  start(q) { q.stage = -1; introStage(q, P.veh ? 2 : 0); },
+  start(q) { q.stage = -1; introStage(q, P.veh ? 2 : introCar(q) ? 0 : 1); },
   update(q) {
-    const D = q.data, tc = IN.touch, use = tc ? 'USE' : 'E', press = tc ? 'tap USE' : 'press E', car = introCar(q), far = dist(P.x, P.y, D.who.x, D.who.y);
+    const D = q.data, car = introCar(q), far = dist(P.x, P.y, D.who.x, D.who.y);
     if (q.stage < 2 && P.veh) introStage(q, 2);
     else if (q.stage < 2 && !car && q.markers.length) introStage(q, 1);                               // the Pip is gone: any car will do
     else if (q.stage === 0 && (!car || dist(P.x, P.y, car.x, car.y) < 46)) introStage(q, 1);
     else if (q.stage === 1 && car && dist(P.x, P.y, car.x, car.y) > 240) introStage(q, 0);
     else if (q.stage === 2 && far < 130) introStage(q, 3);
     else if (q.stage === 3 && far > 420) introStage(q, 2);
-    else if (q.stage === 4 && !G.heat.level && reach(q.markers[0])) { introStage(q, 5); toast('Delivered. One more stop: home.'); }
-    const s = q.stage, v = P.veh;
-    q.cap = 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS;
-    if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = tc ? 'Drag on the left side of the screen to walk' : 'W A S D to walk'; }
-    else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? (tc ? 'Tap USE' : 'Press E') : 'Walk up to any car and ' + press; }
-    else if (s === 2) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The pink line is the way' : 'W throttle · S brake · A D steer. The pink line is the way'; }
-    else if (s === 3) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
-    else if (s === 4) { q.obj = 'Take the parcel to the pink marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
-    else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the pink marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
+    else if (q.stage === 4 && !G.heat.level && reach(q.markers[0])) introStage(q, 5);
+    introText(q);
   },
 };
+// The HUD card's lines for the current step. Also set when a step begins, so the card behind its step card is not blank.
+function introText(q) {
+  const D = q.data, tc = IN.touch, use = tc ? 'USE' : 'E', press = tc ? 'tap USE' : 'press E', car = introCar(q), s = q.stage, v = P.veh;
+  q.cap = 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS;
+  if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = tc ? 'Drag on the left side of the screen to walk' : 'W A S D to walk'; }
+  else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? (tc ? 'Tap USE' : 'Press E') : 'Walk up to any car and ' + press; }
+  else if (s === 2) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The pink line is the way' : 'W throttle · S brake · A D steer. The pink line is the way'; }
+  else if (s === 3) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
+  else if (s === 4) { q.obj = 'Take the parcel to the pink marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
+  else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the pink marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
+}

@@ -254,6 +254,32 @@ h1 em { font-style: italic; color: var(--coral); }
 @keyframes brief { from { transform: translateX(-48px) rotate(-2deg); opacity: 0; } }
 @keyframes briefbar { to { transform: scaleX(0); } }
 
+/* ---- a step of the first day: the same dark card, large, with two answers. The street stays in view, dimmed. ---- */
+#overlay.dim { background: rgba(42, 39, 64, .62); }
+.stepin { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px 26px 6px; }
+.step .first { font-size: var(--t-lg); margin-top: 12px; text-wrap: pretty; }
+.why { margin: 8px 0 0; max-width: 52ch; font: 400 var(--t-body)/1.45 var(--f-ui); color: rgba(255, 248, 234, .78); }
+.stepkeys { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 16px; }
+.kgrp { display: inline-flex; align-items: center; gap: 5px; font: 500 var(--t-sm)/1.2 var(--f-ui); color: rgba(255, 248, 234, .82); }
+.kgrp > span:last-child { margin-left: 5px; }
+.step kbd { min-width: 32px; padding: 7px 9px 6px; border-radius: 6px; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 var(--sun); font: 700 var(--t-sm)/1 var(--f-ui); text-align: center; }
+.lights { display: inline-flex; gap: 3px; padding: 5px 6px 6px; border: 1.5px solid rgba(255, 248, 234, .3); border-radius: 7px; }
+.lights i { width: 16px; height: 9px; border-radius: 3px; background: #4a4664; }
+.lights i.on { background: #ff4a3d; box-shadow: 0 0 8px #ff4a3d; }
+.steprows { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.steprows b { display: block; font: 700 var(--t-md)/1.2 var(--f-ui); color: var(--sun); }
+.steprows p { margin: 3px 0 0; max-width: 56ch; font-size: var(--t-body); color: rgba(255, 248, 234, .82); }
+.stepfoot { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 26px 20px; }
+.steps { flex: 1; display: flex; gap: 5px; }
+.steps i { flex: 1; max-width: 30px; height: 6px; border-radius: 99px; background: rgba(255, 248, 234, .18); }
+.steps i.done { background: var(--sun); }
+.steps i.on { background: var(--coral); }
+.step .btn.primary { border-color: var(--paper); box-shadow: 3px 3px 0 var(--sun); min-width: 120px; }
+.step .btn.primary:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--sun); }
+.step .btn.ghost { color: rgba(255, 248, 234, .78); padding: 12px 8px; }   /* the same look, a bigger target */
+.step .btn.ghost:hover, .step .btn.ghost:active { color: var(--sun); }
+.step .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+
 /* ---- wardrobe: a preview that stays put, and the choices beside it ---- */
 .body.lookbody { display: grid; grid-template-columns: 200px 1fr; gap: 0 20px; align-items: start; }
 .lookpv { position: sticky; top: 0; height: 230px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2) repeating-linear-gradient(45deg, transparent 0 14px, rgba(42, 39, 64, .035) 14px 28px); box-shadow: 4px 4px 0 var(--sun); }
@@ -299,6 +325,7 @@ h1 em { font-style: italic; color: var(--coral); }
   .body.lookbody { grid-template-columns: 1fr; gap: 12px; } .lookpv { height: 150px; z-index: 1; } .sw { width: 38px; height: 38px; } .pick { padding: 11px 14px; }
   .face { width: 64px; height: 64px; } .face.sm { width: 44px; height: 44px; } .who { gap: 11px; }
   .brief .face { width: 84px; height: 84px; } .briefin { gap: 14px; padding: 16px 16px 13px; } .brieffoot { padding: 0 16px 13px; } #panel.brief h2 { font-size: 31px; }
+  .stepin { padding: 18px 18px 4px; } .stepfoot { padding: 12px 18px 16px; } .stepkeys { margin-top: 12px; }
   .body { padding: 14px 16px 16px; } #panel header { padding: 12px 14px 12px 16px; } #panel footer { padding: 9px 16px 10px; }
 }
 @media (max-width: 760px) {
@@ -307,6 +334,7 @@ h1 em { font-style: italic; color: var(--coral); }
   #style { bottom: 31%; }
   #panel h2 { font-size: 27px; }
   .row { flex-wrap: wrap; }
+  .stepfoot { flex-wrap: wrap; } .stepfoot .steps { flex-basis: 100%; } .stepfoot .go { flex: 1; }   /* Got it, wide, under the thumb */
   .hero { padding: 18px 20px 18px; }
   .stamp { width: 74px; } .stamp b { font-size: 23px; }
 }
@@ -326,6 +354,8 @@ h1 em { font-style: italic; color: var(--coral); }
   #job { padding: 6px 13px 7px; max-width: calc(100% - 2 * 190px); }
   #jobObj { font-size: 15px; } #jobTime { font-size: 22px; }
   #banner { top: 26%; }
+  #panel.step { width: min(700px, 100%); } .stepin { padding-top: 14px; } .step .first { margin-top: 7px; } .why { margin-top: 5px; }
+  .steprows { gap: 6px; margin-top: 9px; } .stepkeys { margin-top: 9px; gap: 8px 16px; } .stepfoot { padding: 9px 18px 12px; }
   #touch button { width: 62px; height: 62px; }
   #tbFire { width: 74px; height: 74px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   #tbAct { right: calc(var(--gr) + 86px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }

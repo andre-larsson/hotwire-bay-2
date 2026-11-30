@@ -225,8 +225,8 @@ const carLine = r => { const u = r.up, bits = Object.keys(UPGRADES).filter(k => 
 function renderPanel() {
   const pn = UI.panel, poi = pn.poi, d = poi ? poiDistrict(poi) : null, where = poi ? (poi.d >= 0 ? d.name : 'County') : '', el = $('panel');
   let h = '';
-  $('overlay').className = pn.kind === 'brief' ? 'soft' : '';
-  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
+  $('overlay').className = pn.kind === 'brief' ? 'soft' : pn.kind === 'step' ? 'dim' : '';
+  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', step: 'brief step', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
   if (pn.kind === 'jobs') {
     const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi), tk = takeoverState(d);
     if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
@@ -387,6 +387,18 @@ function renderPanel() {
     else { if (q.cash) chips.push('<span class="cash">' + fmtCash(q.cash) + '</span>'); if (q.xp) chips.push('<span>+' + q.xp + ' rep</span>'); if (q.inf && !S.districts[q.d].owned) chips.push('<span>+' + q.inf + '% pull</span>'); if (q.big) chips.push('<span>opens the takeover</span>'); }
     h += '<div class="briefin">' + who + '<div><div class="eyebrow">' + esc(from) + '</div><h2>' + esc(q.title) + '</h2>' + (q.obj ? '<p class="first">' + esc(q.obj) + '</p>' : '') + '<div class="chips">' + chips.join('') + '</div></div></div>'
       + '<div class="brieffoot"><i class="briefbar"><b></b></i><span>' + (IN.touch ? 'Tap to start' : 'Any key to start') + '</span></div>';
+  } else if (pn.kind === 'step') {
+    // A step of the first day, large: the same dark card as the one at the top of the screen, with the how and
+    // the why, and the controls the step needs. Or the last card, after the payout. It has no close button.
+    const c = pn.c, kb = k => '<span class="kgrp">' + k[0].map(x => '<kbd>' + esc(x) + '</kbd>').join('') + '<span>' + esc(k[1]) + '</span></span>';
+    const keys = (c.keys || []).map(kb).join('') + (c.heat ? '<span class="kgrp"><span class="lights"><i class="on"></i>' + '<i></i>'.repeat(4) + '</span><span>Your heat, top right</span></span>' : '');
+    h += '<div class="stepin"><div class="eyebrow">' + esc(c.cap) + '</div><h2>' + esc(c.obj) + '</h2>'
+      + (c.how ? '<p class="first">' + esc(c.how) + '</p>' : '') + (c.why ? '<p class="why">' + esc(c.why) + '</p>' : '')
+      + (c.rows ? '<div class="steprows">' + c.rows.map(r => '<div><b>' + esc(r[0]) + '</b><p>' + esc(r[1]) + '</p></div>').join('') + '</div>' : '')
+      + (keys ? '<div class="stepkeys">' + keys + '</div>' : '') + '</div>'
+      + '<div class="stepfoot"><span class="steps" aria-hidden="true">' + Array.from({ length: c.n }, (_, i) => '<i' + (i < c.s ? ' class="done"' : i === c.s ? ' class="on"' : '') + '></i>').join('') + '</span>'
+      + (c.end ? btn('Read the guide', 'steptut', '', false, 'ghost') : btn('Skip the first day', 'stepskip', '', false, 'ghost'))
+      + btn(c.end ? 'Hit the street' : 'Got it', 'stepok', '', false, 'primary go') + '</div>';
   } else if (pn.kind === 'tutorial') {
     const pages = tutorialPages(), n = pages.length, pg = clamp(pn.page || 0, 0, n - 1), p = pages[pg];
     h += head('How to play · ' + (pg + 1) + ' of ' + n, p.title, p.sub) + '<div class="body tut">' + p.body + '</div>'
@@ -394,7 +406,7 @@ function renderPanel() {
       + '<span class="dots" aria-hidden="true">' + pages.map((_, i) => '<i' + (i === pg ? ' class="on"' : '') + '></i>').join('') + '</span>'
       + (pg < n - 1 ? btn('Next', 'tpage', pg + 1, false, 'primary go') : btn('Hit the street', 'close', '', false, 'primary go')) + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief'].includes(pn.kind)) h += foot();
+  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step'].includes(pn.kind)) h += foot();
   el.innerHTML = h;
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
@@ -452,6 +464,11 @@ function openBrief(q) {
   setTimeout(() => { if (UI.panel === pn) closePanel(); }, BRIEF_MS);
 }
 const briefSkip = () => { if (performance.now() - UI.panel.t0 > 260) closePanel(); };
+// A card of the first day (panel kind 'step', built by introCard and introEnd in 12-jobs.js). The game waits
+// behind it until it is answered. An answer in its first STEP_MS is ignored: it was meant for the street.
+const STEP_MS = 450;
+function openStep(c) { openPanel('step', null, null, { c, t0: performance.now() }); }
+const stepReady = () => !!UI.panel && performance.now() - UI.panel.t0 > STEP_MS;
 function openIntro(car) { openPanel('intro'); UI.panel.car = car || null; }
 // Built on every render, so it follows the current input (touch or keys) and the current world.
 function tutorialPages() {
@@ -560,6 +577,9 @@ function panelAct(act, arg) {
     case 'wardrobe': { const back = pn.kind === 'intro' ? pn.car : null, was = pn.kind; pn.then = null; closePanel(); openLook(was === 'intro' ? () => openIntro(back) : null); return; }
     case 'retry': pn.then = null; closePanel(); retryQuest(); return;
     case 'introgo': closePanel(); introTake(); return;
+    case 'stepok': if (stepReady()) { closePanel(); UI.last.jobStep = null; } return;   // and the card at the top bounces again, where the step stays
+    case 'stepskip': if (stepReady()) { closePanel(); if (G.quest && G.quest.type === 'intro') failQuest('', true); } return;
+    case 'steptut': if (stepReady()) { closePanel(); openTutorial(); } return;
     case 'tpage': pn.page = +arg; renderPanel(); focusPanel(); sfx('ui'); return;
     case 'take': { const o = arg === 'takeover' ? takeoverOffer(W.districts[poi.d]) : arg === 'big' ? bigOffer(poi) : boardOffers(poi).find(x => String(x.id) === arg); if (o && !G.quest) { closePanel(); startQuest(o, true); } return; }
     case 'event': if (!G.quest) { closePanel(); startEvent(W.events[poi.ev], true); } return;
@@ -593,7 +613,7 @@ function bindUI() {
   UI.radar = $('radar').getContext('2d');
   $('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) panelAct(b.dataset.act, b.dataset.arg); });
   // A stray tap outside should not throw away the win screen or the tutorial.
-  $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if (e.target === $('overlay') && UI.panel && !['win', 'tutorial', 'intro'].includes(UI.panel.kind)) closePanel(); });
+  $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if (e.target === $('overlay') && UI.panel && !['win', 'tutorial', 'intro', 'step'].includes(UI.panel.kind)) closePanel(); });
   // The radio row in the car box. It must not keep the focus, or Space (the handbrake) would press it again.
   $('radioBtn').addEventListener('pointerdown', e => e.preventDefault());
   $('radioBtn').addEventListener('click', e => { e.currentTarget.blur(); nextStation(); });
@@ -602,7 +622,9 @@ function bindUI() {
   addEventListener('keydown', e => {
     if (G.state !== 'play' || (e.target && e.target.tagName === 'INPUT')) return;
     if (UI.panel && UI.panel.kind === 'brief') { if (!e.repeat) briefSkip(); if (e.code === 'Escape' || e.code === 'Tab') e.preventDefault(); return; }
-    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (!UI.panel) openPanel('pause'); else if (UI.panel.kind !== 'intro') closePanel(); e.preventDefault(); }
+    // Space is the handbrake: it must not press Got it on a step card that opened under a braking driver
+    if (UI.panel && UI.panel.kind === 'step' && e.code === 'Space') { e.preventDefault(); return; }
+    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (!UI.panel) openPanel('pause'); else if (UI.panel.kind === 'step') panelAct('stepok'); else if (UI.panel.kind !== 'intro') closePanel(); e.preventDefault(); }
     else if (e.code === 'KeyM' || e.code === 'Tab') { if (UI.panel && UI.panel.kind === 'status') closePanel(); else if (!UI.panel) openPanel('status', null, 'map'); e.preventDefault(); }
     else if (UI.panel && UI.panel.kind === 'tutorial' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
       // arrows only turn pages; they never skip or finish the tutorial by accident
