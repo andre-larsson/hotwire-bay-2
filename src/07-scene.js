@@ -70,6 +70,12 @@ function drawVehicle(c, v) {
       c.fillStyle = v.siren ? (on ? '#ff3b30' : '#5a1a16') : '#a32a23'; c.fillRect(-4, -hw + 3, 5, hw - 4);
       c.fillStyle = v.siren ? (on ? '#12306e' : '#3d8bff') : '#2a57b0'; c.fillRect(-4, 1, 5, hw - 4);
     }
+    const bk = v.ai && v.ai.blink;   // a traffic car's turn signal (planTraffic and trafficAI in 09-ai.js), at the front and back corner of that side
+    if (bk && G.time * 1.5 % 1 < 0.5) {
+      const y = bk > 0 ? hw - 2.8 : -hw - 0.2;
+      c.fillStyle = INK; c.fillRect(hl - 8.7, y - 0.7, 5.4, 4.4); c.fillRect(-hl + 0.8, y - 0.7, 5.4, 4.4);
+      c.fillStyle = '#ff9412'; c.fillRect(hl - 8, y, 4, 3); c.fillRect(-hl + 1.5, y, 4, 3);
+    }
     if (v.in.thr < 0 && v.speed > 20 && !t.boat) { c.fillStyle = '#ff5a4d'; c.fillRect(-hl, -hw + 2, 2.5, Math.min(5, t.wid - 4)); if (!t.bike) c.fillRect(-hl, hw - 7, 2.5, 5); }
     if (v.boost > 0) { const f = 10 + rnd() * 12; c.fillStyle = '#7fd4ff'; c.beginPath(); c.moveTo(-hl, -3.5); c.lineTo(-hl - f, 0); c.lineTo(-hl, 3.5); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-hl, -1.6); c.lineTo(-hl - f * 0.5, 0); c.lineTo(-hl, 1.6); c.closePath(); c.fill(); }
   }
@@ -345,7 +351,7 @@ function render() {
       const core = glowSprite('rgba(255,224,160,1)'), halo = 46 + 30 * G.rain;
       c.globalAlpha = 0.8 * lampK; eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 60)) c.drawImage(core, l.x - halo / 2, l.y - halo / 2, halo, halo); });
     }
-    const wh = glowSprite('rgba(255,244,214,1)'), rd = glowSprite('rgba(255,60,50,1)'), cone = coneSprite();
+    const wh = glowSprite('rgba(255,244,214,1)'), rd = glowSprite('rgba(255,60,50,1)'), amber = glowSprite('rgba(255,150,30,1)'), cone = coneSprite();
     for (const v of G.vehicles) {
       if (v.wreck || v.t.pedal || !vis(v.x, v.y, 220) || (!v.npc && v !== P.veh)) continue;
       const hl2 = v.t.len / 2, hw2 = v.t.wid / 2, one = v.t.bike || v.t.boat, brake = v.in.thr < 0 && v.speed > 20, zs = v.z ? v.z * 0.3 : 0;
@@ -357,6 +363,7 @@ function render() {
         const r = brake ? 26 : 16; c.globalAlpha = (brake ? 1 : 0.75) * carK;
         if (one) c.drawImage(rd, -hl2 - r / 2 + 2, -r / 2, r, r); else { c.drawImage(rd, -hl2 - r / 2 + 2, -hw2 + 3 - r / 2, r, r); c.drawImage(rd, -hl2 - r / 2 + 2, hw2 - 3 - r / 2, r, r); }
       }
+      if (v.ai && v.ai.blink && G.time * 1.5 % 1 < 0.5) { const y = v.ai.blink * (hw2 - 1.3); c.globalAlpha = 0.9 * carK; c.drawImage(amber, hl2 - 14, y - 8, 16, 16); c.drawImage(amber, -hl2 - 4.5, y - 8, 16, 16); }   // the turn signal
       c.restore();
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';

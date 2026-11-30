@@ -34,10 +34,15 @@ function planTraffic(v) {
   ai.rB = Math.min(B.r, e.len * 0.45); ai.rN = Math.min(B.r, nx.e.len * 0.45); ai.node = B;
   const t1 = lanePoint(e, ai.fwd, e.len - 1, 0), ax = t1.tx, ay = t1.ty, t2 = lanePoint(nx.e, ai.nfwd, 1, 0);
   ai.turn = ax * t2.tx + ay * t2.ty < 0.8;
+  // the side of the turn, for the blinker: 1 right, -1 left (a U-turn goes left), 0 none. Nobody signals on a bicycle.
+  const cr = ax * t2.ty - ay * t2.tx;
+  ai.side = !ai.turn || v.t.pedal ? 0 : Math.abs(cr) < 0.2 ? -1 : Math.sign(cr);
 }
 function startTraffic(v, e, fwd, lane, s) {
   v.npc = true;
-  v.ai = { kind: 'traffic', e, fwd, lane: Math.min(lane, e.hw - 1), si: s == null ? -1 : edgeAt(e, s).i, cruise: rnd.range(0.88, 1.08), stuck: 0, push: 0, panic: 0, patience: rnd.range(2, 5), ne: null, nfwd: true, nlane: 0, rB: 0, rN: 0, node: null, turn: false };
+  const forgot = !v.t.pedal && thash(v.id, 40) % 40 === 0;   // one driver in forty never switches the blinker off
+  v.ai = { kind: 'traffic', e, fwd, lane: Math.min(lane, e.hw - 1), si: s == null ? -1 : edgeAt(e, s).i, cruise: rnd.range(0.88, 1.08), stuck: 0, push: 0, panic: 0, patience: rnd.range(2, 5), ne: null, nfwd: true, nlane: 0, rB: 0, rN: 0, node: null, turn: false,
+    side: 0, blink: forgot ? (thash(v.id, 41) & 1 ? 1 : -1) : 0, forgot };
   planTraffic(v);
 }
 function toTraffic(v) {
@@ -86,9 +91,10 @@ function trafficAI(v, dt) {
   if (u + look <= endU) p = lanePoint(e, ai.fwd, u + look, ai.lane);
   else p = lanePoint(ai.ne, ai.nfwd, Math.min(ai.ne.len, ai.rN + (u + look - endU)), ai.nlane);
   const tx = p.x, ty = p.y;
-  if (toBox < 12) {   // in the junction: move on to the next road once we are on it
+  if (ai.side && toBox < 100 + Math.max(0, v.speed) * 1.6) ai.blink = ai.side;   // the blinker goes on before the junction
+  if (toBox < 12) {   // in the junction: move on to the next road once we are on it, and the blinker goes off
     const ne = ai.ne, pn = edgeProject(ne, v.x, v.y, ai.nfwd ? 0 : ne.pts.length - 2), u2 = ai.nfwd ? pn.s : ne.len - pn.s;
-    if (u2 >= ai.rN * 0.6 || (ne === e && toBox < 4)) { ai.e = ne; ai.fwd = ai.nfwd; ai.lane = ai.nlane; ai.si = pn.i; planTraffic(v); return; }
+    if (u2 >= ai.rN * 0.6 || (ne === e && toBox < 4)) { ai.e = ne; ai.fwd = ai.nfwd; ai.lane = ai.nlane; ai.si = pn.i; if (!ai.forgot) ai.blink = 0; planTraffic(v); return; }
   }
   if (ai.turn && toBox < 90) target = Math.min(target, 105);
   if (toBox < 70 && toBox > -10 && ai.push <= 0 && ai.panic <= 0 && ai.node.adj.length > 2 && junctionBusy(v)) target = 0;
