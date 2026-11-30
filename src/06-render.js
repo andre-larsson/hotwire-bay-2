@@ -522,6 +522,18 @@ function glowSprite(color) {
   glowCache.set(color, cv);
   return cv;
 }
+// A pool of light with an even middle and a soft rim: the helicopter's searchlight on the ground.
+const spotCache = new Map();
+function spotSprite(color) {
+  let cv = spotCache.get(color);
+  if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const c = cv.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64), a = k => color.replace(/[\d.]+\)$/, k + ')');
+  g.addColorStop(0, color); g.addColorStop(0.62, a(0.86)); g.addColorStop(0.84, a(0.45)); g.addColorStop(1, a(0));
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  spotCache.set(color, cv);
+  return cv;
+}
 let coneCv = null;
 function coneSprite() {
   if (coneCv) return coneCv;

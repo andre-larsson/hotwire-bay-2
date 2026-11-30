@@ -12,7 +12,8 @@ function sunState() {
   const bump = (c0, w) => smooth(0, 1, 1 - Math.abs(h - c0) / w), gold = Math.max(bump(6.4, 1.5), bump(19, 1.9));   // the low sun of dawn and dusk
   return { night, gold, sx: Math.cos(th) * len * 8, sy: Math.sin(th) * len * 8 - 2, h };
 }
-const isCop = v => v.type === 'police' || v.type === 'swat' || v.type === 'pursuit' || v.type === 'pboat';
+const SPOT_R = 130;   // the radius of the helicopter's searchlight on the ground
+const isCop = v =>v.type === 'police' || v.type === 'swat' || v.type === 'pursuit' || v.type === 'pboat';
 
 function wallCols(b) { const base = WALL[b.style] || b.col; return [shade(base, -0.34), shade(base, -0.16), shade(base, -0.42), shade(base, -0.06)]; }
 // A building is its footprint on the ground and its roof, which is the footprint scaled away from the camera.
@@ -310,7 +311,7 @@ function render() {
       lc.save(); lc.translate(v.x, v.y); lc.rotate(v.a); lc.globalAlpha = 0.9; lc.drawImage(cone, v.t.len / 2 - 6, -90, 250, 180); lc.globalAlpha = 0.5; lc.drawImage(hole, -50, -50, 100, 100); lc.restore();
     }
     for (const s of W.sites) if (s.kind === 'lighthouse' && vis(s.x, s.y, 700)) { lc.save(); lc.translate(s.x, s.y); lc.rotate(G.time * 0.7); lc.globalAlpha = 0.85; lc.drawImage(cone, 0, -150, 640, 300); lc.restore(); }
-    if (hl) { lc.globalAlpha = 0.95; lc.drawImage(hole, hl.sx - 150, hl.sy - 150, 300, 300); }
+    if (hl) { lc.globalAlpha = 0.95; lc.drawImage(spotSprite('rgba(255,255,255,1)'), hl.sx - SPOT_R, hl.sy - SPOT_R, SPOT_R * 2, SPOT_R * 2); }   // the helicopter's searchlight
     for (const p of G.particles) if (p.k === 'flash' || p.k === 'fire') { lc.globalAlpha = 0.8 * p.life / p.max; lc.drawImage(hole, p.x - 70, p.y - 70, 140, 140); }
     c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
     c.drawImage(lightCv, 0, 0, vw, vh);
@@ -326,6 +327,14 @@ function render() {
       }
       c.setLineDash([]); c.globalCompositeOperation = 'source-over';
     }
+  }
+  // The helicopter's searchlight is a hole in the darkness above, and a pale pool drawn over the scene here, so
+  // that it shows at dusk and dawn too. By day it is not drawn. stepHeli in 09-ai.js aims it.
+  const spotK = hl ? Math.max(sun.night, sun.gold) : 0;
+  if (spotK > 0.03 && vis(hl.sx, hl.sy, SPOT_R)) {
+    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 * spotK; c.drawImage(spotSprite('rgba(236,244,255,1)'), hl.sx - SPOT_R, hl.sy - SPOT_R, SPOT_R * 2, SPOT_R * 2);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // Bloom: the lights themselves, drawn over the darkness so that they stay bright. A lamp is a hot point in
   // a soft halo, a car has two white points in front and two red ones behind, brighter when it brakes.
