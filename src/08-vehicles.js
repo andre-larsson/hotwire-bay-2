@@ -35,8 +35,8 @@ const VTYPES = {
   scooter:   { name: 'Gnat',          len: 26, wid: 10, max: 300, acc: 290, grip: 9,   hp: 40,  mass: 0.3,  value: 180,  off: 0.55, bike: true },
   escooter:  { name: 'Moth',          len: 26, wid: 10, max: 320, acc: 360, grip: 9,   hp: 40,  mass: 0.32, value: 320,  off: 0.55, bike: true, ev: true },
   // two wheels with legs
-  bicycle:   { name: 'Roadster',      len: 24, wid: 8,  max: 255, acc: 240, grip: 9.5, hp: 22,  mass: 0.14, value: 40,   off: 0.5,  bike: true, pedal: true, kmh: 0.17 },
-  mtb:       { name: 'Goat',          len: 24, wid: 8,  max: 228, acc: 240, grip: 9.5, hp: 28,  mass: 0.15, value: 60,   off: 1,    bike: true, pedal: true, kmh: 0.17 },
+  bicycle:   { name: 'Roadster',      len: 24, wid: 8,  max: 225, acc: 200, grip: 9.5, hp: 22,  mass: 0.14, value: 40,   off: 0.5,  bike: true, pedal: true, kmh: 0.17 },
+  mtb:       { name: 'Goat',          len: 24, wid: 8,  max: 200, acc: 200, grip: 9.5, hp: 28,  mass: 0.15, value: 60,   off: 1,    bike: true, pedal: true, kmh: 0.17 },
   skiff:     { name: 'Skiff',         len: 34, wid: 16, max: 215, acc: 160, grip: 2.2, hp: 60,  mass: 0.6,  value: 200,  off: 0, boat: true },
   speedboat: { name: 'Marlin',        len: 52, wid: 20, max: 440, acc: 310, grip: 2.6, hp: 110, mass: 1.1,  value: 1800, off: 0, boat: true },
   jetski:    { name: 'Skeeter',       len: 26, wid: 11, max: 390, acc: 430, grip: 3.4, hp: 45,  mass: 0.35, value: 500,  off: 0, boat: true },
@@ -219,7 +219,7 @@ function stepVehicle(v, dt) {
   const sK = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72), wetK = G.wet > 0.35 && surf === 0 && !(G.quest && G.quest.ev) ? 0.82 : 1;
   let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * ENGINE * perk * hpK * (1 + 0.09 * up.eng);
   if (t.pedal) {   // a bicycle sprints on its rider's legs: a short burst that comes back when you ease off
-    if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.28; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
+    if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.25; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
   } else if (i.nos && v.nitro > 0.02 && !v.dead) {
     v.nitro = Math.max(0, v.nitro - dt / (2.4 + up.nos * 0.9)); v.boost = 1; max *= 1.32; acc *= 2.1; thr = 1;
     if (mine) G.shake = Math.max(G.shake, 1.6);
