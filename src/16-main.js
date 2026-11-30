@@ -5,7 +5,7 @@
 const G = {
   state: 'title', paused: false, time: 0, frame: 0, clock: 480, payDay: 0,
   vehicles: [], peds: [], bullets: [], pickups: [], particles: [], decals: [], floaters: [], sprays: [], broken: [],
-  cam: { x: 0, y: 0, zoom: 1 }, fast: [], shx: 0, shy: 0, shake: 0, quest: null,
+  cam: { x: 0, y: 0, zoom: 1 }, fast: [], solid: [], shx: 0, shy: 0, shake: 0, quest: null,
   heat: { v: 0, level: 0, seen: false, unseen: 0, evade: 0, lastX: 0, lastY: 0 }, arrest: 0, polT: 0, blockT: 0, heli: null, heliT: 0,
   night: 0, rain: 0, wet: 0, wx: { t: 200, on: false, k: 0, lock: false }, vw: 800, vh: 600, dpr: 1, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
   gps: null, gpsT: 0, nav: null, waypoint: null, boards: {}, hotType: 'sports', downT: 0, god: false, titleA: rnd() * TAU,
@@ -159,6 +159,10 @@ function stepWorld(dt) {
   // the cars a bystander jumps clear of: yours and the ones after you, at any speed that would hurt
   G.fast.length = 0;
   for (const v of G.vehicles) if (!v.gone && !v.wreck && !v.t.boat && v.z < 10 && (v === P.veh || (v.npc && v.ai && v.ai.kind !== 'traffic')) && Math.hypot(v.vx, v.vy) > (v.t.pedal ? 230 : 115)) G.fast.push(v);
+  // what people on foot step round (pedSteer): you on foot, and the cars you have driven while they stand or creep, near the screen
+  G.solid.length = 0;
+  if (!P.veh && !P.dead) G.solid.push(P);
+  for (const v of G.vehicles) if (v.owned && !v.gone && !v.t.boat && !(v.z > 0) && v.vx * v.vx + v.vy * v.vy < 900 && onScreen(v.x, v.y, 150)) G.solid.push(v);
   for (const p of G.peds) if (!p.gone) stepPed(p, dt);
   vehiclesVsPeople();
   stepBullets(dt); stepPickups(dt); stepEffects(dt); stepSprays(dt);
