@@ -1,19 +1,10 @@
 # Wanted media for Gemini, written by `node tools/radio.mjs prompts` from gemini/radio/songs.md. Run with the gemini-gen skill: queue gemini/wanted-media.tsv
 # One song for each station that lacks any in turn, the one with the fewest songs of its own first. Each song lands in radio/unheard/.
 # refused 2026-12-01 https://gemini.google.com/app/43d8ab5393750f88	radio/unheard/girl-you-stole-my-car.mp3	@radio/girl-you-stole-my-car/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/this-is-my-roof.mp3	@radio/this-is-my-roof/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/midnight-bay-cab.mp3	@radio/midnight-bay-cab/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/eleven-lamp-posts.mp3	@radio/eleven-lamp-posts/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/lose-them-then-call-me.mp3	@radio/lose-them-then-call-me/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/searchlight-saga.mp3	@radio/searchlight-saga/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/tail-lights.mp3	@radio/tail-lights/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/your-call-is-important.mp3	@radio/your-call-is-important/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/passenger-seat.mp3	@radio/passenger-seat/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/bosun.mp3	@radio/bosun/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/round-the-buoys.mp3	@radio/round-the-buoys/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/lighthouse-girl.mp3	@radio/lighthouse-girl/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/your-blinkers-still-on.mp3	@radio/your-blinkers-still-on/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/curbside.mp3	@radio/curbside/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/round-the-buoys.mp3	@radio/round-the-buoys/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/dont-stop-at-the-roadblock.mp3	@radio/dont-stop-at-the-roadblock/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/race-the-sun.mp3	@radio/race-the-sun/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/skeeter-summer.mp3	@radio/skeeter-summer/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
