@@ -68,9 +68,15 @@ function updateHud(dt) {
   setVis('job', !!q);
   if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
     setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
-  const pr = promptText();
-  setVis('prompt', !!pr && !IN.touch); if (pr) setTxt('prompt', pr);
-  if (IN.touch) { setTxt('tbAct', v ? (pr ? 'USE' : 'EXIT') : pr ? (pr.includes('Jack') || pr.includes('Take the') ? 'DRIVE' : 'USE') : 'USE'); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal)); $('tbAct').classList.toggle('ready', !!pr || !!v); }
+  const pr = promptText(), phone = !!nearPayphone();
+  setVis('prompt', (phone || !!pr) && !IN.touch);
+  if (!IN.touch && (phone || pr)) setTxt('prompt', phone ? 'F — Answer the payphone' + (pr ? ' · ' + pr : '') : pr);
+  if (IN.touch) {
+    const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the ');
+    setTxt('tbAct', v && !pr ? 'EXIT' : drive ? 'DRIVE' : 'USE');
+    setVis('tbPhone', phone); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
+    $('tbAct').classList.toggle('ready', !!pr || !!v);
+  }
   drawRadar();
 }
 
@@ -469,9 +475,9 @@ function renderPanel() {
   panelAnim();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E or F', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
-    + '<p>On a touch screen: drag the left half of the screen to move or steer, and use the buttons on the right.</p>'
+    + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone. Hold BRAKE for the handbrake.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
     + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
@@ -528,7 +534,7 @@ const stepReady = () => !!UI.panel && performance.now() - UI.panel.t0 > STEP_MS;
 function openIntro(car) { openPanel('intro'); UI.panel.car = car || null; }
 // Built on every render, so it follows the current input (touch or keys) and the current world.
 function tutorialPages() {
-  const tc = IN.touch, use = tc ? 'USE' : 'E', home = esc(W.districts[W.starter].name), nd = W.districts.length;
+  const tc = IN.touch, use = tc ? 'USE' : 'E', answer = tc ? 'tap ANSWER' : 'press F', home = esc(W.districts[W.starter].name), nd = W.districts.length;
   const ico = t => '<canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>', blank = '<span class="ico"></span>';
   const num = i => '<b class="num">' + i + '</b>', label = t => '<p class="label">' + t + '</p>';
   const item = (lead, title, text) => '<div class="row">' + lead + '<div><h3>' + title + '</h3><p>' + text + '</p></div></div>';
@@ -536,9 +542,9 @@ function tutorialPages() {
   return [
     { title: 'Getting around', sub: tc ? 'Touch controls' : 'Keyboard and mouse',
       body: (tc
-        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
-        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
-        + '<p>When you can do something, a prompt near the bottom of the screen says what ' + use + ' will do.</p>' },
+        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop'], ['ANSWER', 'Answer a payphone on foot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
+        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
+        + (tc ? '' : '<p>Look for the button prompts near the bottom of the screen.</p>') },
     { title: 'Take any car. Or boat', sub: 'Everything with an engine is up for grabs.',
       body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out. Boats wait at the piers. You can swim to one, but not far.</p>'
         + item(ico('garage'), 'Paint &amp; Plates', 'Repairs and resprays. A respray clears your heat.')
@@ -547,7 +553,7 @@ function tutorialPages() {
         + item(ico('chop'), 'Chop shop', 'Buys stolen cars, three a day. One model pays 2.5× each day.')
         + '<p>A burning car blows up a few seconds later, so get out. Cars sink in water.</p>' },
     { title: 'Run jobs', sub: 'Jobs are how you earn everything.',
-      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Walk up and press ' + use + ' to see their work.')
+      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Use ' + use + ' to talk to a contact. Walk up to a payphone and ' + answer + ' for a gig.')
         + '<p>Follow the GPS line to each marker. Some jobs run on a timer, some bring the police, and some send you to the next town.</p>'
         + label('Every job pays')
         + item('', 'Cash', 'Buys weapons and armour at Hardware, cars at the dealer, upgrades, healing, and safehouses.')

@@ -581,16 +581,31 @@ function contactLook(d) {
 const riderLook = v => v.rider || (v.rider = Object.assign(pedLook({ id: v.id, kind: 'civ', skin: SKIN[v.id % SKIN.length], hair: HAIR[v.id % 6], shirt: SHIRT[v.id % SHIRT.length], hat: v.t.pedal ? null : '#23242b' }), v.t.pedal ? {} : { hat: 'beanie' }));
 // o: { walk, moving, punch, weapon, dead, swim, ride, badge }
 function figure(c, L, o) {
-  const B = BUILDS[L.build] || BUILDS.mid, bx = 4.7 * B[0], by = 7.3 * B[1], hx = 0.9, ink = INK;
+  const swim = o.swim, pace = swim ? swim.pace : 0, phase = swim ? swim.phase : 0;
+  const B = BUILDS[L.build] || BUILDS.mid, bx = 4.7 * B[0], by = 7.3 * B[1], neck = 0.9, hx = neck + 5.3 * pace, ink = INK;
   const el = (x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
-  const limb = (x0, y0, x1, y1, w, col) => { c.strokeStyle = ink; c.lineWidth = w + 1.2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-  const sw = o.dead ? 3.6 : o.moving && !o.ride && !o.swim ? Math.sin(o.walk || 0) * 4.2 : 0, wp = o.dead || o.ride || o.swim ? null : o.weapon, pu = o.punch > 0 ? 1 : 0;
+  const limb = (x0, y0, x1, y1, w, col, ex, ey) => {
+    c.beginPath(); c.moveTo(x0, y0);
+    if (ex !== undefined) c.lineTo(ex, ey);
+    c.lineTo(x1, y1); c.strokeStyle = ink; c.lineWidth = w + 1.2; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+  };
+  const sw = o.dead ? 3.6 : o.moving && !o.ride && !swim ? Math.sin(o.walk || 0) * 4.2 : 0, wp = o.dead || o.ride || swim ? null : o.weapon, pu = o.punch > 0 ? 1 : 0;
   c.lineCap = 'round'; c.lineJoin = 'round';
   // legs and shoes: a foot shows in front of the body, then behind it, as the figure walks
-  if (!o.ride && !o.swim) for (const s of [-1, 1]) {
+  if (!o.ride && !swim) for (const s of [-1, 1]) {
     const fx = o.dive ? -8.5 : s * sw, y = s * 3 * B[1];
     limb(0, y, fx, y, 3.4, L.legs);
     el(fx + 1.7, y, 3.3, 2.4, ink); el(fx + 1.7, y, 2.7, 1.8, L.shoes);
+  }
+  if (swim && pace > 0.03) {   // the kick shows faintly below the surface
+    c.globalAlpha = 0.27 * pace;
+    const kick = Math.sin(phase * 2);
+    for (const s of [-1, 1]) {
+      const fx = -15 + s * kick * 2.6, fy = s * (2.5 + s * kick * 1.7);
+      limb(-3.2, s * 2.8, fx, fy, 3.2, L.legs, -9.6, fy * 1.1);
+      el(fx, fy, 2.5, 1.4, L.shoes);
+    }
+    c.globalAlpha = 1;
   }
   // hair that falls behind the head goes under the body's outline, so it reads as lying on the shoulders
   const hair = L.hair, hc = L.hairCol;
@@ -599,23 +614,31 @@ function figure(c, L, o) {
   const sleeve = L.top === 'vest' ? L.inner : L.topCol, bare = L.top === 'tee';
   for (const s of [-1, 1]) {
     const sy = s * (by - 1.4);
-    let ax = -s * sw * 0.7 + 1.6, ay = s * (by + 0.5);
+    let ax = -s * sw * 0.7 + 1.6, ay = s * (by + 0.5), ex, ey;
     if (o.dead) { ax = 2.5 * s; ay = s * (by + 4.5); }
     else if (o.dive) { ax = 9.5; ay = s * (by - 1.6); }
     else if (o.ride) { ax = 6.2; ay = s * (by - 2.6); }
-    else if (o.swim) { ax = 2 + s * Math.sin(G.time * 5) * 5; ay = s * (by + 1.5); }
+    else if (swim) {
+      const reach = s * Math.cos(phase), recovery = -s * Math.sin(phase);
+      ax = lerp(2 + 3 * reach, 3 + 13 * reach, pace);
+      ay = s * (by + lerp(4.5 + 2.3 * recovery, 0.4 + 3.8 * Math.abs(recovery), pace));
+      ex = lerp(-1 + 1.5 * reach, ax * 0.42, pace);
+      ey = s * (by + lerp(2, 1.4 + 4 * Math.max(0, recovery), pace));
+      c.globalAlpha = lerp(0.58, lerp(0.45, 1, smooth(-0.2, 0.55, recovery)), pace);
+    }
     else if (s > 0 && wp === 'bat') { ax = 4.6; ay = 5.2 * B[1]; }
     else if (s > 0 && wp && wp !== 'fist' && wp !== 'grenade') { ax = 5.6; ay = 3.6 * B[1]; }
     else if (s > 0 && pu) { ax = 9.5; ay = by - 3.4; }
-    if (bare) { limb(0, sy, ax, ay, 2.6, L.skin); limb(0, sy, ax * 0.45, sy + (ay - sy) * 0.45, 3, sleeve); }
-    else limb(0, sy, ax, ay, 3, sleeve);
+    if (bare) { limb(0, sy, ax, ay, 2.6, L.skin, ex, ey); limb(0, sy, (ex ?? ax) * 0.45, lerp(sy, ey ?? ay, 0.45), 3, sleeve); }
+    else limb(0, sy, ax, ay, 3, sleeve, ex, ey);
     el(ax, ay, 2.4, 2.4, ink); el(ax, ay, 1.8, 1.8, L.skin);
+    if (swim) c.globalAlpha = 1;
     if (s > 0 && wp === 'bat') { c.save(); c.translate(ax, ay); c.rotate(0.5 - pu * 1.6); c.fillStyle = ink; c.fillRect(-0.6, -1.9, 16.2, 3.8); c.fillStyle = '#c79a5c'; c.fillRect(0, -1.2, 15, 2.4); c.restore(); }
     else if (s > 0 && wp === 'grenade') { el(ax + 1.4, ay + 0.4, 2.9, 2.9, ink); el(ax + 1.4, ay + 0.4, 2.1, 2.1, '#4f7a4a'); }
     else if (s > 0 && wp && wp !== 'fist') { const len = wp === 'pistol' ? 7 : 12; c.fillStyle = ink; c.fillRect(ax - 0.4, ay - 1.7, len + 0.9, 3.4); c.fillStyle = '#4a4b57'; c.fillRect(ax + 0.3, ay - 1, len - 0.5, 2); }
   }
   // the body
-  if (o.swim) c.globalAlpha = 0.55;
+  if (swim) { c.save(); c.globalAlpha = lerp(0.36, 0.62, pace); c.translate(-1.6 * pace, 0); c.scale(1 + 0.55 * pace, 0.8 + 0.1 * pace); }
   el(0, 0, bx + 0.7, by + 0.7, ink); el(0, 0, bx, by, L.topCol);
   el(-bx * 0.34, 0, bx * 0.6, by * 0.86, 'rgba(42,39,64,.15)');                                         // the back is in shade
   el(bx * 0.2, -by * 0.6, bx * 0.42, by * 0.2, 'rgba(255,255,255,.2)'); el(bx * 0.2, by * 0.6, bx * 0.42, by * 0.2, 'rgba(255,255,255,.2)');   // light on the shoulders
@@ -624,8 +647,9 @@ function figure(c, L, o) {
     c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.lineTo(0.5, -by * 0.34); c.moveTo(bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.stroke();
   } else if (L.top === 'vest') { c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(1, 0); c.lineTo(bx, 0); c.stroke(); el(bx * 0.55, -by * 0.42, 0.7, 0.7, ink); el(bx * 0.55, by * 0.42, 0.7, 0.7, ink); }
   else if (L.top === 'hoodie') { el(-2.9, 0, 3.9, 4.9, ink); el(-2.9, 0, 3.1, 4.1, L.topCol); el(-2.5, 0, 2.2, 3.1, 'rgba(42,39,64,.3)'); el(bx * 0.72, -1.3, 0.6, 0.6, '#fff8ea'); el(bx * 0.72, 1.3, 0.6, 0.6, '#fff8ea'); }
-  else { c.strokeStyle = 'rgba(42,39,64,.35)'; c.lineWidth = 0.9; c.beginPath(); c.arc(hx, 0, 4.6, -0.9, 0.9); c.stroke(); }   // the neckline of a T-shirt
+  else { c.strokeStyle = 'rgba(42,39,64,.35)'; c.lineWidth = 0.9; c.beginPath(); c.arc(neck, 0, 4.6, -0.9, 0.9); c.stroke(); }   // the neckline of a T-shirt
   if (o.badge) el(bx * 0.62, -by * 0.42, 1.1, 1.1, '#ffd75a');
+  if (swim) c.restore();
   c.globalAlpha = o.dead ? c.globalAlpha : 1;
   // hair behind the head, then the head
   if (L.hat !== 'brim') {
@@ -745,15 +769,40 @@ function portrait(c, L, t, mood) {
   else if (hat === 'beanie') { dome(-7, tc); el(0, hy - 29, 6, 5.5, tc); el(0, hy - 29, 6, 5.5, 'rgba(255,255,255,.3)', true); box(-22.5, hy - 14, 45, 9.5, 4, tc); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill(); for (let x = -16; x <= 16; x += 8) line([[x, hy - 12], [x, hy - 6.5]], 1.2, 'rgba(42,39,64,.3)'); }
   else if (hat === 'brim') { el(0, hy - 10, 37, 8.5, tc); el(0, hy - 10, 37, 8.5, 'rgba(255,255,255,.2)', true); dome(-11, tc); box(-20.8, hy - 17, 41.6, 6, 2, '#2a2740'); }
 }
+function drawSwimmer(c, p, L) {
+  const phase = p.swimPhase, pace = p.swimPace;
+  // Keep the water strokes off banks and docks. Each hand leaves a curl of foam as it enters.
+  c.save(); c.beginPath();
+  const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
+  for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++) {
+    if (W.tile(x, y) === T.WATER) c.rect(x * TILE - p.x, y * TILE - p.y, TILE, TILE);
+  }
+  c.clip(); c.rotate(p.a); c.lineCap = 'round'; c.lineWidth = 1.5;
+  for (const s of [-1, 1]) {
+    const age = (phase / TAU + (s > 0 ? 0 : 0.5)) % 1, fade = 1 - age;
+    const a = s > 0 ? 0 : Math.PI;
+    c.strokeStyle = COL.wave;
+    c.globalAlpha = fade * (1 - pace) * 0.65;
+    c.beginPath(); c.ellipse(0, 0, 8 + 7 * age, 11 + 9 * age, 0, a + 0.15, a + Math.PI - 0.15); c.stroke();
+    const x = 15 - age * 59, y = 9 + age * 10;
+    c.globalAlpha = fade * fade * pace * 0.85;
+    c.beginPath(); c.moveTo(x + 3, s * (y - 2)); c.quadraticCurveTo(x, s * (y + 1), x - 7 - age * 4, s * (y + 1)); c.stroke();
+    c.strokeStyle = COL.foam;
+    c.globalAlpha = (1 - smooth(0, 0.26, age)) * pace * 0.9;
+    c.beginPath(); c.moveTo(x + 6, s * y); c.lineTo(x + 6 - 5 * age, s * (y + 2 + 10 * age));
+    c.moveTo(x + 3, s * (y + 4)); c.lineTo(x + 2, s * (y + 5 + 7 * age)); c.stroke();
+  }
+  c.restore();
+  const bob = Math.sin(phase * 2), roll = Math.sin(phase) * pace;
+  c.rotate(p.a); c.translate(bob * 0.85, roll * 0.9); c.rotate(roll * 0.08);
+  const scale = FIG * (1 + bob * 0.035);
+  c.scale(scale, scale); figure(c, L, { swim: { pace, phase } });
+}
 function drawPed(c, p) {
   const me = p === P, L = me ? S.look : p.L || (p.L = pedLook(p));
   c.save(); c.translate(p.x, p.y);
   if (p.dead) { c.globalAlpha = clamp((26 - (p.deadT || 0)) / 4, 0, 1); c.rotate(p.a); c.scale(FIG, FIG); figure(c, L, { dead: true }); c.restore(); return; }
-  if (p.swim) {   // head, shoulders and arms above the water
-    const k = 0.5 + 0.5 * Math.sin(G.time * 5);
-    c.strokeStyle = 'rgba(230,248,248,' + (0.5 - 0.3 * k) + ')'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 10 + k * 5, 0, TAU); c.stroke();
-    c.rotate(p.a); c.scale(FIG, FIG); figure(c, L, { swim: true }); c.restore(); return;
-  }
+  if (p.swim) { drawSwimmer(c, p, L); c.restore(); return; }
   if (p.diveT > 0 || p.downT > 0) {   // thrown flat: a hop off the ground, then lying where they landed
     const up = p.diveT > 0 ? Math.sin(clamp(p.diveT / 0.3, 0, 1) * Math.PI) : 0;
     c.fillStyle = 'rgba(42,39,64,.26)'; c.save(); c.rotate(p.a); c.beginPath(); c.ellipse(1 + up * 3, up * 5, 12, 6, 0, 0, TAU); c.fill(); c.restore();

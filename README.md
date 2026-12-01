@@ -126,7 +126,8 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | --- | --- |
 | `W A S D` or arrows | Walk or swim. In a car or boat: throttle, brake and steer |
 | Mouse | Aim. Left button punches or fires |
-| `E` or `F` | Get in or out, talk, shop |
+| `E` | Get in or out, talk, shop |
+| `F` | Answer a payphone on foot |
 | `Space` | Handbrake in a car, fire on foot |
 | `Shift` | Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle |
 | `Q`, `1`–`8` | Switch weapon |
@@ -138,7 +139,8 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | `Esc` or `P` | Pause |
 
 On a touch screen, drag the left half of the screen to move or steer and use
-the buttons on the right. Pinch with two fingers to zoom.
+the buttons on the right. Tap `ANSWER` beside a payphone and hold `BRAKE` to
+use the handbrake. Pinch with two fingers to zoom.
 
 ## Working on it
 

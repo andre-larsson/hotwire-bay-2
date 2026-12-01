@@ -3,9 +3,10 @@
 // Player: input, walking, swimming, driving, shooting, style chains, heat
 // (police attention), getting knocked out or booked, and the camera.
 // ---------------------------------------------------------------------------
-const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, dead: false, deadKind: '', moving: false, walk: 0, spd: 0, stepT: -9, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
+const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, swimPhase: 0, swimPace: 0, dead: false, deadKind: '', moving: false, walk: 0, spd: 0, stepT: -9, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
 const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9, pinch: { on: false, t0: -1e9, d0: 1, z0: 1 } };
 const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
+const SWIM_SPEED = 66;
 
 function bindInput() {
   const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
@@ -96,11 +97,16 @@ function tryFire(ang) {
   if (!wd.nade) { G.shake = Math.min(6, G.shake + (wd.pellets ? 4 : wd.rocket ? 5 : 1.2)); crime(0.3, 0.1); }
 }
 
-function nearPoi(rad) {
+function nearPoi(rad, phone = false) {
   let best = null, bd = rad;
-  for (const p of W.pois) { const d = dist(P.x, P.y, p.x, p.y); if (d < bd && p.type !== 'hq') { bd = d; best = p; } }
+  for (const p of W.pois) {
+    if (p.type === 'hq' || (p.type === 'phone') !== phone) continue;
+    const d = dist(P.x, P.y, p.x, p.y);
+    if (d < bd) { bd = d; best = p; }
+  }
   return best;
 }
+const nearPayphone = () => !P.dead && !P.veh && !P.swim ? nearPoi(40, true) : null;
 function nearVehicle() {
   let best = null, bd = 1e9;
   for (const v of G.vehicles) { if (v.gone || v.wreck || v.fire > 0 || v.z > 0) continue; const d = dist(P.x, P.y, v.x, v.y) - v.t.len / 2; if (d < (v.t.boat ? 36 : 24) && d < bd) { bd = d; best = v; } }
@@ -179,7 +185,7 @@ function promptText() {
     return t ? key + t : '';
   }
   const nv = nearVehicle();
-  if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], phone: 'Answer the payphone', hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
+  if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
   if (nv) return key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
@@ -212,12 +218,12 @@ function stepPlayer(dt) {
     if (firing && !IN.tb.hb) tryFire(aim);
   } else {
     let mx = stickOn ? st.x : ax, my = stickOn ? st.y : ay;
-    const m = Math.hypot(mx, my);
+    const m = Math.hypot(mx, my), wasSwimming = P.swim;
     P.swim = W.tileAt(P.x, P.y) === T.WATER;
     // Backing away from where you face is slower than walking at it, and nobody sprints backwards. Sideways costs nothing.
     const back = m > 0.01 && !P.swim ? clamp(-(mx * Math.cos(P.a) + my * Math.sin(P.a)) / m, 0, 1) : 0;
     const sprint = !P.swim && m > 0.01 && back < 0.35 && (k.ShiftLeft || k.ShiftRight || (stickOn && sm > 0.93)) && P.stamina > 0.03;
-    const sp = (P.swim ? 66 : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1) * (1 - 0.42 * back);
+    const sp = (P.swim ? SWIM_SPEED : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1) * (1 - 0.42 * back);
     if (m > 0.01) {
       mx /= m; my /= m;
       // The pace eases towards sp, so turning from backing away to walking on, or breaking into a sprint, gathers speed
@@ -226,27 +232,34 @@ function stepPlayer(dt) {
       P.stepT = G.time;
       const o = pushOut(clamp(P.x + mx * P.spd * dt, 90, W.PW - 90), clamp(P.y + my * P.spd * dt, 90, W.PH - 90), P.r, M_CAR);
       P.x = o.x; P.y = o.y; P.moving = true; P.walk += P.spd * dt * 0.14;
+      P.swim = W.tileAt(P.x, P.y) === T.WATER;
       if (sprint) P.stamina = Math.max(0, P.stamina - dt / (4 + S.perks.run * 1.5));
     } else P.moving = false;
     if (!sprint) P.stamina = Math.min(1, P.stamina + dt / 5);
     if (P.swim) {
+      if (!wasSwimming) P.swimPhase = P.swimPace = 0;
+      const pace = P.moving ? clamp(P.spd / SWIM_SPEED, 0, 1) : 0;
+      P.swimPace = lerp(P.swimPace, pace, 1 - Math.exp(-dt * 9));
+      P.swimPhase = (P.swimPhase + dt * lerp(3.3, 6.5, P.swimPace)) % TAU;
       P.breath -= dt / (24 + 6 * S.perks.run);
       if (P.breath <= 0) { P.breath = 0; hurtPlayer(11 * dt); }
-      if (rnd() < dt * 4 && m > 0.01) part('splash', P.x, P.y, (rnd() - 0.5) * 30, (rnd() - 0.5) * 30, 0.4, 2.5, '#e6f8f8', 1);
       tip('swim', 'You can swim, slowly, and not for long. The bar under your health is your breath.');
     } else P.breath = Math.min(1, P.breath + dt / 8);
-    if (IN.touch || G.time - IN.aimT > 4 && !IN.mdown) {
+    if (P.swim) aim = m > 0.01 ? Math.atan2(my, mx) : P.a;
+    else if (IN.touch || G.time - IN.aimT > 4 && !IN.mdown) {
       if (k.Space) firing = true;
       aim = firing ? autoTarget() : null;
       if (aim == null) aim = m > 0.01 ? Math.atan2(my, mx) : P.a;
-    } else aim = P.swim && m > 0.01 ? Math.atan2(my, mx) : Math.atan2(wy - P.y, wx - P.x);
+    } else aim = Math.atan2(wy - P.y, wx - P.x);
     P.a += clamp(angDiff(P.a, aim), -14 * dt, 14 * dt);
     if (firing || k.Space) tryFire(P.a);
   }
   if (k.Minus || k.NumpadSubtract) zoomBy(Math.exp(-dt * 1.1)); else if (k.Equal || k.NumpadAdd) zoomBy(Math.exp(dt * 1.1));
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
   for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
-  if (hitKey('KeyE', 'KeyF', 'Enter', 'tb_act')) doAction();
+  const phone = hitKey('KeyF', 'tb_phone') ? nearPayphone() : null;
+  if (phone) openPoi(phone);
+  else if (hitKey('KeyE', 'Enter', 'tb_act')) doAction();
 }
 
 function hurtPlayer(dmg) {

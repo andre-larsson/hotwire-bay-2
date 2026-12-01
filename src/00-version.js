@@ -18,6 +18,10 @@ const CHANGELOG = [
     'Twenty-three new songs: four on Overture 87.7, seven on Neon 88.1, four on Curbside 99.1, six on Odd Meter 103.3 and two on Redline 105.9. Among them Ode to Joyride, a hymn to borrowing cars, and Definitely Human, sung by Bay Talk’s own Hal and Rosa.',
     'Brinelight’s songs come round less often, so you hear more of the county’s own.',
   ] },
+  { v: '0.30.0', date: '2026-12-01', items: [
+    'Swimming has alternating strokes, a flutter kick and ripples that trail behind you. Stop moving to tread water.',
+    'Payphones have their own control. Walk up and press F, or tap ANSWER on a touch screen.',
+  ] },
   { v: '0.29.0', date: '2026-12-01', items: [
     'Bay Talk has long-form shows now, two or three minutes each, one each time round: Bay Talk Theatre, a detective serial the station computer wrote and Hal and Rosa perform (badly), Bay Talk Meets, where Hal talks to a listener, and Hal and Rosa with time to talk. Breaking news still cuts in, and the show picks up where it left off.',
   ] },

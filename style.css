@@ -156,7 +156,7 @@ h1 em { font-style: italic; color: var(--coral); }
 #styleLbl { font: 700 var(--t-md)/1 var(--f-ui); color: var(--pink); }
 #stylePts { font: 700 27px/1 var(--f-ui); letter-spacing: -.01em; }
 #styleMul { font: 700 var(--t-md)/1 var(--f-ui); font-style: normal; color: var(--coral); }
-#prompt { position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); font: 700 var(--t-hud)/1 var(--f-ui); padding: 10px 16px 11px; border-radius: 10px; background: var(--paper); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--coral); white-space: nowrap; }
+#prompt { position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--gl) - var(--gr)); text-align: center; font: 700 var(--t-hud)/1.2 var(--f-ui); padding: 10px 16px 11px; border-radius: 10px; background: var(--paper); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--coral); }
 
 /* ---- touch ---- */
 #touch { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); }
@@ -168,7 +168,9 @@ h1 em { font-style: italic; color: var(--coral); }
 #tbFire { right: calc(var(--gr) + 2px); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 86px; height: 86px; background: rgba(226, 87, 63, .82); color: #fff; }
 #tbAct { right: calc(var(--gr) + 98px); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 #tbAct.ready { background: var(--sun); }
-#tbHb { right: calc(var(--gr) + 8px); bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+#tbHb, #tbPhone { right: calc(var(--gr) + 8px); bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+#touch #tbPhone { background: var(--sun); font-size: var(--t-cap); padding: 0 4px; }
+#touch #tbPhone.on { background: var(--paper); }
 #tbWpn { right: calc(var(--gr) + 102px); bottom: calc(104px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 12px; }
 #tbNos { right: calc(var(--gr) + 96px); bottom: calc(182px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; font-size: 12px; background: rgba(63, 143, 196, .85); color: #fff; }
 
@@ -411,7 +413,7 @@ h1 em { font-style: italic; color: var(--coral); }
   #touch button { width: 62px; height: 62px; }
   #tbFire { width: 74px; height: 74px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   #tbAct { right: calc(var(--gr) + 86px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-  #tbHb { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  #tbHb, #tbPhone { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
   #tbWpn { right: calc(var(--gr) + 90px); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
   #tbNos { right: calc(var(--gr) + 176px); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   #style { bottom: 30%; }
