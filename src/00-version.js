@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.24.0';
+const VERSION = '0.25.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.25.0', date: '2026-12-01', items: [
+    'Saltmere light, a second lighthouse, built like the one in Brinelight: a tower and the keeper’s cottage on a rock islet off a headland, reached on foot or by boat over a spit of wet rock. The keepers’ stair goes down into the sea. A lantern burns on the last dry step, and a dog waits beside it. Nobody is home.',
+    'At night its lamp throws two beams. A bell-buoy rocks off the islet and tolls on the swell.',
+  ] },
   { v: '0.24.0', date: '2026-12-01', items: [
     'A toll booth at the west end of the Bay Bridge, with a barrier arm across each side of the road and a seagull on its roof. Stop beside it for a second to pay $10 and the arm lifts. Or drive through it: the arm goes flying, you get a Toll dodger bonus, and police close by take an interest. The arm is mended by morning.',
     'The seagull flies up when a fast car comes near, circles over the water and lands again. Traffic slows for the booth and the arm lifts for it. A county without the bridge has its booth on its longest river bridge, if it has one long enough.',

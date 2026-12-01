@@ -3,8 +3,8 @@
 Seven additions to the game, so that the songs on the radio are about things the county has. The list of songs that
 wait for them is at the top of `gemini/radio/songs.md`.
 
-State (2026-12-01): 1, 2, 3, 4, 6, 10 and 11 are built and on main (AGENTS.md has the notes on each). 7 is built and
-waits for the user to hear its voice. 5, 8 and 9 are being built.
+State (2026-12-01): every item but 7 is built and on main (AGENTS.md has the notes on each). 7, the sat-nav voice,
+is built and waits for the user to hear it, with the Drama 3 voices of Bay Talk.
 
 They are in the order to build them, the small ones first. None depends on another.
 
