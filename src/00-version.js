@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.23.0';
+const VERSION = '0.24.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.24.0', date: '2026-12-01', items: [
+    'A toll booth at the west end of the Bay Bridge, with a barrier arm across each side of the road and a seagull on its roof. Stop beside it for a second to pay $10 and the arm lifts. Or drive through it: the arm goes flying, you get a Toll dodger bonus, and police close by take an interest. The arm is mended by morning.',
+    'The seagull flies up when a fast car comes near, circles over the water and lands again. Traffic slows for the booth and the arm lifts for it. A county without the bridge has its booth on its longest river bridge, if it has one long enough.',
+  ] },
   { v: '0.23.0', date: '2026-12-01', items: [
     'What’s new and Credits, at the foot of the title card and of the pause menu. What’s new is this list: every version of the game, newest first, marked New when the game has changed since you last read it. Credits says who and what made the game.',
   ] },
