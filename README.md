@@ -185,6 +185,7 @@ node tools/drive.mjs tools/events.mjs           # drives the landmark events wit
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
 HB_RAIN=1 node tools/drive.mjs tools/soak.mjs   # the same in a downpour (the tools run dry otherwise)
 node tools/serve.mjs                            # serves the folder at http://localhost:8080/
+node tools/drive.mjs tools/levels.mjs --page http://localhost:8080/   # the loudness of each sound (needs serve.mjs)
 ```
 
 The talk station's voices are rendered from `talk/script.txt`. Its whole lines come from

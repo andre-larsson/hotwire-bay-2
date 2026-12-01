@@ -6,12 +6,19 @@
 // pieces and the talk station's jingles are musicbox scores, synthesised too
 // (vendor/musicbox/musicbox.js).
 // ---------------------------------------------------------------------------
-const AU = { ctx: null, out: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
+// MASTER: the level of everything. The songs and Bay Talk's voices are mastered at -16 LUFS and leave the game at
+// about -21 LUFS (tools/levels.mjs measures each sound), near the browser's speech voice at its normal level, which
+// the station computer of Bay Talk speaks in outside WebAudio. `lim`: a limiter on the end, which keeps the peaks of a
+// loud moment (a boom over the radio and a siren) under full scale.
+const MASTER = 2;
+const AU = { ctx: null, out: null, lim: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   try {
     const C = window.AudioContext || window.webkitAudioContext, a = AU.ctx = new C();
-    AU.out = a.createGain(); AU.out.gain.value = S.sound ? 0.5 : 0; AU.out.connect(a.destination);
+    const lim = AU.lim = a.createDynamicsCompressor();
+    lim.threshold.value = -1.5; lim.knee.value = 1; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15; lim.connect(a.destination);
+    AU.out = a.createGain(); AU.out.gain.value = S.sound ? MASTER : 0; AU.out.connect(lim);
     const buf = a.createBuffer(1, a.sampleRate, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     AU.noise = buf;
@@ -28,7 +35,7 @@ function auInit() {
   } catch (e) { AU.ctx = null; }
   radioUnlock();
 }
-function auMute() { if (AU.out) AU.out.gain.value = S.sound ? 0.5 : 0; }
+function auMute() { if (AU.out) AU.out.gain.value = S.sound ? MASTER : 0; }
 function tone(freq, dur, type, vol, slide, delay) {
   const a = AU.ctx, t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
   o.type = type || 'square'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
@@ -260,7 +267,7 @@ function recEl() {
 function stepRec(a) {
   const el = RADIO.el;
   if (!a) { if (el && !el.paused) el.pause(); return; }
-  if (!RADIO.out) { const vol = S.sound ? 0.5 * REC_GAIN * AU.duck : 0; if (el.volume !== vol) el.volume = vol; }
+  if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck) : 0; if (el.volume !== vol) el.volume = vol; }
   if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = G.time - el.currentTime; return; }
   if (el.ended) return;   // over: wait for the next turn
   if (RADIO.seek < 0 && Math.abs(el.currentTime - a.pos) > 1.5) el.currentTime = a.pos;

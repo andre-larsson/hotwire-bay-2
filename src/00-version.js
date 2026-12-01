@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.26.0';
+const VERSION = '0.26.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.26.1', date: '2026-12-01', items: [
+    'The game is louder: everything was about four times too quiet next to other things on your computer. Loud moments, a boom over the radio and a siren, no longer clip.',
+    'In Firefox on Linux, Bay Talk’s station computer no longer shouts over the hosts, and it reads in its plain voice instead of whichever odd voice it happened to pick.',
+  ] },
   { v: '0.26.0', date: '2026-12-01', items: [
     'Bay Talk has new voices. Hal, Rosa, the callers and the adverts were recorded again, with more feeling: the callers sigh, panic and grumble, Hal and Rosa try a little too hard to sound human, and the jokes land on the right word.',
     'A sat-nav in the car reads the route to your job or your waypoint: the next turn, a U-turn, which side your destination is on, and that you have arrived. It recalculates when you miss a turn, and it has opinions about the sea. The radio turns down while it speaks. Switch it off in the pause menu.',

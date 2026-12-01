@@ -169,15 +169,20 @@ function talkFlash(k) { if (TALK.on && !TALK.flash.includes(k)) TALK.flash.push(
 // The old machine from the RoboTalk days, which reads everything that changes (names, cars, places, numbers) in
 // the browser's own voice, so the hosts only say whole sentences. A browser with no English voice has no computer,
 // and the hosts say the names themselves, cut into their sentences (the fallback lines of the script). The voice
-// is outside WebAudio: it skips the door speaker, and COMP_VOL sets its level.
-const COMP_VOL = 0.3;
+// is outside WebAudio: it skips the door speaker, and COMP_VOL sets its level, which most browsers take as a share of
+// the voice's own. Firefox on Linux hands it to speech-dispatcher as -100 to 100 with 0 the normal level (0.3 is 30
+// louder than normal), so a speech-dispatcher voice there gets 0, the quietest it allows, which is near the hosts.
+// Speech-dispatcher lists every eSpeak voice once more with each of its variants ("English (America)+Demonic"),
+// in no set order, so a variant ranks after the plain voice.
+const COMP_VOL = 1;
+const compVol = v => (/^urn:moz-tts:speechd:/.test(v.voiceURI || '') ? 0 : COMP_VOL);
 function compVoice() {
   const ss = window.speechSynthesis;
   if (!ss || !window.SpeechSynthesisUtterance) return null;
   if (TALK.voice) return TALK.voice;
   const en = ss.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));   // none yet: they may still come (voiceschanged)
   if (!en.length) return null;
-  const rank = v => (/natural|neural|online|google|samantha|daniel|karen|moira|serena|aria|jenny|guy|libby|ryan/i.test(v.name) ? 0 : 2) + (/en[-_](US|GB)/i.test(v.lang) ? 0 : 1);   // as RoboTalk had it
+  const rank = v => (/natural|neural|online|google|samantha|daniel|karen|moira|serena|aria|jenny|guy|libby|ryan/i.test(v.name) ? 0 : 2) + (/en[-_](US|GB)/i.test(v.lang) ? 0 : 1) + (v.name.includes('+') ? 4 : 0);   // as RoboTalk had it, and no eSpeak variant
   return (TALK.voice = en.sort((a, b) => rank(a) - rank(b))[0]);
 }
 if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => { TALK.voice = null; });
@@ -561,7 +566,7 @@ function stepTalk(st) {
     const v = compVoice();
     if (v) {
       const u = new SpeechSynthesisUtterance(s.speak);
-      u.voice = v; u.lang = v.lang; u.pitch = 0.8; u.rate = 1.02; u.volume = COMP_VOL;
+      u.voice = v; u.lang = v.lang; u.pitch = 0.8; u.rate = 1.02; u.volume = compVol(v);
       const done = () => { if (TALK.u !== u) return; TALK.u = null; TALK.endT = TALK.lineEnd = AU.ctx.currentTime + 0.35; };
       u.onend = done; u.onerror = done;
       if (TALK.resume && TALK.bed && TALK.mb) { TALK.mb.play(TALK.bed, { part: 'loop' }); TALK.resume = false; }
