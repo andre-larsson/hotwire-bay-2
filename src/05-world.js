@@ -443,6 +443,70 @@ function genEvents(g) {
   }
 }
 
+// ---- the toll booth: on an island in the middle of the road at the west end of the Bay Bridge, with a barrier
+// arm across each direction (run by 09-toll.js). Like the events it comes last and from its own random stream.
+// The bridge is the longest stretch of the bay road (e.bay) over the bay, island hops included. The booth stands
+// on the first straight, dry stretch before it, away from junctions, or past the east end when the west end has
+// none. A county whose bay road never crosses the bay gets it at the end of its longest river bridge, if that is
+// TOLL_RIVER tiles or more; the rest have no booth.
+const TOLL_RIVER = 12;
+function genToll(g) {
+  const { nodes, edges, bay } = g, R = makeRng((g.seed ^ 0x70e1b00) >>> 0);
+  g.toll = null;
+  const tile = (x, y) => g.get(Math.floor(x / TILE), Math.floor(y / TILE));
+  const inBay = (x, y) => ((x / TILE - bay.x) / bay.rx) ** 2 + ((y / TILE - bay.y) / bay.ry) ** 2 < 1.3;
+  const walk = chain => { const S = []; for (const e of chain) for (let u = 0; u < e.len; u += 10) { const q = edgeAt(e, u); S.push({ e, u, x: q.x, y: q.y, tx: q.tx, ty: q.ty }); } return S; };
+  // the longest run of samples over water, joining runs less than 40 samples (10 tiles) apart
+  const span = (S, wet) => {
+    let best = null;
+    for (let i = 0, r = null; i < S.length; i++) {
+      if (!wet(S[i])) continue;
+      let j = i; while (j + 1 < S.length && wet(S[j + 1])) j++;
+      if (r && i - r[1] < 40) r[1] = j; else r = [i, j];
+      if (!best || r[1] - r[0] > best[1] - best[0]) best = r.slice();
+      i = j;
+    }
+    return best;
+  };
+  // A booth spot: dry ground under the whole road for 6 m either way, off the bridge deck as it is drawn (e.br,
+  // which can run onto the land), no junction within 17 m, and a road that bends less than 0.3 rad over 16 m.
+  const place = (chain, S, r, isBay) => {
+    const hw = chain[0].hw * TILE, ends = [chain[0].a, ...chain.map(e => e.b)].map(id => nodes[id]);
+    const ok = i => {
+      const p = S[i], a = S[Math.max(0, i - 8)], b = S[Math.min(S.length - 1, i + 8)];
+      if (Math.abs(angDiff(Math.atan2(a.ty, a.tx), Math.atan2(b.ty, b.tx))) > 0.3 || ends.some(n => dist(n.x, n.y, p.x, p.y) < 170) || p.e.br.some(([s0, s1]) => p.u > s0 - 70 && p.u < s1 + 70)) return false;
+      for (let u = -60; u <= 60; u += 10) for (let v = -hw - 8; v <= hw + 8; v += 8) { const t = tile(p.x + p.tx * u - p.ty * v, p.y + p.ty * u + p.tx * v); if (t === T.WATER || t === T.BRIDGE || t === T.ROCK || t === T.BLDG) return false; }
+      return true;
+    };
+    // the end of the span that lies west first; dir is the way to walk from that end away from the water
+    const west = S[r[0]].x <= S[r[1]].x, tries = west ? [[r[0], -1], [r[1], 1]] : [[r[1], 1], [r[0], -1]];
+    for (const [i0, dir] of tries) for (let k = 6; k <= 200; k++) {
+      const i = i0 + dir * k;
+      if (i < 0 || i >= S.length) break;
+      if (!ok(i)) continue;
+      const k2 = i + dir * R.int(0, 3), j = k2 >= 0 && k2 < S.length && ok(k2) ? k2 : i, p = S[j], tx = -dir * p.tx, ty = -dir * p.ty;   // a step or three further back; t points at the bridge
+      g.toll = { x: p.x, y: p.y, tx, ty, nx: -ty, ny: tx, hw, bay: isBay, west: (dir < 0) === west, roof: R.pick(['#e2463f', '#0f8b8d', '#3b3a5c', '#e2703a']),
+        arms: [1, -1].map(sg => ({ sg, lift: 0, dead: false, deb: null })), gullT: -99, payT: 0, paid: 0 };
+      return true;
+    }
+    return false;
+  };
+  const first = edges.find(e => e.bay);
+  if (first) {
+    const chain = [first];   // the bay road, west to east: the edge built for it and the pieces split off it by junctions since
+    for (let e = first, k = 0; k < 30; k++) { const nx = nodes[e.b].adj.find(a => a.e.bay && a.e !== e && a.e.a === e.b); if (!nx) break; chain.push(e = nx.e); }
+    const S = walk(chain), r = span(S, p => tile(p.x, p.y) === T.BRIDGE && inBay(p.x, p.y));
+    if (r && place(chain, S, r, true)) return;
+  }
+  let best = null;
+  for (const e of edges) {
+    if (!e.rural || e.spur || e.bay || (e.kind !== 'highway' && e.kind !== 'road') || !e.br.length) continue;
+    const S = walk([e]), r = span(S, p => tile(p.x, p.y) === T.BRIDGE);
+    if (r && r[1] - r[0] >= TOLL_RIVER * 4 && (!best || r[1] - r[0] > best.r[1] - best.r[0])) best = { e, S, r };
+  }
+  if (best) place([best.e], best.S, best.r, false);
+}
+
 function generateWorld(seedText) {
   const seed = hashStr(String(seedText)) || 1, R = makeRng(seed), noise = valueNoise(seed), TW = WORLD_W, TH = WORLD_H, N = TW * TH;
   const g = { seed, R, noise, TW, TH, tiles: new Uint8Array(N), aux: new Uint8Array(N), dmap: new Int8Array(N).fill(-1), bmap: new Int16Array(N).fill(-1), rmap: new Uint8Array(N),
@@ -465,7 +529,7 @@ function generateWorld(seedText) {
   };
   genTerrain(g);
   for (const o of g.towns) genTown(g, o);
-  genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g); genEvents(g);
+  genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g); genEvents(g); genToll(g);
 
   // ---- chunk lookup tables
   const CW = Math.ceil(TW / CH), CHH = Math.ceil(TH / CH);
@@ -491,7 +555,7 @@ function generateWorld(seedText) {
   const w = {
     seed, seedText: String(seedText), TW, TH, PW: TW * TILE, PH: TH * TILE, CW, CHH, tiles, aux, dmap, rmap, redge: g.redge, wdep: g.wdep, strips: g.strips, nodes: g.nodes, edges: g.edges, marks: g.marks,
     buildings, trees: g.trees, lamps: g.lamps, spots, props: g.props, pois: g.pois, districts: g.districts, fronts: g.fronts, blocks: g.blocks, towns: g.towns, sites: g.sites, tracks: g.tracks,
-    ramps: g.ramps, tapes: g.tapes, events: g.events, moor: g.moor, knock: g.knock, bay: g.bay, oldBridge: g.oldBridge || null, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
+    ramps: g.ramps, tapes: g.tapes, events: g.events, toll: g.toll, moor: g.moor, knock: g.knock, bay: g.bay, oldBridge: g.oldBridge || null, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
     cB, cT, cL, cS, cM, cP, cE, cK, cR,
     tile: get,
     tileAt: (px, py) => get(Math.floor(px / TILE), Math.floor(py / TILE)),

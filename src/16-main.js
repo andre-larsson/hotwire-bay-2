@@ -163,6 +163,7 @@ function stepWorld(dt) {
   G.solid.length = 0;
   if (!P.veh && !P.dead) G.solid.push(P);
   for (const v of G.vehicles) if (v.owned && !v.gone && !v.t.boat && !(v.z > 0) && v.vx * v.vx + v.vy * v.vy < 900 && onScreen(v.x, v.y, 150)) G.solid.push(v);
+  stepToll(dt);
   for (const p of G.peds) if (!p.gone) stepPed(p, dt);
   vehiclesVsPeople();
   stepBullets(dt); stepPickups(dt); stepEffects(dt); stepSprays(dt);

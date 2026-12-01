@@ -60,10 +60,17 @@ for (const s of seeds) {
     if (!(ev.par[0] > ev.par[1] && ev.par[1] > ev.par[2] && ev.par[2] > 0)) problems.push(ev.id + ' medal times ' + ev.par);
   }
   if (w.events.length < 4) problems.push('only ' + w.events.length + ' landmark events: ' + w.events.map(e => e.id));
+  // the toll booth: on the road, with dry ground under the island and both arms
+  const tl = w.toll;
+  if (tl) {
+    const ne = api.nearestEdge(tl.x, tl.y, 200);
+    if (!ne || ne.d > 2) problems.push('toll booth off the road');
+    for (const [a, n] of [[0, 0], [-40, 0], [40, 0], [17, tl.hw], [-17, -tl.hw]]) { const t = w.tileAt(tl.x + tl.tx * a + tl.nx * n, tl.y + tl.ty * a + tl.ny * n); if (t === api.T.WATER || t === api.T.BRIDGE) problems.push('toll booth over water'); }
+  }
   const pt = {}; for (const p of w.pois) pt[p.type] = (pt[p.type] || 0) + 1;
   const kinds = {}; for (const e of w.edges) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
   if (problems.length) bad++;
-  console.log(`${problems.length ? 'BAD' : 'OK '} seed=${s} ${ms}ms towns=${w.towns.length} districts=${w.districts.length} nodes=${N.length} edges=${JSON.stringify(kinds)} sites=${w.sites.map(x => x.kind + (x.edge ? '' : '!')).join(',')} bld=${w.buildings.length} trees=${w.trees.length} spots=${w.spots.length} moor=${w.moor.length} ramps=${w.ramps.length} tapes=${w.tapes.length} knock=${w.knock.length} pois=${JSON.stringify(pt)} events=${w.events.map(e => e.id + (e.pts ? ':' + (e.pts.length - 1) + '/' + e.par[2] + 's' : '')).join(',')} longest=${Math.round(Math.max(...far.filter(Boolean).map(r => r.len)) / 400)}s${problems.length ? '\n    ' + problems.slice(0, 8).join('; ') : ''}`);
+  console.log(`${problems.length ? 'BAD' : 'OK '} seed=${s} ${ms}ms towns=${w.towns.length} districts=${w.districts.length} nodes=${N.length} edges=${JSON.stringify(kinds)} sites=${w.sites.map(x => x.kind + (x.edge ? '' : '!')).join(',')} bld=${w.buildings.length} trees=${w.trees.length} spots=${w.spots.length} moor=${w.moor.length} ramps=${w.ramps.length} tapes=${w.tapes.length} knock=${w.knock.length} pois=${JSON.stringify(pt)} events=${w.events.map(e => e.id + (e.pts ? ':' + (e.pts.length - 1) + '/' + e.par[2] + 's' : '')).join(',')} toll=${tl ? (tl.bay ? 'bay' : 'river') + (tl.west ? '' : '-east') : 'none'} longest=${Math.round(Math.max(...far.filter(Boolean).map(r => r.len)) / 400)}s${problems.length ? '\n    ' + problems.slice(0, 8).join('; ') : ''}`);
   if (pngDir) draw(w, pngDir + '/' + s + '.png');
 }
 process.exit(bad ? 1 : 0);
