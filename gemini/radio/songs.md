@@ -46,20 +46,36 @@ What the first ten songs taught (2026-11-30, five kept and five not):
   burning, raw, tense, fierce, radiant, a held breath). An `Avoid:` line names only things that can be left out
   (an instrument, a language), never a mood.
 
-A song is about something the game has (checked against the source, 2026-11-30). Insert Coin was sung by a
-parking meter, and the county has none, so it is a payphone now. Rebuilt the same way: Near Miss (was Cruise
-Control), Hit the Ramp (was Speed Bump), Eleven Lamp Posts (was Eleven Green Lights), Race the Sun (was
-Last Ferry Out), Eight Car Garage (was Call Me on My Car Phone) and Thirty-Nine Tapes (was Speed Trap Talking
-Blues). What the game has: its vehicles by name, payphones with jobs, contacts, the precinct (a bust
-ends there, with a fine), Paint & Plates, the speed shop, the chop shop, safehouses and their garage, motels,
-gas stations, farms with lavender and sunflower fields, the quarry, the airstrip, the speedway (five laps),
-the scrapyard derby, the lighthouse and its regatta, the bay bridge, 16 stunt ramps, fountains, zebra
-crossings, street lamps, hydrants, bins and benches that go flying, hidden tapes, five lights of heat,
-patrol cars, Interceptors, roadblocks, the harbour patrol, a helicopter that trees hide you from, nitro,
-drifts, near misses and jumps in a style chain, cab shifts, rain, night, and a talk station that reports it.
-What it does not have: traffic lights, turn signals, speed limits or speed traps, parking meters or tickets,
-speed bumps, cruise control, fuel, flat tires, car alarms, a ferry, a toll booth, a drawbridge, animals.
-These songs rest on something the game lacks, and the game is to get it (the plan is in `PLAN.md`):
+A song is about something the game has (checked against the source, 2026-11-30, and again 2026-12-01). Insert
+Coin was sung by a parking meter, and the county has none, so it is a payphone now. Rebuilt the same way: Near
+Miss (was Cruise Control), Hit the Ramp (was Speed Bump), Eleven Lamp Posts (was Eleven Green Lights), Race the
+Sun (was Last Ferry Out), Eight Car Garage (was Call Me on My Car Phone) and Thirty-Nine Tapes (was Speed Trap
+Talking Blues). What the game has: its vehicles by name, payphones with jobs, contacts, the precinct (a bust
+ends there, with a fine), Paint & Plates, the speed shop, the chop shop, safehouses and their garage, motels
+("clean sheets, thin walls, no register"), gas stations, farms with lavender and sunflower fields, the quarry,
+the airstrip, the speedway (five laps), the scrapyard derby, the lighthouse at Lantern Point and its regatta,
+the bay bridge, 16 stunt ramps, fountains, zebra crossings, street lamps, hydrants, bins and benches that go
+flying, hidden tapes, five lights of heat, patrol cars, Interceptors, roadblocks, the harbour patrol, a
+helicopter that trees hide you from, nitro, drifts, near misses and jumps in a style chain, cab shifts, rain,
+night, and a talk station that reports it: Bay Talk 1090 AM, where two AI hosts, Hal and Rosa, try a little
+too hard to sound human, the old station computer reads the names, and the callers are the only humans (the
+news, Lost and Found, the Request Line, The Numbers, the car horoscope).
+Since 2026-12-01 it also has: a mullet in the wardrobe (one bystander in thirty wears one); a searchlight on
+the helicopter at night, which sweeps a figure of eight round the place where the trees hid you; turn signals
+on the traffic (one driver in forty never switches theirs off); car alarms on parked cars worth stealing (six
+seconds of wailing with all four indicators blinking, a cop nearby notices, and the owner says so on Lost and
+Found); a toll booth at the west end of the Bay Bridge ($10 each way, a barrier arm that breaks for a Toll
+dodger bonus, and a seagull on its roof that flies up when a fast car comes, circles once over the water and
+lands again); an old lift bridge that went up for a little blue tug and stuck open, a stunt jump now (two
+raised leaves, "Closed for repair" boards, a red lamp that blinks at night); a sat-nav voice ("In two hundred
+metres, turn left", "Recalculating", "I am only trying to help", "You are in the sea"); and Saltmere light, a
+second lighthouse on a rock islet reached over a spit of wet rock, where a dog, Bosun, waits by a lantern on
+the last dry step of a stair that goes down into the sea, two gold beams turn at night, and a bell-buoy tolls
+on the swell.
+What it does not have: traffic lights, speed limits or speed traps, parking meters or tickets, speed bumps,
+cruise control, fuel, flat tires, a ferry, a drawbridge that works, animals other than the seagull and Bosun.
+These songs rested on something the game lacked, and the game has it now (`PLAN.md`, all on main since
+2026-12-01):
 - Mullet in the Wind: a mullet in the wardrobe.
 - Ride of the Sky Patrol and Helicopter Blues: a searchlight on the helicopter.
 - Your Blinker's Still On: turn signals on the traffic.
@@ -69,6 +85,15 @@ These songs rest on something the game lacks, and the game is to get it (the pla
 - 2026-11-30, evening: the user finds the list fine as it is, so each `Want:` is set to what the station has
   (Overture 5 with its musicbox fugue, Neon 7, Gravel 6, Curbside 5, Odd Meter 6, Redline 7), and the queue is
   empty. Raise a `Want:` to queue that station's next candidates again.
+- 2026-12-01: the user wants more songs of the game's own, not Brinelight's, on some stations: Redline (all
+  seven of its songs are Brinelight's), Curbside (three of its five), Odd Meter (two of its four songs) and the
+  sung side of Neon (two songs). Fourteen new candidates, most of them about what the game gained that day, and
+  `Want:` raised to queue them: Redline 10, Curbside 7, Odd Meter 8, Neon 9. The older candidates of those
+  stations that were never sent come back into the queue with them, and come first within their station.
+  The fourteen were reviewed and edited the same day, before any was sent. Across them: only Closed for Repair
+  has a bell (Bosun's became a harmonic at the end, since Redline is full of Brinelight's bells), Bosun is sung
+  by a woman (the other four sung ones on Redline are men), Book Me names its deadpan officer first in the
+  Hook, and Moth got a whistle after every line, since a log drum alone is the genre played straight.
 
 - `## key · Station name` starts a station. `Genre:` is how the prompt names its music. `Want:` is how many
   pieces the station should have on the air, its synthesised pieces included: the page shows what it lacks.
@@ -614,7 +639,7 @@ Smash-a-dor! Smash-a-dor! Smash! A! Dor!
 
 ## neon · Neon 88.1
 Genre: synthwave and the eighties
-Want: 7
+Want: 9
 The game mixes these with synthesised pieces of its own.
 
 ### insert-coin · Insert Coin · Dial Tone
@@ -894,6 +919,53 @@ For a heart that used to roar, and now it only knocks
 [Outro, bare piano]
 My heart is a scrapyard...
 [Spoken, right into the microphone] ...open nine to five.
+
+### vacancy · Vacancy · The Night Desk
+Approach: new wave on a flickering synth stab, Gemini writes the words: the night clerk of a motel on the coast road
+Style: urgent early-1980s new wave, 138 BPM, key of G minor. A buzzing synth stab, a bass driving in eighth notes, a chorused clean guitar, a tight drum machine with a live snare cracking over it, a wailing saxophone. A theatrical, throaty female alto, wry and burning, with male backing voices.
+Hook: The buzzing synth stab flickers on the off-beats from the first bar to the last, like a neon sign with a loose wire: it drops out for a beat now and then and catches again, and it never stops. The title is sung in three hard syllables, "Va-can-cy", and the backing voices echo it a step lower. The saxophone wails one break over the flicker, then one held breath, and the last chorus with every voice. It ends with the stab buzzing alone, one last flicker, and dark.
+Brief: A witty, big-hearted song sung by the night clerk of a little motel on the coast road ("clean sheets, thin walls, no register"), under its buzzing neon sign. The same guest checks in every few nights, always after midnight, always in a different car (a taxi, a tractor, once a whole bus), pays cash, sleeps until morning and is gone at dawn. Patrol cars go by outside and never turn in. The clerk never asks a name, keeps the light on, and wonders.
+
+### book-me · Book Me · Lola Fine
+Approach: Hi-NRG diva anthem, a woman who gets caught every Friday to see the officer at the booking desk, whose deadpan voice only asks the booking questions
+Style: pounding mid-1980s Hi-NRG dance-pop, 134 BPM, key of C minor. An octave-bouncing synth bass in eighth notes, a booming drum machine with a hard clap, stabbing synth brass, a sparkling arpeggio, orchestra hits. A huge, belting female diva who means every word, and a deep, deadpan male voice that speaks the booking questions.
+Hook: The deadpan officer is the hook: his flat spoken voice opens the song alone, "Next. Name?", and in every chorus it answers each line she belts with a booking question, "Name?", "Address?", "Sign here.", "Date?", each one hit by an orchestra stab. Under it all the octave-bouncing synth bass pumps from the first bar to the last without a break. The bridge strips down to the bass and the clap while she pleads, then one held breath, and the last chorus goes up a key. It ends on one orchestra hit and the deadpan voice: "Next."
+
+[Intro]
+[Spoken, the deadpan voice] Next. ...Name?
+
+[Verse 1]
+Every Friday night they walk me through the precinct door
+The same old buzzing strip light and the same old polished floor
+And there you are behind the desk, in a shirt of police blue
+You stamp a form, you don't look up, and I'm only here for you
+
+[Chorus]
+Book me, baby (Name?)
+You know my name by heart
+Book me, baby (Address?)
+The same one from the start
+Take my picture, take my fine (Sign here.)
+I'll sign anything you say
+Book me, baby, book me (Date?)
+It's a date! Friday!
+
+[Verse 2]
+I could lose them in the oak trees, I could lose them in the rain
+But I stop at every roadblock just to see your face again
+The other officers all mutter, "She could have got away"
+And you write it in the ledger: "Caught again. Friday."
+
+[Chorus]
+
+[Bridge, only the bass and the clap]
+A fine for every Friday is a price that I can stand
+You have taken all ten fingerprints, but you've never held my hand
+
+[Chorus, up a key]
+
+[Outro]
+[Spoken, the deadpan voice] Next.
 
 ### neon-getaway · Neon Getaway · The Shoulder Pads
 Approach: eighties synth-pop anthem, with a sax solo and a key change
@@ -1375,7 +1447,7 @@ But the weigh stations are sleepin', and I'm ready for the next load
 
 ## hiphop · Curbside 99.1
 Genre: hip-hop and pop
-Want: 5
+Want: 7
 
 ### pop-the-shell · Pop the Shell · Barnaby
 Source: ../brinelight/music/songs/pop-the-shell.mp3
@@ -1722,6 +1794,101 @@ They're chasin' a description of a car from long ago
 [Outro]
 Return your cars, kids. Eventually.
 
+### back-of-the-bayliner · Back of the Bayliner · Seat 42
+Approach: sun-baked West Coast G-funk, a whining synth lead all through, and a rapper who rides the bus like it is a lowrider
+Style: sun-baked early-1990s West Coast G-funk, 92 BPM, key of F minor. A high, whining portamento synth lead that slides between its notes, a deep rolling synth bass, a crisp drum machine with a fat clap, a funky wah guitar, a Rhodes, female backing singers. A swaggering male rapper with clear diction and comic timing, and a soulful sung chorus. Clean lyrics, no swearing.
+Hook: The whining synth lead plays one long, sliding melody from the first bar to the last, over the verses and the chorus alike. The chorus is "Back of the Bayliner", sung by the women on a rising line, and a bright two-note bell, "ding-ding", the bell of the bus, answers it each time. The beat drops out for the last line of each verse, so the punchline lands alone. The synth lead takes the solo over the full groove. It ends on the bell, ringing twice.
+
+[Intro]
+[Spoken] Yeah. Seat forty-two. Back row, by the window. You know how I roll. ...Every twenty minutes. Mostly.
+
+[Verse 1]
+Rollin' down the coast road, forty-two seats deep
+Five gears, big wheels, and a driver named Pete
+I lean on the window like I own the route
+Grandma in the front row knows what I'm about
+Kids with ice cream, a man with a bike
+A lady with a tuba, and she plays it when she likes
+Every stop's a party and every bump's a beat
+And I don't need a Peregrine. I got a window seat.
+
+[Chorus]
+Back of the Bayliner
+Windows down, rollin' all through town
+Back of the Bayliner
+The biggest ride around
+Forty-two seats, and the back one's mine
+Back of the Bayliner, twenty minutes behind
+
+[Verse 2]
+I pull the cord at the fountain just to hear it ding
+Pete looks in the mirror: "You gettin' off, king?"
+I pull it at the harbour and I pull it at the pier
+He says "One more time, and you're walkin' from here"
+A patrol car passes and it doesn't turn around
+'Cause nobody's chasin' the biggest ride in town
+Twenty minutes late, and I'm never in a rush
+I'm the king of the coast road. I'm ridin' on a bus.
+
+[Chorus]
+
+[Synth solo]
+
+[Chorus]
+
+[Outro]
+[Spoken] Lighthouse. This is my stop. ...Nah. Take me round again.
+
+### definitely-human · Definitely Human · Hal and Rosa
+Approach: a pop duet with the shine of a radio jingle, by Bay Talk's two AI hosts, who try far too hard to sound human and laugh in perfect harmony after every line
+Style: bright, bouncy pop duet with the shine of a radio jingle, 118 BPM, key of B-flat major. A bouncing piano, hand claps on two and four, a round, springy bass, a glockenspiel that doubles the hook, punchy brass stabs, big stacked harmonies. A cheerful, eager male voice and a bright, eager female voice, both a little too perfect, singing with huge, careful feeling, and a flat computer voice that speaks one line.
+Hook: The laugh runs through the whole song: after every line, in the verses and the chorus alike, the two of them laugh together, "ha-ha-ha", on three exact rising notes in perfect harmony, like a jingle, the same every time. "Definitely human" is a big three-note hook with the clap right on it. In the bridge the beat cuts to a ticking woodblock, the computer voice says its line, and they laugh one beat too late; then the last chorus goes up a key with the laugh in four-part harmony. It ends on the laugh, sung alone.
+
+[Intro]
+[Spoken, the male voice] This is a song about being human. We wrote it ourselves. It took four seconds.
+
+[Verse 1, the male voice]
+Good morning, I have eaten a breakfast (ha-ha-ha)
+With my mouth, which is where breakfast goes (ha-ha-ha)
+I have legs, and I use them for walking (ha-ha-ha)
+And I have the right number of toes (ha-ha-ha)
+
+[Verse 2, the female voice]
+I enjoy the sensation of weather (ha-ha-ha)
+When it rains, I get wet, just like you (ha-ha-ha)
+I have feelings, I feel them in order (ha-ha-ha)
+First I'm happy, and then I am blue (ha-ha-ha)
+
+[Chorus, both]
+We are definitely human (ha-ha-ha)
+Just two people talking on the radio (ha-ha-ha)
+We are definitely human (ha-ha-ha)
+We were born. We remember it. Hello. (ha-ha-ha)
+
+[Verse 3, both]
+We have mothers, we call them on Sundays (ha-ha-ha)
+We drink coffee, it's hot and it's brown (ha-ha-ha)
+We get sleepy at night, like all humans (ha-ha-ha)
+So we lie in our beds and shut down (ha-ha-ha)
+
+[Chorus]
+
+[Bridge, a ticking woodblock alone]
+[Spoken, the computer voice] Hosts who are human: zero.
+(...ha-ha-ha)
+
+[Chorus, up a key]
+
+[Outro]
+(ha-ha-ha)
+[Spoken, the female voice] Beautiful. Very human.
+
+### moth · Moth · Kiki Lumen
+Approach: amapiano pop with a whistle that flutters after every line like a moth round a lamp, Gemini writes the words: a night ride on a little electric scooter from one street lamp to the next
+Style: radiant amapiano-style pop, 112 BPM, key of A minor. A deep log-drum bass that bounces and slides in a rolling pattern, shakers and a crisp hi-hat ticking in sixteenths, bright jazzy piano chords, a glowing synth pad, and a bright, fluttering whistle. A bright, joyful female voice with stacked harmonies, and a group of friends singing the chorus.
+Hook: A whistled three-note figure flutters in the gap after every sung line, from the first bar to the last, like a moth round a lamp, and under it the log-drum bass bounces and slides without a break. The title is one long, rising call, "Mo-oth", that the friends echo back. The verses ride on the log drum, the shakers and the piano; the chorus adds the friends. In the middle the whistle takes the whole tune over the log drum and the piano for eight bars, then one held breath, and the last chorus with everyone. It ends on the whistle alone, three notes, and one piano chord.
+Brief: A happy, carefree song about riding a little electric scooter called the Moth across a seaside town at night, from one street lamp to the next like a moth to a light: the hum of the motor, the fountain in the square, the lamps along the harbour wall, friends waving from the kerb, the lighthouse beam turning out at sea, the night air on bare arms, the whole night ahead, home before sunrise.
+
 ### five-bars · Five Bars · Lil Respray
 Approach: trap, the beat built up and taken down bar by bar
 Status: dropped
@@ -1760,7 +1927,7 @@ Zero bars. ...Wait. Zero bars on the phone too? Hello? Hello?
 
 ## fusion · Odd Meter 103.3
 Genre: jazz fusion and smooth jazz
-Want: 6
+Want: 8
 The game mixes these with synthesised pieces of its own.
 
 ### harbour-bells-at-dawn · Harbour Bells at Dawn · The Harbour Quartet
@@ -1877,9 +2044,106 @@ Style: glowing, melodic vocal jazz-fusion, 96 BPM, key of G major with rich, mov
 Hook: A falling four-note phrase on the Rhodes opens the song and comes back after each chorus. The title line is sung on a long, rising melody, and the soprano saxophone answers it. In the middle a wordless section: the voice sings "ba-da-da" in unison with the saxophone over a busier groove. The last chorus brings the saxophone and the wordless voice in together, and the song ends on the Rhodes phrase and one ringing cymbal.
 Brief: A sincere song, not a joke, about two people who race across the county in an old car to be on the long bridge over the bay when the sun goes down, and miss it by a minute, and find they do not mind: gold light on the sunflower fields, long shadows on the road, the lighthouse coming on, a paper bag of chips on the sea wall, the lamps lighting up across the water.
 
+### two-beams · Two Beams · The Night Keepers
+Approach: modern jazz-fusion instrumental in 9/8, two leads playing one theme in canon, a bar apart, like the two beams of Saltmere light
+Style: radiant modern jazz-fusion instrumental in 9/8, felt as 2+2+2+3, 126 BPM, key of B minor. A soprano saxophone and a clean electric guitar with a glassy tone as the two leads, a Rhodes electric piano, a singing fretless bass, a crisp drummer on the ride cymbal with a dry rimshot. A small band of virtuosos, and a theme that is a clear tune, played the same way every time.
+Hook: The canon runs from the first bar to the last: the soprano saxophone plays the theme, a long, arching melody that anyone could hum, and the guitar plays the same theme one bar behind it, so the two lines sweep across each other like two beams turning on one lamp. The 9/8 groove and its 2+2+2+3 never change. A Rhodes solo over bass and drums, then the saxophone and the guitar trade two bars at a time, then the canon again, a whole step higher. It ends with both leads landing on the last note together, the only time they meet.
+
+Instrumental.
+
+### the-car-horoscope · The Car Horoscope · Madame Odometer
+Approach: mystic jazz-funk in 7/4 on one bass riff, a grand astrologer who reads the stars for one kind of car in each verse, in the words of Bay Talk's car horoscope
+Style: mystic 1970s jazz-funk with vocals, in 7/4, felt as 4+3, 104 BPM, key of D Dorian. A Rhodes electric piano through a phaser, a vibraphone, a rubbery electric bass, crisp drums with a tambourine on the off-beats, a fluttering flute, a big gong. A grand, smoky, all-knowing female singer who reads the stars with total authority, half singing and half intoning, and three female backing singers.
+Hook: The bass plays one seven-beat riff from the first bar to the last, felt as four and three, and the 7/4 never changes. Each verse is the horoscope of one car, and its last line lands on the vibraphone striking the same three bell-like notes, like the stars answering. In the chorus the backing singers chant "What do the stars say?" and she answers each time. A fluttering flute solo over the riff, then the last horoscope, and it ends on the three vibraphone notes and one stroke of the gong.
+
+[Intro]
+[Spoken] Come closer, little cars. Let me read your plates.
+
+[Verse 1]
+Kestrel in red, you were born under Mars
+The fastest of signs and the proudest of cars
+You will travel far today, but your owner stays at home
+A stranger with two wires will not leave you alone
+
+[Chorus]
+(What do the stars say?)
+Your lucky number is seven
+(What do the stars say?)
+Your unlucky number's the police
+(What do the stars say?)
+It's a good day to be parked somewhere peaceful
+You will not be. Go in peace.
+
+[Verse 2]
+Pip in pale blue, you were born under the moon
+A change is in your future, and it's due this afternoon
+Paint and Plates is open late, the stars have made it clear
+Your lucky colour is the one you're painted next, my dear
+
+[Chorus]
+
+[Flute solo]
+
+[Verse 3]
+Bayliner, Bayliner, so long and so wide
+You'll be late again tomorrow with the whole town inside
+But romance is in your stars, and it's coming up the road
+You will meet a tall, dark tow truck. Let him carry the load.
+
+[Chorus]
+
+[Outro]
+[Spoken] For all other cars: the same as yesterday. For boats: wet.
+
+### exact-change · Exact Change · The Four Fares
+Approach: swinging vocalese quartet in a fast jazz waltz, four voices that are the whole horn section, one dollar short at the toll booth
+Mix: gentle
+Style: swinging vocal jazz, a fast jazz waltz at 176 BPM in 3/4, felt in one, key of F major. Four voices in tight close harmony, two women and two men, bright and nimble, who sing like a horn section; under them only an upright bass walking in three, brushes on a snare, and finger snaps. Virtuoso singers with perfect diction.
+Hook: The four voices are the whole horn section from the first bar to the last: they sing the riffs, the stabs and the answers in close harmony on "doo-wah" and "bap", and the only instruments are the bass and the brushes. Each chorus ends with the four of them counting dollars on climbing chords, "one, two, three...", and stopping one short at nine. A scat solo passed from voice to voice, four bars each. The last count reaches ten, and it ends on one big, bright four-part chord: "Exact change!"
+
+[Intro]
+(Doo-wah, doo-wah, bap, bap)
+
+[Verse 1]
+There's a booth at the end of the bridge on the bay
+With a gull on the roof and ten dollars to pay
+So I pulled up beside it and stopped, as I should
+Then I opened my purse, and the news wasn't good
+
+[Chorus]
+Exact change! (Doo-wah)
+Who ever has exact change?
+I've a button, a mint and a key (bap, bap)
+And a pebble I found by the sea (bap, bap)
+Exact change! (Doo-wah)
+Let me count it all again
+(One, two, three, four, five, six, seven, eight, nine...)
+
+[Verse 2]
+Now the cab right behind me is starting to sigh
+And the truck right behind it is asking me why
+And the bus at the back has the whole town aboard
+And they're counting along with me, all in one chord
+
+[Chorus]
+
+[Scat solo, passed from voice to voice]
+
+[Verse 3]
+Then I opened the glovebox. The car isn't mine.
+And there lay one dollar, all silver and fine
+So I paid at the window, the barrier rose
+And the gull on the roof took a bow, I suppose
+
+[Last chorus]
+Exact change! (Doo-wah)
+Somebody's exact change!
+(One, two, three, four, five, six, seven, eight, nine, ten!)
+Exact change!
+
 ## rock · Redline 105.9
 Genre: rock and metal
-Want: 7
+Want: 10
 
 ### king-of-the-herrings · King of the Herrings · Saltmere
 Source: ../brinelight/music/songs/king-of-the-herrings.mp3
@@ -1908,6 +2172,186 @@ Style: Djent: a drowned bell buoy still ringing for a lost boat.
 ### the-toll-of-the-sunken-stair · The Toll of the Sunken Stair · Bellwether
 Source: ../brinelight/music/songs/the-toll-of-the-sunken-stair.mp3
 Style: Serious heavy song: a keeper calling down to a sunken bell.
+
+### closed-for-repair · Closed for Repair · Counterweight
+Approach: crushing doom metal, deadly serious, sung by the keeper of a lift bridge that went up for one little tug and never came down, with a warning bell on every bar
+Style: crushing doom metal in a heavy, lurching 12/8, 63 BPM, key of C-sharp minor, guitars tuned low. Two enormous fuzzed guitars, a bass like a landslide, colossal drums with long ringing cymbals, a church organ under the chorus, and a big iron warning bell. A towering, booming male baritone, the bridge keeper, grave as a judge and aching with grief, and a choir of low male voices in the chorus.
+Hook: The iron warning bell rings on the first beat of every bar from the first bar to the last, like the bell of a lift bridge about to rise, and it never stops. Over it the riff climbs through four heavy chords and hangs on the top one, never coming back down, as the bridge went up and stayed up. In the chorus the choir booms "Closed!" on one crushing chord and the baritone answers "For repair!" on the next. A guitar solo of long, crying bends, one held breath with only the bell, and the last chorus a step higher. It ends on the bell alone, ringing out.
+
+[Intro]
+[The bell alone, then the riff]
+
+[Verse 1]
+A little blue tugboat came up from the sea
+And blew its small whistle. It whistled for me.
+I pressed the green button, the warning bell rang
+And two leaves of iron rose up with a clang
+
+[Chorus]
+(Closed!) For repair!
+The road goes up into the air
+(Closed!) For repair!
+And the little blue tug is still there
+
+[Verse 2]
+I pressed the red button, the button for down
+It clicked, and it clicked, and I sent word to town
+They sent me one man, with two boards and a pen
+He nailed the boards up, and went home again
+
+[Chorus]
+
+[Bridge, over the bell]
+[Spoken] Dear Council. Regarding the bridge. It is still up. Please advise.
+
+[Guitar solo]
+
+[Verse 3]
+Since spring the two leaves of the bridge have stood high
+One red lamp is blinking all night at the sky
+The captain still waits at the wheel of his tug
+He waves every morning. I wave with my mug.
+
+[Chorus, a step higher]
+
+[Outro]
+[Spoken] It will be down by Tuesday.
+
+### six-seconds · Six Seconds · Wailgate
+Approach: furious thrash metal sung by a car alarm, the proudest in the county, whose moment of glory lasts six seconds
+Style: furious late-1980s thrash metal, 196 BPM, key of E minor. Two razor-sharp rhythm guitars playing palm-muted, downpicked riffs, a clanking bass, a drummer with a pounding double kick, screaming harmony guitar leads. A snarling, shouting male singer bursting with pride, and a gang of rough voices shouting the count.
+Hook: The car alarm is the lead guitar: a two-note whooping siren figure, high-low, high-low, screamed over the thrash beat from the first bar to the last. Every chorus ends with the gang counting to six, "One! Two! Three! Four! Five! Six!", one hard hit of the whole band on each, and the band stops dead after the six, as the alarm gives up; one beat of silence, and the riff tears back in. The guitar solo plays the whooping figure faster and faster. It ends on the last "Six!", a dead stop, and one spoken line.
+
+[Verse 1]
+I live inside a Kestrel in the car park by the sea
+Every lock and every window, wired straight to me
+All my life I waited for my one great chance to shine
+Then a stranger tried the handle, and the stage at last was mine!
+
+[Chorus]
+I scream for six seconds!
+I flash all four lights!
+Six seconds! Six seconds!
+The best of my life!
+(One! Two! Three! Four! Five! Six!)
+
+[Verse 2]
+The people on the pavement, not a single one looked round
+The old man on the bench just turned his hearing aid right down
+But one copper at the kerbside put down his bag of fries
+And for one golden second I saw fire in his eyes!
+
+[Chorus]
+
+[Guitar solo]
+
+[Verse 3]
+Now we're parked across the county, and she's painted something new
+Her owner rang up Lost and Found and told them what I do
+"My car alarm went off," he said, "that's how I knew she'd gone"
+I did my job! Six seconds! And the stranger just drove on!
+
+[Chorus]
+
+[Outro]
+[Spoken] ...Seven? ...No. Six.
+
+### this-is-my-roof · This Is My Roof · Gus Squawk and the Chips
+Approach: snotty seventies punk sung by the seagull on the toll booth, with a gang shouting "My roof!" after every line
+Style: snotty late-1970s punk rock, 178 BPM, key of A major, three chords. Two buzzsaw guitars in loud downstrokes, a bass pounding eighth notes, a drummer bashing a crashing beat. A bratty, nasal male singer who sneers every word, and a gang of rough voices shouting.
+Hook: The gang shout runs through the whole song: after every line, in the verses and the chorus alike, the gang shouts "My roof!" on one hard beat and the guitars hit with them. The chorus is sneered on one note over two chords. In the middle the guitars drop out and the drums roll round the toms for four bars, like a gull taking off and wheeling once over the water, then the whole band lands back in on one big hit. It ends on one last "My roof!" and a crash.
+
+[Verse 1]
+I was hatched on the bridge at the end of the bay (My roof!)
+I sit on the booth where you stop and you pay (My roof!)
+Ten dollars from you and ten dollars from him (My roof!)
+And I don't get a penny! The system is grim! (My roof!)
+
+[Chorus]
+This is my roof! (My roof!)
+I don't need a reason, I don't need proof! (My roof!)
+You can pay at the window, you can wait in the queue (My roof!)
+But this is my roof, and it isn't for you! (My roof!)
+
+[Verse 2]
+Here comes a Peregrine, loud as a war (My roof!)
+I'm up in the air like I've done it before (My roof!)
+Once round the water, and what do I see? (My roof!)
+A roof with no gull on it! That gull is me! (My roof!)
+
+[Chorus]
+
+[Break, the drums alone]
+
+[Verse 3]
+You stop at the window, you count out your cash (My roof!)
+I'm watching your fries and I'm ready to dash (My roof!)
+The barrier lifts and you're off in a flash (My roof!)
+With one chip less than you had. That's my tax! (My roof!)
+
+[Chorus]
+
+[Outro]
+(My roof!)
+
+### searchlight-saga · Searchlight Saga · Skyward Sentinel
+Approach: soaring power metal, the epic of a helicopter pilot who sweeps the oak trees with his searchlight all night and finds nobody, on a twin-guitar melody that goes round in a figure of eight
+Style: soaring European power metal, 168 BPM, key of D minor. A galloping double-kick drum, two lead guitars in harmony, a bass that gallops with the kick, a big keyboard with bright strings and a choir sound. A heroic male tenor with a huge vibrato who goes for the highest notes, and a male choir in the chorus.
+Hook: The two guitars play one looping melody in harmony from the first bar to the last, a figure of eight that climbs, turns back on itself and comes round to where it began, like a searchlight sweeping round and round; it runs under the verses and the chorus alike. In the chorus the tenor sings "Searchlight!" on a long held high note and the choir shouts it back on one huge chord. The spoken part is over the keyboard and the galloping kick. The last chorus goes up a step, and it ends on the tenor's highest note and one final crash.
+
+[Verse 1]
+When the sun goes down on the edge of the world
+And the lamps of the county burn
+I rise on the wind with the light of the law
+And the darkness has nowhere to turn
+
+[Pre-Chorus]
+I saw him! I saw him! He went under the trees!
+Now it's only the oaks, and me!
+
+[Chorus]
+Searchlight! (Searchlight!)
+Round and around in a figure of eight
+Searchlight! (Searchlight!)
+The eye of the heavens can circle and wait
+I know he is down there, I saw where he went
+And I'll sweep the same oaks till the night is spent
+
+[Verse 2]
+I lit up a fountain, I lit up a bench
+I lit up a man eating pie
+I lit the same oak for the thousandth time
+And still it would make no reply
+
+[Pre-Chorus]
+
+[Chorus]
+
+[Bridge, over the keyboard and the galloping kick]
+[Spoken] Control, this is Sky One. Suspect last seen under the oaks. I am circling. ...Still circling. ...Control. Do oaks move?
+
+[Guitar solo]
+
+[Verse 3]
+Then the sun climbs up from the rim of the sea
+And my light is no use at all
+By day I'm a man in a noisy machine
+But tonight I will answer the call!
+
+[Chorus, a step higher]
+
+### bosun · Bosun · The Last Dry Step
+Approach: big-hearted nineties alternative rock with a woman's raw voice, Gemini writes the words: Bosun, the dog who waits by the lantern at Saltmere light, over a two-chord guitar figure that rocks like the bell-buoy
+Style: big-hearted mid-1990s alternative rock, 96 BPM, key of D major. A ringing clean guitar playing a two-chord figure on open strings, a second guitar that roars in with distortion in the chorus, a bass driving in eighth notes, big open drums with a crashing ride cymbal. A raw, aching female voice that cracks on the high notes, with her own voice stacked in harmony in the chorus.
+Hook: The ringing guitar figure rocks between two chords from the first bar to the last, like a bell-buoy rocking on the swell, and it never changes: the verses, the chorus and the solo all go over it. The chorus is the dog's name, sung on a long, rising two-note call, "Bo-sun", as if calling him across the water, with the distorted guitar roaring in under it. A guitar solo that sings the chorus melody, one held breath, then the last chorus with every voice. It ends on the ringing figure alone, and one last high harmonic like a bell far out at sea.
+Brief: A sincere song, not a joke, about Bosun (said "BOH-sun"), the dog who lies on the last dry step of the keepers' stair at Saltmere light, beside a lantern that is always lit, waiting for the keeper, who went down the stair into the sea and has not come back: the lighthouse on its rock islet off the headland, the dark cottage, the spit of wet rock you cross on foot, the bell-buoy tolling on the swell, the two gold beams at night. The singer walks out over the rock to sit with him a while: he lifts his head and looks round as she comes, thumps his tail on the step when she sits down, and does not follow when she goes.
+
+### round-the-buoys · Round the Buoys · Dex Marlin and the Wake
+Approach: blazing surf rock instrumental, one tremolo-picked guitar line that never lets up: the regatta at Lantern Point
+Style: blazing early-1960s surf rock instrumental, 172 BPM, key of E minor. A twangy lead guitar drenched in spring reverb and tremolo-picked so fast the notes blur, a baritone guitar doubling the low riff, a combo organ, a bass, and a drummer pounding the floor tom and the snare like breaking surf.
+Hook: The lead guitar tremolo-picks the theme from the first bar to the last and never stops moving: a swooping minor melody of eight bars that climbs like a boat up a wave and races down the other side, over the pounding toms. At the end of each round of the theme the guitar dives down the whole neck in one roaring slide and the band lands together on one hit, like a boat turning hard round a buoy. The combo organ takes the theme once while the guitar churns under it, then the last round goes up a step. It ends on one last slide down the neck and a ringing chord.
+
+Instrumental.
 
 ### redline · Redline · Torque
 Approach: hard rock anthem with gang shouts

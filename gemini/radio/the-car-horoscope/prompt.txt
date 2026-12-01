@@ -1,0 +1,58 @@
+Make a complete song with sung vocals in English, about 3 minutes long, titled "The Car Horoscope".
+
+Sound: mystic 1970s jazz-funk with vocals, in 7/4, felt as 4+3, 104 BPM, key of D Dorian. A Rhodes electric piano through a phaser, a vibraphone, a rubbery electric bass, crisp drums with a tambourine on the off-beats, a fluttering flute, a big gong. A grand, smoky, all-knowing female singer who reads the stars with total authority, half singing and half intoning, and three female backing singers.
+
+The hook: The bass plays one seven-beat riff from the first bar to the last, felt as four and three, and the 7/4 never changes. Each verse is the horoscope of one car, and its last line lands on the vibraphone striking the same three bell-like notes, like the stars answering. In the chorus the backing singers chant "What do the stars say?" and she answers each time. A fluttering flute solo over the riff, then the last horoscope, and it ends on the three vibraphone notes and one stroke of the gong.
+
+Make it a standout, not background music:
+- A catchy melody from the first line. The title hook is short, on a big, simple melodic shape, repeated and answered, so a listener can sing it back after one chorus.
+- Hard, punchy transients: drums that crack and snap, dry close-up attacks, stabs and hits that cut off dead. A loud, vivid, up-front mix.
+- One piece, not a medley: the same band and the same sound from start to end, and every change set up by a fill or a pickup, so the sections flow into each other. One big contrast only: a dead stop, one held breath, before the biggest entrance.
+- Each section adds one thing to what is already playing: an instrument, a counter-melody, a rhythmic trick or a vocal effect. The last chorus is the biggest moment.
+- The genre's wildest habits, played by virtuosos with complete conviction, turned up past the usual.
+- Full-blooded and passionate: every singer and player at full commitment, as if this were the performance of their lives.
+
+It plays on "Odd Meter 103.3" (jazz fusion and smooth jazz), a fictional radio station in a cartoon video game set on a sunny coast. The words are the joke: sing them clearly, with burning conviction and perfect comic timing, and never wink.
+
+Sing these lyrics as written, in this order. Words in [square brackets] are section names or directions: never sing or say them. Lines marked [Spoken] are spoken, not sung. Words in (round brackets) are backing vocals.
+
+[Intro]
+[Spoken] Come closer, little cars. Let me read your plates.
+
+[Verse 1]
+Kestrel in red, you were born under Mars
+The fastest of signs and the proudest of cars
+You will travel far today, but your owner stays at home
+A stranger with two wires will not leave you alone
+
+[Chorus]
+(What do the stars say?)
+Your lucky number is seven
+(What do the stars say?)
+Your unlucky number's the police
+(What do the stars say?)
+It's a good day to be parked somewhere peaceful
+You will not be. Go in peace.
+
+[Verse 2]
+Pip in pale blue, you were born under the moon
+A change is in your future, and it's due this afternoon
+Paint and Plates is open late, the stars have made it clear
+Your lucky colour is the one you're painted next, my dear
+
+[Chorus]
+
+[Flute solo]
+
+[Verse 3]
+Bayliner, Bayliner, so long and so wide
+You'll be late again tomorrow with the whole town inside
+But romance is in your stars, and it's coming up the road
+You will meet a tall, dark tow truck. Let him carry the load.
+
+[Chorus]
+
+[Outro]
+[Spoken] For all other cars: the same as yesterday. For boats: wet.
+
+Avoid: imitating any real singer or band, explicit language, a delayed start, a fade-out (end on a hard final hit or chord), radio DJ talk, car sound effects.
