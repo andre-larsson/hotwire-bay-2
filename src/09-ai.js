@@ -91,6 +91,7 @@ function trafficAI(v, dt) {
     if (u2 >= ai.rN * 0.6 || (ne === e && toBox < 4)) { ai.e = ne; ai.fwd = ai.nfwd; ai.lane = ai.nlane; ai.si = pn.i; planTraffic(v); return; }
   }
   if (ai.turn && toBox < 90) target = Math.min(target, 105);
+  if (W.toll) target = Math.min(target, tollPace(v));
   if (toBox < 70 && toBox > -10 && ai.push <= 0 && ai.panic <= 0 && ai.node.adj.length > 2 && junctionBusy(v)) target = 0;
   const d = steerTo(v, tx, ty);
   target *= 1 - 0.55 * Math.min(1, Math.abs(d) / 0.9);
@@ -123,6 +124,7 @@ function chaseDrive(v, dt, tx, ty, d, seen) {
     gx = n.x; gy = n.y;
     if (ai.pi >= pts.length - 1 && !seen && d < 150 && v.ai.kind === 'police') { const nn = nearestNode(v.x, v.y), e = rnd.pick(nn.adj), to = W.nodes[e.to]; G.heat.lastX = to.x; G.heat.lastY = to.y; }
   } else if (pv) { const lead = clamp(d / 520, 0, 0.6); gx = tx + pv.vx * lead; gy = ty + pv.vy * lead; }
+  if (W.toll) { const t = tollAvoid(v, gx, gy); gx = t.x; gy = t.y; }
   const df = steerTo(v, gx, gy, 3);
   i.hb = Math.abs(df) > 1.3 && v.speed > 170;
   i.thr = Math.abs(df) > 1.0 && v.speed > 200 ? -0.6 : Math.abs(df) > 0.55 && v.speed > 340 ? 0 : 1;
@@ -181,7 +183,7 @@ function racerAI(v, dt) {
   }
   if (ai.rev > 0) { ai.rev -= dt; i.thr = -1; i.steer = -ai.revSteer; i.hb = false; return; }
   const p = pts[ai.pi % n], q = pts[ai.loop ? (ai.pi + 1) % n : Math.min(ai.pi + 1, n - 1)], dp = dist(v.x, v.y, p.x, p.y);
-  const df = steerTo(v, p.x, p.y, 3.2), turn = Math.abs(angDiff(Math.atan2(p.y - v.y, p.x - v.x), Math.atan2(q.y - p.y, q.x - p.x)));
+  const ta = W.toll ? tollAvoid(v, p.x, p.y) : p, df = steerTo(v, ta.x, ta.y, 3.2), turn = Math.abs(angDiff(Math.atan2(p.y - v.y, p.x - v.x), Math.atan2(q.y - p.y, q.x - p.x)));
   let target = v.t.max * ai.skill * (ai.band || 1);
   if (turn > 0.3) { const near = clamp(1 - (dp - 70) / (Math.max(60, v.speed) * 0.85), 0, 1); target = Math.min(target, lerp(target, 150 + 110 * (1 - clamp(turn / 1.6, 0, 1)), near)); }
   target *= 1 - 0.5 * Math.min(1, Math.abs(df) / 0.9);

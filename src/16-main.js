@@ -159,6 +159,7 @@ function stepWorld(dt) {
   // the cars a bystander jumps clear of: yours and the ones after you, at any speed that would hurt
   G.fast.length = 0;
   for (const v of G.vehicles) if (!v.gone && !v.wreck && !v.t.boat && v.z < 10 && (v === P.veh || (v.npc && v.ai && v.ai.kind !== 'traffic')) && Math.hypot(v.vx, v.vy) > (v.t.pedal ? 230 : 115)) G.fast.push(v);
+  stepToll(dt);
   for (const p of G.peds) if (!p.gone) stepPed(p, dt);
   vehiclesVsPeople();
   stepBullets(dt); stepPickups(dt); stepEffects(dt); stepSprays(dt);

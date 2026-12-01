@@ -164,6 +164,7 @@ function render() {
     else if (k.k === 'bench') { c.fillStyle = '#7a5a3a'; rr(c, k.x - 9, k.y - 3.5, 18, 7, 1.5); c.fill(); c.fillStyle = '#5c4129'; c.fillRect(k.x - 9, k.y - 0.6, 18, 1.2); }
     else { c.fillStyle = '#e8792b'; c.beginPath(); c.arc(k.x, k.y, 4.5, 0, TAU); c.fill(); c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(k.x, k.y, 2.6, 0, TAU); c.fill(); c.fillStyle = '#e8792b'; c.beginPath(); c.arc(k.x, k.y, 1.2, 0, TAU); c.fill(); }
   });
+  drawTollGround(c, vis, sun);
   // ground markers
   const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
   for (const p of W.pois) {
@@ -205,6 +206,7 @@ function render() {
   if (!P.veh && G.state === 'play') drawPed(c, P);
 
   for (const v of G.vehicles) if (!(v.z > 6) && vis(v.x, v.y, 90)) drawVehicle(c, v);
+  drawToll(c, vis, sun);
 
   c.lineCap = 'round';
   for (const b of G.bullets) {
@@ -228,6 +230,7 @@ function render() {
   });
   for (const b of _blds) drawBuilding(c, b, cam.x, cam.y, z);
   for (const v of G.vehicles) if (v.z > 6 && vis(v.x, v.y, 120)) drawVehicle(c, v);
+  drawGull(c, vis, sun);
 
   // police helicopter
   const hl = G.heli;
@@ -289,6 +292,7 @@ function render() {
     c.globalAlpha = 0.26 * sun.night;
     const gl = glowSprite('rgba(255,190,110,1)');
     eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 120)) c.drawImage(gl, l.x - 110, l.y - 110, 220, 220); });
+    if (W.toll && vis(W.toll.x, W.toll.y, 120)) c.drawImage(gl, W.toll.x - 110, W.toll.y - 110, 220, 220);   // the lamp over the toll booth
     for (const p of W.pois) if (vis(p.x, p.y, 80)) { c.globalAlpha = 0.22 * sun.night; c.drawImage(glowSprite(p.type === 'hq' ? 'rgba(255,70,60,1)' : p.type === 'safehouse' || p.type === 'motel' ? 'rgba(80,230,150,1)' : p.type === 'contact' || p.type === 'phone' || p.type === 'race' || p.type === 'event' ? 'rgba(255,205,60,1)' : 'rgba(90,150,255,1)'), p.x - 70, p.y - 70, 140, 140); }
   }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -302,6 +306,7 @@ function render() {
     lc.translate(lw / 2, lh / 2); lc.scale(z * ls, z * ls); lc.translate(-cam.x + G.shx, -cam.y + G.shy);
     const hole = glowSprite('rgba(255,255,255,1)');
     lc.globalAlpha = 0.44; eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 120)) lc.drawImage(hole, l.x - 95, l.y - 95, 190, 190); });
+    if (W.toll && vis(W.toll.x, W.toll.y, 120)) lc.drawImage(hole, W.toll.x - 95, W.toll.y - 95, 190, 190);
     lc.globalAlpha = 0.42; for (const p of W.pois) if (vis(p.x, p.y, 100)) lc.drawImage(hole, p.x - 70, p.y - 70, 140, 140);
     if (G.state === 'play') { lc.globalAlpha = 0.5; lc.drawImage(hole, P.x - 75, P.y - 75, 150, 150); }
     const cone = coneSprite();

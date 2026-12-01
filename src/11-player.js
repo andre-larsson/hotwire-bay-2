@@ -168,6 +168,8 @@ function promptText() {
   const key = IN.touch ? '' : 'E — ';
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
+    const toll = tollPrompt();
+    if (toll) return toll;
     if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
     const t = { garage: 'Paint & Plates', chop: 'Sell this car', modshop: 'Tune this car', race: 'Enter a race', event: poi.name, safehouse: S.safe[poi.d] ? 'Safehouse garage' : '' }[poi.type];
     return t ? key + t : '';

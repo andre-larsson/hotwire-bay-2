@@ -144,7 +144,7 @@ function genRural(g) {
     k = clamp(k, 3, p.length - 4);
     const n = g.newNode(p[k].x, p[k].y), far = nodes[e.b], tail = p.slice(k);
     g.unlink(e); e.pts = p.slice(0, k + 1); e.b = n.id; measureEdge(e); g.link(e);
-    const e2 = g.addEdge(n, far, tail, e.hw, e.kind); e2.spur = e.spur;
+    const e2 = g.addEdge(n, far, tail, e.hw, e.kind); e2.spur = e.spur; e2.bay = e.bay;
     cells(e); cells(e2);
     return { node: n, pts: [{ x: n.x, y: n.y }] };
   };
