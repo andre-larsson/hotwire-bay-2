@@ -148,6 +148,20 @@ function stepWeather(dt) {
 // For the test tools and the console: fix the weather at k (0 dry, 1 a downpour), or pass nothing to let it run.
 function setWeather(k) { const w = G.wx; w.lock = k != null; if (w.lock) { G.rain = G.wet = w.k = k; w.on = k > 0; } }
 
+// Saltmere light (genSaltmere, 05-world.js): a toast the first time you walk onto the islet, kept in S.saltmere, and
+// the bell-buoy. It rocks on a swell that comes and goes, higher in the rain, and tolls at the end of each swing
+// while the swell is up. Both come from the clock, so the picture (drawBuoy) and the sound agree.
+const BUOY_W = TAU / 2.6;
+const buoySwell = (t, rain) => (0.05 + 0.3 * Math.max(0, Math.sin(t * 0.19 + 0.7) * Math.sin(t * 0.083 + 2.1))) * (1 + rain);
+const buoyTilt = (t, rain) => buoySwell(t, rain) * Math.sin(BUOY_W * t);
+function stepSaltmere(dt) {
+  const sm = W.saltmere;
+  if (!sm || P.dead) return;
+  if (!S.saltmere && dist(P.x, P.y, sm.x, sm.y) < 4.3 * TILE && W.tileAt(P.x, P.y) !== T.WATER) { S.saltmere = 1; toast('A lantern burns on the bottom step. The keeper has gone down.', true); }
+  const b = sm.buoy, t = G.time, sw = b ? buoySwell(t, G.rain) : 0, end = x => Math.floor(BUOY_W * x / Math.PI + 0.5);
+  if (b && sw > 0.12 && end(t) !== end(t - dt)) sfxAt('buoy', b.x, b.y, clamp((sw - 0.08) * 3.5, 0.35, 1), 1600);
+}
+
 function stepWorld(dt) {
   stepSpawns(dt);
   for (const v of G.vehicles) {
@@ -175,7 +189,7 @@ function step(dt) {
   if (pd > G.payDay) { G.payDay = pd; dailyIncome(); }
   if (P.dead) { G.downT -= dt; if (G.downT <= 0) { if (G.retry) openRetry(); else respawn(); } }   // a failed job offers its checkpoint before the clinic does
   else stepRetry(dt);
-  stepWeather(dt);
+  stepWeather(dt); stepSaltmere(dt);
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);

@@ -12,8 +12,11 @@ const COL = {
   forest: '#84b47c', dirt: '#d8ba8e', rock: '#a79eac', tarmac: '#8d8a97',
   road: '#ece4d1', road2: '#e3dac5', walk: '#dcab8d', seam: '#cf9b7c', curb: '#8a6c64', plaza: '#eecba6', alley: '#cdc1b2',
   lot: '#cbc4b8', dock: '#bb8c5e', bridge: '#e2d8c2', rail: '#6f6570', yellow: '#e2703a', white: '#fffaf0', shoulder: '#b8a288', track: '#d4b285',
-  mark: '#a89d8e', zebra: '#918894',
+  mark: '#a89d8e', zebra: '#918894', ledge: '#7f8a96',
 };
+// Saltmere light, in the colours of Brinelight's title picture: a whitewashed tower streaked with rust, a lantern
+// room and dome of dark iron, the keeper's cottage under a rust-brown roof, and Bosun, the gold of lantern light.
+const SALT = { wall: '#e8ddc3', rust: '#b0703e', iron: '#30454a', dome: '#263a3f', glass: '#ffe39a', plinth: '#857e86', step: '#9a94a3', dog: '#dca54c', dogDark: '#b47f32', dogLight: '#f0c67a', buoy: '#c4552f', bronze: '#b8913f' };
 const CROPS = ['#e7ca66', '#b8a2dd', '#9ec26e', '#f2d055', '#c4c78c', '#eaa696'];   // wheat, lavender, vines, sunflowers, olives, poppies
 const POI = {
   contact:   { c: '#ffc93c', ink: '#2a2740', label: 'Jobs' },
@@ -105,6 +108,7 @@ function drawChunk(c, cx, cy) {
         break;
       }
       case T.ROCK: {
+        if (a === 1) { c.fillStyle = COL.water; c.fillRect(px, py, TILE, TILE); break; }   // the rim of Saltmere light's islet: shallows, with boulders on them (drawSaltGround)
         c.fillStyle = COL.rock; c.fillRect(px, py, TILE, TILE);
         c.fillStyle = shade(COL.rock, 0.14); c.beginPath(); c.moveTo(px + (h % 14), py + 4); c.lineTo(px + 26 + (h >>> 5) % 10, py + 2 + (h >>> 9) % 8); c.lineTo(px + 12 + (h >>> 13) % 12, py + 22 + (h >>> 3) % 10); c.closePath(); c.fill();
         c.fillStyle = shade(COL.rock, -0.2); c.beginPath(); c.moveTo(px + 38 - (h % 9), py + 36); c.lineTo(px + 14 + (h >>> 7) % 10, py + 38 - (h >>> 11) % 6); c.lineTo(px + 28, py + 18 + (h >>> 15) % 8); c.closePath(); c.fill();
@@ -154,6 +158,16 @@ function drawChunk(c, cx, cy) {
       case T.DOCK: {
         c.fillStyle = COL.dock; c.fillRect(px, py, TILE, TILE);
         c.fillStyle = shade(COL.dock, -0.18); for (let i = 0; i < TILE; i += 8) c.fillRect(px + i, py, 1, TILE);
+        break;
+      }
+      case T.LEDGE: {   // wet rock: broken slabs, weed in the cracks, a shine of water on top
+        c.fillStyle = shade(COL.ledge, -0.22); c.fillRect(px, py, TILE, TILE);
+        for (let i = 0; i < 5; i++) {
+          const hh = thash(tx * 5 + i, ty * 11 - i), sx = px + 2 + (hh % 24), sy = py + 2 + ((hh >>> 6) % 24), sw = 12 + ((hh >>> 12) % 12), sh = 10 + ((hh >>> 17) % 10);
+          c.fillStyle = shade(COL.ledge, ((hh >>> 22) % 5 - 2) * 0.06); rr(c, sx, sy, Math.min(sw, px + TILE - 2 - sx), Math.min(sh, py + TILE - 2 - sy), 4); c.fill();
+        }
+        c.fillStyle = '#6f8a52'; c.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const hh = thash(tx * 13 + i, ty * 3 + i); c.fillRect(px + (hh % 34), py + ((hh >>> 8) % 34), 5 + (hh >>> 16) % 4, 2); }
+        c.strokeStyle = '#ffffff'; c.globalAlpha = 0.35; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 8 + (h % 10), py + 10 + (h >>> 5) % 14); c.lineTo(px + 18 + (h % 10), py + 7 + (h >>> 5) % 14); c.stroke(); c.globalAlpha = 1;
         break;
       }
       default: c.fillStyle = '#4a4560'; c.fillRect(px, py, TILE, TILE);   // the ground a building stands on
@@ -238,6 +252,59 @@ function drawChunk(c, cx, cy) {
     c.fillStyle = '#2a2740'; c.fillRect(19, -30, 3, 60);
     c.restore();
   }
+  const sm = W.saltmere;
+  if (sm && Math.abs(sm.x - (cx + 0.5) * CPX) < CPX / 2 + 8 * TILE && Math.abs(sm.y - (cy + 0.5) * CPX) < CPX / 2 + 8 * TILE) drawSaltGround(c, sm);
+}
+// The ground of Saltmere light, over its tiles: boulders round the rim with foam on the water side, a ridge of wet
+// rock for the spit, a worn path from the spit to the stair, and the keepers' stair, cut into the rock and going on
+// down under the sea. Drawn with +x out to sea from the middle of the islet and -y towards the tower, a tile to a
+// unit, so a tile of the islet's plan (SALT_ISLE) is centred on (u, v).
+function drawSaltGround(c, sm) {
+  const ca = Math.cos(sm.ua), sa = Math.sin(sm.ua), f = sm.flip, tileUV = (u, v) => W.tileAt(sm.x + (ca * u - sa * v * f) * TILE, sm.y + (sa * u + ca * v * f) * TILE);
+  const lx = -0.12 * ca - 0.14 * sa, ly = (0.12 * sa - 0.14 * ca) * f;   // up and to the left on the screen, where the light comes from
+  c.save(); c.translate(sm.x, sm.y); c.rotate(sm.ua); c.scale(TILE, TILE * f);
+  const rocks = [], spit = [];
+  for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) if (SALT_ISLE[v + 4][u + 4] === 'R') rocks.push([u, v]);
+  for (let u = -4.6 - SALT_SPIT; u <= -3.7; u += 0.42) spit.push([u, 0]);
+  const blob = (u, v, r) => { const h = thash(Math.round(u * 10) + 977, Math.round(v * 10) + 313), x = u + ((h & 255) / 255 - 0.5) * 0.12, y = v + (((h >>> 8) & 255) / 255 - 0.5) * 0.12; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); };
+  const each = (list, r) => { c.beginPath(); for (const [u, v] of list) blob(u, v, r); c.fill(); };
+  // a boulder: an uneven polygon from a hash, filled, with the face that the light falls on picked out
+  const stone = (x, y, r, h, col) => {
+    const n = 6 + (h & 1), pts = [];
+    for (let i = 0; i < n; i++) { const a = (i + ((h >>> (2 + i * 2)) & 3) * 0.17) / n * TAU, q = r * (0.8 + ((h >>> (i * 3 + 5)) & 7) / 26); pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); }
+    const path = (k, ox, oy) => { c.beginPath(); pts.forEach(([px, py], i) => { const X = x + (px - x) * k + ox, Y = y + (py - y) * k + oy; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.closePath(); };
+    path(1, 0, 0); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.globalAlpha = 0.5; c.lineWidth = 0.035; c.stroke(); c.globalAlpha = 1;
+    path(0.55, lx * r * 0.9, ly * r * 0.9); c.fillStyle = shade(col, 0.16); c.fill();
+  };
+  const stones = (list, r, col, k) => { for (const [u, v] of list) for (let j = 0; j < k; j++) { const h = thash(Math.round(u * 10) * 31 + j * 7 + 5, Math.round(v * 10) * 17 - j * 3 + 11); stone(u + ((h >>> 3) % 100 / 100 - 0.5) * (k > 1 ? 0.5 : 0.18), v + ((h >>> 11) % 100 / 100 - 0.5) * (k > 1 ? 0.5 : 0.18), r * (0.8 + (h >>> 19) % 40 / 100), h, col); } };
+  // the islet's ground under the tower, which is round and does not cover its square
+  c.fillStyle = COL.grass; c.fillRect(-0.5, -2.5, 2, 2);
+  // foam, on the water only
+  c.save(); c.beginPath(); for (let v = -6; v <= 6; v++) for (let u = -8; u <= 8; u++) if (tileUV(u, v) === T.WATER) c.rect(u - 0.5, v - 0.5, 1, 1); c.clip();
+  c.fillStyle = COL.foam; c.globalAlpha = 0.85; each(rocks, 0.86); each(spit, 0.64); c.globalAlpha = 1;
+  c.restore();
+  // the rim: an ink edge, the stone, a lit face, kept out of the cut of the stair
+  c.save(); c.beginPath(); c.rect(-12, -12, 24, 24); c.rect(3.5, -0.5, 5, 1); c.clip('evenodd');
+  c.fillStyle = shade(COL.rock, -0.2); each(rocks, 0.74);
+  stones(rocks, 0.56, COL.rock, 2);
+  c.restore();
+  // the spit: a ridge of wet rock, darker and with a shine on it
+  c.fillStyle = shade(COL.ledge, -0.22); each(spit, 0.56);
+  stones(spit, 0.36, COL.ledge, 1);
+  c.lineCap = 'round'; c.strokeStyle = shade(COL.dirt, -0.06); c.globalAlpha = 0.75; c.lineWidth = 0.34;
+  c.beginPath(); c.moveTo(-3.6, 0); c.bezierCurveTo(-2, 0.18, -0.6, 0.3, 1, 0.16); c.lineTo(3.4, 0); c.stroke(); c.globalAlpha = 1;
+  const top = 3.5, wet = 4.5, end = wet + SALT_STEPS, n = 14, step = (end - top) / n;
+  for (let i = 0; i < n; i++) {
+    const u = top + i * step, under = u >= wet - 0.01, k = under ? (u - wet) / (end - wet) : 0;
+    c.globalAlpha = under ? 0.62 * (1 - k) + 0.06 : 1;
+    c.fillStyle = under ? mixHex(SALT.step, COL.deep, 0.35 + 0.4 * k) : shade(SALT.step, -0.05 * i);
+    c.fillRect(u, -0.42, step + 0.01, 0.84);
+    c.fillStyle = INK; c.globalAlpha *= under ? 0.5 : 0.55; c.fillRect(u + step - 0.045, -0.42, 0.045, 0.84);   // the riser of each step
+  }
+  c.globalAlpha = 1; c.fillStyle = shade(COL.rock, -0.45);   // the walls of the cut
+  c.fillRect(top - 0.5, -0.5, wet - top + 0.5, 0.08); c.fillRect(top - 0.5, 0.42, wet - top + 0.5, 0.08);
+  c.strokeStyle = COL.foam; c.globalAlpha = 0.85; c.lineWidth = 0.08; c.beginPath(); c.moveTo(wet + 0.03, -0.44); c.lineTo(wet + 0.03, 0.44); c.stroke();   // the waterline
+  c.restore();
 }
 
 // ---- roofs: one cached image per building, drawn shifted for depth ---------
@@ -264,6 +331,21 @@ function drawRoof(c, b) {
   const x = b.x * TILE + g, y = b.y * TILE + g, w = b.w * TILE - g * 2, h = b.h * TILE - g * 2, col = b.col;
   const frame = (ix, iy, iw, ih, cc, lw) => { c.strokeStyle = cc; c.lineWidth = lw; c.strokeRect(ix + lw / 2, iy + lw / 2, iw - lw, ih - lw); };
   const unit = () => { const ux = x + 10 + R() * Math.max(1, w - 34), uy = y + 10 + R() * Math.max(1, h - 30); c.fillStyle = '#9ba1a7'; c.fillRect(ux, uy, 14, 10); c.fillStyle = '#5a6068'; c.beginPath(); c.arc(ux + 7, uy + 5, 3.4, 0, TAU); c.fill(); };
+  if (b.style === 'light' && b.brine) {   // Saltmere light's lantern room from above: the gallery rail, the glass, the iron dome
+    const mx = x + w / 2, my = y + h / 2, r = w / 2;
+    c.fillStyle = INK; c.beginPath(); c.arc(mx, my, r - 2.5, 0, TAU); c.fill();
+    c.fillStyle = SALT.iron; c.beginPath(); c.arc(mx, my, r - 4.5, 0, TAU); c.fill();
+    c.strokeStyle = shade(SALT.iron, 0.35); c.lineWidth = 1.5; c.beginPath(); c.arc(mx, my, r - 7, 0, TAU); c.stroke();
+    c.fillStyle = SALT.glass; c.beginPath(); c.arc(mx, my, r - 11, 0, TAU); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.moveTo(mx + Math.cos(a) * (r - 18), my + Math.sin(a) * (r - 18)); c.lineTo(mx + Math.cos(a) * (r - 11), my + Math.sin(a) * (r - 11)); }
+    c.stroke();
+    c.fillStyle = INK; c.beginPath(); c.arc(mx, my, r - 17, 0, TAU); c.fill();
+    c.fillStyle = SALT.dome; c.beginPath(); c.arc(mx, my, r - 18.5, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(mx - 4, my - 4, 5, 0, TAU); c.fill();
+    c.fillStyle = INK; c.beginPath(); c.arc(mx, my, 2.6, 0, TAU); c.fill();
+    return;
+  }
   if (b.style === 'light') {   // lighthouse lantern, seen from above
     const mx = x + w / 2, my = y + h / 2;
     c.fillStyle = INK; c.beginPath(); c.arc(mx, my, w / 2 - 2.5, 0, TAU); c.fill();
@@ -544,6 +626,16 @@ function coneSprite() {
   c.fillStyle = g; c.beginPath(); c.moveTo(0, 88); c.lineTo(256, 0); c.lineTo(256, 200); c.lineTo(0, 112); c.closePath(); c.fill();
   return coneCv;
 }
+// The same beam in a colour, for light that is seen in the air (Saltmere light's beams are gold, as in Brinelight).
+const coneTints = new Map();
+function coneTint(col) {
+  let cv = coneTints.get(col);
+  if (cv) return cv;
+  const src = coneSprite(); cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+  const c = cv.getContext('2d'); c.drawImage(src, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, cv.width, cv.height);
+  coneTints.set(col, cv);
+  return cv;
+}
 const treeCache = [];
 function treeSprite(k) {
   if (treeCache[k]) return treeCache[k];
@@ -607,7 +699,7 @@ const MAPS = 2;   // map pixels per tile
 function buildMap() {
   mapCv = document.createElement('canvas'); mapCv.width = W.TW * MAPS; mapCv.height = W.TH * MAPS;
   const c = mapCv.getContext('2d'), img = c.createImageData(mapCv.width, mapCv.height), d = img.data, hex = s => { const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const cols = { [T.WATER]: '#5cc4bc', [T.SAND]: '#f3e0ad', [T.GRASS]: '#bdd08c', [T.ROAD]: '#fffaf0', [T.WALK]: '#d9b6a0', [T.BLDG]: '#8a8794', [T.PLAZA]: '#eecba6', [T.PARK]: '#a2c47c', [T.XWALK]: '#fffaf0', [T.BRIDGE]: '#fffaf0', [T.DOCK]: '#bb8c5e', [T.YARD]: '#c3d691', [T.FOREST]: '#84b47c', [T.FIELD]: '#e3cd80', [T.DIRT]: '#d8ba8e', [T.ROCK]: '#a79eac', [T.TARMAC]: '#8d8a97' };
+  const cols = { [T.WATER]: '#5cc4bc', [T.SAND]: '#f3e0ad', [T.GRASS]: '#bdd08c', [T.ROAD]: '#fffaf0', [T.WALK]: '#d9b6a0', [T.BLDG]: '#8a8794', [T.PLAZA]: '#eecba6', [T.PARK]: '#a2c47c', [T.XWALK]: '#fffaf0', [T.BRIDGE]: '#fffaf0', [T.DOCK]: '#bb8c5e', [T.YARD]: '#c3d691', [T.FOREST]: '#84b47c', [T.FIELD]: '#e3cd80', [T.DIRT]: '#d8ba8e', [T.ROCK]: '#a79eac', [T.TARMAC]: '#8d8a97', [T.LEDGE]: '#7f8a96' };
   const rgb = {}; for (const k in cols) rgb[k] = hex(cols[k]);
   const deep = hex('#2f9bb0');
   for (let y = 0; y < W.TH; y++) for (let x = 0; x < W.TW; x++) {

@@ -21,17 +21,25 @@ function drawBuilding(c, b, camx, camy, z) {
   const X = b.x * TILE, Y = b.y * TILE, X2 = X + b.w * TILE, Y2 = Y + b.h * TILE, k = b.style === 'container' ? 0 : Math.min(0.2, b.ht * 0.013) * G.depthK;
   if (b.style === 'light') {
     const gx = (X + X2) / 2, gy = (Y + Y2) / 2, tx = gx + (gx - camx) * 0.2 * G.depthK, ty = gy + (gy - camy) * 0.2 * G.depthK, dx = tx - gx, dy = ty - gy, l = Math.hypot(dx, dy);
-    c.fillStyle = '#8f8a80'; c.beginPath(); c.arc(gx, gy, 38, 0, TAU); c.fill();
+    c.fillStyle = b.brine ? SALT.plinth : '#8f8a80'; c.beginPath(); c.arc(gx, gy, 38, 0, TAU); c.fill();
+    if (b.brine) { c.fillStyle = shade(SALT.wall, -0.1); c.beginPath(); c.arc(gx, gy, 33, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke(); }   // the foot of the tower
     if (l > 2) {
-      const nx = -dy / l, ny = dx / l, seg = (t0, t1, col) => { const w0 = lerp(33, 24, t0), w1 = lerp(33, 24, t1); c.fillStyle = col; c.beginPath(); c.moveTo(gx + dx * t0 + nx * w0, gy + dy * t0 + ny * w0); c.lineTo(gx + dx * t1 + nx * w1, gy + dy * t1 + ny * w1); c.lineTo(gx + dx * t1 - nx * w1, gy + dy * t1 - ny * w1); c.lineTo(gx + dx * t0 - nx * w0, gy + dy * t0 - ny * w0); c.closePath(); c.fill(); };
-      seg(0, 1, '#ece8dc'); seg(0.2, 0.4, '#c4372c'); seg(0.6, 0.8, '#c4372c');
+      const nx = -dy / l, ny = dx / l, seg = (t0, t1, col, s0, s1) => {   // a band of the tower from t0 to t1 of its height, across s0 to s1 of its width
+        const w0 = lerp(33, 24, t0), w1 = lerp(33, 24, t1), a = s0 == null ? -1 : s0, e = s1 == null ? 1 : s1;
+        c.fillStyle = col; c.beginPath(); c.moveTo(gx + dx * t0 + nx * w0 * e, gy + dy * t0 + ny * w0 * e); c.lineTo(gx + dx * t1 + nx * w1 * e, gy + dy * t1 + ny * w1 * e); c.lineTo(gx + dx * t1 + nx * w1 * a, gy + dy * t1 + ny * w1 * a); c.lineTo(gx + dx * t0 + nx * w0 * a, gy + dy * t0 + ny * w0 * a); c.closePath(); c.fill();
+      };
+      if (b.brine) {   // whitewash with rust run down it, and the dark gallery under the lantern room
+        seg(0, 1, SALT.wall); c.globalAlpha = 0.5;
+        for (const [s0, s1, t0, t1] of [[-0.75, -0.55, 0.08, 0.7], [-0.2, -0.08, 0.3, 0.95], [0.35, 0.6, 0.02, 0.55], [0.7, 0.82, 0.45, 0.92], [-0.95, -0.8, 0.6, 0.97]]) seg(t0, t1, SALT.rust, s0, s1);
+        c.globalAlpha = 1; seg(0, 0.06, shade(SALT.wall, -0.25)); seg(0.9, 1, SALT.iron);
+      } else { seg(0, 1, '#ece8dc'); seg(0.2, 0.4, '#c4372c'); seg(0.6, 0.8, '#c4372c'); }
     }
     c.drawImage(roofImage(b), tx - 30, ty - 30, 60, 60);
     return;
   }
   if (k < 0.004) { c.drawImage(roofImage(b), X, Y); return; }
   const rx = X + (X - camx) * k, ry = Y + (Y - camy) * k, rx2 = X2 + (X2 - camx) * k, ry2 = Y2 + (Y2 - camy) * k, wc = b.wc || (b.wc = wallCols(b));
-  const lit = b.style === 'tower' || b.style === 'shop' || b.style === 'oldtown' || b.style === 'house';
+  const lit = (b.style === 'tower' || b.style === 'shop' || b.style === 'oldtown' || b.style === 'house') && !b.dark;   // dark: nobody is home
   const quad = (ax, ay, bx, by, qx, qy, dx, dy, col) => {
     c.fillStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(qx, qy); c.lineTo(dx, dy); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke();
     if (b.ht >= 3 && (Math.abs(dx - ax) + Math.abs(dy - ay)) * z > 9) {
@@ -170,10 +178,16 @@ function render() {
   const day = 1 - sun.night;
   if (day > 0.05) {
     c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0);
-    for (const b of _blds) c.rect(b.x * TILE + 2, b.y * TILE + 2, b.w * TILE - 4, b.h * TILE - 4);
+    for (const b of _blds) if (b.style === 'light') { const gx = (b.x + b.w / 2) * TILE, gy = (b.y + b.h / 2) * TILE; c.moveTo(gx + 36, gy); c.arc(gx, gy, 36, 0, TAU); } else c.rect(b.x * TILE + 2, b.y * TILE + 2, b.w * TILE - 4, b.h * TILE - 4);
     c.clip('evenodd'); c.beginPath();
     for (const b of _blds) {
       const ox = sun.sx * b.ht, oy = sun.sy * b.ht, X = b.x * TILE, Y = b.y * TILE, X2 = X + b.w * TILE, Y2 = Y + b.h * TILE;
+      if (b.style === 'light') {   // a round tower: its base, its top and the band between them
+        const gx = (X + X2) / 2, gy = (Y + Y2) / 2, l = Math.hypot(ox, oy) || 1, nx = -oy / l, ny = ox / l;
+        c.moveTo(gx + 33, gy); c.arc(gx, gy, 33, 0, TAU); c.moveTo(gx + ox + 24, gy + oy); c.arc(gx + ox, gy + oy, 24, 0, TAU);
+        c.moveTo(gx + nx * 33, gy + ny * 33); c.lineTo(gx + ox + nx * 24, gy + oy + ny * 24); c.lineTo(gx + ox - nx * 24, gy + oy - ny * 24); c.lineTo(gx - nx * 33, gy - ny * 33); c.closePath();
+        continue;
+      }
       if (ox >= 0 && oy >= 0) { c.moveTo(X, Y); c.lineTo(X2, Y); c.lineTo(X2 + ox, Y + oy); c.lineTo(X2 + ox, Y2 + oy); c.lineTo(X + ox, Y2 + oy); c.lineTo(X, Y2); }
       else if (ox < 0 && oy >= 0) { c.moveTo(X, Y); c.lineTo(X2, Y); c.lineTo(X2, Y2); c.lineTo(X2 + ox, Y2 + oy); c.lineTo(X + ox, Y2 + oy); c.lineTo(X + ox, Y + oy); }
       else if (ox >= 0) { c.moveTo(X, Y); c.lineTo(X + ox, Y + oy); c.lineTo(X2 + ox, Y + oy); c.lineTo(X2 + ox, Y2 + oy); c.lineTo(X2, Y2); c.lineTo(X, Y2); }
@@ -258,6 +272,7 @@ function render() {
     c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(t.x - 4, t.y + 2 + bob, 2.2, 0, TAU); c.arc(t.x + 4, t.y + 2 + bob, 2.2, 0, TAU); c.fill();
   }
 
+  drawSaltmere(c, vis);
   for (const p of G.peds) if (p.dead && vis(p.x, p.y, 30)) drawPed(c, p);
   for (const p of G.peds) if (!p.dead && vis(p.x, p.y, 30)) drawPed(c, p);
   if (!P.veh && G.state === 'play') drawPed(c, P);
@@ -371,7 +386,13 @@ function render() {
       if (v.wreck || !vis(v.x, v.y, 300) || (!v.npc && v !== P.veh)) continue;
       lc.save(); lc.translate(v.x, v.y); lc.rotate(v.a); lc.globalAlpha = 0.9; lc.drawImage(cone, v.t.len / 2 - 6, -90, 250, 180); lc.globalAlpha = 0.5; lc.drawImage(hole, -50, -50, 100, 100); lc.restore();
     }
-    for (const s of W.sites) if (s.kind === 'lighthouse' && vis(s.x, s.y, 700)) { lc.save(); lc.translate(s.x, s.y); lc.rotate(G.time * 0.7); lc.globalAlpha = 0.85; lc.drawImage(cone, 0, -150, 640, 300); lc.restore(); }
+    for (const s of W.sites) if (s.kind === 'lighthouse' && vis(s.x, s.y, 700)) {
+      if (s.beams === 2) {   // Saltmere light: two beams on opposite sides of the lamp, the lantern on the step, the lamp room
+        const sm = W.saltmere, top = saltLamp(sm);
+        lc.save(); lc.translate(top.x, top.y); lc.rotate(G.time * 0.55); lc.globalAlpha = 0.85; lc.drawImage(cone, 0, -150, 640, 300); lc.rotate(Math.PI); lc.drawImage(cone, 0, -150, 640, 300); lc.restore();
+        lc.globalAlpha = 0.6; lc.drawImage(hole, top.x - 40, top.y - 40, 80, 80); lc.drawImage(hole, sm.lantern.x - 70, sm.lantern.y - 70, 140, 140);
+      } else { lc.save(); lc.translate(s.x, s.y); lc.rotate(G.time * 0.7); lc.globalAlpha = 0.85; lc.drawImage(cone, 0, -150, 640, 300); lc.restore(); }
+    }
     if (hl) { lc.globalAlpha = 0.95; lc.drawImage(spotSprite('rgba(255,255,255,1)'), hl.sx - SPOT_R, hl.sy - SPOT_R, SPOT_R * 2, SPOT_R * 2); }   // the helicopter's searchlight
     if (W.oldBridge) { const lp = oldBridgeLamp(); if (lp.on && vis(lp.x, lp.y, 60)) { lc.globalAlpha = 0.5; lc.drawImage(hole, lp.x - 30, lp.y - 30, 60, 60); } }
     lc.globalAlpha = 0.6; for (const v of G.vehicles) if (v.alarmT > 0 && alarmOn(v) && !v.wreck && vis(v.x, v.y, 100)) lc.drawImage(hole, v.x - 60, v.y - 60, 120, 120);
@@ -407,6 +428,7 @@ function render() {
     if (lampK) {
       const core = glowSprite('rgba(255,224,160,1)'), halo = 46 + 30 * G.rain;
       c.globalAlpha = 0.8 * lampK; eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 60)) c.drawImage(core, l.x - halo / 2, l.y - halo / 2, halo, halo); });
+      if (W.saltmere) drawSaltLights(c, vis, lampK);
     }
     const wh = glowSprite('rgba(255,244,214,1)'), rd = glowSprite('rgba(255,60,50,1)'), amber = glowSprite('rgba(255,150,30,1)'), cone = coneSprite();
     for (const v of G.vehicles) {
@@ -744,6 +766,93 @@ function drawPed(c, p) {
   c.restore();
 }
 const FIG = 1.1;   // people are drawn a little larger than they collide
+
+// ---- Saltmere light ----------------------------------------------------------------
+// On the last dry step of the keepers' stair a lantern burns, and Bosun lies beside it, waiting, as he does in
+// Brinelight. He lifts his head and looks round when you come near, thumps his tail when you are close, and
+// does not follow. Nothing of it is stored: it all comes from where the player is and the clock.
+function drawSaltmere(c, vis) {
+  const sm = W.saltmere;
+  if (!sm) return;
+  if (sm.buoy && vis(sm.buoy.x, sm.buoy.y, 40)) drawBuoy(c, sm);
+  if (!vis(sm.dog.x, sm.dog.y, 60)) return;
+  drawDog(c, sm);
+  const L = sm.lantern, f = lanternFlicker();
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 * f; c.drawImage(glowSprite('rgba(255,190,90,1)'), L.x - 22, L.y - 22, 44, 44); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.save(); c.translate(L.x, L.y); c.rotate(sm.ua);   // the lantern from above: the glass between the corner posts, the cap, the handle
+  c.fillStyle = 'rgba(42,39,64,.3)'; c.beginPath(); c.ellipse(1.5, 2.5, 5.5, 5, 0, 0, TAU); c.fill();
+  c.fillStyle = INK; rr(c, -5, -5, 10, 10, 2.2); c.fill();
+  c.fillStyle = mixHex(SALT.glass, '#ffffff', 0.35 * f); rr(c, -3.8, -3.8, 7.6, 7.6, 1.5); c.fill();
+  c.fillStyle = SALT.iron; c.beginPath(); c.arc(0, 0, 2.6, 0, TAU); c.fill();
+  c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-3.6, -3.6); c.lineTo(-2, -2); c.moveTo(3.6, -3.6); c.lineTo(2, -2); c.moveTo(-3.6, 3.6); c.lineTo(-2, 2); c.moveTo(3.6, 3.6); c.lineTo(2, 2); c.stroke();
+  c.beginPath(); c.arc(0, 0, 3.9, -2.4, -0.7); c.stroke();
+  c.restore();
+}
+const lanternFlicker = () => 0.86 + 0.08 * Math.sin(G.time * 13) + 0.06 * Math.sin(G.time * 7.3 + Math.sin(G.time * 2.1) * 2);
+function drawDog(c, sm) {
+  const D = sm.dog, d = P.dead || G.state !== 'play' ? 1e9 : dist(P.x, P.y, D.x, D.y), lift = smooth(240, 130, d), wag = smooth(150, 80, d), K = 1.1;
+  const body = sm.va + Math.PI, rest = 0.5 * Math.sign(angDiff(body, sm.ua)), yaw = lerp(rest, clamp(angDiff(body, Math.atan2(P.y - D.y, P.x - D.x)), -1.4, 1.4), lift);
+  const el = (x, y, rx, ry, a, col, ink) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); if (ink) { c.strokeStyle = INK; c.lineWidth = ink; c.stroke(); } };
+  c.save(); c.translate(D.x, D.y); c.rotate(body); c.scale(K, K);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(42,39,64,.28)'; c.beginPath(); c.ellipse(2, 2.5, 15, 7, 0, 0, TAU); c.fill();
+  const tw = Math.sin(G.time * 11) * 2.6 * wag;   // the tail, thumping on the step
+  c.beginPath(); c.moveTo(-10, 1.5); c.quadraticCurveTo(-15.5, 2 + tw, -16.5 + tw * 0.4, 6.5 + tw);
+  c.strokeStyle = INK; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = SALT.dog; c.lineWidth = 3; c.stroke();
+  el(12.5, -4.9, 4.6, 2, 0.06, SALT.dogLight, 1); el(12.8, 4.9, 4.6, 2, -0.06, SALT.dogLight, 1);   // the forelegs, stretched out on either side of his head
+  // the body, chest and haunches, under one outline
+  c.beginPath(); c.ellipse(3.5, 0, 7.6, 6.2, 0, 0, TAU); c.moveTo(1, 0.6); c.ellipse(-5.5, 0.6, 6.6, 6, 0, 0, TAU);
+  c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke(); c.fillStyle = SALT.dog; c.fill();
+  el(-3, 6.4, 4.4, 2.2, 0.15, SALT.dogDark, 1.1);   // a hind leg, tucked in along his side
+  el(-2, -2.4, 8, 2.1, 0, SALT.dogLight);
+  c.restore();
+  // the head: down on his paws, or lifted (larger, off the ground, with a shadow of its own) and turned to you
+  const reach = (12 - lift * 2.2) * K, hx = D.x + Math.cos(body) * reach, hy = D.y + Math.sin(body) * reach - lift * 3.5, s = K * (1 + 0.12 * lift);
+  if (lift > 0.02) { c.fillStyle = 'rgba(42,39,64,' + (0.22 * lift).toFixed(3) + ')'; c.beginPath(); c.ellipse(hx + 2, hy + 3.5 + lift * 2, 6.5, 5, 0, 0, TAU); c.fill(); }
+  c.save(); c.translate(hx, hy); c.rotate(body + yaw); c.scale(s, s);
+  el(-1.2, -4.3 - lift * 0.4, 3.6, 2.1, -0.35 - lift * 0.25, SALT.dogDark, 1);   // the ears hang down the sides of his head
+  el(-1.2, 4.3 + lift * 0.4, 3.6, 2.1, 0.35 + lift * 0.25, SALT.dogDark, 1);
+  el(0, 0, 5.4, 4.8, 0, SALT.dog, 1.2);
+  el(-1, -1.4, 3, 1.6, 0, SALT.dogLight);
+  el(5, 0, 3.8, 2.8, 0, SALT.dogLight, 1);
+  c.fillStyle = INK; c.beginPath(); c.arc(8.3, 0, 1.4, 0, TAU); c.fill();
+  if (lift > 0.5) { c.beginPath(); c.arc(2.2, -2.1, 0.85, 0, TAU); c.arc(2.2, 2.1, 0.85, 0, TAU); c.fill(); }
+  else { c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(1.6, -2.8); c.lineTo(2.8, -1.6); c.moveTo(1.6, 2.8); c.lineTo(2.8, 1.6); c.stroke(); }
+  c.restore();
+}
+// The bell-buoy: a float with an iron cage and a bronze bell in it, rocking on the swell (buoyTilt, 16-main.js).
+function drawBuoy(c, sm) {
+  const b = sm.buoy, tilt = buoyTilt(G.time, G.rain), ox = Math.cos(sm.ua) * tilt * 22, oy = Math.sin(sm.ua) * tilt * 22;
+  for (let i = 0; i < 2; i++) { const k = (G.time * 0.45 + i * 0.5) % 1; c.strokeStyle = 'rgba(246,252,243,' + (0.55 * (1 - k)).toFixed(3) + ')'; c.lineWidth = 1.5; c.beginPath(); c.arc(b.x, b.y, 13 + k * 16, 0, TAU); c.stroke(); }
+  c.fillStyle = 'rgba(8,50,70,.25)'; c.beginPath(); c.ellipse(b.x + 4, b.y + 6, 13, 11, 0, 0, TAU); c.fill();
+  c.fillStyle = SALT.buoy; c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.arc(b.x, b.y, 12, 0, TAU); c.fill(); c.stroke();
+  c.strokeStyle = shade(SALT.buoy, 0.4); c.lineWidth = 2.2; c.beginPath(); c.arc(b.x, b.y, 8, 0, TAU); c.stroke();
+  const tx = b.x + ox, ty = b.y + oy - 8;
+  c.strokeStyle = INK; c.lineWidth = 1.8; c.beginPath();
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.6; c.moveTo(b.x + Math.cos(a) * 8, b.y + Math.sin(a) * 8); c.lineTo(tx + Math.cos(a) * 3, ty + Math.sin(a) * 3); }
+  c.stroke();
+  c.fillStyle = SALT.bronze; c.beginPath(); c.arc(b.x + ox * 0.55, b.y + oy * 0.55 - 4, 4.6, 0, TAU); c.fill(); c.lineWidth = 1.1; c.stroke();
+  c.fillStyle = INK; c.beginPath(); c.arc(tx, ty, 2.8, 0, TAU); c.fill();
+}
+// At night: the lantern on the step, the great lamp at the top of the tower and the buoy's light, over the dark.
+function drawSaltLights(c, vis, k) {
+  const sm = W.saltmere, L = sm.lantern, f = lanternFlicker();
+  if (vis(L.x, L.y, 80)) { c.globalAlpha = 0.85 * k * f; c.drawImage(glowSprite('rgba(255,196,104,1)'), L.x - 30, L.y - 30, 60, 60); c.globalAlpha = 0.25 * k * f; c.drawImage(glowSprite('rgba(255,170,80,1)'), L.x - 70, L.y - 70, 140, 140); }
+  const top = saltLamp(sm);
+  if (vis(top.x, top.y, 700)) {   // the two beams, gold in the air, and the lamp itself
+    const gold = coneTint('#ffc870');
+    c.save(); c.translate(top.x, top.y); c.rotate(G.time * 0.55); c.globalAlpha = 0.16 * k; c.drawImage(gold, 0, -150, 640, 300); c.rotate(Math.PI); c.drawImage(gold, 0, -150, 640, 300); c.restore();
+    c.globalAlpha = 0.9 * k; c.drawImage(glowSprite('rgba(255,222,150,1)'), top.x - 45, top.y - 45, 90, 90);
+  }
+  const b = sm.buoy;
+  if (b && vis(b.x, b.y, 60) && (G.time % 5) < 0.6) { const tilt = buoyTilt(G.time, G.rain); c.globalAlpha = 0.8 * k; c.drawImage(glowSprite('rgba(110,255,190,1)'), b.x + Math.cos(sm.ua) * tilt * 22 - 18, b.y + Math.sin(sm.ua) * tilt * 22 - 26, 36, 36); }
+  c.globalAlpha = 1;
+}
+// Where the lamp of Saltmere light is drawn: the top of the tower, which leans away from the camera like every roof.
+function saltLamp(sm) {
+  const t = W.buildings[sm.tower], gx = (t.x + t.w / 2) * TILE, gy = (t.y + t.h / 2) * TILE;
+  return { x: gx + (gx - G.cam.x) * 0.2 * G.depthK, y: gy + (gy - G.cam.y) * 0.2 * G.depthK };
+}
 
 // The route on the road, in the lane you drive in (G.gps.lane, made in stepGps).
 function drawGps(c) {

@@ -6,7 +6,7 @@ import { deflateSync } from 'node:zlib';
 
 const files = ['01-util.js', '02-terrain.js', '03-town.js', '04-roads.js', '05-world.js'];
 const src = files.map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn { generateWorld, findPath, routePts, nearestEdge, T, TILE, setW: w => { W = w; } };')();
+const api = new Function(src + '\nreturn { generateWorld, findPath, routePts, nearestEdge, segDist, T, TILE, setW: w => { W = w; } };')();
 const args = process.argv.slice(2), pi = args.indexOf('--png'), pngDir = pi >= 0 ? args.splice(pi, 2)[1] : null;
 const seeds = args.length ? args : ['harbor', 'alpha', '12345', 'zzz', 'brine', 'k9', 'tuesday', 'x', 'salt-rats-41', 'mainland'];
 if (pngDir) mkdirSync(pngDir, { recursive: true });
@@ -22,7 +22,7 @@ function png(w, h, rgb) {
 }
 function draw(w, file) {
   const S = 2, PW = w.TW * S, PH = w.TH * S, buf = Buffer.alloc(PW * PH * 3), T = api.T;
-  const col = { [T.WATER]: [31, 111, 124], [T.SAND]: [210, 189, 134], [T.GRASS]: [108, 154, 78], [T.ROAD]: [241, 236, 223], [T.WALK]: [143, 138, 128], [T.BLDG]: [77, 80, 91], [T.PLAZA]: [138, 133, 123], [T.PARK]: [95, 146, 71], [T.XWALK]: [241, 236, 223], [T.BRIDGE]: [250, 220, 150], [T.DOCK]: [138, 106, 68], [T.YARD]: [121, 168, 88], [T.FOREST]: [52, 104, 62], [T.FIELD]: [184, 170, 84], [T.DIRT]: [176, 150, 110], [T.ROCK]: [96, 92, 96], [T.TARMAC]: [60, 62, 72] };
+  const col = { [T.WATER]: [31, 111, 124], [T.SAND]: [210, 189, 134], [T.GRASS]: [108, 154, 78], [T.ROAD]: [241, 236, 223], [T.WALK]: [143, 138, 128], [T.BLDG]: [77, 80, 91], [T.PLAZA]: [138, 133, 123], [T.PARK]: [95, 146, 71], [T.XWALK]: [241, 236, 223], [T.BRIDGE]: [250, 220, 150], [T.DOCK]: [138, 106, 68], [T.YARD]: [121, 168, 88], [T.FOREST]: [52, 104, 62], [T.FIELD]: [184, 170, 84], [T.DIRT]: [176, 150, 110], [T.ROCK]: [96, 92, 96], [T.TARMAC]: [60, 62, 72], [T.LEDGE]: [120, 128, 140] };
   const px = (x, y, c) => { if (x < 0 || y < 0 || x >= PW || y >= PH) return; const i = (y * PW + x) * 3; buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; };
   for (let y = 0; y < w.TH; y++) for (let x = 0; x < w.TW; x++) { let c = col[w.tiles[y * w.TW + x]]; if (w.tiles[y * w.TW + x] === T.WATER && w.wdep[y * w.TW + x] > 4) c = [22, 84, 104]; for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) px(x * S + a, y * S + b, c); }
   const line = (pts, c, th) => { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 10); for (let k = 0; k <= n; k++) { const X = Math.round((a.x + (b.x - a.x) * k / n) / api.TILE * S), Y = Math.round((a.y + (b.y - a.y) * k / n) / api.TILE * S); for (let u = -th; u <= th; u++) for (let v = -th; v <= th; v++) px(X + u, Y + v, c); } } };
@@ -67,10 +67,30 @@ for (const s of seeds) {
     if (!ne || ne.d > 2) problems.push('toll booth off the road');
     for (const [a, n] of [[0, 0], [-40, 0], [40, 0], [17, tl.hw], [-17, -tl.hw]]) { const t = w.tileAt(tl.x + tl.tx * a + tl.nx * n, tl.y + tl.ty * a + tl.ny * n); if (t === api.T.WATER || t === api.T.BRIDGE) problems.push('toll booth over water'); }
   }
+  // Saltmere light: people can walk from the headland to the last dry step of the stair, nothing on wheels can get
+  // onto the islet, and the islet and its bell-buoy keep clear of the regatta
+  const sm = w.saltmere, T = api.T;
+  if (sm) {
+    const site = w.sites[sm.site], tileOf = p => [Math.floor(p.x / api.TILE), Math.floor(p.y / api.TILE)], [sx, sy] = tileOf(sm.tip), [lx, ly] = tileOf(sm.lantern), [ix, iy] = tileOf(sm);
+    const reach = ok => { const seen = new Set([sy * w.TW + sx]), q = [[sx, sy]]; for (let k = 0; k < q.length && q.length < 20000; k++) { const [x, y] = q[k]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, i = Y * w.TW + X; if (!seen.has(i) && Math.hypot(X - ix, Y - iy) < 30 && ok(w.tiles[i])) { seen.add(i); q.push([X, Y]); } } } return seen; };
+    const feet = reach(t => t !== T.WATER && t !== T.ROCK && t !== T.BLDG), wheels = reach(t => t !== T.WATER && t !== T.ROCK && t !== T.BLDG && t !== T.LEDGE);
+    if (!feet.has(ly * w.TW + lx)) problems.push('Saltmere light: no way on foot from the headland to the stair');
+    if (wheels.has(ly * w.TW + lx) || wheels.has(iy * w.TW + ix)) problems.push('Saltmere light: a car can get onto the islet');
+    if (site.kind !== 'lighthouse' || w.sites.findIndex(s => s.kind === 'lighthouse') === sm.site) problems.push('Saltmere light is not a second lighthouse site');
+    for (const id of [sm.tower, sm.cottage]) { const b = w.buildings[id]; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (w.tiles[y * w.TW + x] !== T.BLDG) problems.push('Saltmere light: building ' + id + ' not on its tiles'); }
+    if (sm.buoy) { const [bx, by] = tileOf(sm.buoy); for (let y = by - 2; y <= by + 2; y++) for (let x = bx - 2; x <= bx + 2; x++) if (w.tiles[y * w.TW + x] !== T.WATER) problems.push('Saltmere light: the bell-buoy is not in open water'); }
+    const reg = w.events.find(e => e.id === 'regatta');
+    if (reg) {
+      let near = 1e9;
+      for (let y = site.y0; y < site.y1; y++) for (let x = site.x0; x < site.x1; x++) if (w.tiles[y * w.TW + x] !== T.WATER) for (let i = 0; i + 1 < reg.pts.length; i++) near = Math.min(near, api.segDist((x + 0.5) * api.TILE, (y + 0.5) * api.TILE, reg.pts[i].x, reg.pts[i].y, reg.pts[i + 1].x, reg.pts[i + 1].y) / api.TILE);
+      if (sm.buoy) for (let i = 0; i + 1 < reg.pts.length; i++) near = Math.min(near, api.segDist(sm.buoy.x, sm.buoy.y, reg.pts[i].x, reg.pts[i].y, reg.pts[i + 1].x, reg.pts[i + 1].y) / api.TILE);
+      if (near < 8) problems.push('Saltmere light is ' + near.toFixed(1) + ' tiles from the regatta');
+    }
+  }
   const pt = {}; for (const p of w.pois) pt[p.type] = (pt[p.type] || 0) + 1;
   const kinds = {}; for (const e of w.edges) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
   if (problems.length) bad++;
-  console.log(`${problems.length ? 'BAD' : 'OK '} seed=${s} ${ms}ms towns=${w.towns.length} districts=${w.districts.length} nodes=${N.length} edges=${JSON.stringify(kinds)} sites=${w.sites.map(x => x.kind + (x.edge ? '' : '!')).join(',')} bld=${w.buildings.length} trees=${w.trees.length} spots=${w.spots.length} moor=${w.moor.length} ramps=${w.ramps.length} tapes=${w.tapes.length} knock=${w.knock.length} pois=${JSON.stringify(pt)} events=${w.events.map(e => e.id + (e.pts ? ':' + (e.pts.length - 1) + '/' + e.par[2] + 's' : '')).join(',')} toll=${tl ? (tl.bay ? 'bay' : 'river') + (tl.west ? '' : '-east') : 'none'} longest=${Math.round(Math.max(...far.filter(Boolean).map(r => r.len)) / 400)}s${problems.length ? '\n    ' + problems.slice(0, 8).join('; ') : ''}`);
+  console.log(`${problems.length ? 'BAD' : 'OK '} seed=${s} ${ms}ms towns=${w.towns.length} districts=${w.districts.length} nodes=${N.length} edges=${JSON.stringify(kinds)} sites=${w.sites.map((x, i) => x.kind + (x.edge || (sm && i === sm.site) ? '' : '!')).join(',')} bld=${w.buildings.length} trees=${w.trees.length} spots=${w.spots.length} toll=${tl ? (tl.bay ? 'bay' : 'river') + (tl.west ? '' : '-east') : 'none'} moor=${w.moor.length} ramps=${w.ramps.length} tapes=${w.tapes.length} knock=${w.knock.length} pois=${JSON.stringify(pt)} events=${w.events.map(e => e.id + (e.pts ? ':' + (e.pts.length - 1) + '/' + e.par[2] + 's' : '')).join(',')} saltmere=${sm ? Math.floor(sm.x / api.TILE) + ',' + Math.floor(sm.y / api.TILE) + (sm.buoy ? '+buoy' : '') : 'none'} longest=${Math.round(Math.max(...far.filter(Boolean).map(r => r.len)) / 400)}s${problems.length ? '\n    ' + problems.slice(0, 8).join('; ') : ''}`);
   if (pngDir) draw(w, pngDir + '/' + s + '.png');
 }
 process.exit(bad ? 1 : 0);

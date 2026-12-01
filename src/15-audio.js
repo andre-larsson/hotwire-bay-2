@@ -43,7 +43,7 @@ function burst(dur, vol, freq, q, type) {
 }
 function sfx(name, vol) {
   if (!AU.ctx || !S.sound || G.state !== 'play') return;
-  const now = AU.ctx.currentTime, gap = { shot: 0.03, crash: 0.08, skid: 0.25, thud: 0.06, tink: 0.04, horn: 0.3, shift: 0.05 }[name] || 0;
+  const now = AU.ctx.currentTime, gap = { shot: 0.03, crash: 0.08, skid: 0.25, thud: 0.06, tink: 0.04, horn: 0.3, shift: 0.05, buoy: 0.5 }[name] || 0;
   if (gap && now - (AU.last[name] || 0) < gap) return;
   AU.last[name] = now;
   const v = vol == null ? 1 : vol;
@@ -65,6 +65,7 @@ function sfx(name, vol) {
     case 'alarm': tone(760, 0.22, 'square', 0.06 * v, 1.8); tone(1370, 0.22, 'square', 0.06 * v, 0.55, 0.25); break;
     case 'horn': tone(392, 0.32, 'square', 0.11 * v, 1); tone(494, 0.32, 'square', 0.09 * v, 1); break;
     case 'bell': tone(2350, 0.3, 'sine', 0.1 * v, 1); tone(3140, 0.22, 'sine', 0.05 * v, 1); tone(2350, 0.3, 'sine', 0.09 * v, 1, 0.16); break;
+    case 'buoy': burst(0.05, 0.07 * v, 2600, 2); [[0.5, 3.2, 0.05], [1, 2.6, 0.075], [1.19, 1.5, 0.045], [1.5, 1.1, 0.03], [2, 1.9, 0.05], [2.66, 0.7, 0.025]].forEach(([m, d, g]) => tone(196 * m, d, 'sine', g * v, 1)); break;   // Saltmere's bell-buoy
     case 'pick': tone(660, 0.08, 'square', 0.1); tone(990, 0.12, 'square', 0.1, 1, 0.08); break;
     case 'cash': tone(1320, 0.06, 'square', 0.09); tone(1760, 0.14, 'square', 0.09, 1, 0.06); break;
     case 'ui': tone(520, 0.04, 'square', 0.05); break;
@@ -75,7 +76,8 @@ function sfx(name, vol) {
     case 'heat': tone(880, 0.1, 'square', 0.09); tone(660, 0.16, 'square', 0.09, 1, 0.1); break;
   }
 }
-function sfxAt(name, x, y, vol) { const k = clamp(1 - dist(x, y, P.x, P.y) / 720, 0, 1); if (k > 0.02) sfx(name, k * k * (vol == null ? 1 : vol)); }
+// reach: how far it is heard, in px. A bell over the water carries further than the usual 720.
+function sfxAt(name, x, y, vol, reach) { const k = clamp(1 - dist(x, y, P.x, P.y) / (reach || 720), 0, 1); if (k > 0.02) sfx(name, k * k * (vol == null ? 1 : vol)); }
 function stepAudio() {
   if (!AU.ctx) return;
   const t = AU.ctx.currentTime, v = P.veh, live = G.state === 'play' && !G.paused && S.sound;
