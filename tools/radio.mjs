@@ -127,22 +127,20 @@ function cmdPrompts() {
   const live = gem.filter(s => s.status !== 'dropped');
   for (const s of live) { mkdirSync(at('gemini/radio', s.id), { recursive: true }); writeFileSync(at('gemini/radio', s.id, 'prompt.txt'), prompt(s)); }
   for (const d of readdirSync(at('gemini/radio'))) if (existsSync(at('gemini/radio', d, 'prompt.txt')) && !live.some(s => s.id === d)) { rmSync(at('gemini/radio', d, 'prompt.txt')); if (!readdirSync(at('gemini/radio', d)).length) rmSync(at('gemini/radio', d), { recursive: true }); console.log('prompts: ' + d + ' is no longer a song to make, its prompt is gone'); }
-  // The queue: the next song always goes to the station that lacks most for each song it has had in the queue so
-  // far (lack / (given + 1)), so a station that lacks four gets two songs for each one of a station that lacks two.
+  // The queue goes round the stations that lack any song, one song from each in turn. Each round starts with the
+  // station that has the fewest songs of the game's own on the air (made with Gemini: not Brinelight's, not
+  // musicbox pieces), and of two with as many, the one where they are the smaller share of what it plays.
   // A song comes out of it once it has a take, is on the air, or waits in unheard/ for the user to hear it.
   // A line that gemini-gen marked refused or late stays in the queue file as it is, and its song is not queued again:
   // a refusal is not sent a second time, and a late result is collected from its chat.
   const held = existsSync(QUEUE) ? readFileSync(QUEUE, 'utf8').split('\n').filter(l => /^# (refused|late) /.test(l)) : [];
   const heldId = l => (l.match(/\tradio\/unheard\/([^\t.]+)\.mp3\t/) || [])[1];
   const untried = s => !takes(s).length && !existsSync(at(outRel(s))) && !existsSync(join(UNHEARD, s.id + '.mp3')) && !held.some(l => heldId(l) === s.id);
-  const rows = need(stations, songs).filter(n => n.lack > 0).sort((a, b) => b.lack - a.lack).map(n => ({ lack: n.lack, left: n.tries.filter(untried), given: 0 })), todo = [];
-  for (;;) {
-    const live = rows.filter(r => r.left.length); if (!live.length) break;
-    const r = live.reduce((a, b) => b.lack / (b.given + 1) > a.lack / (a.given + 1) ? b : a);
-    todo.push(r.left.shift()); r.given++;
-  }
+  const rows = need(stations, songs).filter(n => n.lack > 0).map(n => ({ own: n.kept.filter(s => !s.source).length, on: n.on, left: n.tries.filter(untried) }))
+    .sort((a, b) => a.own - b.own || a.own * b.on - b.own * a.on), todo = [];
+  while (rows.some(r => r.left.length)) for (const r of rows) if (r.left.length) todo.push(r.left.shift());
   writeFileSync(QUEUE, '# Wanted media for Gemini, written by `node tools/radio.mjs prompts` from gemini/radio/songs.md. Run with the gemini-gen skill: queue gemini/wanted-media.tsv\n'
-    + '# The stations that lack most come first and most often. Each song lands in radio/unheard/.\n'
+    + '# One song for each station that lacks any in turn, the one with the fewest songs of its own first. Each song lands in radio/unheard/.\n'
     + held.filter(l => { const s = songs.find(x => x.id === heldId(l)); return s && !s.status && !existsSync(join(UNHEARD, s.id + '.mp3')); }).map(l => l + '\n').join('')
     + todo.map(s => ['radio/unheard/' + s.id + '.mp3', '@radio/' + s.id + '/prompt.txt', s.station.name + ': listen, and move a keeper to gemini/radio/inbox/ for import'].join('\t') + '\n').join(''));
   writeSheet(stations, songs);

@@ -1627,6 +1627,7 @@ Mix: gentle
 Style: late-1990s boy-band pop ballad, 84 BPM, key of A-flat major. Acoustic guitar, a glowing electric piano, finger snaps, a slick programmed beat with a rimshot, strings in the chorus, wind chimes. Five male voices: a pleading, heart-on-his-sleeve lead tenor, tight five-part harmonies in the chorus, a deep bass voice for the spoken part, and a high voice wailing ad-libs over the last chorus.
 Hook: Each chorus begins with its first line in five-part harmony over finger snaps alone, and the beat comes in on the second line. "Girl, you stole my car" falls in a pleading melody, and the bass voice echoes "my car". The spoken part is the deep voice over strings and wind chimes, deadly earnest. Then the classic move: everything stops, one held breath, a drum fill, and the last chorus a whole step higher with the high voice wailing on top. It ends on a five-part chord with no instruments.
 Avoid: rapping
+Note: Refused through the queue on 2026-12-01, the only refusal in eight requests that day: "While in Beta, I am staying extra cautious and avoiding music for political, religious, or potentially sensitive topics."
 
 [Verse 1]
 I remember when I met you, in the rain on the pier that night
