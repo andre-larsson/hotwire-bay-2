@@ -1,7 +1,8 @@
 'use strict';
 // ---- Bay Talk 1090 AM -------------------------------------------------------------
 // The talk station, run by AI and open about it: the news, breaking news, traffic and weather, sports, the Lost and
-// Found call-in, the Request Line (a song from the music stations), The Numbers, adverts, and Hal and Rosa talking.
+// Found call-in, the Request Line (a song from the music stations), The Numbers, adverts, Hal and Rosa talking, and
+// a long-form piece each time round (`feature`: Bay Talk Theatre, Bay Talk Meets, Hal and Rosa at length).
 // Seven voices: tools/talk.py renders talk/script.txt with Kokoro into radio/talk/<voice>.js, which call TALKPACK
 // when the station first comes on (7 MB in all). The hosts say whole sentences; everything that changes (names,
 // cars, places, numbers) is read by the station computer in the browser's own voice (`compVoice`). With no English
@@ -22,12 +23,17 @@ const REQ_NAMED = 0.65;
 // An artist's name as the key of its request line (slug in tools/talk.py).
 const slugOf = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // The rotation: a segment each turn. The first segment after you tune in is an ident.
-const TALK_ROTA = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'sports', 'numbers', 'ident'];
+const TALK_ROTA = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'feature', 'sports', 'numbers', 'ident'];
+// PIECE_WAIT: seconds breaking news waits for a piece to end before it cuts in between two lines (the piece goes on after).
+const PIECE_WAIT = 40;
 // `on`: you listen. `seg`: the segment on, `i` its next step and `cur` the one playing, until `endT` (AudioContext
 // time). `bed`: the frame cue whose bed plays. `wire`: what happened, for the news. `chase`: the police chase now.
-// `flash`: breaking news waiting to go on air. `u`: the station computer's line being spoken. `song`: the request playing.
+// `flash`: breaking news waiting to go on air, since `flashT`. `u`: the station computer's line being spoken. `song`: the request playing.
+// The long-form pieces: `list` (radio/talk/pieces.js), `pieces` those loaded, `next` the one to play next, `held` a
+// piece that breaking news cut into, and where it goes on.
 const TALK = { on: false, asked: false, dead: false, packs: {}, clips: new Map(), keep: 0, vars: {}, recent: [], seg: null, i: 0, cur: -1, endT: 0, lineEnd: 0, n: 0, show: '', bed: '', resume: false,
-  srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, songN: 0, got: new Set(), city: '', cut: false };
+  srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, songN: 0, got: new Set(), city: '', cut: false,
+  list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set() };
 // A pack of clips for a voice; `part`: the lines of one city, which come in a pack of their own (host.<city>.js).
 function TALKPACK(voice, clips, part) { TALK.packs[voice] = Object.assign(TALK.packs[voice] || {}, clips); TALK.vars = {}; if (!part) TALK.got.add(voice); }
 const talkSlug = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -35,10 +41,59 @@ const talkSlug = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$
 // speak English (no station computer), the fallback with names cut in (<voice>.cut.js).
 function talkLoad() {
   const add = (src, vital) => { const s = document.createElement('script'); s.src = src; if (vital) s.onerror = () => { TALK.dead = true; }; document.head.appendChild(s); };
-  if (!TALK.asked) { TALK.asked = true; for (const v of TALK_VOICES) add('radio/talk/' + v + '.js', true); }
+  if (!TALK.asked) { TALK.asked = true; for (const v of TALK_VOICES) add('radio/talk/' + v + '.js', true); add('radio/talk/pieces.js'); }
   if (!TALK.cut && !compVoice()) { TALK.cut = true; for (const v of ['host', 'anchor', ...CALLERS]) add('radio/talk/' + v + '.cut.js'); }
   const city = W && W.towns[0].name;   // the city's own lines, again for a new county
   if (city && TALK.city !== city) { TALK.city = city; add('radio/talk/host.' + talkSlug(city) + '.js'); }
+}
+
+// ---- long-form pieces ------------------------------------------------------------
+// Two or three minutes each, played whole as the segment `feature`: Bay Talk Theatre (a serial, whose parts go in
+// order: theatre.1, theatre.2, saved in S.talk.ep), Bay Talk Meets (Hal talks to a listener), Hal and Rosa at length.
+// tools/talk.py writes each into a pack of its own (radio/talk/piece.<id>.js, TALKPIECE: its order and its clips)
+// and the list into radio/talk/pieces.js (TALKPIECES). The next piece loads a segment or more ahead, so the voices
+// that load when the station comes on stay the size they are. Each piece stands without the station computer.
+const seriesOf = id => /^(.+)\.(\d+)$/.exec(id);   // theatre.3: part three of the serial theatre
+function TALKPIECES(list) { TALK.list = list; pieceAhead(); }
+function TALKPIECE(id, info, packs) { for (const v in packs) TALKPACK(v, packs[v], 'piece'); TALK.pieces[id] = info; }
+// The piece to play next. A serial that has begun keeps the slot until its last part, one part each time round, so
+// its parts come in order with the rest of the show between them (and its progress is saved, so each part opens
+// with a line of what went before). Otherwise: the next part of each serial and every other piece, the ones heard
+// least first, and not the show just heard if there is another.
+function pieceNext() {
+  const L = (TALK.list || []).filter(p => !TALK.skip.has(p.id)), st = S.talk, ok = [];
+  for (const p of L) {
+    const m = seriesOf(p.id);
+    if (m) {
+      const eps = L.map(q => seriesOf(q.id)).filter(q => q && q[1] === m[1]).map(q => +q[2]).sort((a, b) => a - b), at = st.ep[m[1]] || 0;
+      if (+m[2] !== (eps.find(e => e > at) || eps[0])) continue;
+      if (at && eps.some(e => e > at)) return p;   // begun, and not over
+    }
+    ok.push(p);
+  }
+  if (!ok.length) return null;
+  const least = Math.min(...ok.map(p => st.heard[p.id] || 0)), pool = ok.filter(p => (st.heard[p.id] || 0) === least), other = pool.filter(p => p.show !== TALK.lastShow);
+  return rnd.pick(other.length ? other : pool);
+}
+function pieceAhead() {
+  if (TALK.next || !TALK.list) return;
+  const p = pieceNext();
+  if (!p) return;
+  TALK.next = p.id;
+  if (TALK.pieces[p.id]) return;
+  const s = document.createElement('script');
+  s.src = 'radio/talk/piece.' + p.id + '.js';
+  s.onerror = () => { TALK.skip.add(p.id); if (TALK.next === p.id) { TALK.next = null; pieceAhead(); } };
+  document.head.appendChild(s);
+}
+// A piece heard to the end: counted, the serial moves on a part, its clips are let go, and the next one loads.
+function pieceDone(id) {
+  const st = S.talk, m = seriesOf(id), p = TALK.pieces[id];
+  st.heard[id] = (st.heard[id] || 0) + 1;
+  if (m) st.ep[m[1]] = +m[2];
+  if (p) { TALK.lastShow = p.show; for (const [v, k] of p.steps) if (v !== 'comp' && TALK.packs[v]) delete TALK.packs[v][k]; delete TALK.pieces[id]; }
+  if (TALK.next === id) TALK.next = null;
+  pieceAhead();
 }
 
 // ---- clips ---------------------------------------------------------------------
@@ -167,7 +222,7 @@ function talkSeen() {
 // A new game, or a save loaded: the wire starts again.
 function talkReset() { TALK.wire = []; TALK.chase = null; TALK.flash = []; TALK.seen = null; talkSeen(); const st = S.stats; TALK.seen.news = { stolen: st.stolen + st.jacked, sold: st.sold, fares: st.fares, smashed: st.smashed }; }
 // Breaking news waits for a listener: an item only goes up while somebody listens (or the chase is on when they tune in).
-function talkFlash(k) { if (TALK.on && !TALK.flash.includes(k)) TALK.flash.push(k); }
+function talkFlash(k) { if (TALK.on && !TALK.flash.includes(k)) { if (!TALK.flash.length) TALK.flashT = G.time; TALK.flash.push(k); } }
 
 // ---- the station computer ------------------------------------------------------------
 // The old machine from the RoboTalk days, which reads everything that changes (names, cars, places, numbers) in
@@ -386,6 +441,13 @@ const SEGMENTS = {
     const shown = shuffled(facts).slice(0, 4);
     return { show: 'The Numbers', steps: seq({ cue: 'ident' }, H('num.open'), CP(shown.join(' ') + ' ' + pickOf(['Seagulls: many.', 'Hosts who are human: zero.', 'Number of numbers: ' + (shown.length + 1) + '.'])), H('num.close'), { gap: 0.5 }) };
   },
+  // A long-form piece, if the next one has loaded (else an ident, and it plays next time round).
+  feature() {
+    const id = TALK.next, p = id && TALK.pieces[id];
+    pieceAhead();
+    if (!p) return { show: 'Bay Talk', steps: [] };
+    return { show: p.show, piece: id, steps: seq({ cue: 'ident' }, p.steps.map(([v, x]) => (v === 'comp' ? CP(x) : tline(v, x))), { done: id }, { cue: 'out', after: 0.35 }) };
+  },
   // Hal and Rosa, between segments.
   chat() {
     const left = CHATS.filter((c, i) => !TALK.recent.includes('chat/' + i)), c = left.length ? rnd.pick(left) : rnd.pick(CHATS);
@@ -403,7 +465,8 @@ const SEGMENTS = {
       if (best) pool.push(() => (comp ? seq(TL('host', 'live.' + type + '.in'), CP('Nearest: ' + best.name.replace('&', 'and') + ', in ' + W.districts[best.d].name + '. ' + Math.max(10, Math.round(bd / 100) * 10) + ' metres from your car. We know where your car is.'))
         : TL('host', 'live.' + type, fD(best.d))));
     }
-    const next = TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length], up = { news: 'next.news', traffic: 'next.traffic', calls: 'next.calls', sports: 'next.sports', request: 'next.request', numbers: 'next.numbers' }[next];
+    const next = TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length], piece = next === 'feature' && TALK.pieces[TALK.next] ? 'next.' + TALK.next.split('.')[0] : null;   // next.theatre: the piece after the break
+    const up = piece && tvar('host', piece) ? piece : { news: 'next.news', traffic: 'next.traffic', calls: 'next.calls', sports: 'next.sports', request: 'next.request', numbers: 'next.numbers' }[next];
     const two = [];
     for (let i = 0; i < 12 && two.length < 2 && pool.length; i++) {
       const l = pool.splice(Math.floor(Math.random() * pool.length), 1)[0](), id = l && (Array.isArray(l) ? l[0].say + '/' + l[0].id : l.say + '/' + l.id);
@@ -544,11 +607,20 @@ function stepTalk(st) {
     if (!TALK.waitCue) { TALK.waitCue = true; const d = talkCue('ident'); if (d) { TALK.n = Math.max(TALK.n, 1); TALK.endT = now + d + 0.3; } }
     return;
   }
-  // breaking news: a new chase cuts in at once, anything else waits for the end of the segment on air
+  // breaking news: a new chase cuts in at once, anything else waits for the end of the segment on air, or, in a
+  // long-form piece, PIECE_WAIT seconds and the end of a line. A piece cut into goes on after the news (`held`), from
+  // the line that was cut, or the next.
   const over = !TALK.seg || (TALK.i >= TALK.seg.steps.length && now >= TALK.endT);
-  if (TALK.flash.length && !(TALK.seg && TALK.seg.brk) && !TALK.song && G.time - TALK.brkT > 25 && (over || (TALK.flash.includes('chase') && TALK.chase && !TALK.chase.told))) {
+  const pc = TALK.seg && TALK.seg.piece && TALK.i < TALK.seg.steps.length ? TALK.seg : null;
+  const at = pc ? (TALK.cur >= 0 && now < TALK.lineEnd && pc.steps[TALK.cur].say ? TALK.cur : TALK.i) : 0, piece = pc && pc.steps.slice(at).some(x => x.say) ? pc : null;
+  if (TALK.flash.length && !(TALK.seg && TALK.seg.brk) && !TALK.song && G.time - TALK.brkT > 25
+    && (over || (piece && now >= TALK.endT && G.time - TALK.flashT > PIECE_WAIT) || (TALK.flash.includes('chase') && TALK.chase && !TALK.chase.told))) {
     const b = bulletin();
-    if (b) { cutTalk(); TALK.seg = b; TALK.i = 0; TALK.endT = 0; TALK.bed = ''; TALK.resume = false; TALK.show = b.show; }
+    if (b) {
+      if (piece) TALK.held = { seg: piece, i: at };
+      else if (pc && pc.steps.slice(TALK.i).some(x => x.done)) pieceDone(pc.piece);   // cut after its last line: heard, all the same
+      cutTalk(); TALK.seg = b; TALK.i = 0; TALK.endT = 0; TALK.bed = ''; TALK.resume = false; TALK.show = b.show;
+    }
   }
   if (TALK.song) {   // a request plays (stepRadio plays it): wait for its end
     const sg = TALK.song;
@@ -559,10 +631,15 @@ function stepTalk(st) {
   }
   if (now < TALK.endT) return;
   if (!TALK.seg || TALK.i >= TALK.seg.steps.length) {
-    const after = TALK.seg && TALK.seg.brk;
-    TALK.seg = nextSegment(); TALK.i = 0; TALK.show = TALK.seg.show; TALK.resume = false;
-    if (after) TALK.seg.steps.unshift(...seq(TL('host', 'back')));   // "And we're back.
-    for (const s of TALK.seg.steps) if (s.say) for (const p of s.parts) clipOf(...p);   // decode ahead
+    const after = TALK.seg && TALK.seg.brk, held = after && TALK.held;
+    TALK.held = null;
+    if (held) { TALK.seg = held.seg; TALK.i = held.i; TALK.seg.steps.splice(TALK.i, 0, ...seq(TL('host', 'back'), TL('host', 'resume'))); }   // "And we're back. Now, where were we?"
+    else {
+      TALK.seg = nextSegment(); TALK.i = 0;
+      if (after) TALK.seg.steps.unshift(...seq(TL('host', 'back')));   // "And we're back.
+    }
+    TALK.show = TALK.seg.show; TALK.resume = false;
+    for (const s of TALK.seg.steps.slice(TALK.i, TALK.i + 8)) if (s.say) for (const p of s.parts) clipOf(...p);   // decode ahead (a piece, a few lines at a time)
     if ('mediaSession' in navigator && window.MediaMetadata) try { navigator.mediaSession.metadata = new MediaMetadata({ title: TALK.show, artist: st.name }); } catch (err) { /* no lock-screen title, then */ }
   }
   const s = TALK.seg.steps[TALK.i];
@@ -581,6 +658,7 @@ function stepTalk(st) {
     }
     const nx = TALK.seg.steps[TALK.i + 1];
     TALK.lineEnd = t; TALK.endT = t + (nx && nx.say && nx.say !== s.say ? 0.3 : nx && nx.say ? 0.45 : 0.25);
+    if (TALK.seg.piece) for (const n of TALK.seg.steps.slice(TALK.i + 1, TALK.i + 5)) if (n.say) for (const p of n.parts) clipOf(...p);
   } else if (s.speak) {   // the station computer, in the browser's voice
     const v = compVoice();
     if (v) {
@@ -597,6 +675,8 @@ function stepTalk(st) {
     TALK.song = { t: s.song, s: { t0: radioNow() + 0.2 }, n: ++TALK.songN, hold: null };
     if (TALK.mb) TALK.mb.stop(0.2);
     TALK.bed = ''; TALK.endT = now;
+  } else if (s.done) {   // a piece heard to the end
+    pieceDone(s.done); TALK.endT = now;
   } else if (s.cue) {
     const d = talkCue(s.cue);
     TALK.endT = TALK.lineEnd = now + (s.after != null ? d + s.after : Math.max(0, d - 0.15));   // the voice comes in on the last beat of a sting

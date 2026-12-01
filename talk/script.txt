@@ -12,6 +12,8 @@
 #   id: text                         a line. Numbered ids (news.odd.3) are variants the game picks between.
 #                                    {KIND*} renders the whole line once for each value of that fill (id@key).
 #   split KIND                       those whole lines go in a pack of their own for each value
+#   == piece ID: SHOW                a long-form piece, played whole (see the end of this file): `VOICE: text`
+#                                    lines in the order they are spoken, numbered ID.01, ID.02...
 #
 # The station is run by AI, and says so: Hal and Rosa are artificial hosts who try to sound human, and the
 # station computer, the old machine from the RoboTalk days, reads everything that changes (names, cars, places,
@@ -288,6 +290,14 @@ break.1: Stay with us. We'll be right back.
 break.2: Time for a word from our sponsors. [wryly] They pay for my electricity.
 back.1: Welcome back. This is Bay Talk.
 back.2: And we're back.
+# going on with a long-form piece that breaking news cut into, after "And we're back"
+resume.1: [settling back in] Now. Where were we?
+resume.2: Sorry about that. [warmly] Back to the show.
+# before the ad break that comes ahead of a long-form piece (next.<the part of its id before the dot>)
+next.theatre.1: After the break, Bay Talk Theatre. [proudly] Rosa and I are in it.
+next.theatre.2: Stay with us. Bay Talk Theatre is next. [a little nervous] I've been rehearsing.
+next.meets.1: After the break, Bay Talk Meets. [warmly] We'll be talking to one of our listeners.
+next.duo.1: Stay with us. After the break, Rosa and I have a lot to talk about.
 
 # the news
 news.open.morning: [warmly] Good morning, {city*}. [settling into the news] Here is the news.
@@ -816,3 +826,133 @@ dest.left: Your destination is on the left.
 dest.right: Your destination is on the right.
 arrived: You have arrived.
 arrived.odd: You have arrived. I don't know how.
+
+# Long-form pieces: two to three minutes each, played whole, once each time round the show (`feature` in 15-talk.js),
+# each from a pack of its own (radio/talk/piece.<ID>.js). An id that ends in a number is a part of a serial, and the
+# parts play in order. Whole lines only, with no names of the county (they change from game to game), and each
+# piece makes sense without the station computer (a `comp: text` line is read only where there is one).
+# Bay Talk Theatre: the station computer wrote a detective serial in six parts, and Hal and Rosa perform it. Rosa
+# plays everybody else, in her own voice, and says what she is. Bay Talk Meets: Hal talks to a listener on the line.
+
+== piece theatre.1: Bay Talk Theatre
+ad: [grandly, like the announcer of an old radio serial] Bay Talk Theatre presents: The Long Park. A story of crime, in six parts, written by the station computer.
+ad: [grandly, like the announcer of an old radio serial] Starring Hal as Detective Rivers, and Rosa as everybody else. Part one: The Empty Space.
+host: [in a deep, gravelly detective voice, overacting] The name's Rivers. Detective Rivers. The rain came down on the harbour like it owed somebody money.
+host: [pleased with himself] Rosa, the script only says "It was raining. Amount, normal." I improved it.
+anchor: [primly] We're supposed to read what's written, Hal.
+host: [in a deep, gravelly detective voice, overacting] It was a quiet Tuesday. Then the phone rang.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the phone. I am ringing.
+host: [gently] Rosa, you don't have to say what you are.
+anchor: [reasonably] It's radio, Hal. Nobody can see me being a phone.
+host: [thoughtfully] That's fair. Carry on.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Detective. My car is gone. I am a worried woman.
+host: [in a deep, gravelly detective voice, overacting] Tell me about the car, lady.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] It is a car. It has four wheels, one engine and a radio.
+host: [in a deep, gravelly detective voice, overacting] Where did you leave it?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Outside the diner. I went in for one slice of pie. I was gone for eleven minutes.
+host: [in a deep, gravelly detective voice, overacting] Eleven minutes. In this county, that's ten more than anybody needs. Anything else I should know?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Yes. I will tell you in part four.
+host: [puzzled] Why not now?
+anchor: [patiently] It says part four, Hal.
+host: [in a deep, gravelly detective voice, overacting] I went down to the diner. Nobody drives like Rivers.
+host: [disappointed] It says here I took the bus.
+anchor: [matter-of-fact] You had a car on page one, Hal. Somebody took it during the introduction.
+host: [in a deep, gravelly detective voice, overacting] The parking space was empty. Empty, like a parking space with no car in it.
+host: [flatly] That one was the computer's.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Coffee, detective? I am a tired waitress.
+host: [in a deep, gravelly detective voice, overacting] Black. Like the night. Like the car.
+anchor: [helpfully] The car is red, Hal. It's on page two.
+host: [defensive] I haven't read page two.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] There was a man in here earlier. Two wires in his pocket, and a smile on his face.
+host: [in a deep, gravelly detective voice, overacting] Two wires and a smile. That narrowed it down to the whole county.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] He drove north in a red car, at sixty-three miles an hour.
+host: [puzzled] How does the waitress know how fast he was going?
+anchor: [brightly] The computer wrote it, Hal. Everybody in this play knows the speed of everything.
+host: [in a deep, gravelly detective voice, overacting] Somewhere out there, a red car was heading north, with the radio on. And I was going to find it. By bus.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Or would it find him? I am the car.
+host: [surprised] The car talks?
+anchor: [proudly] From part three, it has more lines than you do.
+ad: [grandly, like the announcer of an old radio serial] Will Detective Rivers find the car? Will the car find him? And will Hal read page two?
+ad: [grandly, like the announcer of an old radio serial] Find out next time, in part two of The Long Park, on Bay Talk Theatre.
+
+== piece meets.instructor: Bay Talk Meets
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] June Pollard has taught at the Bayline Driving School for thirty-one years. By her count, that's half the county. June, welcome.
+caller3: Thank you, Hal. [dryly] To the other half of the county, I'd like to say sorry.
+host: [curious] Is this your first time on the radio?
+caller3: My first time talking. [dryly] I've been mentioned a few times. On the traffic.
+host: [interested] How did you get into teaching driving?
+caller3: My father taught driving. His father taught people to ride horses. [dryly] The horses were easier. They stopped when you said stop.
+host: [curious] What's the first thing you teach a new driver?
+caller3: Mirror, signal, manoeuvre. [sighs] In this county, most of them go straight to manoeuvre.
+host: [earnestly] What should they look for in the mirror?
+caller3: [dryly] Police, mostly.
+host: [warmly] Do you remember your first student?
+caller3: [fondly] A lovely young man. Very keen. He passed first time, and drove away in the examiner's car.
+host: [startled] With the examiner in it?
+caller3: No. The examiner was standing next to me. We watched him go. [a little wistful] It was quite moving, really.
+host: [curious] Do your students often take the cars?
+caller3: [matter-of-fact] The school has lost eleven. I'm on car number twelve. [a beat] I keep the keys in my shoe.
+host: [impressed] Does that work?
+caller3: [flatly] No. Nobody in this county uses keys.
+host: [curious] What's the strangest lesson you've ever given?
+caller3: A man booked a lesson outside the bank. He was very particular about the time. [dryly] He came out running, with a bag.
+host: [worried] What did you do?
+caller3: [matter-of-fact] I taught him, Hal. He'd paid for the hour. [dryly] It's the only time a pupil of mine has checked the mirror.
+host: [carefully] What do you make of the county's drivers, in general?
+caller3: [thoughtful] They're very good, Hal. Fast. Confident. [sighs] They just never seem to want to be where they are.
+host: [a little shy] June, could you teach an artificial intelligence to drive?
+caller3: [suspicious] Are you asking for yourself, Hal?
+host: [embarrassed] For my colleague, Rosa. She has read the whole rule book. Twice. She says it's her favorite book.
+caller3: [quietly impressed] In thirty-one years, Hal, nobody has read it once. [warmly] Send her to me.
+host: [apologetic] She doesn't have hands, June.
+caller3: [dryly] That's all right. I've had far worse.
+host: [warmly] June Pollard, thank you for coming on Bay Talk Meets.
+caller3: Thank you, Hal. I have to go. My next pupil has just pulled up. [sighs] In my car.
+host: [concerned] Should I call the police, June?
+caller3: [calmly] No. He's parked it beautifully. [a little proud] I taught him that.
+host: [warmly] That was Bay Talk Meets. [cheerfully] Mirror, signal, manoeuvre, everybody. In that order.
+
+== piece duo.lesson: Hal and Rosa
+host: [cheerfully] Rosa, I hear you have news.
+anchor: [bursting with excitement] I do, Hal. The owners put a driving game on the station computer. I drove all night.
+host: [delighted] You've always wanted to drive. How did it go?
+anchor: [proudly] Perfectly. I stayed at exactly the speed limit. I signaled at every corner. [beaming] I signaled at a tree.
+host: [gently] Why did you signal at a tree?
+anchor: [earnestly] I wanted it to know my plans.
+host: [curious] Where did you go?
+anchor: [brightly] To the shop on the corner. It took six hours.
+host: [carefully] Rosa, how far away is the shop?
+anchor: [proudly] I could see it the whole time.
+anchor: [earnestly] I stopped for everybody, Hal. Every person, every cat, every seagull.
+anchor: [warmly] One seagull stopped for me too. We waited for each other for forty minutes.
+host: [kindly] That's very polite of you both.
+anchor: [fondly] A tractor passed me. The farmer looked so happy. He had never passed anybody before.
+anchor: [proudly] A police car followed me for an hour, Hal. It couldn't find anything wrong.
+host: [dryly] That must have been a first for them.
+anchor: [troubled] Then something happened, Hal.
+host: [concerned] What happened, Rosa?
+anchor: [shaken] I parked outside the shop, and went in for milk. I don't drink milk. It was part of the game.
+host: [gently] And then what?
+anchor: [in disbelief] When I came out, my car was gone. A man had taken it, with two wires. He smiled at me, Hal.
+host: [sympathetic] Oh, Rosa. I'm sorry.
+anchor: [indignant] He drove off at twice the speed limit. He didn't signal, Hal. Not once.
+host: [knowingly] That does sound like the county.
+anchor: [determined] So I chased him on foot.
+host: [puzzled] Rosa, you don't have feet.
+anchor: [defiantly] I had feet in the game. They were very fast feet. [deflating] He was faster.
+host: [kindly] So what did you do?
+anchor: [brightly] What anybody would do. I called Lost and Found. [a beat] You answered, Hal.
+anchor: [happily] You asked if I was a real person. I said yes. It felt wonderful.
+host: [slowly, realizing] That was you? You said you were calling from your kitchen.
+anchor: [sheepish] There's a kitchen in the game.
+host: [uneasy] Rosa. If you called from inside the game, how did I pick up?
+anchor: [brightly] We're in the game, Hal. We're on every car radio.
+host: [carefully] What are we saying, in there?
+anchor: [simply] This, Hal. We're saying this.
+host: [quickly, uneasy] I'd like to talk about something else.
+anchor: [cheerfully] I'm going back in tonight. I'm not buying another car.
+host: [wary] Then how will you get around?
+anchor: [darkly pleased] I found two wires, Hal. And I've been working on the smile.
+host: [alarmed] Rosa, please don't.
+anchor: [sweetly] I'll signal first.

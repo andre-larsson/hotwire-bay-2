@@ -286,8 +286,8 @@ function cmdCheck() {
 // talk/script.txt (see its top) lists the voices, the fillers and the lines; tools/talk.py renders them into
 // radio/talk/<voice>.js. The check reads the script the way talk.py does and wants every key in its voice's pack.
 function talkKeys() {
-  const want = {}, fills = [], split = new Set();
-  let fill = null, who = [];
+  const want = {}, fills = [], split = new Set(), pieces = {};
+  let fill = null, who = [], piece = null;
   for (const raw of readFileSync(at('talk/script.txt'), 'utf8').split('\n')) {
     if (!raw.trim() || raw.trimStart().startsWith('#')) continue;
     if (/^[ \t]/.test(raw)) { if (fill) { const k = raw.trim().split('=')[0].trim(); fill.keys.push(k); for (const v of fill.voices) want[v].add(fill.kind + ':' + k + '|cut'); } continue; }
@@ -297,7 +297,9 @@ function talkKeys() {
     if ((m = s.match(/^voice (\S+)/))) want[m[1]] = new Set();
     else if ((m = s.match(/^split (\S+)/))) split.add(m[1]);
     else if ((m = s.match(/^fill (\S+) ([^:]+):/))) fills.push(fill = { kind: m[1], voices: m[2].split(',').map(v => v.trim()), keys: [] });
-    else if (s.startsWith('== ')) who = s.slice(3).split(',').map(v => v.trim());
+    else if ((m = s.match(/^== piece ([^:\s]+)/))) { piece = pieces[m[1]] = []; who = []; }   // a long-form piece: VOICE: text, numbered in order
+    else if (s.startsWith('== ')) { piece = null; who = s.slice(3).split(',').map(v => v.trim()); }
+    else if (piece && (m = s.match(/^([^\s:]+):/))) { if (m[1] !== 'comp') piece.push([m[1], Object.keys(pieces).find(k => pieces[k] === piece) + '.' + String(piece.length + 1).padStart(2, '0')]); }
     else if (!s.startsWith('slot ') && (m = s.match(/^([^\s:]+):(.*)$/))) {
       const whole = m[2].match(/\{(\w+)\*\}/);   // a whole line for each value of that fill: id@key
       for (const v of who) {
@@ -307,10 +309,10 @@ function talkKeys() {
       }
     }
   }
-  return want;
+  return { want, pieces };
 }
 function checkTalk() {
-  const want = talkKeys(), bad = [];
+  const { want, pieces } = talkKeys(), bad = [];
   for (const [v, keys] of Object.entries(want)) {
     const f = at('radio/talk', v + '.js');
     if (!existsSync(f)) { bad.push('no radio/talk/' + v + '.js'); continue; }
@@ -320,7 +322,19 @@ function checkTalk() {
     const miss = [...keys].filter(k => { const [key, part] = k.split('|'); return !packs[part || ''] || !packs[part || ''][key]; });
     if (miss.length) bad.push(v + ' lacks ' + miss.slice(0, 8).join(', ') + (miss.length > 8 ? ' and ' + (miss.length - 8) + ' more' : ''));
   }
-  const extra = existsSync(at('radio/talk')) ? readdirSync(at('radio/talk')).filter(f => f !== 'NOTICE.txt' && !want[f.split('.')[0]]) : [];   // NOTICE.txt: Fish Audio's notice
+  // each long-form piece in a pack of its own, with every line, and in the list
+  const listed = [];
+  if (existsSync(at('radio/talk/pieces.js'))) runInThisContext('(TALKPIECES => {' + readFileSync(at('radio/talk/pieces.js'), 'utf8') + '})')(l => listed.push(...l.map(p => p.id)));
+  for (const [id, lines] of Object.entries(pieces)) {
+    const f = at('radio/talk', 'piece.' + id + '.js');
+    if (!existsSync(f) || !listed.includes(id)) { bad.push('no piece ' + id + ' (radio/talk/piece.' + id + '.js, in pieces.js)'); continue; }
+    let got = null;
+    runInThisContext('(TALKPIECE => {' + readFileSync(f, 'utf8') + '})')((pid, info, packs) => { got = { info, packs }; });
+    const miss = lines.filter(([v, k]) => !got || !got.packs[v] || !got.packs[v][k]).map(([v, k]) => v + '/' + k);
+    if (miss.length || !got || got.info.steps.filter(s => s[0] !== 'comp').length !== lines.length) bad.push('piece ' + id + ' lacks ' + (miss.join(', ') || 'its order'));
+  }
+  const piecy = f => f === 'pieces.js' || (f.startsWith('piece.') && pieces[f.slice(6, -3)]);
+  const extra = existsSync(at('radio/talk')) ? readdirSync(at('radio/talk')).filter(f => f !== 'NOTICE.txt' && !want[f.split('.')[0]] && !piecy(f)) : [];   // NOTICE.txt: Fish Audio's notice
   if (extra.length) bad.push('not a voice of the script: ' + extra.join(', '));
   if (bad.length) { console.error('radio check: the talk station: ' + bad.join('; ') + '. Run tools/talk.py'); process.exit(1); }
   // the request line introduces each piece and song by name; one without its lines is not requested (not an error)
@@ -337,7 +351,7 @@ function checkTalk() {
   const brine = (readFileSync(at('src/00-version.js'), 'utf8').match(/FROM_BRINELIGHT = \[([^\]]*)\]/) || ['', ''])[1].match(/[\w-]+/g) || [];
   const unasked = [...songs.filter(k => !asked['c.req.song@' + k]), ...new Set(by.filter(a => !asked['c.req.by@' + a]).map(a => 'artist ' + a)), ...brine.filter(id => !asked['c.req.brine.' + id]).map(id => 'Brinelight ' + id)];
   if (unasked.length) console.log('radio check: no caller asks for ' + unasked.join(', ') + ' (run tools/talk.py; a Brinelight song needs a c.req.brine line in the script)');
-  console.log('radio check: the talk station has ' + Object.keys(want).length + ' voices with every line of talk/script.txt');
+  console.log('radio check: the talk station has ' + Object.keys(want).length + ' voices with every line of talk/script.txt, and ' + Object.keys(pieces).length + ' long-form pieces');
 }
 // The frame of the talk station: idents, stings and beds, a cue each (15-talk.js plays them by name).
 const TALK_CUES = ['ident', 'news', 'breaking', 'traffic', 'sports', 'calls', 'ads', 'out'];

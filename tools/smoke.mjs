@@ -152,6 +152,37 @@ export default async ({ evaluate, sleep }) => {
   check('  talk', await ev(`const s = TALK.seg && TALK.seg.steps[TALK.cur], o = { show: onNow(STATION.talk), line: s && s.say + '/' + s.id, voice: TALK.srcs.length, missing: talkMissing(), music: RADIO.el.paused && !RADIO.mb.state.playing };
     if (!P.veh) o.why = { dead: P.dead && P.deadKind, hp: Math.round(P.hp), heat: G.heat.level, t: +G.time.toFixed(1) };
     if (o.show !== 'The news' || !o.voice || !(o.line || '').endsWith('@' + W.towns[0].name) || o.missing.length || !o.music) throw new Error('talk: ' + JSON.stringify(o)); return o`));
+  // the long-form pieces, with no station computer: the list loads, the next piece loads ahead with every line, and
+  // the serial goes on a part when one is heard to the end. Breaking news cuts in, and the piece goes on after it.
+  await ev(`talkLoad(); return 1`);
+  for (let i = 0; i < 20; i++) { await sleep(250); if (await evaluate('!!(TALK.next && TALK.pieces[TALK.next])')) break; }
+  check('  pieces', await ev(`const id = TALK.next, p = TALK.pieces[id], f = p && SEGMENTS.feature(), says = f ? f.steps.filter(x => x.say).length : 0, lines = p ? p.steps.filter(x => x[0] !== 'comp').length : 0;
+    const o = { list: (TALK.list || []).length, id, show: f && f.show, says, lines, secs: p && p.secs };
+    if (!o.list || !p || !says || says !== lines || f.steps.some(x => x.speak)) throw new Error('pieces: ' + JSON.stringify(o));
+    cutTalk(); TALK.seg = f; TALK.i = 0; TALK.cur = -1; TALK.endT = 0; TALK.song = null; TALK.flash = []; TALK.held = null; window.__piece = f; return o`));
+  for (let i = 0; i < 60; i++) { await sleep(250); if (await evaluate('__piece.steps.filter((x, k) => x.say && k <= TALK.cur).length >= 2')) break; }   // it plays: the sting, then line after line
+  check('    plays', await ev(`const f = __piece, id = f.piece, says = f.steps.map((x, k) => x.say ? k : -1).filter(k => k >= 0), o = { show: TALK.show, cur: TALK.cur, voice: TALK.srcs.length, lines: says.filter(k => k <= TALK.cur).length };
+    if (TALK.seg !== f || o.lines < 2 || !o.voice) throw new Error('piece plays: ' + JSON.stringify(o));
+    const ep0 = Object.assign({}, S.talk.ep), heard0 = S.talk.heard[id] || 0, rest = TALK.list.filter(q => q.id !== id);
+    cutTalk(); TALK.i = f.steps.findIndex(x => x.done); TALK.endT = 0; stepTalk(STATION.talk);
+    const m = seriesOf(id); o.id = id; o.heard = S.talk.heard[id] - heard0; o.ep = m ? S.talk.ep[m[1]] : null; o.next = TALK.next;
+    if (o.heard !== 1 || (m && o.ep !== +m[2]) || (rest.length && (!o.next || o.next === id)) || TALK.pieces[id]) throw new Error('piece heard: ' + JSON.stringify(o));
+    S.talk.ep = ep0; S.talk.heard[id] = heard0; return o`));
+  // a serial that has begun keeps the slot, part after part, though another piece has been heard less
+  check('    in order', await ev(`const list = TALK.list, st = S.talk; TALK.list = [{ id: 'sx.1', show: 'A' }, { id: 'sx.2', show: 'A' }, { id: 'sx.3', show: 'A' }, { id: 'solo', show: 'B' }]; S.talk = { ep: { sx: 1 }, heard: { 'sx.1': 3 } };
+    const o = { begun: [...Array(20)].map(() => pieceNext().id).filter(id => id !== 'sx.2').length };
+    S.talk.ep.sx = 3; S.talk.heard = {}; o.over = new Set([...Array(40)].map(() => pieceNext().id)).size;   // over: back to part one, among the rest
+    TALK.list = list; S.talk = st;
+    if (o.begun || o.over !== 2) throw new Error('serial in order: ' + JSON.stringify(o)); return o`));
+  for (let i = 0; i < 20; i++) { await sleep(250); if (await evaluate('!!(TALK.next && TALK.pieces[TALK.next])')) break; }
+  check('    news', await ev(`const f = SEGMENTS.feature(), i = f.steps.findIndex((x, k) => x.say && k > 4), now = AU.ctx.currentTime, line = f.steps[i].id;
+    TALK.seg = f; TALK.i = i + 1; TALK.cur = i; TALK.lineEnd = now + 3; TALK.endT = now + 3; TALK.song = null; TALK.brkT = -1e9;
+    TALK.chase = { t: G.time, car: carOf(P.veh), pl: talkPlace(P.x, P.y), lv: 2, told: false }; TALK.flash = ['chase']; stepTalk(STATION.talk);
+    const o = { cut: TALK.show, held: TALK.held && TALK.held.i === i };
+    TALK.i = TALK.seg.steps.length; TALK.endT = 0; TALK.flash = []; TALK.chase = null; stepTalk(STATION.talk);
+    const s = TALK.seg.steps; o.back = TALK.seg === f && s[i].say === 'host' && /^back\./.test(s[i].id) && s[i + 1].say === 'host' && /^resume\./.test(s[i + 1].id) && s[i + 2].id === line;
+    cutTalk(); TALK.seg = null; TALK.held = null; TALK.n = 1; TALK.i = 0; TALK.endT = 0;
+    if (o.cut !== 'Breaking news' || !o.held || !o.back) throw new Error('piece and news: ' + JSON.stringify(o)); return o`));
   // the sat-nav: its pack loads, and has every line the game asks for (navMissing)
   await ev(`navLoad(); return 1`); await sleep(800);
   check('sat-nav', await ev(`const m = navMissing(); if (m.length) throw new Error('sat-nav lines missing: ' + m.join(' ')); return { lines: NAV_LINES.length, on: S.satnav }`));

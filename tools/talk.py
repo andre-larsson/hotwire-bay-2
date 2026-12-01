@@ -19,6 +19,12 @@ The script has these kinds of entry (see the top of talk/script.txt):
 The fillers, and the lines with slots they go into, are the fallback for a browser with no English voice (the
 station computer reads names otherwise): they go into <voice>.cut.js.
   == VOICE                                    the lines of a voice follow, one `id: text` per line
+  == piece ID: SHOW                           a long-form piece: `VOICE: text` lines in the order they are spoken,
+                                              numbered ID.01, ID.02... (`comp: text` is the station computer's, read
+                                              only where there is one). Whole lines only. Each piece goes into a pack of
+                                              its own, radio/talk/piece.<ID>.js, with its order, and the list of them
+                                              into radio/talk/pieces.js; a piece with a line that has no take yet is
+                                              left out (with a note), and the voices are written all the same.
 A line is rendered whole, with every {slot} filled by its stand-in, and cut into the pieces between the slots.
 The game plays the pieces with the fillers it picks in between. Kokoro reports how many frames (600 samples at
 24 kHz) each phoneme lasts, which is where the cuts go. A line with {KIND*} is instead rendered whole once for
@@ -60,9 +66,13 @@ CLICK_AT, CLICK_GAP = 0.02, 0.08
 
 
 # ---- the script ----------------------------------------------------------------
+PIECES = {}   # the long-form pieces of the script, by id: {'show', 'steps': [[voice, line id] or ['comp', text]]}, filled by parse
+
+
 def parse(path):
     voices, slots, fills, lines, split = {}, {}, [], [], set()
-    cur, who = None, None
+    cur, who, piece = None, None, None
+    PIECES.clear()
     for n, raw in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
         if not raw.strip() or raw.lstrip().startswith('#'):
             continue
@@ -97,11 +107,31 @@ def parse(path):
                 bad('a fill carrier needs <{}>')
             cur = {'kind': kind, 'voices': [v.strip() for v in vs.split(',')], 'carrier': carrier.strip(), 'values': []}
             fills.append(cur)
+        elif s.startswith('== piece '):
+            pid, _, show = s[9:].partition(':')
+            pid, who = pid.strip(), None
+            if not re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)+', pid) or pid in PIECES:
+                bad('== piece ID: SHOW, with a new id such as theatre.1')
+            piece = PIECES[pid] = {'show': show.strip() or 'Bay Talk', 'steps': []}
         elif s.startswith('== '):
+            piece = None
             who = [w.strip() for w in s[3:].split(',')]
             for w in who:
                 if w not in voices:
                     bad(f'no voice {w}')
+        elif piece is not None:   # a line of a piece: VOICE: text
+            v, _, text = s.partition(':')
+            v, text = v.strip(), text.strip()
+            if v == 'comp' and text:
+                piece['steps'].append(['comp', text])
+                continue
+            if v not in voices or not text:
+                bad('expected VOICE: text in a piece')
+            if re.search(r'\{\w+\*?\}', text):
+                bad('a piece plays whole: no {slots}')
+            lid = f'{pid}.{sum(1 for x in piece["steps"] if x[0] != "comp") + 1:02d}'
+            piece['steps'].append([v, lid])
+            lines.append({'voice': v, 'id': lid, 'text': text, 'n': n, 'piece': pid})
         else:
             if not who:
                 bad('a line before any == VOICE')
@@ -405,11 +435,13 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     tts, lacking = None, []
+    pclips, unmade = {}, {}   # the clips of each piece, by voice; the pieces with lines that have no take yet
     for name, voice in voices.items():
         if args.only and name != args.only:
             continue
         jobs = [('line', l['id'], l['text']) for l in lines if l['voice'] == name]
         part = {l['id']: l['part'] for l in lines if l['voice'] == name and l.get('part')}
+        pieced = {l['id']: l['piece'] for l in lines if l['voice'] == name and l.get('piece')}
         for f in fills:
             if name in f['voices']:
                 jobs += [('fill', f['kind'] + ':' + k, (f['carrier'], spoken)) for k, spoken in f['values']]
@@ -423,6 +455,9 @@ def main():
                 if pick:
                     clips[key] = [drama_clip(pick)]
                     dclips.add(key)
+                    continue
+                if key in pieced and not args.kokoro_missing:   # a piece waits for all its takes, and holds up nothing else
+                    unmade.setdefault(pieced[key], []).append(name + '/' + key)
                     continue
                 if not args.kokoro_missing:
                     lacking.append(name + '/' + key)
@@ -460,6 +495,9 @@ def main():
         lu = lu0
         packs = {}   # file -> its clips: the voice's own, and one for each part (a city)
         for (k, i, p), b in zip(flat, enc):
+            if k in pieced:
+                pclips.setdefault(pieced[k], {}).setdefault(name, {}).setdefault(k, []).append([round(len(p) / SR, 3), b])
+                continue
             packs.setdefault(part.get(k), {}).setdefault(k, []).append([round(len(p) / SR, 3), b])
         for old in OUT.glob(f'{name}.*.js'):
             old.unlink()
@@ -471,11 +509,36 @@ def main():
         secs = sum(len(p) for ps in clips.values() for p in ps) / SR
         print(f'{name}: {len(order)} clips ({len(dclips)} by Drama 3), {secs:.0f} s, {fresh} rendered now, {lu:.1f} LUFS before a gain of {20 * np.log10(gain):+.1f} dB, '
               f'{(OUT / (name + ".js")).stat().st_size / 1024:.0f} kB' + (f' and {len(packs) - 1} packs of their own' if len(packs) > 1 else ''))
+    if not args.only and not lacking:
+        write_pieces(pclips, unmade)
     if lacking:
         sys.exit(f'{len(lacking)} lines have no Drama 3 take yet (such as {", ".join(lacking[:3])}): run tools/talk_drama.py, '
                  'or --kokoro-missing to pack Kokoro in their place. Those voices were not written.')
     if args.preview:
         preview(voices, slots, fills, lines)
+
+
+def write_pieces(pclips, unmade):
+    """Each long-form piece into radio/talk/piece.<id>.js, `TALKPIECE(id, {show, steps, secs}, {voice: clips})`, and the
+    list of those written into radio/talk/pieces.js, `TALKPIECES([{id, show, secs}])`."""
+    for old in OUT.glob('piece.*.js'):
+        old.unlink()
+    made = []
+    for pid, pc in PIECES.items():
+        if pid in unmade:
+            print(f'piece {pid}: not written, {len(unmade[pid])} of its lines have no take yet (such as {unmade[pid][0]}): run tools/talk_drama.py')
+            continue
+        clips = pclips.get(pid, {})
+        secs = round(sum(c[0] for v in clips.values() for cs in v.values() for c in cs) + 0.4 * len(pc['steps']))
+        info = {'show': pc['show'], 'steps': pc['steps'], 'secs': secs}
+        body = ',\n'.join(json.dumps(v) + ': {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(c, separators=(',', ':')) for k, c in sorted(cs.items())) + '\n}' for v, cs in sorted(clips.items()))
+        f = OUT / f'piece.{pid}.js'
+        f.write_text(f'// Bay Talk: the piece "{pid}" (Fish Audio Drama 3), from talk/script.txt by tools/talk.py. Do not edit.\n'
+                     f'TALKPIECE({json.dumps(pid)}, {json.dumps(info, separators=(",", ":"))}, {{\n{body}\n}});\n')
+        made.append({'id': pid, 'show': pc['show'], 'secs': secs})
+        print(f'piece {pid}: {pc["show"]}, {secs // 60}:{secs % 60:02d}, {f.stat().st_size / 1024:.0f} kB')
+    (OUT / 'pieces.js').write_text('// Bay Talk: the long-form pieces, from talk/script.txt by tools/talk.py. Do not edit.\n'
+                                   'TALKPIECES(' + json.dumps(made, separators=(',', ':')) + ');\n')
 
 
 def preview(voices, slots, fills, lines):

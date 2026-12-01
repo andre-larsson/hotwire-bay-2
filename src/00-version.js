@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.28.0';
+const VERSION = '0.29.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.29.0', date: '2026-12-01', items: [
+    'Bay Talk has long-form shows now, two or three minutes each, one each time round: Bay Talk Theatre, a detective serial the station computer wrote and Hal and Rosa perform (badly), Bay Talk Meets, where Hal talks to a listener, and Hal and Rosa with time to talk. Breaking news still cuts in, and the show picks up where it left off.',
+  ] },
   { v: '0.28.0', date: '2026-12-01', items: [
     'Callers on Bay Talk’s Request Line ask for songs by name now: a title, anything by an artist, or “that song from Brinelight where…”. Hal plays what they asked for.',
   ] },

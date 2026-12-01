@@ -48,7 +48,9 @@ SAME = {'colour': 'color', 'colours': 'colors', 'programme': 'program', 'ok': 'o
         'neighbourhood': 'neighborhood', 'neighbourhoods': 'neighborhoods', 'tyres': 'tires', 'tyre': 'tire', 'mr': 'mister',
         'how': 'hal', 'hell': 'hal', 'howl': 'hal', 'hall': 'hal', 'al': 'hal', 'hel': 'hal', 'hello': 'hello',
         # words that sound the same, which whisper cannot tell apart
-        'lyle': 'lisle', 'inquiries': 'enquiries', 'inquiry': 'enquiry', 'peel': 'peal', 'jim': 'gym', 'metal': 'medal', 'than': 'then', 'vaults': 'volts'}
+        'lyle': 'lisle', 'inquiries': 'enquiries', 'inquiry': 'enquiry', 'peel': 'peal', 'jim': 'gym', 'metal': 'medal', 'than': 'then', 'vaults': 'volts',
+        # British spellings whisper may write the American way
+        'manoeuvre': 'maneuver', 'signalled': 'signaled', 'signalling': 'signaling', 'metres': 'meters', 'kilometres': 'kilometers', 'realise': 'realize', 'realised': 'realized'}
 ARTICLES = {'a', 'an', 'the'}
 
 
