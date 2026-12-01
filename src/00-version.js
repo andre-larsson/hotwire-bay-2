@@ -15,7 +15,7 @@ const VERSION = '0.31.0';
 const CHANGELOG = [
   { v: '0.31.0', date: '2026-12-01', items: [
     'Patch Bay 92.1, a new station, plays all the pieces your browser synthesises as it goes: the synthwave that was on Neon, Fugue in Five Lights from Overture and the two odd-meter pieces from Odd Meter.',
-    'Twenty-three new songs: four on Overture 87.7, seven on Neon 88.1, four on Curbside 99.1, six on Odd Meter 103.3 and two on Redline 105.9. Among them Ode to Joyride, a hymn to borrowing cars, and Definitely Human, sung by Bay Talk’s own Hal and Rosa.',
+    'Twenty-four new songs: four on Overture 87.7, seven on Neon 88.1, four on Curbside 99.1, seven on Odd Meter 103.3 and two on Redline 105.9. Among them Ode to Joyride, a hymn to borrowing cars, and Definitely Human, sung by Bay Talk’s own Hal and Rosa.',
     'Brinelight’s songs come round less often, so you hear more of the county’s own.',
   ] },
   { v: '0.30.0', date: '2026-12-01', items: [

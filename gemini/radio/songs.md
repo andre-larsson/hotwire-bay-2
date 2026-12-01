@@ -108,13 +108,13 @@ These songs rested on something the game lacked, and the game has it now (`PLAN.
   octaves), two on Redline (a fuzz bass with no guitar, a post-punk bass tune) and two on Neon (a slapped riff,
   a fretless that answers every line). No `Want:` changed: these stations lack songs, so the queue takes them.
 - 2026-12-01, evening: the user heard every take made so far, the seven dismissed on 2026-11-30 again with the
-  rest, and kept 23: Eight Car Garage (its first take, of 2:54), The Can't-Can't, The Handbrake Dance, The
-  Parking Chorus and Ode to Joyride from the dismissed ones, and Book Me, Curbside, Definitely Human, Eleven Lamp
-  Posts, Lighthouse Girl, Mullet in the Wind, My Heart Is a Scrapyard, No Keys, Round the Buoys, Skeeter Summer,
+  rest, and kept 24: Eight Car Garage (its first take, of 2:54), The Can't-Can't, The Handbrake Dance, The
+  Parking Chorus and Ode to Joyride from the dismissed ones, and Book Me, Curbside, Definitely Human, Double
+  Parked, Eleven Lamp Posts, Lighthouse Girl, Mullet in the Wind, My Heart Is a Scrapyard, No Keys, Round the Buoys, Skeeter Summer,
   Sunflower Samba, The Car Horoscope, This Is My Roof, Two Beams, Your Blinker's Still On and Your Call Is
-  Important to Us. Four were maybes, to keep if a station lacked songs: Midnight Bay Cab and Tail Lights filled
-  Neon, and Lose Them (Then Call Me) and Race the Sun wait in `unheard/dismissed/`, since Curbside and Odd Meter
-  have enough. Twelve takes were skipped, and Bosun is dropped, as the user asked. A skipped song with no
+  Important to Us. Five were maybes, to keep if a station lacked songs: Midnight Bay Cab and Tail Lights filled
+  Neon, and Lose Them (Then Call Me), Race the Sun and G.O.A.T. wait in `unheard/dismissed/`, since Curbside and
+  Odd Meter have enough. Twelve takes were skipped, and Bosun is dropped, as the user asked. A skipped song with no
   `Status:` goes back in the queue when its station lacks songs (three of Redline's are there now). The same
   day the game's musicbox pieces moved to a station of their own, Patch Bay 92.1 (`synth`, `music/synth/`), so a
   station here counts recorded songs only, and Brinelight's songs come round a third as often as the game's
@@ -1942,6 +1942,7 @@ Too slow and you swim home, and that's a fact
 [Hook]
 
 ### goat · G.O.A.T. · Young Spokes
+Note: heard 2026-12-01 and held as a maybe, to keep if a station lacked songs, and Curbside has enough (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: old-school party rap with a funk band and a bicycle bell
 Style: upbeat old-school party hip-hop, 98 BPM, key of G major. A funky bassline, funk guitar, handclaps, a bicycle bell ringing on the beat. A cheerful, energetic male rapper with comic timing, and a crowd shouting the hook. Clean lyrics, no swearing.
 Hook: A bicycle bell rings twice, alone, and the funk bass jumps in. The crowd spells "G-O-A-T" as four hard shouts on the beat, with a hand clap on each letter, and the bell rings twice in the gap after each hook. The verses ride on bass, claps and scratchy funk guitar, and the band stops for the last word of each verse. In the bridge the crowd answers "It's the Goat!" louder each time over drums alone. The last hook adds a horn section, and the song ends on two rings of the bell.
@@ -2438,6 +2439,7 @@ Got a soft-close door, and a car I didn't earn
 [Spoken] Smooth. ...That's the police behind us, isn't it. ...Hold on to your drink.
 
 ### double-parked · Double Parked · The Slap Committee
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: funk-fusion instrumental, slap bass, clavinet and horns, with a bar that trips
 Style: tight funk-fusion instrumental, 104 BPM, key of E minor, in 4/4 with one bar of 7/8 at the end of each phrase that trips the groove up. A popping slap bass up front, a clavinet, a dry, cracking snare, a wah guitar, and a punchy horn section of trumpet, tenor saxophone and trombone. Virtuoso players, every note short and tight.
 Hook: The slap bass plays the main riff alone for four bars, then the snare cracks once and the band lands on it together. The horns state the theme: a short, cheeky five-note phrase, repeated and answered a step higher. The 7/8 bar comes with a unison stop, like stepping off a kerb. Solos: the clavinet, then a muted trumpet, then the slap bass with the band hitting stabs behind it. The band strips down to bass and hi-hat alone, builds, and the last theme comes back with the horns an octave higher, ending on one unison stab.
