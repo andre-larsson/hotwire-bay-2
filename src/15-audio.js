@@ -187,12 +187,22 @@ function carStation(v) {
 // Where a music station is now: its piece (`t`), how far into it (`pos`), and the turn (`n`). `t0` is when the
 // current piece began, on radioNow. While you listen, the song or the score itself keeps the clock.
 const trackUrl = t => 'radio/' + t.st + '/' + t.id + '.mp3';
-// Brinelight's songs (FROM_BRINELIGHT) come round less often than the game's own, which the user asked for: each is
-// in a turn of its station's list BRINE_ODDS of the time, and among the songs the Request Line picks from as often.
-const BRINE_ODDS = 1 / 3;
-function lessBrine(list) {
-  const a = list.filter(t => !FROM_BRINELIGHT.includes(t.id) || Math.random() < BRINE_ODDS);
-  return a.length ? a : list.slice();
+// Brinelight's songs (FROM_BRINELIGHT) are very occasional bonus songs, which the user asked for. A turn of a station
+// is its own pieces, shuffled, and after each one a Brinelight song of that station follows BRINE_ODDS of the time:
+// about one song in twenty, however many it has. A station with none of its own plays them as they are. The Request
+// Line asks for one of them as often (bonusOrOwn).
+const BRINE_ODDS = 0.05;
+const isBrine = t => FROM_BRINELIGHT.includes(t.id);
+function stationRound(list, last) {
+  const own = list.filter(t => !isBrine(t)), bonus = shuffled(list.filter(isBrine)), out = [];
+  if (!own.length) return shuffled(list, last);
+  for (const t of shuffled(own, last)) { out.push(t); if (bonus.length && Math.random() < BRINE_ODDS) out.push(bonus.pop()); }
+  return out;
+}
+// The songs a request picks from: one of Brinelight's, BRINE_ODDS of the time, else the game's own.
+function bonusOrOwn(list) {
+  const b = list.filter(isBrine), own = list.filter(t => !isBrine(t));
+  return b.length && (!own.length || Math.random() < BRINE_ODDS) ? b : own;
 }
 function shuffled(list, last) {
   const a = list.slice();
@@ -205,12 +215,12 @@ function nowOn(key) {
   if (!list.length) return null;
   const now = radioNow();
   let s = RADIO.sched[key];
-  if (!s) { s = RADIO.sched[key] = { order: shuffled(lessBrine(list)), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = now - Math.random() * s.order[0].d * 0.7; }   // the first time: tune in partway through
+  if (!s) { s = RADIO.sched[key] = { order: stationRound(list), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = now - Math.random() * s.order[0].d * 0.7; }   // the first time: tune in partway through
   let t = s.order[s.i];
   while (t.bad || now - s.t0 > t.d + REC_GAP) {
     if (!t.bad) s.t0 += t.d + REC_GAP;
     s.n++;
-    if (++s.i >= s.order.length) { s.order = shuffled(lessBrine(list), t); s.i = 0; }
+    if (++s.i >= s.order.length) { s.order = stationRound(list, t); s.i = 0; }
     t = s.order[s.i];
   }
   return { s, t, pos: now - s.t0, slot: key + ':' + s.g + ':' + s.n };

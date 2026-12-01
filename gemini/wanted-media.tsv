@@ -2,11 +2,5 @@
 # One song for each station that lacks any in turn, the one with the fewest songs of its own first. Each song lands in radio/unheard/.
 # refused 2026-12-01 https://gemini.google.com/app/43d8ab5393750f88	radio/unheard/girl-you-stole-my-car.mp3	@radio/girl-you-stole-my-car/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
 # late 2026-12-01 https://gemini.google.com/app/50a4f814bb93585c	radio/unheard/back-of-the-bayliner.mp3	@radio/back-of-the-bayliner/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/this-one-goes-out.mp3	@radio/this-one-goes-out/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/closed-for-repair.mp3	@radio/closed-for-repair/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/who-is-that.mp3	@radio/who-is-that/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/six-seconds.mp3	@radio/six-seconds/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/theme-from-harbour-patrol.mp3	@radio/theme-from-harbour-patrol/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/searchlight-saga.mp3	@radio/searchlight-saga/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/i-park.mp3	@radio/i-park/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
 radio/unheard/lamps-in-the-road.mp3	@radio/lamps-in-the-road/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import

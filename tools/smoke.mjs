@@ -127,12 +127,15 @@ export default async ({ evaluate, sleep }) => {
   check('radio', await ev(`window.__n0 = TRACKS.length; for (const s of STATIONS) if (!s.talk) for (const k of [1, 2]) TRACKS.push({ st: s.key, id: '../../tools/radio-test', title: s.key + ' ' + k, by: 'Test', d: 3 });
     const air = onAir().map(s => s.key), share = (type, key) => { let c = 0; for (let i = 0; i < 600; i++) if (carStation({ type, radio: '' }).key === key) c++; return +(c / 600).toFixed(2); };
     const o = { air: air.length, truck: share('truck', 'country'), tractor: share('tractor', 'country'), taxi: share('taxi', 'fusion'), superCountry: share('super', 'country') };
-    const bt = { id: FROM_BRINELIGHT[0] }, own = { id: 'own' }; let nb = 0; for (let i = 0; i < 900; i++) if (lessBrine([bt, own]).includes(bt)) nb++; o.brine = +(nb / 900).toFixed(2);   // Brinelight's songs in about a third of the turns
+    const own = [...Array(10)].map((_, i) => ({ id: 'own' + i })), bl = FROM_BRINELIGHT.slice(0, 3).map(id => ({ id })); let nb = 0, n = 0, rq = 0;   // Brinelight's songs: a bonus, about one in twenty
+    for (let i = 0; i < 400; i++) { const r = stationRound(own.concat(bl)); n += r.length; nb += r.filter(isBrine).length; }
+    for (let i = 0; i < 2000; i++) if (isBrine(bonusOrOwn(own.concat(bl))[0])) rq++;
+    o.brine = +(nb / n).toFixed(3); o.req = +(rq / 2000).toFixed(3); o.onlyBrine = stationRound(bl).length;
     if (P.veh) h.exitVehicle(); clearStreets(); G.heat.v = 0; G.heat.level = 0; G.arrest = 0; const f = W.districts[W.starter].fronts[3]; P.x = f.rx; P.y = f.ry;   // no heat left from the dive test
     const v = h.makeVehicle('sedan', P.x, P.y, 0, {}); v.hp = v.maxHp = 1e6; v.owned = true; h.enterVehicle(v); const s0 = v.radio, seen = []; for (let i = 0; i < air.length; i++) { nextStation(true); seen.push(v.radio); }
     o.dial = new Set(seen).size; o.round = v.radio === s0; o.kept = carRecord(v).radio === v.radio;
     RADIO.sched.hiphop = { order: TRACKS.filter(t => t.st === 'hiphop' && t.by === 'Test'), i: 0, n: 0, t0: radioNow(), g: 'test' }; v.radio = 'hiphop'; o.song = onNow(STATION.hiphop);
-    if (o.air !== STATIONS.length || o.truck < 0.4 || o.tractor < 0.6 || o.taxi < 0.3 || o.superCountry > 0.05 || o.dial !== o.air || !o.round || !o.kept || o.song !== 'hiphop 1' || !(o.brine > 0.25 && o.brine < 0.42)) throw new Error('radio: ' + JSON.stringify(o)); return o`));
+    if (o.air !== STATIONS.length || o.truck < 0.4 || o.tractor < 0.6 || o.taxi < 0.3 || o.superCountry > 0.05 || o.dial !== o.air || !o.round || !o.kept || o.song !== 'hiphop 1' || !(o.brine > 0.03 && o.brine < 0.07 && o.req > 0.03 && o.req < 0.075 && o.onlyBrine === 3)) throw new Error('radio: ' + JSON.stringify(o)); return o`));
   await sleep(1200);
   check('  plays', await ev(`const e = RADIO.el, o = { src: (e && e.src || '').split('/').pop(), playing: !!e && !e.paused, at: e ? +e.currentTime.toFixed(1) : 0, song: RADIO.cur && RADIO.cur.title };
     if (!o.playing || o.src !== 'radio-test.mp3' || !(o.at > 0) || o.song !== 'hiphop 1') throw new Error('not playing: ' + JSON.stringify(o)); return o`));
@@ -218,14 +221,15 @@ export default async ({ evaluate, sleep }) => {
     TALK.seg = { show: 'Request Line', steps: [{ song: t }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0;
     if (!o.song || !o.intro) throw new Error('request: ' + JSON.stringify(o)); return o`));
   // callers ask by name, by artist, or for a Brinelight song by what it is about, and get what they asked for
-  check('    by name', await ev(`const key = t => t.st + '/' + t.id, seen = { song: 0, by: 0, brine: 0 }, bad = [], keep = TALK.recent.slice(), seg = TALK.seg;
-    for (let i = 0; i < 60; i++) {
+  check('    by name', await ev(`const key = t => t.st + '/' + t.id, seen = { song: 0, by: 0, brine: 0 }, bad = [], keep = TALK.recent.slice(), seg = TALK.seg, pick = bonusOrOwn;
+    for (let i = 0; i < 90; i++) {
+      if (i === 60) window.bonusOrOwn = l => { const b = l.filter(isBrine); return b.length ? b : l; };   // Brinelight's are a rare bonus: the last 30 ask for them only
       const r = SEGMENTS.request(), ask = r.steps.find(x => x.say && /^c\.req\.(song@|by@|brine\.)/.test(x.id)), s = r.steps.find(x => x.song);
       if (!ask || !s) continue;
       const t = s.song, k = ask.id.startsWith('c.req.song@') ? 'song' : ask.id.startsWith('c.req.by@') ? 'by' : 'brine'; seen[k]++;
       if (ask.id !== (k === 'song' ? 'c.req.song@' + key(t) : k === 'by' ? 'c.req.by@' + slugOf(t.by) : 'c.req.brine.' + t.id)) bad.push(ask.id + ' got ' + key(t));
     }
-    TALK.recent.length = 0; TALK.recent.push(...keep); TALK.seg = seg;
+    TALK.recent.length = 0; TALK.recent.push(...keep); TALK.seg = seg; window.bonusOrOwn = pick;
     if (!seen.song || !seen.by || !seen.brine || bad.length) throw new Error('by name: ' + JSON.stringify({ seen, bad })); return seen`));
   await sleep(1200);
   check('    plays', await ev(`const e = RADIO.el, o = { src: (e.src || '').split('/').pop(), playing: !e.paused, now: onNow(STATION.talk), song: !!TALK.song };

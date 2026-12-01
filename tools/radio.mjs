@@ -147,13 +147,13 @@ function cmdPrompts() {
   console.log('prompts: ' + gem.length + ' Gemini songs, ' + wanted.length + ' of them to try, ' + todo.length + ' in the queue. Copy them from ' + at('gemini/radio/prompts.html'));
 }
 
-// What each station has on the air (recorded songs and musicbox pieces) against what it wants (`Want:`), and the
-// songs still to try for it.
+// What each station has on the air (its own recorded songs and musicbox pieces: Brinelight's are bonus songs, heard
+// now and then, and do not count) against what it wants (`Want:`), and the songs still to try for it.
 function need(stations, songs) {
   return stations.map(st => {
     const mine = songs.filter(s => s.st === st.key), kept = mine.filter(s => existsSync(at(outRel(s))));
     const dir = join(MUSIC, st.key), scores = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.scrim')).length : 0;
-    const on = kept.length + scores, want = Math.max(st.want, on);
+    const on = kept.filter(s => !s.source).length + scores, want = Math.max(st.want, on);
     return { st, kept, scores, on, want, lack: want - on, tries: mine.filter(s => !s.source && !s.status && !kept.includes(s)), spare: mine.filter(s => s.status === 'spare' && !kept.includes(s)) };
   });
 }

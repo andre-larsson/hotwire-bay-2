@@ -108,20 +108,23 @@ These songs rested on something the game lacked, and the game has it now (`PLAN.
   octaves), two on Redline (a fuzz bass with no guitar, a post-punk bass tune) and two on Neon (a slapped riff,
   a fretless that answers every line). No `Want:` changed: these stations lack songs, so the queue takes them.
 - 2026-12-01, evening: the user heard every take made so far, the seven dismissed on 2026-11-30 again with the
-  rest, and kept 24: Eight Car Garage (its first take, of 2:54), The Can't-Can't, The Handbrake Dance, The
+  rest, and kept 25 (G.O.A.T. the last, below): Eight Car Garage (its first take, of 2:54), The Can't-Can't, The Handbrake Dance, The
   Parking Chorus and Ode to Joyride from the dismissed ones, and Book Me, Curbside, Definitely Human, Double
   Parked, Eleven Lamp Posts, Lighthouse Girl, Mullet in the Wind, My Heart Is a Scrapyard, No Keys, Round the Buoys, Skeeter Summer,
   Sunflower Samba, The Car Horoscope, This Is My Roof, Two Beams, Your Blinker's Still On and Your Call Is
   Important to Us. Five were maybes, to keep if a station lacked songs: Midnight Bay Cab and Tail Lights filled
-  Neon, and Lose Them (Then Call Me), Race the Sun and G.O.A.T. wait in `unheard/dismissed/`, since Curbside and
-  Odd Meter have enough. Twelve takes were skipped, and Bosun is dropped, as the user asked. A skipped song with no
+  Neon, and Lose Them (Then Call Me), Race the Sun and G.O.A.T. waited in `unheard/dismissed/`, since Curbside and
+  Odd Meter had enough. Twelve takes were skipped, and Bosun is dropped, as the user asked. A skipped song with no
   `Status:` goes back in the queue when its station lacks songs (three of Redline's are there now). The same
   day the game's musicbox pieces moved to a station of their own, Patch Bay 92.1 (`synth`, `music/synth/`), so a
-  station here counts recorded songs only, and Brinelight's songs come round a third as often as the game's
-  own (`BRINE_ODDS` in `src/15-audio.js`).
+  station here counts recorded songs only. Later the user asked for Brinelight's songs to be very occasional bonus
+  songs, about one song in twenty (`BRINE_ODDS` in `src/15-audio.js`), so a station counts its own songs only,
+  and Redline, with two beside Brinelight's seven, lacks the most. Curbside, with six of its own, lacked one,
+  and G.O.A.T. filled it, as the user had asked.
 
 - `## key · Station name` starts a station. `Genre:` is how the prompt names its music. `Want:` is how many
-  songs the station should have on the air: the page shows what it lacks.
+  songs of its own the station should have on the air (Brinelight's are bonus songs and do not count): the page
+  shows what it lacks.
 - `### id · Title · Artist` starts a song. The id is the file name. The artist is fictional and only shown in the game.
 - `Source:` takes a finished song from a file (Brinelight's songs) instead of making one with Gemini.
 - `Approach:` is one line on what this song tries that the others on its station do not. The page shows it.
@@ -1942,7 +1945,7 @@ Too slow and you swim home, and that's a fact
 [Hook]
 
 ### goat · G.O.A.T. · Young Spokes
-Note: heard 2026-12-01 and held as a maybe, to keep if a station lacked songs, and Curbside has enough (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Note: kept 2026-12-01, the first take, made through gemini-gen. The user held it as a maybe, to keep if a station lacked songs: Curbside lacked one once Brinelight's songs stopped counting.
 Approach: old-school party rap with a funk band and a bicycle bell
 Style: upbeat old-school party hip-hop, 98 BPM, key of G major. A funky bassline, funk guitar, handclaps, a bicycle bell ringing on the beat. A cheerful, energetic male rapper with comic timing, and a crowd shouting the hook. Clean lyrics, no swearing.
 Hook: A bicycle bell rings twice, alone, and the funk bass jumps in. The crowd spells "G-O-A-T" as four hard shouts on the beat, with a hand clap on each letter, and the bell rings twice in the gap after each hook. The verses ride on bass, claps and scratchy funk guitar, and the band stops for the last word of each verse. In the bridge the crowd answers "It's the Goat!" louder each time over drums alone. The last hook adds a horn section, and the song ends on two rings of the bell.

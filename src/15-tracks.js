@@ -37,6 +37,7 @@ const TRACKS = [
   { st: "rock", id: "down-on-the-chain", title: "Down on the Chain", by: "Wild Peal", d: 178.2 },
   { st: "neon", id: "lighthouse-girl", title: "Lighthouse Girl", by: "The Shoulder Pads", d: 179.4 },
   { st: "country", id: "helicopter-blues", title: "Helicopter Blues", by: "Big Mama Mudflap", d: 175.4 },
+  { st: "hiphop", id: "goat", title: "G.O.A.T.", by: "Young Spokes", d: 176.3 },
   { st: "fusion", id: "eleven-lamp-posts", title: "Eleven Lamp Posts", by: "The Clutch Brothers", d: 176.8 },
   { st: "rock", id: "the-toll-of-the-sunken-stair", title: "The Toll of the Sunken Stair", by: "Bellwether", d: 176.1 },
   { st: "fusion", id: "your-call-is-important", title: "Your Call Is Important to Us", by: "The Lobby Quartet", d: 167.3 },
