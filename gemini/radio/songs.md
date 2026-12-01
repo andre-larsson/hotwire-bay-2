@@ -1799,6 +1799,7 @@ Return your cars, kids. Eventually.
 Approach: sun-baked West Coast G-funk, a whining synth lead all through, and a rapper who rides the bus like it is a lowrider
 Style: sun-baked early-1990s West Coast G-funk, 92 BPM, key of F minor. A high, whining portamento synth lead that slides between its notes, a deep rolling synth bass, a crisp drum machine with a fat clap, a funky wah guitar, a Rhodes, female backing singers. A swaggering male rapper with clear diction and comic timing, and a soulful sung chorus. Clean lyrics, no swearing.
 Hook: The whining synth lead plays one long, sliding melody from the first bar to the last, over the verses and the chorus alike. The chorus is "Back of the Bayliner", sung by the women on a rising line, and a bright two-note bell, "ding-ding", the bell of the bus, answers it each time. The beat drops out for the last line of each verse, so the punchline lands alone. The synth lead takes the solo over the full groove. It ends on the bell, ringing twice.
+Note: Sent twice through the queue on 2026-12-01: each time Gemini showed "Generating your track" for over ten minutes, then dropped the whole chat, with no track and no message. Every other song of those runs came through.
 
 [Intro]
 [Spoken] Yeah. Seat forty-two. Back row, by the window. You know how I roll. ...Every twenty minutes. Mostly.

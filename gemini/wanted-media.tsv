@@ -1,12 +1,4 @@
 # Wanted media for Gemini, written by `node tools/radio.mjs prompts` from gemini/radio/songs.md. Run with the gemini-gen skill: queue gemini/wanted-media.tsv
 # One song for each station that lacks any in turn, the one with the fewest songs of its own first. Each song lands in radio/unheard/.
 # refused 2026-12-01 https://gemini.google.com/app/43d8ab5393750f88	radio/unheard/girl-you-stole-my-car.mp3	@radio/girl-you-stole-my-car/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/vacancy.mp3	@radio/vacancy/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/two-beams.mp3	@radio/two-beams/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/no-keys.mp3	@radio/no-keys/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/book-me.mp3	@radio/book-me/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/the-car-horoscope.mp3	@radio/the-car-horoscope/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/back-of-the-bayliner.mp3	@radio/back-of-the-bayliner/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/exact-change.mp3	@radio/exact-change/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/definitely-human.mp3	@radio/definitely-human/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
-radio/unheard/moth.mp3	@radio/moth/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
+# late 2026-12-01 https://gemini.google.com/app/50a4f814bb93585c	radio/unheard/back-of-the-bayliner.mp3	@radio/back-of-the-bayliner/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
