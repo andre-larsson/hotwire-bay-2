@@ -391,7 +391,7 @@ const SEGMENTS = {
     const H = b => TL('host', b), host = TALK.packs.host || {}, key = t => t.st + '/' + t.id;
     const all = SCORES.filter(p => !p.bad).concat(TRACKS.filter(t => !t.bad)).filter(t => host['song.in@' + key(t)] || compVoice());
     if (!all.length) return { show: 'Request Line', steps: [] };
-    const fresh = all.filter(t => !TALK.recent.includes('song/' + key(t))), pool = fresh.length ? fresh : all;
+    const fresh = all.filter(t => !TALK.recent.includes('song/' + key(t))), pool = lessBrine(fresh.length ? fresh : all);   // fewer of Brinelight's
     const asker = id => CALLERS.find(c => TALK.packs[c] && TALK.packs[c][id]), asks = [];
     for (const t of pool) for (const [id, reply] of [['c.req.song@' + key(t), 'req.song'], ['c.req.by@' + slugOf(t.by), 'req.by'], FROM_BRINELIGHT.includes(t.id) ? ['c.req.brine.' + t.id, 'req.brine'] : []]) {
       const c = id && asker(id);

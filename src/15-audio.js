@@ -110,14 +110,15 @@ function stepAudio() {
 setInterval(() => { if (document.hidden && AU.ctx) stepAudio(); }, 200);
 
 // ---- car radio ---------------------------------------------------------------
-// Seven stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
-// (SCORES, in 15-scores.js, from music/<key>/<id>.scrim) and recorded songs (TRACKS, radio/<key>/<id>.mp3, listed
-// in 15-tracks.js), one after another on the game clock, whether anybody listens or not, so you tune in partway
-// through. Bay Talk puts a show together from recorded voices and the browser's speech instead (15-talk.js), and
+// Eight stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
+// (SCORES, in 15-scores.js, from music/<key>/<id>.scrim, all of them on Patch Bay) or recorded songs (TRACKS,
+// radio/<key>/<id>.mp3, listed in 15-tracks.js), one after another on the game clock, whether anybody listens or
+// not, so you tune in partway through. Bay Talk puts a show together from recorded voices and the browser's speech instead (15-talk.js), and
 // plays a song of the other stations on request. A station with nothing to play is off the air.
 const STATIONS = [
   { key: 'classical', name: 'Overture 87.7', genre: 'Classics, played for laughs' },
   { key: 'neon', name: 'Neon 88.1', genre: 'Synthwave and the eighties' },
+  { key: 'synth', name: 'Patch Bay 92.1', genre: 'Synthesised instrumentals' },
   { key: 'country', name: 'Gravel 97.3', genre: 'Country and blues' },
   { key: 'hiphop', name: 'Curbside 99.1', genre: 'Hip-hop and pop' },
   { key: 'fusion', name: 'Odd Meter 103.3', genre: 'Jazz fusion' },
@@ -132,28 +133,28 @@ for (const s of STATIONS) STATION[s.key] = s;
 const RADIO_MIX = {
   compact:   { hiphop: 3, neon: 1.5, rock: 1.5, talk: 1, country: 0.5 },
   sedan:     { rock: 2, talk: 2, hiphop: 1.5, classical: 1, country: 1, fusion: 1, neon: 1 },
-  taxi:      { fusion: 4, talk: 2, classical: 1.5 },
-  sports:    { neon: 3.5, hiphop: 2, rock: 2 },
+  taxi:      { fusion: 4, talk: 2, classical: 1.5, synth: 1 },
+  sports:    { neon: 3.5, hiphop: 2, rock: 2, synth: 1.5 },
   muscle:    { rock: 5, country: 1, hiphop: 1 },
-  super:     { neon: 3, hiphop: 3, classical: 1.5 },
+  super:     { neon: 3, hiphop: 3, classical: 1.5, synth: 1 },
   suv:       { rock: 2, country: 2, hiphop: 1.5, talk: 1 },
   buggy:     { rock: 3, neon: 2, hiphop: 1.5 },
   pickup:    { country: 5, rock: 1.5, talk: 1 },
   van:       { talk: 2.5, country: 2, rock: 2, hiphop: 1 },
   truck:     { country: 6, talk: 2, rock: 1 },
-  bus:       { talk: 2, classical: 2, fusion: 1.5, hiphop: 1 },
+  bus:       { talk: 2, classical: 2, fusion: 1.5, hiphop: 1, synth: 1 },
   tractor:   { country: 8, talk: 1.5, classical: 0.5 },
   police:    { talk: 2, classical: 2, rock: 1.5, country: 1 },
-  pursuit:   { rock: 2, neon: 2, classical: 2 },
+  pursuit:   { rock: 2, neon: 2, classical: 2, synth: 1.5 },
   swat:      { rock: 3, classical: 1.5, neon: 1 },
-  ecity:     { hiphop: 3, neon: 2, fusion: 1, talk: 1 },
-  esedan:    { neon: 3, fusion: 2, classical: 1, hiphop: 1 },
+  ecity:     { hiphop: 3, neon: 2, synth: 2, fusion: 1, talk: 1 },
+  esedan:    { neon: 3, synth: 2.5, fusion: 2, classical: 1, hiphop: 1 },
   epickup:   { country: 2, hiphop: 1.5, rock: 1, talk: 1 },
-  bike:      { neon: 3, rock: 2, hiphop: 2 },
+  bike:      { neon: 3, rock: 2, hiphop: 2, synth: 1 },
   cruiser:   { rock: 3, country: 3 },
   dirtbike:  { rock: 3, hiphop: 2, neon: 1 },
   scooter:   { hiphop: 3, neon: 2 },
-  escooter:  { hiphop: 3, neon: 2 },
+  escooter:  { hiphop: 3, neon: 2, synth: 2 },
   skiff:     { country: 3, talk: 2 },
   speedboat: { rock: 2, hiphop: 2, neon: 2 },
   jetski:    { hiphop: 3, neon: 1.5 },
@@ -186,6 +187,13 @@ function carStation(v) {
 // Where a music station is now: its piece (`t`), how far into it (`pos`), and the turn (`n`). `t0` is when the
 // current piece began, on radioNow. While you listen, the song or the score itself keeps the clock.
 const trackUrl = t => 'radio/' + t.st + '/' + t.id + '.mp3';
+// Brinelight's songs (FROM_BRINELIGHT) come round less often than the game's own, which the user asked for: each is
+// in a turn of its station's list BRINE_ODDS of the time, and among the songs the Request Line picks from as often.
+const BRINE_ODDS = 1 / 3;
+function lessBrine(list) {
+  const a = list.filter(t => !FROM_BRINELIGHT.includes(t.id) || Math.random() < BRINE_ODDS);
+  return a.length ? a : list.slice();
+}
 function shuffled(list, last) {
   const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -197,12 +205,12 @@ function nowOn(key) {
   if (!list.length) return null;
   const now = radioNow();
   let s = RADIO.sched[key];
-  if (!s) { s = RADIO.sched[key] = { order: shuffled(list), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = now - Math.random() * s.order[0].d * 0.7; }   // the first time: tune in partway through
+  if (!s) { s = RADIO.sched[key] = { order: shuffled(lessBrine(list)), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = now - Math.random() * s.order[0].d * 0.7; }   // the first time: tune in partway through
   let t = s.order[s.i];
   while (t.bad || now - s.t0 > t.d + REC_GAP) {
     if (!t.bad) s.t0 += t.d + REC_GAP;
     s.n++;
-    if (++s.i >= s.order.length) { s.order = shuffled(list, t); s.i = 0; }
+    if (++s.i >= s.order.length) { s.order = shuffled(lessBrine(list), t); s.i = 0; }
     t = s.order[s.i];
   }
   return { s, t, pos: now - s.t0, slot: key + ':' + s.g + ':' + s.n };

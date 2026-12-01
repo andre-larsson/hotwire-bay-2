@@ -63,19 +63,20 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   Patrols are rare until you give them a reason.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
-- **Car radio.** Seven stations, and every vehicle has its own on, picked by
-  its kind: the cab has its favourite, a sports car another. Rap on Curbside
-  99.1, jazz fusion on Odd Meter 103.3, sea metal on Redline 105.9 (all three
-  with songs from [Brinelight](https://andre-larsson.github.io/brinelight/)), synthwave and
-  eighties metal on Neon 88.1, and Bay Talk 1090 AM, the county's first station run
+- **Car radio.** Eight stations, and every vehicle has its own on, picked by
+  its kind: the cab has its favourite, a sports car another. Classics played for
+  laughs on Overture 87.7, synthwave and the eighties on Neon 88.1, instrumentals
+  that your browser synthesises as they play on Patch Bay 92.1, country and blues
+  on Gravel 97.3, hip-hop and pop on Curbside 99.1, jazz fusion on Odd Meter 103.3,
+  rock and metal on Redline 105.9 (the last three with a few songs from
+  [Brinelight](https://andre-larsson.github.io/brinelight/)), and Bay Talk 1090 AM, the county's first station run
   entirely by artificial intelligence: the news, traffic and weather, sports, a call-in
   about stolen cars, a request line that plays the other stations' songs, and adverts,
   with jingles and stings. The hosts and callers are voices made with
   [Fish Audio](https://fish.audio/) Drama 3 (Built with Fish Audio), and the station computer reads the
   details in your browser's own voice. It talks about what you do: a police chase breaks
   into the show with your car's colour, model, speed and where you are, the sports desk
-  has your race results and medals, and the owner of the car you are driving may call in.
-  Country and the classics come on the air as their songs are recorded. `R`,
+  has your race results and medals, and the owner of the car you are driving may call in. `R`,
   or a click on the station name in the car box, moves up the dial.
 - **Your own character.** Build, skin, hair, headwear, top, trousers and
   shoes, chosen in a wardrobe with a portrait of the result. It is free to

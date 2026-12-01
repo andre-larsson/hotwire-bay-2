@@ -107,9 +107,21 @@ These songs rested on something the game lacked, and the game has it now (`PLAN.
   walking bass and nothing else, a bass through an envelope filter), two on Curbside (a bass that talks, popped
   octaves), two on Redline (a fuzz bass with no guitar, a post-punk bass tune) and two on Neon (a slapped riff,
   a fretless that answers every line). No `Want:` changed: these stations lack songs, so the queue takes them.
+- 2026-12-01, evening: the user heard every take made so far, the seven dismissed on 2026-11-30 again with the
+  rest, and kept 23: Eight Car Garage (its first take, of 2:54), The Can't-Can't, The Handbrake Dance, The
+  Parking Chorus and Ode to Joyride from the dismissed ones, and Book Me, Curbside, Definitely Human, Eleven Lamp
+  Posts, Lighthouse Girl, Mullet in the Wind, My Heart Is a Scrapyard, No Keys, Round the Buoys, Skeeter Summer,
+  Sunflower Samba, The Car Horoscope, This Is My Roof, Two Beams, Your Blinker's Still On and Your Call Is
+  Important to Us. Four were maybes, to keep if a station lacked songs: Midnight Bay Cab and Tail Lights filled
+  Neon, and Lose Them (Then Call Me) and Race the Sun wait in `unheard/dismissed/`, since Curbside and Odd Meter
+  have enough. Twelve takes were skipped, and Bosun is dropped, as the user asked. A skipped song with no
+  `Status:` goes back in the queue when its station lacks songs (three of Redline's are there now). The same
+  day the game's musicbox pieces moved to a station of their own, Patch Bay 92.1 (`synth`, `music/synth/`), so a
+  station here counts recorded songs only, and Brinelight's songs come round a third as often as the game's
+  own (`BRINE_ODDS` in `src/15-audio.js`).
 
 - `## key · Station name` starts a station. `Genre:` is how the prompt names its music. `Want:` is how many
-  pieces the station should have on the air, its synthesised pieces included: the page shows what it lacks.
+  songs the station should have on the air: the page shows what it lacks.
 - `### id · Title · Artist` starts a song. The id is the file name. The artist is fictional and only shown in the game.
 - `Source:` takes a finished song from a file (Brinelight's songs) instead of making one with Gemini.
 - `Approach:` is one line on what this song tries that the others on its station do not. The page shows it.
@@ -130,7 +142,8 @@ These songs rested on something the game lacked, and the game has it now (`PLAN.
 Every melody made with Gemini is new, except in the first songs of Overture 87.7, which set new words to
 public-domain classics (two are kept; the rest are spare). No song copies a real song's words or tune, and
 no new prompt names a real piece, composer, singer or band.
-The game's synthesised pieces (Neon, Odd Meter) are not here: see the radio plan in AGENTS.md.
+The game's synthesised pieces are not here: since 2026-12-01 they all play on Patch Bay 92.1 (`music/synth/`). See
+the radio plan in AGENTS.md.
 
 ## classical · Overture 87.7
 Genre: classical music played for laughs
@@ -213,7 +226,7 @@ Hook: The buzzing line never stops, from the first bar to the last: piccolo and 
 Instrumental.
 
 ### the-handbrake-dance · The Handbrake Dance · The Bay Philharmonic
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Note: kept 2026-12-01: the take of 2026-11-30, dismissed at first, heard again and kept. Made through gemini-gen.
 Approach: instrumental. A fiery csárdás where every pause is a handbrake turn
 Style: fiery comic orchestral dance in the manner of a Hungarian csárdás, on an original tune, key of G minor, lurching between a proud swagger and a flat-out gallop. A full orchestra with slashing strings, a cimbalom, clarinets, crashing cymbals, a tambourine and a bass drum. Played with wild café-band fire and enormous swagger.
 Hook: A proud, stamping tune from the first bar. Every time the dance holds back before a phrase, the violins slide up in one long squealing glissando, like tyres in a handbrake turn, the whole orchestra hangs on the top note, and then it slams down and gallops away faster than before. The slides get longer and more outrageous each time, and the gallops faster. The middle section struts on plucked strings and cimbalom with a cheeky clarinet. The last slide is the longest of all, then one held breath, and the final chords hit like a car stopping an inch from a wall.
@@ -230,7 +243,7 @@ Hook: A sweeping waltz tune built as question and answer: each rising phrase of 
 Instrumental.
 
 ### the-scrapyard-overture · The Scrapyard Overture · The Bay Philharmonic and Junkyard Percussion
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Note: heard 2026-11-30 and dismissed, and again 2026-12-01 (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: instrumental. A victory finale with bells, and a section of scrap metal where the cannons would be
 Style: thunderous comic orchestral victory finale in the manner of a Romantic festival overture, on an original theme, key of E-flat major, 132 BPM. A huge orchestra with blazing brass, pealing tubular bells and racing strings, and a junk-metal percussion section: brake drums, anvils, hubcaps, a steel bin lid and a sheet of metal, all struck with hammers. Triumphant and completely over the top.
 Hook: A galloping, triumphant theme from the first bar, with a clanging brake-drum rhythm under it all the way through. At the end of every phrase, where such an overture would fire its cannons, the scrap metal fires instead: one colossal crash of anvil, hubcap and bin lid, dead in time. Each return of the theme adds more metal, until the bells and the scrap are pealing together. Before the last charge everything stops and a single hubcap rattles round and round to a standstill, alone. Then the full orchestra and every piece of metal hit the final chords.
@@ -261,7 +274,7 @@ Instrumental.
 
 ### fugue-in-five-lights · Fugue in Five Lights · The Harbourside Baroque Ensemble
 Status: spare
-Note: made 2026-11-30 as a musicbox score, music/classical/fugue-in-five-lights.scrim, so this prompt is not needed.
+Note: made 2026-11-30 as a musicbox score, music/synth/fugue-in-five-lights.scrim (on Patch Bay since 2026-12-01), so this prompt is not needed.
 Approach: instrumental. A Baroque fugue as a police chase: five voices join one by one, each with a siren figure
 Style: brilliant, driving Baroque fugue in the style of the early 1700s, on an original subject, 126 BPM, key of D minor. A crisp harpsichord, two violins, viola, cello and a bustling double bass, with a pair of oboes. Played by a period-instrument group at full tilt, bright and dry.
 Hook: The harpsichord states the subject alone: a darting, running tune that sounds like somebody making off with something. One by one four more voices come in after it with the same tune, like patrol cars joining a chase, and each newcomer announces itself with a two-note "nee-naw" siren figure on the oboes before it takes up the subject. The nee-naw becomes the countersubject and never leaves. With each entry the texture is busier and the tempo a notch faster, until all five voices are tumbling over each other. One held breath on a hanging chord, then a blazing last entry with the subject in the bass and the nee-naw on top, and a grand major chord to end.
@@ -277,8 +290,7 @@ Hook: The orchestra plays a graceful eight-bar rondo tune, and the soloist answe
 Instrumental.
 
 ### ode-to-joyride · Ode to Joyride · The Bay Philharmonic and Chorus
-Status: spare
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/). Sung, on a real tune.
+Note: kept 2026-12-01: the take of 2026-11-30, dismissed at first, heard again and kept. Made through gemini-gen. Sung, on a real tune.
 Approach: Beethoven's Ninth, a hymn to borrowing cars, from one voice to everybody
 Style: grand choral finale on the public-domain "Ode to Joy" melody from Ludwig van Beethoven's Ninth Symphony (1824), key of D major, 4/4. It starts at 100 BPM and ends in a 160 BPM gallop. A full symphony orchestra with timpani, trumpets and piccolo, a huge mixed choir, and a heroic bass-baritone soloist who starts alone. Sung in English with total, glorious sincerity, every word clear.
 Hook: The famous tune, note for note in even quarter notes: F# F# G A, A G F# E, D D E F#, F# E E. First the cellos and basses play it alone, low and tense, like something about to break loose. The solo baritone sings verse 1 over plucked strings only. Then the whole choir and orchestra crash in for verse 2, with timpani on every downbeat. Each "Joyride!" is shouted by the full choir on two hard accented notes with a cymbal crash. Verse 3 pulls back to a choir hissing the words through its teeth over stalking pizzicato, bursting to get out, then a snare roll, one held breath, and the last verse at double speed with piccolo and triangle racing on top. The final "Joyride!" comes three times, each higher, then one enormous chord, cut off dead.
@@ -315,7 +327,7 @@ Joyride! Joyride! Joyride!
 
 ### where-is-my-car · Where Is My Car? · The Bay Philharmonic and Chorus
 Status: spare
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/). A bit bland. Sung, on a real tune.
+Note: heard 2026-11-30 and dismissed, and again 2026-12-01 (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/). A bit bland. Sung, on a real tune.
 Approach: Beethoven's Fifth, the four-note knock, deadly serious
 Style: furious symphonic drama on the public-domain first movement of Ludwig van Beethoven's Fifth Symphony (1808), key of C minor, a driving 108 BPM. Full orchestra: slashing strings in unison, snarling horns, pounding timpani. A male chorus of basses and tenors barks the four-note motif, and a tragic, over-acting tenor soloist sings the verses. Sung in English. Everything is deadly serious.
 Hook: The four-note motif, three short notes and one long one: G G G E-flat, then F F F D. Each time, the chorus sings four words on it in unison with the whole orchestra, short-short-short-LONG, and then comes one full bar where nobody dares to breathe. The verses race along over the motif hammering away in the strings, climbing higher with each line. Before the last section a single oboe wails a heartbroken solo, milking every note, then the motif crashes back in. It ends with the motif four times, faster and faster, and one final chord on "CAR!", cut off dead.
@@ -354,8 +366,7 @@ Come back, my car!
 Car! Car! Car! CAR!
 
 ### the-parking-chorus · The Parking Chorus · The Harbourside Choral Society
-Status: spare
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/). Sung, on a real tune.
+Note: kept 2026-12-01: the take of 2026-11-30, dismissed at first, heard again and kept. Made through gemini-gen. Sung, on a real tune.
 Approach: Handel's Hallelujah chorus, for a free parking space
 Style: jubilant baroque oratorio chorus on the public-domain "Hallelujah" chorus from George Frideric Handel's "Messiah" (1741), key of D major, 4/4, 104 BPM. A baroque orchestra with bright trumpets, timpani, strings and organ, played with crisp, bouncing rhythms. A big four-part choir with ringing sopranos and booming basses, singing in English with complete, overflowing joy about finding a parking space.
 Hook: The famous four-note shout, long-short-short-long, is sung on "Free park-ing space!" by the whole choir in block chords, with trumpets and timpani punching the same rhythm. The basses alone sing "And nobody's in it" on the grand rising line, then the sopranos repeat it higher, then everyone. In the middle section the voices pull in close over the organ alone, trembling with awe. Then "Right outside!" climbs step by step with a trumpet on top, to a full stop, one whole bar of held breath, and the final broad, enormous "Free... parking... space!" over a long timpani roll.
@@ -390,8 +401,7 @@ For ever and ever, free parking space!
 Free... parking... space!
 
 ### the-cant-cant · The Can't-Can't · The Bay Opera Company
-Status: spare
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/). Sung, on a real tune.
+Note: kept 2026-12-01: the take of 2026-11-30, dismissed at first, heard again and kept. Made through gemini-gen. Sung, on a real tune.
 Approach: Offenbach's can-can, sung by the one who got away
 Style: wild comic galop on the public-domain "Galop infernal", the can-can from Jacques Offenbach's "Orpheus in the Underworld" (1858), 160 BPM in a bouncing two, key of D major. A rowdy theatre-pit orchestra: shrieking piccolo, oom-pah tuba and trombones, cymbal crashes, snare drum, and a police whistle played in rhythm. A music-hall chorus line of women as the drivers, belting in bright unison like a cabaret troupe, not opera singers, and a puffing male chorus of policemen who answer them.
 Hook: The famous kicking tune from the first bar. The women sing "No, you can't, can't, can't-can't-can't catch me" exactly on the can-can melody, and the policemen answer each line with a shouted "Yes we can!" and a cymbal crash. Every chorus is faster than the last. Between the choruses the trombones play the big falling oom-pah line and the chorus whoops and shrieks like can-can dancers. Before the last chorus everything stops for one bar while a single police whistle blows, then the fastest chorus of all, where the policemen give up and shout "No we can't!", a held high note, and a final crash.
@@ -653,7 +663,6 @@ Smash-a-dor! Smash-a-dor! Smash! A! Dor!
 ## neon · Neon 88.1
 Genre: synthwave and the eighties
 Want: 9
-The game mixes these with synthesised pieces of its own.
 
 ### insert-coin · Insert Coin · Dial Tone
 Note: kept 2026-11-30, with the payphone words. Take 1 came through gemini-gen. Take 2 the user made by hand (Gemini named the file Ten Past Four) and found the best so far.
@@ -735,7 +744,7 @@ The closest thing to love in this town
 (Near miss. ...Contact. Chain lost.)
 
 ### eight-car-garage · Eight Car Garage · Chaz Deluxe
-Note: heard 2026-11-30 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Note: kept 2026-12-01: the take of 2026-11-30 (2:54), dismissed at first, heard again and kept over a second take of 2026-12-01 (3:01, now in gemini/radio/unheard/dismissed/). Made through gemini-gen.
 Approach: electro-funk with slap bass, an eighties show-off, and a talk box that counts the bays of his garage up to eight
 Style: mid-1980s electro-funk, 108 BPM, key of E minor. A fat synth bass doubled by a slap bass, a booming drum machine with electronic claps and cowbell, bright stabbing brass synths, a scratchy funk guitar, and a talk-box synth that sings the hook and the numbers like a robot. A swaggering, smug male singer who thinks he is the coolest man alive, with female backing singers.
 Hook: The talk box counts all through the song: after each car he names, it sings the number of its bay on a rising funky line, one step higher each time, from "one" up to "eight". In the chorus the talk box sings "Eight car garage" and the backing singers answer "count 'em!" with two brass stabs. In verse 2 the groove strips down to bass and claps while he answers the door. A slap-bass solo, then the last chorus with the talk box and the singers trading lines, a sudden stop, and he says the last line.
@@ -772,6 +781,7 @@ It was all that I could find that night. The finest thing I've seen.
 [Spoken] Nine? There's no bay nine. ...I'm gonna need another district.
 
 ### mullet-in-the-wind · Mullet in the Wind · Rick Strobe
+Note: kept 2026-12-01, the first take of the rewrite, made through gemini-gen.
 Approach: eighties pop-rock with cowbell and a talk-box solo
 Note: tried 2026-11-30, with no Hook at the time: some really strong elements (the instrumentation, the synth sounds, punchy and funky high-impact transients), but incoherent, with abrupt changes between the parts. Rewritten as one groove that never stops.
 Style: 1980s pop-rock at a steady, driving 132 BPM, key of E major. One groove from the first bar to the last: bright palm-muted electric guitars chugging in eighth notes, a cowbell on every beat, a big gated snare on two and four, a big, bright synth pad. A talk-box guitar for the solo. A confident, cheesy male voice having the time of his life, with gang vocals on the "whoa-oh".
@@ -808,6 +818,7 @@ I got a can of hairspray and a cassette in my hand
 [Chorus]
 
 ### midnight-bay-cab · Midnight Bay Cab · Harbour Lights
+Note: kept 2026-12-01, the first take, made through gemini-gen. The user held it as a maybe, to keep if a station lacked songs: Neon lacked two once its musicbox pieces moved to Patch Bay.
 Approach: breezy city pop, sincere, with slap bass and a horn section
 Style: breezy 1980s city pop sung in English, 112 BPM, key of F major with rich, jazzy seventh chords. A bouncing slap bass, crisp funk guitar chops, a glittering electric piano, a tight horn section, driving congas, a glossy saxophone. A radiant, clear female lead with stacked harmonies. Sunny, sophisticated and sincere.
 Hook: The bouncing slap bass and a bright five-note riff from the horn section carry the whole song: the riff opens it, answers each line of the chorus and closes it. "Midnight Bay Cab" is sung on a rising, yearning melody in stacked harmonies, and the slap bass pops a fill right after it. The pre-chorus climbs through unexpected jazzy chords and holds one suspended chord for a bar of held breath before the chorus. A saxophone solo over the chorus chords, then the last chorus goes up a half step with the horns playing a counter-melody. It ends on the horn riff and one short final chord.
@@ -843,18 +854,21 @@ And he's been giving people rides since dawn
 [Chorus, up a half step]
 
 ### tail-lights · Tail Lights · Night Shift
+Note: kept 2026-12-01, the first take, made through gemini-gen. The user held it as a maybe, to keep if a station lacked songs: Neon lacked two once its musicbox pieces moved to Patch Bay.
 Approach: sincere night-drive synthwave, Gemini writes the words
 Style: driving outrun synthwave with vocals, 104 BPM, key of F-sharp minor. A pumping sidechained synth bass in eighth notes, a big gated snare, a bright arpeggio, wide analog pads, a soaring lead synth with a wide vibrato, and a clean electric guitar with a chorus effect. A yearning, aching male voice, with a female voice joining in the chorus.
 Hook: The arpeggio plays alone for four bars, then one huge snare hit brings in the bass. The title is sung on two long notes, and the lead synth answers with a falling four-note line. The second verse adds the guitar. A lead synth solo in the middle, then the track strips down to the pad and the voice alone, a rising snare roll, one held breath, and the last chorus with both voices. It ends on one last snare hit and its echo.
 Brief: A sincere song, not a joke, about driving alone at night on an empty coast highway behind a pair of red tail lights far ahead, never catching them and never wanting to: the dashboard glow, the lighthouse sweeping the road, the radio fading in and out, the white line.
 
 ### lighthouse-girl · Lighthouse Girl · The Shoulder Pads
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: bright eighties synth-pop love song, Gemini writes the words
 Style: bright, bouncy mid-1980s synth-pop, 128 BPM, key of C major. A snappy drum machine with a gated snare, a rubbery synth bass, bell-like digital synths, a clean rhythm guitar, a marimba-like synth hook, big backing vocals. A boyish, eager male lead who means every word.
 Hook: A marimba-like synth riff of six notes opens the song and returns after each chorus. The chorus is a call and answer: he sings "Lighthouse girl", and the backing singers answer with a rising "ooh" like a beam of light turning. The pre-chorus stops dead for one beat before the chorus. A short, bright synth solo, then a key change up a step for the last chorus. It ends on the six-note riff and a single snare hit.
 Brief: A joyful, head-over-heels, slightly silly love song about a boy with a beat-up car who is in love with the girl who keeps the lighthouse: he drives out to the point each night and flashes his headlights at her, and she turns the big light his way. Told with vivid, concrete pictures: the stairs, the lamp, the fog, the fishing boats coming in.
 
 ### dont-stop-at-the-roadblock · Don't Stop at the Roadblock · Stadium Hair
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: arena power-pop, an inspirational anthem from piano to stadium
 Style: 1980s arena power-pop, 120 BPM, key of E major. A piano intro, big synths, stadium drums, a soaring guitar solo. High, heroic male tenor going for every high note, and a crowd singing along on the last chorus. Sung like the most inspirational song ever written. Key change up a step for the final chorus.
 Hook: It starts bare and burning: one piano and the voice, already meaning every word. One huge snare hit brings the whole band in at the first chorus. "Don't stop" is two big held notes with the band hitting on each, and a crowd echoing it. The spoken bridge is over rolling piano, and the guitar solo erupts out of it on one screaming bent note. Then a drum fill, the key change, and the last chorus with a stadium crowd singing along and the tenor ad-libbing impossibly high above it. It ends on one big chord and a cymbal crash, cut off.
@@ -892,6 +906,7 @@ The only roadblocks in your life are the ones that you forgot
 [Chorus]
 
 ### my-heart-is-a-scrapyard · My Heart Is a Scrapyard · Velvet Crowbar
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: eighties power ballad, from piano to stadium
 Style: over-the-top 1980s-style rock power ballad, 72 BPM, key of D major with a key change up to E for the last chorus. It starts with bare, aching piano, then huge drums, a soaring distorted guitar solo and a choir. A male tenor with an enormous, emotional voice that hits very high notes. Ends on the piano alone.
 Hook: It starts with a solo piano and a voice raw with heartbreak. The drums come in with one enormous snare hit at the first chorus. "My heart is a scrapyard" climbs to a long, high held note on "scrapyard", answered by the choir. The guitar solo starts on one long, crying bent note and builds to fast runs. A tom fill, the key change, and the last chorus with the full choir and the tenor wailing above it. Then everything cuts off, leaving the bare piano and the last line, breathed right into the microphone.
@@ -934,12 +949,14 @@ My heart is a scrapyard...
 [Spoken, right into the microphone] ...open nine to five.
 
 ### vacancy · Vacancy · The Night Desk
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: new wave on a flickering synth stab, Gemini writes the words: the night clerk of a motel on the coast road
 Style: urgent early-1980s new wave, 138 BPM, key of G minor. A buzzing synth stab, a bass driving in eighth notes, a chorused clean guitar, a tight drum machine with a live snare cracking over it, a wailing saxophone. A theatrical, throaty female alto, wry and burning, with male backing voices.
 Hook: The buzzing synth stab flickers on the off-beats from the first bar to the last, like a neon sign with a loose wire: it drops out for a beat now and then and catches again, and it never stops. The title is sung in three hard syllables, "Va-can-cy", and the backing voices echo it a step lower. The saxophone wails one break over the flicker, then one held breath, and the last chorus with every voice. It ends with the stab buzzing alone, one last flicker, and dark.
 Brief: A witty, big-hearted song sung by the night clerk of a little motel on the coast road ("clean sheets, thin walls, no register"), under its buzzing neon sign. The same guest checks in every few nights, always after midnight, always in a different car (a taxi, a tractor, once a whole bus), pays cash, sleeps until morning and is gone at dawn. Patrol cars go by outside and never turn in. The clerk never asks a name, keeps the light on, and wonders.
 
 ### book-me · Book Me · Lola Fine
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: Hi-NRG diva anthem, a woman who gets caught every Friday to see the officer at the booking desk, whose deadpan voice only asks the booking questions
 Style: pounding mid-1980s Hi-NRG dance-pop, 134 BPM, key of C minor. An octave-bouncing synth bass in eighth notes, a booming drum machine with a hard clap, stabbing synth brass, a sparkling arpeggio, orchestra hits. A huge, belting female diva who means every word, and a deep, deadpan male voice that speaks the booking questions.
 Hook: The deadpan officer is the hook: his flat spoken voice opens the song alone, "Next. Name?", and in every chorus it answers each line she belts with a booking question, "Name?", "Address?", "Sign here.", "Date?", each one hit by an orchestra stab. Under it all the octave-bouncing synth bass pumps from the first bar to the last without a break. The bridge strips down to the bass and the clap while she pleads, then one held breath, and the last chorus goes up a key. It ends on one orchestra hit and the deadpan voice: "Next."
@@ -2003,6 +2020,7 @@ But I wrote this song about you, and I still don't know your name
 [Chorus]
 
 ### lose-them-then-call-me · Lose Them (Then Call Me) · Kaycee Glitter
+Note: heard 2026-12-01 and held as a maybe, to keep if its station lacked songs, and Curbside has enough (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: bright modern pop with a playground-chant chorus
 Style: bright, punchy modern pop, 120 BPM, key of A major. A bouncy synth bass, hard-hitting claps, snappy plucked synths, a huge chorus with stacked harmonies. A bright, teasing female pop voice that turns bold and playful in the chorus.
 Hook: A two-note synth that rings like a telephone is the riff of the whole song: it opens it, ticks away under the verses and answers each line of the chorus. "Lose them, then call me" is sung on a simple playground-chant melody, answered by a pitched-up vocal chop of "call me". The pre-chorus strips down to her voice and a ticking pluck, then one held breath, and the chorus drops in with the bass. The bridge is breathed right into the microphone, daring him, over claps alone. The last chorus goes up a key, with a gang of friends shouting "Call me!".
@@ -2046,18 +2064,21 @@ Let it ring three times, then I'll know you're coming home
 [Chorus]
 
 ### passenger-seat · Passenger Seat · Kaycee Glitter
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: sincere modern pop, Gemini writes the words: the best friend who picks the songs
 Style: bright, big-hearted modern pop, 116 BPM, key of D major. A bouncy plucked synth, hand claps, a round synth bass, a punchy kick, strummed acoustic guitar in the chorus, stacked gang vocals. A young, friendly female voice, conversational in the verses and wide open in the chorus.
 Hook: The song starts with her voice and hand claps alone for one line, then the beat drops. The title is sung on a three-note hook that a group of friends shouts back. The pre-chorus strips down to a ticking pluck and stops for one beat before the chorus. The bridge is half spoken, like a voice memo to a friend. The last chorus goes up a key with everyone singing. It ends on the shouted hook, with no instruments.
 Brief: A happy, sincere song about being the best friend in the passenger seat on a summer drive along the coast: feet on the dashboard, choosing every song, reading the map wrong, sharing the snacks, shouting directions too late. A song about friendship, not romance.
 
 ### curbside · Curbside · MC Ignition
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: feel-good boom-bap, Gemini writes the words: a day on the block
 Style: big-hearted, feel-good boom-bap hip-hop, 94 BPM, key of F major. A jazzy electric piano loop, a round upright-bass line, crisp dusty drums with a snapping snare, a muted trumpet answering the lines, sharp turntable scratches. A charismatic, friendly male rapper with clear diction, and a sung chorus with a group of friends. Clean lyrics, no swearing.
 Hook: The electric piano loop plays alone with vinyl crackle, then the drums drop in. The chorus is one word, "Curbside", sung by the group on a rising two-note call, and the muted trumpet answers with the same lick each time. The beat drops out for the last word of each verse. In the bridge the DJ scratches the word "Curbside" back and forth over drums alone. It ends on the trumpet lick and one snare hit.
 Brief: A loving, funny portrait of one sunny day on a city block by the harbour, seen from the kerb: the food cart, kids on bikes, the bus that is always late, the old man washing a car that is not his, a patrol car rolling by slowly, everybody knowing everybody. Each verse is a time of day: morning, afternoon, evening.
 
 ### skeeter-summer · Skeeter Summer · Coco and the Cabanas
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: beach pop with steel drums and ukulele
 Style: sunny beach pop with tropical-house touches, 104 BPM, key of G major. Steel drums, ukulele, marimba, plucky bass, finger snaps. A bright, carefree female voice, with a group of friends singing the "oh-oh-oh". A summer holiday anthem.
 Hook: A six-note steel-drum riff opens the song and answers each chorus. The "oh-oh-oh" is a falling three-note chant from the group of friends, with a hand clap on each note. The verses bounce on ukulele and finger snaps alone, and the chorus adds the bass, the marimba and a big kick. The bridge strips down to claps and chanting voices, then a rising drum roll, one held breath, and the double last chorus with a whistled counter-melody. It ends on the steel-drum riff and one cymbal splash.
@@ -2092,6 +2113,7 @@ Sand in my sandals and a sunburn on my hands
 [Chorus]
 
 ### no-keys · No Keys · MC Ignition
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: boom-bap hip-hop with a piano loop and scratches
 Style: boom-bap hip-hop, 92 BPM, key of C minor. A dusty piano loop, deep bass, crisp drums with vinyl crackle, turntable scratches on the chorus. A confident, playful male rapper with clear diction, and a sung chorus. Clean lyrics, no swearing.
 Hook: A dusty four-note piano loop plays alone at the start and runs through the whole song. In the verses the beat drops out for the last word of every other line, so the punchline lands alone. The chorus is sung by a group, with "No keys, no keys" as a two-note chant and a turntable scratch answering each one. In the bridge the DJ scratches the words "two wires" and "and a smile" back and forth over drums alone. It ends with the beat cut off and the last line spoken dry.
@@ -2185,6 +2207,7 @@ I'm the king of the coast road. I'm ridin' on a bus.
 [Spoken] Lighthouse. This is my stop. ...Nah. Take me round again.
 
 ### definitely-human · Definitely Human · Hal and Rosa
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: a pop duet with the shine of a radio jingle, by Bay Talk's two AI hosts, who try far too hard to sound human and laugh in perfect harmony after every line
 Style: bright, bouncy pop duet with the shine of a radio jingle, 118 BPM, key of B-flat major. A bouncing piano, hand claps on two and four, a round, springy bass, a glockenspiel that doubles the hook, punchy brass stabs, big stacked harmonies. A cheerful, eager male voice and a bright, eager female voice, both a little too perfect, singing with huge, careful feeling, and a flat computer voice that speaks one line.
 Hook: The laugh runs through the whole song: after every line, in the verses and the chorus alike, the two of them laugh together, "ha-ha-ha", on three exact rising notes in perfect harmony, like a jingle, the same every time. "Definitely human" is a big three-note hook with the clap right on it. In the bridge the beat cuts to a ticking woodblock, the computer voice says its line, and they laugh one beat too late; then the last chorus goes up a key with the laugh in four-part harmony. It ends on the laugh, sung alone.
@@ -2229,6 +2252,7 @@ So we lie in our beds and shut down (ha-ha-ha)
 [Spoken, the female voice] Beautiful. Very human.
 
 ### moth · Moth · Kiki Lumen
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: amapiano pop with a whistle that flutters after every line like a moth round a lamp, Gemini writes the words: a night ride on a little electric scooter from one street lamp to the next
 Style: radiant amapiano-style pop, 112 BPM, key of A minor. A deep log-drum bass that bounces and slides in a rolling pattern, shakers and a crisp hi-hat ticking in sixteenths, bright jazzy piano chords, a glowing synth pad, and a bright, fluttering whistle. A bright, joyful female voice with stacked harmonies, and a group of friends singing the chorus.
 Hook: A whistled three-note figure flutters in the gap after every sung line, from the first bar to the last, like a moth round a lamp, and under it the log-drum bass bounces and slides without a break. The title is one long, rising call, "Mo-oth", that the friends echo back. The verses ride on the log drum, the shakers and the piano; the chorus adds the friends. In the middle the whistle takes the whole tune over the log drum and the piano for eight bars, then one held breath, and the last chorus with everyone. It ends on the whistle alone, three notes, and one piano chord.
@@ -2366,7 +2390,6 @@ Zero bars. ...Wait. Zero bars on the phone too? Hello? Hello?
 ## fusion · Odd Meter 103.3
 Genre: jazz fusion and smooth jazz
 Want: 8
-The game mixes these with synthesised pieces of its own.
 
 ### harbour-bells-at-dawn · Harbour Bells at Dawn · The Harbour Quartet
 Source: ../brinelight/music/songs/harbour-bells-at-dawn.mp3
@@ -2422,6 +2445,7 @@ Hook: The slap bass plays the main riff alone for four bars, then the snare crac
 Instrumental.
 
 ### sunflower-samba · Sunflower Samba · Costa Brisa
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: Latin jazz-fusion instrumental, a fast samba with flute and laughing percussion
 Style: bright, fast Latin jazz-fusion instrumental, a samba at 116 BPM in a quick two-feel, key of D major. A flute and a nylon-string guitar play the melody in unison, with a Rhodes electric piano, a fretless bass, and a big percussion section: surdo, tamborim, shaker, agogo bells, a whistle, and a cuica that squeaks and laughs. Joyful and airborne.
 Hook: A long, sunny melody that anyone could sing, stated by flute and guitar in unison, with the cuica laughing in the gaps. The second time, wordless voices sing the melody on "ba-da-ya" with the flute. A percussion break: everything stops but the drums, the agogo and the whistle for eight bars. A Rhodes solo that climbs, then a flute solo that flutters and trills. The last time, the melody goes up a step, with the voices, the flute and a trumpet all on it, and it ends on one unison hit from the percussion.
@@ -2429,6 +2453,7 @@ Hook: A long, sunny melody that anyone could sing, stated by flute and guitar in
 Instrumental.
 
 ### eleven-lamp-posts · Eleven Lamp Posts · The Clutch Brothers
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: seventies jazz-rock instrumental in 11/8, guitar and synth in fast unison
 Style: high-energy 1970s-style jazz-rock fusion instrumental in 11/8, felt as 3+3+3+2, 138 BPM, key of A Dorian. A distorted electric guitar and a squealing analog lead synth play the theme in fast unison, over a growling fretless bass, a Rhodes with a ring-modulated edge, and a ferocious drummer with a huge tom sound. Played by virtuosos at full tilt.
 Hook: The drums play the 11/8 pattern alone, with the count clear, then the bass joins, then guitar and synth blaze in with the theme in unison: a fast climbing line that ends on three hammered notes. Each time the theme ends, the band stops for exactly one bar of held breath. The guitar and the synth trade solos, four bars each, then two, then one, then both together. A smouldering middle in half time, with Rhodes and bass alone, then a long drum fill across the bar line and the theme twice as loud. It ends on the three hammered notes, like the last three lamp posts going down, and nothing else.
@@ -2436,6 +2461,7 @@ Hook: The drums play the 11/8 pattern alone, with the count clear, then the bass
 Instrumental.
 
 ### your-call-is-important · Your Call Is Important to Us · The Lobby Quartet
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: smooth jazz played completely straight, a theme that never quite finishes
 Mix: gentle
 Style: silky smooth jazz instrumental, 92 BPM, key of E-flat major. A singing soprano saxophone, a sparkling digital electric piano, a fretless bass, a crisp drum machine with finger snaps, wind chimes, a nylon-string guitar. As polished and eager to please as music can be, and played with total, shameless commitment by superb musicians.
@@ -2444,6 +2470,7 @@ Hook: The soprano saxophone plays a sugary eight-note theme that anyone could hu
 Instrumental.
 
 ### your-blinkers-still-on · Your Blinker's Still On · Dot Meridian
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: sharp, swinging vocal jazz in 5/4, a woodblock for the turn signal, and a scat solo
 Mix: gentle
 Style: sharp, swinging vocal jazz in 5/4, felt as 3+2, 152 BPM, key of E-flat minor. A piano trio with a vibraphone: a vamping piano, a walking upright bass, brushes on the snare, and a woodblock that ticks on every beat like a car's turn signal. A sly, razor-sharp female jazz singer with perfect diction, who scats like a horn player.
@@ -2476,6 +2503,7 @@ Honey, your blinker's still on
 [Spoken] Thank you.
 
 ### race-the-sun · Race the Sun · The Shoreline Set
+Note: heard 2026-12-01 and held as a maybe, to keep if its station lacked songs, and Odd Meter has enough (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: sincere vocal jazz-fusion, Gemini writes the words, like Take the Coast Road: a drive to reach the bay bridge by sundown
 Mix: gentle
 Style: glowing, melodic vocal jazz-fusion, 96 BPM, key of G major with rich, moving chords. A Rhodes electric piano, a singing fretless bass, a clean jazz guitar, crisp, dancing drums with a ride cymbal, a soprano saxophone, a wordless vocal line doubling the melody in places. A rich, open-hearted voice that tells a story.
@@ -2483,6 +2511,7 @@ Hook: A falling four-note phrase on the Rhodes opens the song and comes back aft
 Brief: A sincere song, not a joke, about two people who race across the county in an old car to be on the long bridge over the bay when the sun goes down, and miss it by a minute, and find they do not mind: gold light on the sunflower fields, long shadows on the road, the lighthouse coming on, a paper bag of chips on the sea wall, the lamps lighting up across the water.
 
 ### two-beams · Two Beams · The Night Keepers
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: modern jazz-fusion instrumental in 9/8, two leads playing one theme in canon, a bar apart, like the two beams of Saltmere light
 Style: radiant modern jazz-fusion instrumental in 9/8, felt as 2+2+2+3, 126 BPM, key of B minor. A soprano saxophone and a clean electric guitar with a glassy tone as the two leads, a Rhodes electric piano, a singing fretless bass, a crisp drummer on the ride cymbal with a dry rimshot. A small band of virtuosos, and a theme that is a clear tune, played the same way every time.
 Hook: The canon runs from the first bar to the last: the soprano saxophone plays the theme, a long, arching melody that anyone could hum, and the guitar plays the same theme one bar behind it, so the two lines sweep across each other like two beams turning on one lamp. The 9/8 groove and its 2+2+2+3 never change. A Rhodes solo over bass and drums, then the saxophone and the guitar trade two bars at a time, then the canon again, a whole step higher. It ends with both leads landing on the last note together, the only time they meet.
@@ -2490,6 +2519,7 @@ Hook: The canon runs from the first bar to the last: the soprano saxophone plays
 Instrumental.
 
 ### the-car-horoscope · The Car Horoscope · Madame Odometer
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: mystic jazz-funk in 7/4 on one bass riff, a grand astrologer who reads the stars for one kind of car in each verse, in the words of Bay Talk's car horoscope
 Style: mystic 1970s jazz-funk with vocals, in 7/4, felt as 4+3, 104 BPM, key of D Dorian. A Rhodes electric piano through a phaser, a vibraphone, a rubbery electric bass, crisp drums with a tambourine on the off-beats, a fluttering flute, a big gong. A grand, smoky, all-knowing female singer who reads the stars with total authority, half singing and half intoning, and three female backing singers.
 Hook: The bass plays one seven-beat riff from the first bar to the last, felt as four and three, and the 7/4 never changes. Each verse is the horoscope of one car, and its last line lands on the vibraphone striking the same three bell-like notes, like the stars answering. In the chorus the backing singers chant "What do the stars say?" and she answers each time. A fluttering flute solo over the riff, then the last horoscope, and it ends on the three vibraphone notes and one stroke of the gong.
@@ -2534,6 +2564,7 @@ You will meet a tall, dark tow truck. Let him carry the load.
 [Spoken] For all other cars: the same as yesterday. For boats: wet.
 
 ### exact-change · Exact Change · The Four Fares
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: swinging vocalese quartet in a fast jazz waltz, four voices that are the whole horn section, one dollar short at the toll booth
 Mix: gentle
 Style: swinging vocal jazz, a fast jazz waltz at 176 BPM in 3/4, felt in one, key of F major. Four voices in tight close harmony, two women and two men, bright and nimble, who sing like a horn section; under them only an upright bass walking in three, brushes on a snare, and finger snaps. Virtuoso singers with perfect diction.
@@ -2676,6 +2707,7 @@ Source: ../brinelight/music/songs/the-toll-of-the-sunken-stair.mp3
 Style: Serious heavy song: a keeper calling down to a sunken bell.
 
 ### closed-for-repair · Closed for Repair · Counterweight
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: crushing doom metal, deadly serious, sung by the keeper of a lift bridge that went up for one little tug and never came down, with a warning bell on every bar
 Style: crushing doom metal in a heavy, lurching 12/8, 63 BPM, key of C-sharp minor, guitars tuned low. Two enormous fuzzed guitars, a bass like a landslide, colossal drums with long ringing cymbals, a church organ under the chorus, and a big iron warning bell. A towering, booming male baritone, the bridge keeper, grave as a judge and aching with grief, and a choir of low male voices in the chorus.
 Hook: The iron warning bell rings on the first beat of every bar from the first bar to the last, like the bell of a lift bridge about to rise, and it never stops. Over it the riff climbs through four heavy chords and hangs on the top one, never coming back down, as the bridge went up and stayed up. In the chorus the choir booms "Closed!" on one crushing chord and the baritone answers "For repair!" on the next. A guitar solo of long, crying bends, one held breath with only the bell, and the last chorus a step higher. It ends on the bell alone, ringing out.
@@ -2720,6 +2752,7 @@ He waves every morning. I wave with my mug.
 [Spoken] It will be down by Tuesday.
 
 ### six-seconds · Six Seconds · Wailgate
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: furious thrash metal sung by a car alarm, the proudest in the county, whose moment of glory lasts six seconds
 Style: furious late-1980s thrash metal, 196 BPM, key of E minor. Two razor-sharp rhythm guitars playing palm-muted, downpicked riffs, a clanking bass, a drummer with a pounding double kick, screaming harmony guitar leads. A snarling, shouting male singer bursting with pride, and a gang of rough voices shouting the count.
 Hook: The car alarm is the lead guitar: a two-note whooping siren figure, high-low, high-low, screamed over the thrash beat from the first bar to the last. Every chorus ends with the gang counting to six, "One! Two! Three! Four! Five! Six!", one hard hit of the whole band on each, and the band stops dead after the six, as the alarm gives up; one beat of silence, and the riff tears back in. The guitar solo plays the whooping figure faster and faster. It ends on the last "Six!", a dead stop, and one spoken line.
@@ -2759,6 +2792,7 @@ I did my job! Six seconds! And the stranger just drove on!
 [Spoken] ...Seven? ...No. Six.
 
 ### this-is-my-roof · This Is My Roof · Gus Squawk and the Chips
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: snotty seventies punk sung by the seagull on the toll booth, with a gang shouting "My roof!" after every line
 Style: snotty late-1970s punk rock, 178 BPM, key of A major, three chords. Two buzzsaw guitars in loud downstrokes, a bass pounding eighth notes, a drummer bashing a crashing beat. A bratty, nasal male singer who sneers every word, and a gang of rough voices shouting.
 Hook: The gang shout runs through the whole song: after every line, in the verses and the chorus alike, the gang shouts "My roof!" on one hard beat and the guitars hit with them. The chorus is sneered on one note over two chords. In the middle the guitars drop out and the drums roll round the toms for four bars, like a gull taking off and wheeling once over the water, then the whole band lands back in on one big hit. It ends on one last "My roof!" and a crash.
@@ -2797,6 +2831,7 @@ With one chip less than you had. That's my tax! (My roof!)
 (My roof!)
 
 ### searchlight-saga · Searchlight Saga · Skyward Sentinel
+Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: soaring power metal, the epic of a helicopter pilot who sweeps the oak trees with his searchlight all night and finds nobody, on a twin-guitar melody that goes round in a figure of eight
 Style: soaring European power metal, 168 BPM, key of D minor. A galloping double-kick drum, two lead guitars in harmony, a bass that gallops with the kick, a big keyboard with bright strings and a choir sound. A heroic male tenor with a huge vibrato who goes for the highest notes, and a male choir in the chorus.
 Hook: The two guitars play one looping melody in harmony from the first bar to the last, a figure of eight that climbs, turns back on itself and comes round to where it began, like a searchlight sweeping round and round; it runs under the verses and the chorus alike. In the chorus the tenor sings "Searchlight!" on a long held high note and the choir shouts it back on one huge chord. The spoken part is over the keyboard and the galloping kick. The last chorus goes up a step, and it ends on the tenor's highest note and one final crash.
@@ -2843,12 +2878,15 @@ But tonight I will answer the call!
 [Chorus, a step higher]
 
 ### bosun · Bosun · The Last Dry Step
+Status: dropped
+Note: heard 2026-12-01: the user asked for it to be removed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: big-hearted nineties alternative rock with a woman's raw voice, Gemini writes the words: Bosun, the dog who waits by the lantern at Saltmere light, over a two-chord guitar figure that rocks like the bell-buoy
 Style: big-hearted mid-1990s alternative rock, 96 BPM, key of D major. A ringing clean guitar playing a two-chord figure on open strings, a second guitar that roars in with distortion in the chorus, a bass driving in eighth notes, big open drums with a crashing ride cymbal. A raw, aching female voice that cracks on the high notes, with her own voice stacked in harmony in the chorus.
 Hook: The ringing guitar figure rocks between two chords from the first bar to the last, like a bell-buoy rocking on the swell, and it never changes: the verses, the chorus and the solo all go over it. The chorus is the dog's name, sung on a long, rising two-note call, "Bo-sun", as if calling him across the water, with the distorted guitar roaring in under it. A guitar solo that sings the chorus melody, one held breath, then the last chorus with every voice. It ends on the ringing figure alone, and one last high harmonic like a bell far out at sea.
 Brief: A sincere song, not a joke, about Bosun (said "BOH-sun"), the dog who lies on the last dry step of the keepers' stair at Saltmere light, beside a lantern that is always lit, waiting for the keeper, who went down the stair into the sea and has not come back: the lighthouse on its rock islet off the headland, the dark cottage, the spit of wet rock you cross on foot, the bell-buoy tolling on the swell, the two gold beams at night. The singer walks out over the rock to sit with him a while: he lifts his head and looks round as she comes, thumps his tail on the step when she sits down, and does not follow when she goes.
 
 ### round-the-buoys · Round the Buoys · Dex Marlin and the Wake
+Note: kept 2026-12-01, the first take, made through gemini-gen.
 Approach: blazing surf rock instrumental, one tremolo-picked guitar line that never lets up: the regatta at Lantern Point
 Style: blazing early-1960s surf rock instrumental, 172 BPM, key of E minor. A twangy lead guitar drenched in spring reverb and tremolo-picked so fast the notes blur, a baritone guitar doubling the low riff, a combo organ, a bass, and a drummer pounding the floor tom and the snare like breaking surf.
 Hook: The lead guitar tremolo-picks the theme from the first bar to the last and never stops moving: a swooping minor melody of eight bars that climbs like a boat up a wave and races down the other side, over the pounding toms. At the end of each round of the theme the guitar dives down the whole neck in one roaring slide and the band lands together on one hit, like a boat turning hard round a buoy. The combo organ takes the theme once while the guitar churns under it, then the last round goes up a step. It ends on one last slide down the neck and a ringing chord.

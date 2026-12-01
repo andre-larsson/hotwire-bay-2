@@ -399,7 +399,8 @@ function scoresJs(list, frame) {
 const listenLink = text => 'https://a403.space/musicbox/editor/#score=' + deflateRawSync(Buffer.from(text), { level: 9 }).toString('base64url');
 const mmss = d => Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0');
 function cmdScores() {
-  const list = pieces(), names = Object.fromEntries(parseSongs().stations.map(s => [s.key, s.name])), frame = talkScore();
+  const list = pieces(), frame = talkScore();
+  const names = Object.fromEntries([...readFileSync(at('src/15-audio.js'), 'utf8').matchAll(/key: '(\w+)', name: '([^']+)'/g)].map(m => [m[1], m[2]]));   // the dial, as STATIONS has it
   writeFileSync(SCORES, scoresJs(list, frame));
   for (const p of list) console.log(p.st + '/' + p.id + ': ' + p.title + ' · ' + p.by + ', ' + mmss(p.d));
   const about = p => (p.score.match(/^about\s+(.+)$/m) || ['', ''])[1];
