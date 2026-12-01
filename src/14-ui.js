@@ -220,6 +220,19 @@ const btn = (label, act, arg, off, cls) => '<button class="btn ' + (cls || '') +
 const FACE_BG = ['#ffc93c', '#9fd6c9', '#f5b8a6', '#b9d7f0', '#d8c6ee', '#cfe3a3'];
 const moodOf = d => (S.districts[d.id].owned ? 2 : Math.min(2, trust(d)));
 const face = (d, mood, cls) => '<canvas class="face' + (cls ? ' ' + cls : '') + '" data-face="' + d.id + '" data-mood="' + (mood == null ? moodOf(d) : mood) + '" style="background:' + FACE_BG[d.id % FACE_BG.length] + '" width="10" height="10" aria-hidden="true"></canvas>';
+// A setting: every choice as a button, the one in force pressed, so a click goes where it says instead of round a
+// cycle. Each answers to the action 'set' with KEY:VALUE (setOption).
+const seg = (key, opts, cur, label) => '<div class="seg" role="group"' + (label ? ' aria-label="' + label + '"' : '') + '>' + opts.map(([v, t]) => '<button class="pick' + (v === cur ? ' on' : '') + '" data-act="set" data-arg="' + key + ':' + v + '" aria-pressed="' + (v === cur) + '">' + t + '</button>').join('') + '</div>';
+const onOff = (key, on, label, yes, no) => seg(key, [['1', yes || 'On'], ['0', no || 'Off']], on ? '1' : '0', label);
+const ZOOMS = { close: 1.3, normal: 1, wide: 0.75 };
+function setOption(k, val) {
+  const on = val === '1';
+  if (k === 'sound') { S.sound = on; auMute(); }
+  else if (k === 'music') { S.music = on; if (on && P.veh) startRadio(); else stopRadio(); }
+  else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
+  else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
+  else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
+}
 const faceMe = () => '<canvas class="face" data-face="me" style="background:var(--sun)" width="10" height="10" aria-hidden="true"></canvas>';
 const faceSign = type => '<canvas class="face" data-face="' + type + '" style="background:var(--paper)" width="10" height="10" aria-hidden="true"></canvas>';
 function paintFaces(t) {
@@ -366,9 +379,16 @@ function renderPanel() {
     } else h += helpHtml();
     h += '</div>';
   } else if (pn.kind === 'pause') {
-    h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Your look', 'wardrobe') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart'))
-      + (P.veh && P.veh.type === 'taxi' && !G.quest ? btn('Start a cab shift', 'cab') : '') + (G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the current job', 'abandon') : '')
-      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + btn('Sat-nav voice: ' + (S.satnav ? 'on' : 'off'), 'satnav') + (S.music && P.veh && !P.veh.t.pedal ? btn('Station: ' + carStation(P.veh).name, 'station') : '') + btn('Camera: ' + (S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal'), 'zoom') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>'
+    // What to do on the left, the settings on the right, Save and quit last; on a phone, all in one column.
+    const v = P.veh, cam = S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal', set = (label, ctl) => '<div class="set"><span>' + label + '</span>' + ctl + '</div>';
+    const job = G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the job', 'abandon') : v && v.type === 'taxi' ? btn('Start a cab shift', 'cab') : '';
+    h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body pause">'
+      + '<div class="acts">' + btn('Back to the street', 'close', '', false, 'primary') + job + btn('Map and status', 'status', 'map', false, 'half') + btn('Your look', 'wardrobe', '', false, 'half')
+      + '<p class="label">Help</p>' + btn('How to play', 'status', 'help') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div>'
+      + '<div class="sets"><p class="label">Settings</p>' + set('Sound', onOff('sound', S.sound, 'Sound')) + set('Car radio', onOff('music', S.music, 'Car radio'))
+      + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
+      + set('Sat-nav voice', onOff('satnav', S.satnav, 'Sat-nav voice')) + set('Camera', seg('zoom', [['close', 'Close'], ['normal', 'Normal'], ['wide', 'Wide']], cam, 'Camera'))
+      + set('Buildings', onOff('depth', S.depth, 'Buildings', 'Raised', 'Flat')) + '</div>' + btn('Save and quit', 'quit', '', false, 'quit') + '</div>'
       + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
@@ -422,6 +442,7 @@ function renderPanel() {
     h += '<div class="stepin"><div class="eyebrow">' + esc(c.cap) + '</div><h2>' + esc(c.obj) + '</h2>'
       + (c.how ? '<p class="first">' + esc(c.how) + '</p>' : '') + (c.why ? '<p class="why">' + esc(c.why) + '</p>' : '')
       + (c.rows ? '<div class="steprows">' + c.rows.map(r => '<div><b>' + esc(r[0]) + '</b><p>' + esc(r[1]) + '</p></div>').join('') + '</div>' : '')
+      + (c.ask ? '<div class="stepask"><div><b>The sat-nav voice</b><p>It read out the turns today. Keep it? The pause menu has it too.</p></div>' + onOff('satnav', S.satnav, 'Sat-nav voice', 'Keep it on', 'Switch it off') + '</div>' : '')
       + (keys ? '<div class="stepkeys">' + keys + '</div>' : '') + '</div>'
       + '<div class="stepfoot"><span class="steps" aria-hidden="true">' + Array.from({ length: c.n }, (_, i) => '<i' + (i < c.s ? ' class="done"' : i === c.s ? ' class="on"' : '') + '></i>').join('') + '</span>'
       + (c.end ? btn('Read the guide', 'steptut', '', false, 'ghost') : btn('Skip the first day', 'stepskip', '', false, 'ghost'))
@@ -634,12 +655,14 @@ function panelAct(act, arg) {
     case 'buysafe': { const d = W.districts[poi.d]; if (spend(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)])) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
     case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); const first = introRest(); closePanel(); toast('You slept. It is morning.'); if (first) finishQuest(); saveGame(); return; }
     case 'perk': buyPerk(arg); break;
-    case 'sound': S.sound = !S.sound; auMute(); break;
-    case 'satnav': S.satnav = !S.satnav; if (S.satnav) navLoad(); break;
-    case 'music': S.music = !S.music; if (S.music && P.veh) startRadio(); else stopRadio(); break;
-    case 'station': nextStation(true); break;
-    case 'zoom': setZoom(S.zoom > 1.12 ? 1 : S.zoom < 0.9 ? 1.3 : 0.75); break;   // close, normal, wide, and round again
-    case 'depth': S.depth = !S.depth; G.depthK = S.depth ? 1 : 0; break;
+    case 'set': {   // a setting: drawn again with the same button in focus, and the list where it was
+      const b = $('panel').querySelector('.body, .stepin'), y = b ? b.scrollTop : 0;
+      setOption(arg.slice(0, arg.indexOf(':')), arg.slice(arg.indexOf(':') + 1)); saveGame(); renderPanel();
+      const nb = $('panel').querySelector('.body, .stepin'); if (nb) nb.scrollTop = y;
+      const f = $('panel').querySelector('[data-arg="' + arg + '"]'); if (f) f.focus();
+      return;
+    }
+    case 'station': { nextStation(true); renderPanel(); const f = $('panel').querySelector('[data-act=station]'); if (f) f.focus(); return; }
     case 'quit': saveGame(); closePanel(); toTitle(); return;
     case 'changelog': case 'credits': openInfo(act, pn.kind === 'pause' ? () => openPanel('pause') : pn.then); return;   // the two pass the way back between them
   }

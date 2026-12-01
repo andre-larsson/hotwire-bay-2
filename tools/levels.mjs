@@ -39,9 +39,9 @@ export default async ({ evaluate, sleep, key }) => {
   };
   // a song and a score, through the door speaker
   const song = await ev(`const t = TRACKS.find(t => t.st === 'country' && !t.bad) || TRACKS[0]; return t.st + '/' + t.id`);
-  await rec('song ' + song, 10, `const t = TRACKS.find(x => x.st + '/' + x.id === '${song}'); RADIO.sched[t.st] = { order: [t], i: 0, n: 0, t0: G.time - 40, g: 'lv' }; RADIO.slot = ''; P.veh.radio = t.st; RADIO.on = true`, `RADIO.on = false`);
+  await rec('song ' + song, 10, `const t = TRACKS.find(x => x.st + '/' + x.id === '${song}'); RADIO.sched[t.st] = { order: [t], i: 0, n: 0, t0: radioNow() - 40, g: 'lv' }; RADIO.slot = ''; P.veh.radio = t.st; RADIO.on = true`, `RADIO.on = false`);
   await sleep(500);
-  await rec('score (neon)', 10, `const t = SCORES.find(p => p.st === 'neon'); RADIO.sched.neon = { order: [t], i: 0, n: 0, t0: G.time - 20, g: 'lv' }; RADIO.slot = ''; P.veh.radio = 'neon'; RADIO.on = true`, `RADIO.on = false`);
+  await rec('score (neon)', 10, `const t = SCORES.find(p => p.st === 'neon'); RADIO.sched.neon = { order: [t], i: 0, n: 0, t0: radioNow() - 20, g: 'lv' }; RADIO.slot = ''; P.veh.radio = 'neon'; RADIO.on = true`, `RADIO.on = false`);
   await sleep(500);
   // Bay Talk's voices, played as the show plays them, and the sat-nav through its speaker
   const play = (voice, keys, out) => `talkOut(); const a = AU.ctx; let t = a.currentTime + 0.3; for (const k of ${JSON.stringify(keys)}) { const c = clipOf('${voice}', k, 0); if (!c) continue; const s = a.createBufferSource(); s.buffer = c.buf; s.connect(${out}); s.start(t, c.off, c.dur); t += c.dur + 0.3; }`;

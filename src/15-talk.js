@@ -168,21 +168,20 @@ function talkFlash(k) { if (TALK.on && !TALK.flash.includes(k)) TALK.flash.push(
 // ---- the station computer ------------------------------------------------------------
 // The old machine from the RoboTalk days, which reads everything that changes (names, cars, places, numbers) in
 // the browser's own voice, so the hosts only say whole sentences. A browser with no English voice has no computer,
-// and the hosts say the names themselves, cut into their sentences (the fallback lines of the script). The voice
-// is outside WebAudio: it skips the door speaker, and COMP_VOL sets its level, which most browsers take as a share of
-// the voice's own. Firefox on Linux hands it to speech-dispatcher as -100 to 100 with 0 the normal level (0.3 is 30
-// louder than normal), so a speech-dispatcher voice there gets 0, the quietest it allows, which is near the hosts.
-// Speech-dispatcher lists every eSpeak voice once more with each of its variants ("English (America)+Demonic"),
-// in no set order, so a variant ranks after the plain voice.
+// and the hosts say the names themselves, cut into their sentences (the fallback lines of the script). Nor does one
+// whose English voices are all eSpeak (`robotVoice`), which the user found sounded bad: Linux browsers speak through
+// speech-dispatcher, which Chrome names "English (America) espeak-ng" and Firefox does not name at all (its voice
+// URIs start urn:moz-tts:speechd:). Firefox there also takes the volume as louder than normal. The voice is outside
+// WebAudio: it skips the door speaker, and COMP_VOL sets its level, a share of the voice's own.
 const COMP_VOL = 1;
-const compVol = v => (/^urn:moz-tts:speechd:/.test(v.voiceURI || '') ? 0 : COMP_VOL);
+const robotVoice = v => /espeak/i.test(v.name + ' ' + v.voiceURI) || /^urn:moz-tts:speechd:/.test(v.voiceURI || '');
 function compVoice() {
   const ss = window.speechSynthesis;
   if (!ss || !window.SpeechSynthesisUtterance) return null;
   if (TALK.voice) return TALK.voice;
-  const en = ss.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));   // none yet: they may still come (voiceschanged)
+  const en = ss.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang) && !robotVoice(v));   // none yet: they may still come (voiceschanged)
   if (!en.length) return null;
-  const rank = v => (/natural|neural|online|google|samantha|daniel|karen|moira|serena|aria|jenny|guy|libby|ryan/i.test(v.name) ? 0 : 2) + (/en[-_](US|GB)/i.test(v.lang) ? 0 : 1) + (v.name.includes('+') ? 4 : 0);   // as RoboTalk had it, and no eSpeak variant
+  const rank = v => (/natural|neural|online|google|samantha|daniel|karen|moira|serena|aria|jenny|guy|libby|ryan/i.test(v.name) ? 0 : 2) + (/en[-_](US|GB)/i.test(v.lang) ? 0 : 1);   // as RoboTalk had it
   return (TALK.voice = en.sort((a, b) => rank(a) - rank(b))[0]);
 }
 if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => { TALK.voice = null; });
@@ -503,15 +502,15 @@ function cutTalk() {
 // or while it waits for you to tune back in.
 function talkSong() {
   const sg = TALK.song;
-  return sg && sg.hold == null ? { s: sg.s, t: sg.t, pos: G.time - sg.s.t0, slot: 'talk:' + sg.n } : null;
+  return sg && sg.hold == null ? { s: sg.s, t: sg.t, pos: radioNow() - sg.s.t0, slot: 'talk:' + sg.n } : null;
 }
 // Each frame, with the talk station when it is on, or null.
 function stepTalk(st) {
-  if (!st) {   // tuned away, out of the car or paused: stop mid-line, and say that line again when you come back
+  if (!st) {   // tuned away or out of the car: stop mid-line, and say that line again when you come back (a pause does not stop it)
     if (TALK.on) {
       TALK.on = false;
       const now = AU.ctx ? AU.ctx.currentTime : 0;
-      if (TALK.song) { if (TALK.song.hold == null) TALK.song.hold = G.time - TALK.song.s.t0; }   // a request pauses, and goes on from there
+      if (TALK.song) { if (TALK.song.hold == null) TALK.song.hold = radioNow() - TALK.song.s.t0; }   // a request pauses, and goes on from there
       else if (TALK.seg && TALK.cur >= 0 && now < TALK.lineEnd) TALK.i = TALK.cur;
       cutTalk(); if (TALK.mb) TALK.mb.stop(0.25); TALK.resume = !!TALK.bed; TALK.endT = 0; TALK.waitCue = false;
     }
@@ -533,8 +532,8 @@ function stepTalk(st) {
   }
   if (TALK.song) {   // a request plays (stepRadio plays it): wait for its end
     const sg = TALK.song;
-    if (sg.hold != null) { sg.s.t0 = G.time - sg.hold; sg.hold = null; }
-    if (G.time - sg.s.t0 < sg.t.d + 0.4 && !sg.t.bad) return;
+    if (sg.hold != null) { sg.s.t0 = radioNow() - sg.hold; sg.hold = null; }
+    if (radioNow() - sg.s.t0 < sg.t.d + 0.4 && !sg.t.bad) return;
     TALK.song = null; TALK.endT = now + 0.5; TALK.lineEnd = 0;
     return;
   }
@@ -566,7 +565,7 @@ function stepTalk(st) {
     const v = compVoice();
     if (v) {
       const u = new SpeechSynthesisUtterance(s.speak);
-      u.voice = v; u.lang = v.lang; u.pitch = 0.8; u.rate = 1.02; u.volume = compVol(v);
+      u.voice = v; u.lang = v.lang; u.pitch = 0.8; u.rate = 1.02; u.volume = COMP_VOL;
       const done = () => { if (TALK.u !== u) return; TALK.u = null; TALK.endT = TALK.lineEnd = AU.ctx.currentTime + 0.35; };
       u.onend = done; u.onerror = done;
       if (TALK.resume && TALK.bed && TALK.mb) { TALK.mb.play(TALK.bed, { part: 'loop' }); TALK.resume = false; }
@@ -575,7 +574,7 @@ function stepTalk(st) {
       TALK.endT = TALK.lineEnd = now + 3 + s.speak.length / 9;   // in case its end never reports
     } else TALK.endT = now;
   } else if (s.song) {   // a request: stepRadio plays it from talkSong
-    TALK.song = { t: s.song, s: { t0: G.time + 0.2 }, n: ++TALK.songN, hold: null };
+    TALK.song = { t: s.song, s: { t0: radioNow() + 0.2 }, n: ++TALK.songN, hold: null };
     if (TALK.mb) TALK.mb.stop(0.2);
     TALK.bed = ''; TALK.endT = now;
   } else if (s.cue) {

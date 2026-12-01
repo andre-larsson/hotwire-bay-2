@@ -130,7 +130,7 @@ export default async ({ evaluate, sleep }) => {
     if (P.veh) h.exitVehicle(); clearStreets(); G.heat.v = 0; G.heat.level = 0; G.arrest = 0; const f = W.districts[W.starter].fronts[3]; P.x = f.rx; P.y = f.ry;   // no heat left from the dive test
     const v = h.makeVehicle('sedan', P.x, P.y, 0, {}); v.hp = v.maxHp = 1e6; v.owned = true; h.enterVehicle(v); const s0 = v.radio, seen = []; for (let i = 0; i < air.length; i++) { nextStation(true); seen.push(v.radio); }
     o.dial = new Set(seen).size; o.round = v.radio === s0; o.kept = carRecord(v).radio === v.radio;
-    RADIO.sched.hiphop = { order: TRACKS.filter(t => t.st === 'hiphop' && t.by === 'Test'), i: 0, n: 0, t0: G.time, g: 'test' }; v.radio = 'hiphop'; o.song = onNow(STATION.hiphop);
+    RADIO.sched.hiphop = { order: TRACKS.filter(t => t.st === 'hiphop' && t.by === 'Test'), i: 0, n: 0, t0: radioNow(), g: 'test' }; v.radio = 'hiphop'; o.song = onNow(STATION.hiphop);
     if (o.air !== STATIONS.length || o.truck < 0.4 || o.tractor < 0.6 || o.taxi < 0.3 || o.superCountry > 0.05 || o.dial !== o.air || !o.round || !o.kept || o.song !== 'hiphop 1') throw new Error('radio: ' + JSON.stringify(o)); return o`));
   await sleep(1200);
   check('  plays', await ev(`const e = RADIO.el, o = { src: (e && e.src || '').split('/').pop(), playing: !!e && !e.paused, at: e ? +e.currentTime.toFixed(1) : 0, song: RADIO.cur && RADIO.cur.title };
@@ -138,7 +138,7 @@ export default async ({ evaluate, sleep }) => {
   let next = null;
   for (let i = 0; i < 14 && !next; i++) { await sleep(800); next = await evaluate(`(() => { const e = RADIO.el; return RADIO.cur && RADIO.cur.title === 'hiphop 2' && !e.paused ? JSON.stringify({ song: RADIO.cur.title, at: +e.currentTime.toFixed(1), toast: [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).filter(t => t === '♪ hiphop 2 · Test') }) : null; })()`); }
   check('  next song', next && JSON.parse(next).toast.length ? JSON.parse(next) : 'ERR no next song: ' + next);
-  await ev(`RADIO.sched.neon = { order: [SCORES.find(p => p.st === 'neon')], i: 0, n: 0, t0: G.time - 10, g: 'test' }; P.veh.radio = 'neon'; stepAudio(); return 1`);
+  await ev(`RADIO.sched.neon = { order: [SCORES.find(p => p.st === 'neon')], i: 0, n: 0, t0: radioNow() - 10, g: 'test' }; P.veh.radio = 'neon'; stepAudio(); return 1`);
   await sleep(1000);
   check('  score', await ev(`const s = RADIO.mb ? RADIO.mb.state : {}, o = { piece: RADIO.cur && RADIO.cur.title, playing: !!s.playing, cue: s.cue, at: +(s.time || 0).toFixed(1), song: RADIO.el.paused, ctx: AU.ctx.state };
     if (!P.veh) o.why = { dead: P.dead && P.deadKind, hp: Math.round(P.hp), heat: G.heat.level, cars: G.vehicles.filter(c => c.wreck && dist(c.x, c.y, P.x, P.y) < 200).length, t: +G.time.toFixed(1) };
@@ -155,12 +155,25 @@ export default async ({ evaluate, sleep }) => {
   // the sat-nav: its pack loads, and has every line the game asks for (navMissing)
   await ev(`navLoad(); return 1`); await sleep(800);
   check('sat-nav', await ev(`const m = navMissing(); if (m.length) throw new Error('sat-nav lines missing: ' + m.join(' ')); return { lines: NAV_LINES.length, on: S.satnav }`));
+  check('  bends', await ev(`const out = (n, a) => { const e = a.e, s = Math.min(40, e.len), p = e.a === n.id ? spanPts(e, 0, s) : spanPts(e, e.len, e.len - s), q = p[p.length - 1]; return Math.atan2(q.y - n.y, q.x - n.x); };
+    const at = (n, a) => { const e = a.e, s = Math.min(80, e.len / 2), q = edgeAt(e, e.a === n.id ? s : e.len - s); return { x: q.x, y: q.y }; };   // edgeAt hands back one shared point
+    const sharp = (n, a, b) => Math.abs(angDiff(out(n, a) + Math.PI, out(n, b))) > 1.1 && a.e.len > 120 && b.e.len > 120 && a.e !== b.e;
+    const said = (n, a, b) => { const p = at(n, a), q = at(n, b), r = routePts(p.x, p.y, q.x, q.y); if (!r || !r.nodes.includes(n.id)) return null; return navTurns({ pts: r.pts, nodes: r.nodes }).turns.some(t => t.id === n.id); };
+    const o = { bends: 0, saidAtBend: 0, junctions: 0, saidAtJunction: 0 };
+    for (const n of W.nodes) {
+      const ad = n.adj || [];
+      if (ad.length === 2 && sharp(n, ad[0], ad[1]) && o.bends < 12) { const r = said(n, ad[0], ad[1]); if (r !== null) { o.bends++; if (r) o.saidAtBend++; } }
+      else if (ad.length >= 3 && o.junctions < 12) for (let i = 1; i < ad.length; i++) if (sharp(n, ad[0], ad[i])) { const r = said(n, ad[0], ad[i]); if (r !== null) { o.junctions++; if (r) o.saidAtJunction++; } break; }
+    }
+    if (!o.bends || o.saidAtBend || !o.junctions || o.saidAtJunction < o.junctions * 0.8) throw new Error('bends: ' + JSON.stringify(o)); return o`));
   await ev(`G.heat.v = 1.6; TALK.brkT = -1e9; return 1`);
   await sleep(600);
   check('  breaking', await ev(`const s = TALK.seg, o = { show: TALK.show, heat: G.heat.level, frame: !!(TALK.mb && TALK.mb.state.playing), names: s ? s.steps.filter(x => x.say).flatMap(x => x.parts.map(p => p[1]).filter(k => k.includes(':'))) : [] };
     G.heat.v = 0; G.heat.level = 0; for (const c of G.vehicles) if (c.npc && isCop(c)) c.gone = true; for (const p of G.peds) if (isLaw(p)) p.gone = true;
     if (o.show !== 'Breaking news' || !o.frame || !o.names.includes('model:sedan') || !o.names.some(k => k.startsWith('dsuf:') || k.startsWith('where:'))) throw new Error('breaking: ' + JSON.stringify(o)); return o`));
   await sleep(300);
+  check('  eSpeak', await ev(`__voices.push({ name: 'English (America) espeak-ng', lang: 'en-US', voiceURI: 'English (America) espeak-ng' }, { name: 'English (Great Britain)', lang: 'en-GB', voiceURI: 'urn:moz-tts:speechd:English%20(Great%20Britain)?en-GB' });
+    TALK.voice = null; const o = { computer: !!compVoice(), voices: __voices.length }; if (o.computer) throw new Error('eSpeak: ' + JSON.stringify(o)); return o`));
   check('  computer', await ev(`__voices.push({ name: 'Test', lang: 'en-US', localService: true }); TALK.voice = null; TALK.flash = [];   // with an English voice, the station computer reads the names
     TALK.chase = { t: G.time, car: carOf(P.veh), pl: talkPlace(P.x, P.y), lv: 2, told: false }; TALK.flash = ['chase']; const b = bulletin(); TALK.chase = null; TALK.flash = [];
     const read = b.steps.filter(x => x.speak).map(x => x.speak), o = { read, cut: b.steps.filter(x => x.say).flatMap(x => x.parts.map(p => p[1]).filter(k => k.includes(':'))) };
@@ -180,11 +193,12 @@ export default async ({ evaluate, sleep }) => {
     if (o.song) throw new Error('request ends: ' + JSON.stringify(o)); return o`));
   check('  stops', await ev(`if (!P.veh) throw new Error('out of the car: ' + JSON.stringify({ dead: P.dead && P.deadKind, hp: Math.round(P.hp), heat: G.heat.level, quest: G.quest && G.quest.type, swim: P.swim }));
     TALK.seg = { show: 'Test', steps: [{ speak: 'A long line, cut short.' }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0; stepAudio();
-    const e = RADIO.el, v = P.veh, c0 = __cancels, u = !!TALK.u; G.paused = true; stepAudio(); const paused = { talk: !TALK.on, voice: TALK.srcs.length, speaking: u, cancels: __cancels - c0 }; G.paused = false;
-    v.radio = 'hiphop'; stepAudio(); h.exitVehicle(); stepAudio(); const o = { paused, out: e.paused, on: RADIO.on };
+    const e = RADIO.el, v = P.veh, c0 = __cancels; G.paused = true; stepAudio(); const paused = { talk: TALK.on, speaking: !!TALK.u, cancels: __cancels - c0 }; G.paused = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); stepAudio(); const hidden = { talk: TALK.on, speaking: !!TALK.u, cancels: __cancels - c0 }; delete document.hidden;
+    v.radio = 'hiphop'; stepAudio(); h.exitVehicle(); stepAudio(); const o = { paused, hidden, out: e.paused, on: RADIO.on };
     TRACKS.length = window.__n0; for (const k in RADIO.sched) delete RADIO.sched[k]; RADIO.slot = ''; RADIO.cur = null; v.gone = true;
     delete window.speechSynthesis; delete window.SpeechSynthesisUtterance; TALK.voice = null; TALK.on = false;
-    if (!o.paused.talk || o.paused.voice || !o.paused.speaking || !o.paused.cancels || !o.out || o.on) throw new Error('radio stays on: ' + JSON.stringify(o)); return o`));
+    if (!o.paused.talk || !o.paused.speaking || o.paused.cancels || !o.hidden.talk || !o.hidden.speaking || o.hidden.cancels || !o.out || o.on) throw new Error('radio through a pause: ' + JSON.stringify(o)); return o`));
   const errs = await evaluate('JSON.stringify(window.__err || [])');
   console.log('errors:', errs, fails ? '· ' + fails + ' FAILED' : '');
 };

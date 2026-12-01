@@ -816,7 +816,8 @@ function introCard(q, s) {
   return c;
 }
 // The last card, after the payout: the loop the first day was a small copy of.
-const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end: true, s: INTRO_STEPS, n: INTRO_STEPS,
+// It asks whether to keep the sat-nav voice, which the player has just heard all day (S.satnav, on in a new save).
+const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end: true, ask: true, s: INTRO_STEPS, n: INTRO_STEPS,
   rows: [['Jobs', 'Yellow diamonds on the radar are contacts and payphones. Every job pays cash and reputation, and builds pull in its district.'],
     ['Districts', 'With 100% pull, the contact’s big job, the safehouse and the rank it asks for, you can take a district from its gang. Hold them all to win.'],
     ['The map', (IN.touch ? 'The Map button' : 'M') + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });

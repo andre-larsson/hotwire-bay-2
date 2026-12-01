@@ -87,7 +87,7 @@ function sfx(name, vol) {
 function sfxAt(name, x, y, vol, reach) { const k = clamp(1 - dist(x, y, P.x, P.y) / (reach || 720), 0, 1); if (k > 0.02) sfx(name, k * k * (vol == null ? 1 : vol)); }
 function stepAudio() {
   if (!AU.ctx) return;
-  const t = AU.ctx.currentTime, v = P.veh, live = G.state === 'play' && !G.paused && S.sound;
+  const t = AU.ctx.currentTime, v = P.veh, live = G.state === 'play' && !G.paused && !document.hidden && S.sound;
   // One voice for whatever you are in: a saw that follows the revs and drops at each gear change, a thin whine
   // that follows the speed for an electric motor, the old speed-bound drone for a boat, nothing for a bicycle.
   const kind = !v ? '' : v.t.boat ? 'boat' : v.t.pedal ? 'pedal' : v.t.ev ? 'ev' : v.t.bike ? 'moto' : 'car';
@@ -102,9 +102,12 @@ function stepAudio() {
   if (live) for (const c of G.vehicles) if (c.siren && !c.wreck) near = Math.max(near, clamp(1 - dist(c.x, c.y, P.x, P.y) / 900, 0, 1));
   AU.sirG.gain.setTargetAtTime(near * near * 0.07, t, 0.15);
   AU.sir.frequency.setTargetAtTime(Math.sin(G.time * 4.2) > 0 ? 930 : 690, t, 0.05);
-  talkWatch();
-  stepRadio(t, RADIO.on && live && S.music && v && !v.t.pedal && !document.hidden ? STATION[v.radio] || null : null);
+  talkWatch(); navUnduck();
+  // The radio plays on behind the pause menu, a panel or a hidden tab, like a car radio left on: only the game waits.
+  stepRadio(t, RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal ? STATION[v.radio] || null : null);
 }
+// A hidden tab gets no frames, so a timer steps the sound there (a tab that plays sound is not slowed down).
+setInterval(() => { if (document.hidden && AU.ctx) stepAudio(); }, 200);
 
 // ---- car radio ---------------------------------------------------------------
 // Seven stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
@@ -164,6 +167,9 @@ const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: n
 // REC_GAP: seconds of air between two pieces. REC_GAIN: the level of the songs (at -16 LUFS) and MB_GAIN that of the
 // scores, measured in the browser.
 const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;
+// The radio's clock: the AudioContext's, which runs on while the game is paused or the tab is hidden, so the stations
+// play on there (the game itself waits). Every station's schedule, and Bay Talk's requests, run on it.
+const radioNow = () => (AU.ctx ? AU.ctx.currentTime : 0);
 const playlist = key => SCORES.filter(p => p.st === key && !p.bad).concat(TRACKS.filter(t => t.st === key && !t.bad));
 const onAir = () => STATIONS.filter(s => (s.talk ? !TALK.dead : playlist(s.key).length > 0));
 function carStation(v) {
@@ -178,7 +184,7 @@ function carStation(v) {
 }
 
 // Where a music station is now: its piece (`t`), how far into it (`pos`), and the turn (`n`). `t0` is when the
-// current piece began. While you listen, the song or the score itself keeps the clock.
+// current piece began, on radioNow. While you listen, the song or the score itself keeps the clock.
 const trackUrl = t => 'radio/' + t.st + '/' + t.id + '.mp3';
 function shuffled(list, last) {
   const a = list.slice();
@@ -189,16 +195,17 @@ function shuffled(list, last) {
 function nowOn(key) {
   const list = playlist(key);
   if (!list.length) return null;
+  const now = radioNow();
   let s = RADIO.sched[key];
-  if (!s || s.t0 > G.time + 1) { s = RADIO.sched[key] = { order: shuffled(list), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = G.time - Math.random() * s.order[0].d * 0.7; }   // first time, or a new game
+  if (!s) { s = RADIO.sched[key] = { order: shuffled(list), i: 0, n: 0, t0: 0, g: ++RADIO.gen }; s.t0 = now - Math.random() * s.order[0].d * 0.7; }   // the first time: tune in partway through
   let t = s.order[s.i];
-  while (t.bad || G.time - s.t0 > t.d + REC_GAP) {
+  while (t.bad || now - s.t0 > t.d + REC_GAP) {
     if (!t.bad) s.t0 += t.d + REC_GAP;
     s.n++;
     if (++s.i >= s.order.length) { s.order = shuffled(list, t); s.i = 0; }
     t = s.order[s.i];
   }
-  return { s, t, pos: G.time - s.t0, slot: key + ':' + s.g + ':' + s.n };
+  return { s, t, pos: now - s.t0, slot: key + ':' + s.g + ':' + s.n };
 }
 // What a station has on now, for the car box and the toasts.
 function onNow(st) { if (st.talk) return TALK.song ? TALK.song.t.title : TALK.show || st.genre; const a = nowOn(st.key); return a ? a.t.title : ''; }
@@ -235,7 +242,7 @@ function stepScore(a) {
     return;
   }
   const s = RADIO.mb.state;
-  if (s.playing) a.s.t0 = G.time - s.time;
+  if (s.playing) a.s.t0 = radioNow() - s.time;
 }
 // Every station plays through one bus (musicbox, the songs, Bay Talk), so the sat-nav can duck the radio under its
 // voice (radioDuck). A song played straight from its element (from file://) follows AU.duck in stepRec.
@@ -268,7 +275,7 @@ function stepRec(a) {
   const el = RADIO.el;
   if (!a) { if (el && !el.paused) el.pause(); return; }
   if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck) : 0; if (el.volume !== vol) el.volume = vol; }
-  if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = G.time - el.currentTime; return; }
+  if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = radioNow() - el.currentTime; return; }
   if (el.ended) return;   // over: wait for the next turn
   if (RADIO.seek < 0 && Math.abs(el.currentTime - a.pos) > 1.5) el.currentTime = a.pos;
   const now = performance.now();
@@ -290,7 +297,6 @@ function radioUnlock() {
   if (p && p.then) p.then(() => { if (e.src === url) e.pause(); }, () => {});
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
 }
-function radioHush() { if (RADIO.el && !RADIO.el.paused) RADIO.el.pause(); stepScore(null); stepTalk(null); }   // the tab is hidden, and no frame runs to stop it
 
 // Getting in. `say`: name the station, the first time in this vehicle, unless the tips of getting in fill the
 // toasts already (the car box names it too).

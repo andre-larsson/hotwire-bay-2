@@ -7,7 +7,8 @@
 // and the radio ducks under it (radioDuck in 15-audio.js). Only in something with a radio (not a boat or a bicycle),
 // only while a job marker or a waypoint is set, and only with S.satnav on (the pause menu).
 // NAV_GAIN: its level. NAV_DUCK: the radio under it. A turn is a change of heading of more than NAV_TURN at a
-// junction; a fork (three roads or more) bent by more than NAV_KEEP is "keep left" or "keep right".
+// junction (three roads or more: where two roads meet, the road only bends, and there is nothing to choose); a
+// junction bent by more than NAV_KEEP is "keep left" or "keep right".
 const NAV_GAIN = 0.32, NAV_DUCK = 0.3, NAV_TURN = 0.7, NAV_KEEP = 0.26;
 const NAV_LINES = ['far.500.left', 'far.500.right', 'far.500.keepleft', 'far.500.keepright', 'far.200.left', 'far.200.right', 'far.200.keepleft', 'far.200.keepright',
   'far.100.left', 'far.100.right', 'far.100.keepleft', 'far.100.keepright', 'now.left', 'now.right', 'now.keepleft', 'now.keepright',
@@ -35,12 +36,13 @@ function navOut() {
   g.connect(hp); hp.connect(lp); lp.connect(AU.out);
   return g;
 }
+// The radio comes back up when a line has ended. stepAudio calls it every frame, so it does behind the pause menu too.
+function navUnduck() { if (NAV.ducked && AU.ctx && AU.ctx.currentTime >= NAV.endT) { NAV.ducked = false; radioDuck(1); } }
 function navPlay(dt) {
   const a = AU.ctx;
   if (!a) return;
-  const busy = a.currentTime < NAV.endT;
-  if (NAV.ducked && !busy) { NAV.ducked = false; radioDuck(1); }
-  if (!NAV.next || busy) return;
+  navUnduck();
+  if (!NAV.next || a.currentTime < NAV.endT) return;
   if (G.time - NAV.nextT > 2 || G.paused || !S.sound) { NAV.next = null; return; }
   const c = clipOf('nav', NAV.next, 0);
   if (c === null) return;   // still decoding
@@ -70,9 +72,10 @@ function navTurns(g) {
     if (bi < 0) continue;
     j = bi;
     ns.push({ id, s: cum[bi] });
+    if ((n.adj || []).length < 3) continue;   // a bend: the road goes on, round the corner, and nowhere else
     const s = cum[bi], a0 = at(s - 35), a1 = at(s - 4), b0 = at(s + 4), b1 = at(s + 35);
-    const d = angDiff(Math.atan2(a1.y - a0.y, a1.x - a0.x), Math.atan2(b1.y - b0.y, b1.x - b0.x)), fork = (n.adj || []).length >= 3;
-    const kind = Math.abs(d) > NAV_TURN ? (d > 0 ? 'right' : 'left') : fork && Math.abs(d) > NAV_KEEP ? (d > 0 ? 'keepright' : 'keepleft') : '';
+    const d = angDiff(Math.atan2(a1.y - a0.y, a1.x - a0.x), Math.atan2(b1.y - b0.y, b1.x - b0.x));
+    const kind = Math.abs(d) > NAV_TURN ? (d > 0 ? 'right' : 'left') : Math.abs(d) > NAV_KEEP ? (d > 0 ? 'keepright' : 'keepleft') : '';
     if (kind) turns.push({ id, s, kind });
   }
   return { turns, ns, cum, at, len: cum[cum.length - 1] };
