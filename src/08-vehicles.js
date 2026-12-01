@@ -287,7 +287,7 @@ function vehProps(v, sp) {
 }
 
 function vehWorld(v) {
-  const o = v.t.len / 2 - v.t.wid / 2, r = v.t.wid / 2, fx = Math.cos(v.a), fy = Math.sin(v.a), mask = v.t.boat ? M_BOAT : M_CAR;
+  const o = v.t.len / 2 - v.t.wid / 2, r = v.t.wid / 2, fx = Math.cos(v.a), fy = Math.sin(v.a), mask = v.t.boat ? M_BOAT : M_WHEELS;
   for (let k = -1; k <= 1; k++) {
     const res = pushOut(v.x + fx * o * k, v.y + fy * o * k, r, mask);
     if (!res.hit) continue;
@@ -299,6 +299,14 @@ function vehWorld(v) {
       v.a += clamp((fx * res.ny - fy * res.nx) * k * -vn * 0.0006, -0.12, 0.12);
       if (-vn > 95) { damageVehicle(v, (-vn - 95) * (v.t.boat ? 0.05 : 0.085), 'env'); sparks(res.x - res.nx * r, res.y - res.ny * r, 5); sfxAt('crash', v.x, v.y, clamp(-vn / 400, 0.2, 1)); if (v === P.veh) G.shake = Math.min(12, G.shake + -vn / 60); }
     }
+  }
+  const b = v.t.boat && W.saltmere && W.saltmere.buoy;
+  if (b) for (let k = -1; k <= 1; k++) {   // Saltmere's bell-buoy: a boat bumps off it, and it tolls
+    const cx = v.x + fx * o * k, cy = v.y + fy * o * k, d = dist(cx, cy, b.x, b.y), rr2 = 12 + r;
+    if (d >= rr2 || d < 0.01) continue;
+    const nx = (cx - b.x) / d, ny = (cy - b.y) / d, vn = v.vx * nx + v.vy * ny;
+    v.x += nx * (rr2 - d); v.y += ny * (rr2 - d);
+    if (vn < 0) { v.vx -= 1.25 * vn * nx; v.vy -= 1.25 * vn * ny; if (-vn > 40) sfxAt('buoy', b.x, b.y, clamp(-vn / 250, 0.3, 1), 1600); }
   }
   if (v.x < 80 || v.y < 80 || v.x > W.PW - 80 || v.y > W.PH - 80) { v.x = clamp(v.x, 80, W.PW - 80); v.y = clamp(v.y, 80, W.PH - 80); v.vx *= 0.5; v.vy *= 0.5; }
 }

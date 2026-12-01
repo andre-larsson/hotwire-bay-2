@@ -4,7 +4,7 @@
 // big bay, a river, beaches, forest, farmland, dry flats and rock ridges, and
 // chooses where the metropolis and the four towns stand.
 // ---------------------------------------------------------------------------
-const T = { WATER: 0, SAND: 1, GRASS: 2, ROAD: 3, WALK: 4, BLDG: 5, PLAZA: 6, PARK: 7, XWALK: 8, BRIDGE: 9, DOCK: 10, YARD: 11, FOREST: 12, FIELD: 13, DIRT: 14, ROCK: 15, TARMAC: 16 };
+const T = { WATER: 0, SAND: 1, GRASS: 2, ROAD: 3, WALK: 4, BLDG: 5, PLAZA: 6, PARK: 7, XWALK: 8, BRIDGE: 9, DOCK: 10, YARD: 11, FOREST: 12, FIELD: 13, DIRT: 14, ROCK: 15, TARMAC: 16, LEDGE: 17 };   // LEDGE: wet rock, for people and not for wheels (Saltmere light)
 const CH = 16;                 // tiles per render/lookup chunk
 const CPX = CH * TILE;
 const WORLD_W = 640, WORLD_H = 448;   // tiles

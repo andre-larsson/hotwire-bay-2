@@ -417,6 +417,116 @@ function genEvents(g) {
   }
 }
 
+// ---- Saltmere light: a second lighthouse, built like the one in Brinelight (the band that plays Brinelight's
+// songs on the radio is called Saltmere). A tower and the keeper's cottage on a rock islet off the end of a
+// headland, a spit of wet rock to the shore that a car cannot use, and the keepers' stair cut into the rock and
+// going down under the sea. It comes after the landmark events, from its own random stream, so it moves nothing
+// else in a county. A headland: a point of land with water ahead of it and on both sides, on the mainland, and
+// far from Lantern Point and from every course. A natural one is taken first, then one beside a harbour mouth,
+// then the corner of the county. Three counties in two hundred have none, and go without.
+// The islet, as rows of v from -4 to 4 and columns of u from -4 to 4. u points out to sea from the headland,
+// which is off the left end of the middle row. R rock, g open ground, L wet rock (people only), C the cottage,
+// T the tower; a space stays water. The spit is SALT_SPIT tiles of wet rock from the headland to the left end of
+// the middle row, and the stair goes on under the sea for SALT_STEPS tiles past its right end.
+const SALT_ISLE = ['   RRR   ', ' RRRRRRR ', ' RCCTTgR ', 'RgCCTTggR', 'LgggggggL', 'RgggggggR', ' RgggggR ', '  RgggR  ', '   RRR   '], SALT_STEPS = 2, SALT_SPIT = 2;
+function genSaltmere(g) {
+  const { TW, TH, tiles, aux, rmap, redge, bmap, buildings, sites, events } = g, R = makeRng((g.seed ^ 0x5a17e11) >>> 0);
+  g.saltmere = null;
+  const lp = sites.find(s => s.kind === 'lighthouse');
+  const wet = (x, y) => x >= 1 && y >= 1 && x < TW - 1 && y < TH - 1 && tiles[y * TW + x] === T.WATER && !rmap[y * TW + x] && !redge[y * TW + x];
+  const land = (x, y) => x >= 0 && y >= 0 && x < TW && y < TH && tiles[y * TW + x] !== T.WATER && tiles[y * TW + x] !== T.BRIDGE;
+  const open = (x, y, r) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + r && !wet(x + a, y + b)) return false; return true; };
+  // the share of water round a point, at radius r (off the map counts as water)
+  const frac = (x, y, r) => { let n = 0, m = 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (a * a + b * b > r * r) continue; m++; const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= TW || Y >= TH || tiles[Y * TW + X] === T.WATER) n++; } return n / m; };
+  const toRect = (x, y, x0, y0, x1, y1) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0));
+  // tiles from (x, y) to the nearest course, marker, ramp, mooring, site or town
+  const clearance = (x, y) => {
+    const X = (x + 0.5) * TILE, Y = (y + 0.5) * TILE;
+    let d = 1e9;
+    for (const ev of events) {
+      if (ev.pts) for (let i = 0; i + 1 < ev.pts.length; i++) d = Math.min(d, segDist(X, Y, ev.pts[i].x, ev.pts[i].y, ev.pts[i + 1].x, ev.pts[i + 1].y) / TILE);
+      d = Math.min(d, (dist(X, Y, ev.x, ev.y) - (ev.kind === 'derby' ? ev.r : 0)) / TILE);
+      if (ev.dock) d = Math.min(d, dist(X, Y, ev.dock.x, ev.dock.y) / TILE);
+    }
+    for (const r of g.ramps) d = Math.min(d, dist(X, Y, r.x, r.y) / TILE);
+    for (const m of g.moor) d = Math.min(d, dist(X, Y, m.x, m.y) / TILE);
+    for (const s of sites) d = Math.min(d, toRect(x, y, s.x0, s.y0, s.x1, s.y1));
+    for (const o of g.towns) d = Math.min(d, toRect(x, y, o.X0, o.Y0, o.X1, o.Y1) - 6);
+    return d;
+  };
+  const mainland = new Map(), isMain = (x, y) => {   // a flood of the land from the tip reaches 4000 tiles
+    const k = y * TW + x;
+    if (mainland.has(k)) return mainland.get(k);
+    const seen = new Set([k]), q = [k];
+    for (let i = 0; i < q.length && seen.size < 4000; i++) { const j = q[i], jx = j % TW, jy = (j - jx) / TW; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (jy + ay) * TW + jx + ax; if (!seen.has(n) && land(jx + ax, jy + ay)) { seen.add(n); q.push(n); } } }
+    mainland.set(k, seen.size >= 4000);
+    return seen.size >= 4000;
+  };
+  const C = SALT_SPIT + 5;   // tiles from the tip of the headland to the middle of the islet
+  let best = null, bs = -1;
+  for (let y = 30; y < TH - 30; y++) for (let x = 30; x < TW - 30; x++) {
+    const t0 = tiles[y * TW + x];
+    if (!land(x, y) || t0 === T.BLDG || t0 === T.ROCK || t0 === T.DOCK || rmap[y * TW + x]) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!wet(x + dx, y + dy)) continue;
+      const px = -dy, py = dx, at = (u, v) => [x + dx * u + px * v, y + dy * u + py * v];
+      // open water ahead of the tip, and round the islet
+      let ok = true;
+      for (let u = 1; u <= 11 && ok; u++) for (let v = -11; v <= 11; v++) if (u * u + v * v <= 121 && !wet(...at(u, v))) { ok = false; break; }
+      const [ox, oy] = at(C, 0);
+      if (!ok || ox < 28 || oy < 28 || ox >= TW - 28 || oy >= TH - 28 || !open(ox, oy, 6)) continue;
+      // water on three sides: the land round the tip is no more than a narrow wedge of it
+      const f = [frac(x, y, 10), frac(x, y, 14), frac(x, y, 20)];
+      if (f[0] < 0.7 || f[1] < 0.7 || f[2] < 0.68) continue;
+      if (lp && dist((ox + 0.5) * TILE, (oy + 0.5) * TILE, lp.x, lp.y) < 100 * TILE) continue;
+      if (clearance(ox, oy) < 14 || !isMain(x, y)) continue;
+      let town = 1e9; for (const o of g.towns) town = Math.min(town, toRect(x, y, o.X0, o.Y0, o.X1, o.Y1));
+      const corner = Math.min(x, TW - x) < 90 && Math.min(y, TH - y) < 90, s = f[0] + f[1] + f[2] + (town >= 45 && !corner ? 2 : town < 45 ? 1 : 0) + R() * 0.05;
+      if (s > bs) { bs = s; best = { x, y, dx, dy, ox, oy }; }
+    }
+  }
+  if (!best) return;
+  // build it: the tower and the cottage go on one side of the path or the other
+  const { x, y, dx, dy, ox, oy } = best, flip = R.chance(0.5) ? 1 : -1, px = -dy * flip, py = dx * flip, at = (u, v) => [ox + dx * u + px * v, oy + dy * u + py * v];
+  const set = (u, v, t, a) => { const [tx, ty] = at(u, v), i = ty * TW + tx; tiles[i] = t; aux[i] = a || 0; };
+  const cells = { C: [], T: [] };
+  for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) {
+    const ch = SALT_ISLE[v + 4][u + 4];
+    if (ch === 'R') set(u, v, T.ROCK, 1);   // aux 1: drawn as shallows with boulders on them (drawSaltGround)
+    else if (ch === 'g') set(u, v, T.GRASS); else if (ch === 'L') set(u, v, T.LEDGE);
+    else if (ch === 'C' || ch === 'T') { set(u, v, T.GRASS); cells[ch].push(at(u, v)); }
+  }
+  for (let u = -4 - SALT_SPIT; u < -4; u++) set(u, 0, T.LEDGE);
+  const box = c => { const xs = c.map(p => p[0]), ys = c.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1]; };
+  const build = (c, style, ht, col) => {
+    const [bx, by, w, h] = box(c), b = { id: buildings.length, x: bx, y: by, w, h, style, ht, col, sd: R.int(1, 1e9), d: -1, face: 0, poi: null, seen: 0 };
+    buildings.push(b);
+    for (let yy = by; yy < by + h; yy++) for (let xx = bx; xx < bx + w; xx++) { tiles[yy * TW + xx] = T.BLDG; bmap[yy * TW + xx] = b.id; }
+    return b;
+  };
+  const tower = build(cells.T, 'light', 9, '#e6dcc4'), cottage = build(cells.C, 'house', 2, '#a65a3c');
+  tower.brine = true; cottage.dark = true;   // a Brinelight tower, and nobody is home
+  // the water round it is shallower now: the depth that the ground and the map are drawn with
+  const [ax0, ay0] = at(-12, -12), [ax1, ay1] = at(12, 12), bx0 = Math.max(0, Math.min(ax0, ax1)), by0 = Math.max(0, Math.min(ay0, ay1)), bx1 = Math.min(TW - 1, Math.max(ax0, ax1)), by1 = Math.min(TH - 1, Math.max(ay0, ay1));
+  for (let yy = by0; yy <= by1; yy++) for (let xx = bx0; xx <= bx1; xx++) {
+    const i = yy * TW + xx;
+    if (tiles[i] !== T.WATER) { g.wdep[i] = 0; continue; }
+    let m = 255; for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) { const X = xx + a, Y = yy + b; if (Math.abs(a) + Math.abs(b) <= 9 && X >= 0 && Y >= 0 && X < TW && Y < TH && tiles[Y * TW + X] !== T.WATER) m = Math.min(m, Math.abs(a) + Math.abs(b)); }
+    g.wdep[i] = Math.min(g.wdep[i], m);
+  }
+  const pt = (u, v) => ({ x: (ox + 0.5 + dx * u + px * v) * TILE, y: (oy + 0.5 + dy * u + py * v) * TILE });
+  const ua = Math.atan2(dy, dx), va = Math.atan2(py, px);
+  // a bell-buoy off the islet, in open water and clear of the courses, on whichever side has room
+  let buoy = null;
+  for (const [u, v] of [[9, 5], [9, -5], [10, 0], [7, 8], [7, -8]]) { const [bx, by] = at(u, v); if (open(bx, by, 3) && clearance(bx, by) >= 12) { buoy = pt(u, v); break; } }
+  const [tx0, ty0] = at(-4, -4), [tx1, ty1] = at(4, 4);
+  sites.push({ kind: 'lighthouse', name: 'Saltmere light', x0: Math.min(tx0, tx1), y0: Math.min(ty0, ty1), x1: Math.max(tx0, tx1) + 1, y1: Math.max(ty0, ty1) + 1, x: (tower.x + tower.w / 2) * TILE, y: (tower.y + tower.h / 2) * TILE, pois: [], road: null, beams: 2 });
+  g.saltmere = {
+    site: sites.length - 1, x: pt(0, 0).x, y: pt(0, 0).y, ua, va, flip, tip: pt(-C, 0), tower: tower.id, cottage: cottage.id, buoy,
+    lantern: pt(4.22, -0.3), dog: pt(4.04, 0.16),   // both on the last dry step of the stair, whose waterline is at u = 4.5
+  };
+}
+
 function generateWorld(seedText) {
   const seed = hashStr(String(seedText)) || 1, R = makeRng(seed), noise = valueNoise(seed), TW = WORLD_W, TH = WORLD_H, N = TW * TH;
   const g = { seed, R, noise, TW, TH, tiles: new Uint8Array(N), aux: new Uint8Array(N), dmap: new Int8Array(N).fill(-1), bmap: new Int16Array(N).fill(-1), rmap: new Uint8Array(N),
@@ -439,7 +549,7 @@ function generateWorld(seedText) {
   };
   genTerrain(g);
   for (const o of g.towns) genTown(g, o);
-  genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g); genEvents(g);
+  genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g); genEvents(g); genSaltmere(g);
 
   // ---- chunk lookup tables
   const CW = Math.ceil(TW / CH), CHH = Math.ceil(TH / CH);
@@ -465,7 +575,7 @@ function generateWorld(seedText) {
   const w = {
     seed, seedText: String(seedText), TW, TH, PW: TW * TILE, PH: TH * TILE, CW, CHH, tiles, aux, dmap, rmap, redge: g.redge, wdep: g.wdep, strips: g.strips, nodes: g.nodes, edges: g.edges, marks: g.marks,
     buildings, trees: g.trees, lamps: g.lamps, spots, props: g.props, pois: g.pois, districts: g.districts, fronts: g.fronts, blocks: g.blocks, towns: g.towns, sites: g.sites, tracks: g.tracks,
-    ramps: g.ramps, tapes: g.tapes, events: g.events, moor: g.moor, knock: g.knock, bay: g.bay, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
+    ramps: g.ramps, tapes: g.tapes, events: g.events, saltmere: g.saltmere, moor: g.moor, knock: g.knock, bay: g.bay, starter: g.starter, home: g.districts[g.starter].pois.safehouse[0],
     cB, cT, cL, cS, cM, cP, cE, cK, cR,
     tile: get,
     tileAt: (px, py) => get(Math.floor(px / TILE), Math.floor(py / TILE)),
@@ -479,7 +589,8 @@ function generateWorld(seedText) {
 
 // ---- world queries --------------------------------------------------------
 const tileMask = (...ts) => { const m = new Uint8Array(32); for (const t of ts) m[t] = 1; return m; };
-const M_CAR = tileMask(T.BLDG, T.ROCK);                 // solid for cars and for a swimming player
+const M_CAR = tileMask(T.BLDG, T.ROCK);                 // solid for bullets, sight lines and a player on foot or swimming
+const M_WHEELS = tileMask(T.BLDG, T.ROCK, T.LEDGE);     // solid for anything on wheels: the wet rock of Saltmere light is for people
 const M_PED = tileMask(T.BLDG, T.ROCK, T.WATER);        // people on foot stay out of the water
 const M_BOAT = (() => { const m = new Uint8Array(32).fill(1); m[T.WATER] = 0; m[T.BRIDGE] = 0; return m; })();
 const _po = { x: 0, y: 0, hit: false, nx: 0, ny: 0 };
