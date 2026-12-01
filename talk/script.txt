@@ -478,7 +478,8 @@ lf.match.d.2: That sounds like the one on our traffic camera. It's in {district}
 lf.match.w.1: Funny. Somebody is driving one of those right now, {where}.
 
 # the Request Line: a caller asks, and a piece or song from the other stations plays (song.in@ and song.out@
-# are made by talk.py for every one of them)
+# are made by talk.py for every one of them, and so are the callers' requests by name, c.req.song@ and c.req.by@;
+# a Brinelight song is also asked for by what it is about, c.req.brine.<id> in the callers' own sections)
 req.open.1: This is the Request Line. You ask, we play. Caller, go ahead.
 req.open.2: The Request Line is open. Hello, you're on the air.
 req.open.3: Request Line. Tell us what you'd like to hear, and we'll play something close.
@@ -488,6 +489,14 @@ req.feel: [politely] None taken. [matter-of-fact] I can't take offense. I've tri
 req.loud: [eagerly] We can do loud.
 req.any: [touched, a little unsure] It's a little strange. But thank you.
 req.pick.1: Computer, pick something.
+req.song.1: Of course. We have that one.
+req.song.2: [warmly] Good choice. Coming right up.
+req.song.3: [delighted] Yes! I was hoping someone would ask for that one.
+req.by.1: We have them. Let me find one.
+req.by.2: [pleased] Of course. I'll pick one for you.
+req.brine.1: [pleased] Ah. Brinelight. I know the one.
+req.brine.2: I know exactly the one you mean. I have a very good memory. It's most of what I have.
+req.brine.3: [thoughtfully] I think I know the one. Let's find out together.
 req.close.1: That was for you, caller. Back to the talk.
 req.close.2: That was the Request Line. The lines open again later.
 
@@ -695,6 +704,11 @@ c.park.1: [flustered] I can't find my car. [sighs] I've been walking around the 
 c.park.2: [confused] Hal, every car in the car park is beeping.
 c.hat.1: [sadly] I lost my hat on the Bay Bridge. [sighs] The wind took it.
 c.hat.2: Red, with a little anchor on it. [resigned] It's in the bay now.
+# the Request Line: a Brinelight song, asked for by what it is about
+c.req.brine.pop-the-shell: Hi, Hal! Can you play that song from Brinelight? The one where the crab raps about his shell shop? [laughs] My kids love it.
+c.req.brine.harbour-bells-at-dawn: Hi. Could you play that tune from Brinelight with no words? The one that sounds like the harbour waking up?
+c.req.brine.nobody-in-the-dress: Hi, Hal. There's a song from Brinelight, about old diving suits walking around with nobody inside them? [nervously] I'd like to hear it. While it's still light out.
+c.req.brine.high-tide-departure: Hello! You know the jazzy one from Brinelight? It sounds like a boat going out on the tide. Could you play that?
 == caller2
 c.dice.1: [worked up] My cousin says he saw my car on the highway, doing two hundred, in a different color.
 c.dice.2: [heartbroken] It had my fluffy dice in it.
@@ -708,6 +722,11 @@ c.tow.1: [outraged] Somebody stole both my cars. At the same time.
 c.tow.2: [bitter, almost impressed] They used one to tow the other.
 c.heli.1: [fed up] There's a helicopter over my house every night, shining a light in the window.
 c.heli.2: [pleading] I know. I just want them to know I'm not the one they want.
+# the Request Line: a Brinelight song, asked for by what it is about
+c.req.brine.the-gardener: Hal! That song from Brinelight! The one where the thing screams "Put it back!" Play that one. Loud.
+c.req.brine.ring-for-the-deep: Hi, hi. Can you play the one from Brinelight where two old bells at the bottom of the sea rap at each other?
+c.req.brine.remember-the-eye: Okay, so there's this song from Brinelight, it's in a really weird rhythm, about a creature with one eye and a big bell? Can you play that?
+c.req.brine.king-of-the-herrings: Can you play the metal one from Brinelight? About the giant oarfish? [excited] It's the best song ever written.
 == caller3
 c.tractor.1: [calm and polite] Hello, Hal. I'd like to report a missing tractor.
 c.tractor.2: [dryly] It was a slow afternoon.
@@ -719,6 +738,11 @@ c.anchor.1: [wistful] Hal, I used to read the news on this station.
 c.anchor.2: [pause] My job. [pointedly] To you.
 c.gps.1: [puzzled] Hal, my car keeps telling me to turn around and give it back.
 c.gps.2: [a little guilty] It is now.
+# the Request Line: a Brinelight song, asked for by what it is about
+c.req.brine.it-went-dark-on-my-watch: Hi. That song from Brinelight. The one where the young lighthouse keeper's lamp goes out. [dryly] I relate to it.
+c.req.brine.ring-it-once-again: Can you play the one from Brinelight where the drowned bell-ringers keep on ringing? I work nights.
+c.req.brine.down-on-the-chain: The Brinelight one, please. About the bell buoy that keeps ringing for a boat that never came back.
+c.req.brine.the-toll-of-the-sunken-stair: That Brinelight song where the keeper calls down the stairs to a bell under the sea. That one, please.
 
 == ad
 ad.paint.1: Tired of the colour of your car? [knowingly] So are the police. Paint and Plates. A new colour while you wait, and no questions.

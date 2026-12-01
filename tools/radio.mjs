@@ -329,6 +329,14 @@ function checkTalk() {
   const songs = [...readFileSync(SCORES, 'utf8').matchAll(/st: "([^"]+)", id: "([^"]+)"/g), ...readFileSync(TRACKS, 'utf8').matchAll(/st: "([^"]+)", id: "([^"]+)"/g)].map(m => m[1] + '/' + m[2]);
   const quiet = songs.filter(k => !host['song.in@' + k] || !host['song.out@' + k]);
   if (quiet.length) console.log('radio check: the request line has no introduction for ' + quiet.join(', ') + ' (run tools/talk.py)');
+  // and a caller asks for each by name (c.req.song@), for each artist (c.req.by@), and for each Brinelight song by what
+  // it is about (c.req.brine.<id>, written in the script)
+  const asked = {};
+  for (const v of ['caller1', 'caller2', 'caller3']) if (existsSync(at('radio/talk', v + '.js'))) runInThisContext('(TALKPACK => {' + readFileSync(at('radio/talk', v + '.js'), 'utf8') + '})')((n, c) => Object.assign(asked, c));
+  const by = [...readFileSync(SCORES, 'utf8').matchAll(/by: "([^"]*)"/g), ...readFileSync(TRACKS, 'utf8').matchAll(/by: "([^"]*)"/g)].map(m => m[1].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+  const brine = (readFileSync(at('src/00-version.js'), 'utf8').match(/FROM_BRINELIGHT = \[([^\]]*)\]/) || ['', ''])[1].match(/[\w-]+/g) || [];
+  const unasked = [...songs.filter(k => !asked['c.req.song@' + k]), ...new Set(by.filter(a => !asked['c.req.by@' + a]).map(a => 'artist ' + a)), ...brine.filter(id => !asked['c.req.brine.' + id]).map(id => 'Brinelight ' + id)];
+  if (unasked.length) console.log('radio check: no caller asks for ' + unasked.join(', ') + ' (run tools/talk.py; a Brinelight song needs a c.req.brine line in the script)');
   console.log('radio check: the talk station has ' + Object.keys(want).length + ' voices with every line of talk/script.txt');
 }
 // The frame of the talk station: idents, stings and beds, a cue each (15-talk.js plays them by name).

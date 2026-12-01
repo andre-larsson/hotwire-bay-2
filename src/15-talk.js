@@ -17,6 +17,10 @@ const CALLERS = ['caller1', 'caller2', 'caller3'];
 // scores. BED: the bed under a voice, as a share of FRAME_GAIN (about 17 dB under the voice). TALK_KEEP: seconds of
 // decoded audio kept. Measured in the browser.
 const TALK_GAIN = 0.25, FRAME_GAIN = MB_GAIN, BED = 0.55, TALK_KEEP = 150;
+// REQ_NAMED: the share of requests for a song by its name, its artist or (from Brinelight) what it is about.
+const REQ_NAMED = 0.65;
+// An artist's name as the key of its request line (slug in tools/talk.py).
+const slugOf = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // The rotation: a segment each turn. The first segment after you tune in is an ident.
 const TALK_ROTA = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'sports', 'numbers', 'ident'];
 // `on`: you listen. `seg`: the segment on, `i` its next step and `cur` the one playing, until `endT` (AudioContext
@@ -324,12 +328,28 @@ const SEGMENTS = {
     calls.forEach((c, i) => { if (i) out.push(H('lf.next')); out.push(...c); });
     return { show: 'Lost and Found', steps: seq(out, H('lf.close'), { cue: 'out', after: 0.35 }) };
   },
-  // A caller asks for a song, and a piece or song of the music stations plays, from the start.
+  // A caller asks for a song, and a piece or song of the music stations plays, from the start. More often than not
+  // they ask for it by name (c.req.song@), for anything by its artist (c.req.by@, and Hal picks one of theirs) or,
+  // for a Brinelight song, by what it is about (c.req.brine.); talk.py gives each line to one of the callers.
+  // Otherwise they ask for a kind of song, and Hal picks one.
   request() {
     const H = b => TL('host', b), host = TALK.packs.host || {}, key = t => t.st + '/' + t.id;
     const all = SCORES.filter(p => !p.bad).concat(TRACKS.filter(t => !t.bad)).filter(t => host['song.in@' + key(t)] || compVoice());
     if (!all.length) return { show: 'Request Line', steps: [] };
-    const fresh = all.filter(t => !TALK.recent.includes('song/' + key(t))), t = rnd.pick(fresh.length ? fresh : all), c = rnd.pick(CALLERS), k = rnd.pick(['car', 'thief', 'feel', 'loud', 'any']);
+    const fresh = all.filter(t => !TALK.recent.includes('song/' + key(t))), pool = fresh.length ? fresh : all;
+    const asker = id => CALLERS.find(c => TALK.packs[c] && TALK.packs[c][id]), asks = [];
+    for (const t of pool) for (const [id, reply] of [['c.req.song@' + key(t), 'req.song'], ['c.req.by@' + slugOf(t.by), 'req.by'], FROM_BRINELIGHT.includes(t.id) ? ['c.req.brine.' + t.id, 'req.brine'] : []]) {
+      const c = id && asker(id);
+      if (c) asks.push({ t, c, id, reply });
+    }
+    if (asks.length && Math.random() < REQ_NAMED) {
+      const a = rnd.pick(asks), t = a.t;
+      talkRemember('song/' + key(t));
+      return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), tline(a.c, a.id), H(a.reply),
+        tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t },
+        tline('host', 'song.out@' + key(t)) || CP('That was ' + t.title + ', by ' + t.by + '.'), H('req.close'), { gap: 0.4 }) };
+    }
+    const t = rnd.pick(pool), c = rnd.pick(CALLERS), k = rnd.pick(['car', 'thief', 'feel', 'loud', 'any']);
     talkRemember('song/' + key(t));
     return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), TL(c, 'c.req.' + k), H('req.' + k),
       tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t },

@@ -24,7 +24,9 @@ The game plays the pieces with the fillers it picks in between. Kokoro reports h
 24 kHz) each phoneme lasts, which is where the cuts go. A line with {KIND*} is instead rendered whole once for
 each value of the fill KIND, as `id@key`: no cut, for names with few values (the city, the hour).
 The host also gets `song.in@<station>/<id>` and `song.out@<station>/<id>` for every piece and song of the music
-stations (src/15-scores.js, src/15-tracks.js), for the request line: run this again after a new song comes in.
+stations (src/15-scores.js, src/15-tracks.js), for the request line, and a caller asks for each one by name,
+`c.req.song@<station>/<id>`, and for each artist, `c.req.by@<artist>` (ASK_SONG, ASK_BY: the caller and the words
+are picked by a hash of the key, so a new song moves no other line): run this again after a new song comes in.
 
 Directions for Drama 3 go in the text, in its own syntax: [sighs] or [annoyed] where they act, a [style] at the
 start for the whole line, <whisper>...</whisper> round words. Kokoro leaves them out.
@@ -129,7 +131,24 @@ def parse(path):
     for t in songs():
         lines.append({'voice': 'host', 'id': 'song.in@' + t['key'], 'text': f"Here's {t['title']}, by {t['by']}.", 'n': 0})
         lines.append({'voice': 'host', 'id': 'song.out@' + t['key'], 'text': f"That was {t['title']}, by {t['by']}.", 'n': 0})
+        lines.append({'voice': hashed(t['key'], CALLERS), 'id': 'c.req.song@' + t['key'], 'text': hashed('ask ' + t['key'], ASK_SONG).format(**t), 'n': 0})
+    for by in sorted({t['by'] for t in songs()}):
+        lines.append({'voice': hashed('by ' + by, CALLERS), 'id': 'c.req.by@' + slug(by), 'text': hashed('ask ' + by, ASK_BY).format(by=by), 'n': 0})
     return voices, slots, fills, lines
+
+
+# The request line: a caller asks for a piece or song by name, or for anything by an artist (the Brinelight songs
+# are also asked for by what they are about, in the script: c.req.brine.<id>).
+CALLERS = ['caller1', 'caller2', 'caller3']
+ASK_SONG = ["Hi, Hal. Could you play {title}, by {by}?", "Hello? Oh, I'm on! Can you play {title}? It's by {by}.",
+            "Hi. I'd love to hear {title}, by {by}. If that's all right."]
+ASK_BY = ["Hi, Hal. Can you play something by {by}?", "Hello! Have you got anything by {by}?",
+          "Hi. Could you play me anything by {by}? Anything at all."]
+
+
+def hashed(key, options):
+    """One of the options, always the same one for the same key."""
+    return options[int(hashlib.sha1(key.encode()).hexdigest(), 16) % len(options)]
 
 
 DIRECTION = re.compile(r'\[[^\]]*\](?!\()|</?[a-z]+>')   # [sighs], [annoyed], <whisper>; not misaki's [Word](/phonemes/)

@@ -185,6 +185,16 @@ export default async ({ evaluate, sleep }) => {
   check('  request', await ev(`const r = SEGMENTS.request(), t = TRACKS.find(x => x.st === 'hiphop' && x.by === 'Test'), o = { song: !!r.steps.find(x => x.song), intro: r.steps.some(x => (x.say && x.id.startsWith('song.in@')) || (x.speak && x.speak.startsWith('Now playing'))) };
     TALK.seg = { show: 'Request Line', steps: [{ song: t }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0;
     if (!o.song || !o.intro) throw new Error('request: ' + JSON.stringify(o)); return o`));
+  // callers ask by name, by artist, or for a Brinelight song by what it is about, and get what they asked for
+  check('    by name', await ev(`const key = t => t.st + '/' + t.id, seen = { song: 0, by: 0, brine: 0 }, bad = [], keep = TALK.recent.slice(), seg = TALK.seg;
+    for (let i = 0; i < 60; i++) {
+      const r = SEGMENTS.request(), ask = r.steps.find(x => x.say && /^c\.req\.(song@|by@|brine\.)/.test(x.id)), s = r.steps.find(x => x.song);
+      if (!ask || !s) continue;
+      const t = s.song, k = ask.id.startsWith('c.req.song@') ? 'song' : ask.id.startsWith('c.req.by@') ? 'by' : 'brine'; seen[k]++;
+      if (ask.id !== (k === 'song' ? 'c.req.song@' + key(t) : k === 'by' ? 'c.req.by@' + slugOf(t.by) : 'c.req.brine.' + t.id)) bad.push(ask.id + ' got ' + key(t));
+    }
+    TALK.recent.length = 0; TALK.recent.push(...keep); TALK.seg = seg;
+    if (!seen.song || !seen.by || !seen.brine || bad.length) throw new Error('by name: ' + JSON.stringify({ seen, bad })); return seen`));
   await sleep(1200);
   check('    plays', await ev(`const e = RADIO.el, o = { src: (e.src || '').split('/').pop(), playing: !e.paused, now: onNow(STATION.talk), song: !!TALK.song };
     if (o.src !== 'radio-test.mp3' || !o.playing || o.now !== 'hiphop 1' || !o.song) throw new Error('request plays: ' + JSON.stringify(o)); return o`));
