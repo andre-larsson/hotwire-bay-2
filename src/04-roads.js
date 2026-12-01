@@ -388,7 +388,7 @@ function routePts(ax, ay, bx, by) {
   const A = nearestEdge(ax, ay, 3200), B = nearestEdge(bx, by, 3200);
   if (!A || !B) return null;
   const pts = [{ x: ax, y: ay, o: 0 }], span = (e, s0, s1) => { const n = pts.length; spanPts(e, s0, s1, pts); for (let i = n; i < pts.length; i++) pts[i].o = laneOff(e); };
-  if (A.e === B.e) { span(A.e, A.s, B.s); pts.push({ x: bx, y: by, o: 0 }); return { pts, len: Math.abs(A.s - B.s) + A.d + B.d }; }
+  if (A.e === B.e) { span(A.e, A.s, B.s); pts.push({ x: bx, y: by, o: 0 }); return { pts, len: Math.abs(A.s - B.s) + A.d + B.d, nodes: [] }; }
   const r = astar([[A.e.a, A.s], [A.e.b, A.e.len - A.s]], new Map([[B.e.a, B.s], [B.e.b, B.e.len - B.s]]), bx, by);
   if (!r) return null;
   const first = r.nodes[0], last = r.nodes[r.nodes.length - 1];
@@ -396,7 +396,7 @@ function routePts(ax, ay, bx, by) {
   for (let i = 0; i < r.edges.length; i++) { const e = r.edges[i], fwd = e.a === r.nodes[i]; span(e, fwd ? 0 : e.len, fwd ? e.len : 0); }
   span(B.e, last === B.e.a ? 0 : B.e.len, B.s);
   pts.push({ x: bx, y: by, o: 0 });
-  return { pts, len: r.cost + A.d + B.d };
+  return { pts, len: r.cost + A.d + B.d, nodes: r.nodes };   // nodes: the junctions on the way, for the sat-nav
 }
 // A route moved into the lane a car drives in: each point right of the way by its o. The way at a point is the
 // mean of the two segments that meet there, and the move is stretched so that the two moved segments meet at a

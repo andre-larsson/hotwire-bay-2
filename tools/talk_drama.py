@@ -46,17 +46,23 @@ NUMW = set('zero one two three four five six seven eight nine ten eleven twelve 
            'eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand oh'.split())
 SAME = {'colour': 'color', 'colours': 'colors', 'programme': 'program', 'ok': 'okay', 'centre': 'center', 'harbour': 'harbor',
         'neighbourhood': 'neighborhood', 'neighbourhoods': 'neighborhoods', 'tyres': 'tires', 'tyre': 'tire', 'mr': 'mister',
-        'how': 'hal', 'hell': 'hal', 'howl': 'hal', 'hall': 'hal', 'al': 'hal', 'hel': 'hal', 'hello': 'hello'}
+        'how': 'hal', 'hell': 'hal', 'howl': 'hal', 'hall': 'hal', 'al': 'hal', 'hel': 'hal', 'hello': 'hello',
+        # words that sound the same, which whisper cannot tell apart
+        'lyle': 'lisle', 'inquiries': 'enquiries', 'inquiry': 'enquiry', 'peel': 'peal', 'jim': 'gym', 'metal': 'medal', 'than': 'then'}
+ARTICLES = {'a', 'an', 'the'}
 
 
 def words_of(text):
     text = re.sub(r'\([^)]*\)|\[[^\]]*\]|\*[^*]*\*', ' ', text.lower())   # what whisper writes for a sound: (laughs) [sighs]
     text = text.replace('a.m.', 'am').replace('p.m.', 'pm').replace('’', "'").replace('-', ' ')
+    text = re.sub(r'\bno\.\s*(?=[0-9])', 'number ', text)   # "Roadblock No. 9"
     text = re.sub(r'(?<=[0-9])(?=[a-z])|(?<=[a-z])(?=[0-9])', ' ', text)   # "1090am"
     out = []
     for w in re.findall(r"[a-z0-9']+", text):
         w = w.strip("'")
-        if w:
+        if w.endswith("'s") and len(w) > 2:   # "the car's here" heard as "the car is here"
+            out += [SAME.get(w[:-2], w[:-2]), 'is']
+        elif w:
             out.append(SAME.get(w, w))
     return out
 
@@ -69,6 +75,8 @@ def word_errors(script, heard):
         if op == 'equal':
             continue
         sa, sb = a[i1:i2], b[j1:j2]
+        if all(w in ARTICLES for w in sa + sb):
+            continue   # an "a" dropped or added
         if sb and all(re.fullmatch(r'[0-9]+(st|nd|rd|th)?|am|pm', w) for w in sb) and all(w in NUMW or w in ('am', 'pm') for w in sa):
             continue   # "ten ninety am" heard as "1090 am"
         if any(re.fullmatch(r'[0-9]+', w) for w in sb) and any(w in NUMW for w in sa):   # numbers in a wider difference

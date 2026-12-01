@@ -6,7 +6,7 @@
 // pieces and the talk station's jingles are musicbox scores, synthesised too
 // (vendor/musicbox/musicbox.js).
 // ---------------------------------------------------------------------------
-const AU = { ctx: null, out: null, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
+const AU = { ctx: null, out: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   try {
@@ -230,11 +230,15 @@ function stepScore(a) {
   const s = RADIO.mb.state;
   if (s.playing) a.s.t0 = G.time - s.time;
 }
+// Every station plays through one bus (musicbox, the songs, Bay Talk), so the sat-nav can duck the radio under its
+// voice (radioDuck). A song played straight from its element (from file://) follows AU.duck in stepRec.
+function radioBus() { if (!AU.radio) { AU.radio = AU.ctx.createGain(); AU.radio.gain.value = AU.duck; AU.radio.connect(AU.out); } return AU.radio; }
+function radioDuck(k) { AU.duck = k; if (AU.radio) AU.radio.gain.setTargetAtTime(k, AU.ctx.currentTime, k < 1 ? 0.06 : 0.3); }
 function mbPlayer() {
   if (!AU.ctx || !window.Musicbox) return null;
   const a = AU.ctx, hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = RADIO.mbOut = a.createGain();
   hp.type = 'highpass'; hp.frequency.value = 90; lp.type = 'lowpass'; lp.frequency.value = 6500; g.gain.value = MB_GAIN;
-  hp.connect(lp); lp.connect(g); g.connect(AU.out);
+  hp.connect(lp); lp.connect(g); g.connect(radioBus());
   return (RADIO.mb = new Musicbox.MusicPlayer({ context: a, destination: hp }));
 }
 function recEl() {
@@ -248,7 +252,7 @@ function recEl() {
   if (AU.ctx && location.protocol !== 'file:') try {
     const a = AU.ctx, src = a.createMediaElementSource(e), hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = a.createGain();
     hp.type = 'highpass'; hp.frequency.value = 90; lp.type = 'lowpass'; lp.frequency.value = 6500; g.gain.value = REC_GAIN;
-    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(AU.out); RADIO.out = g;
+    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(radioBus()); RADIO.out = g;
   } catch (err) { RADIO.out = null; }
   return e;
 }
@@ -256,7 +260,7 @@ function recEl() {
 function stepRec(a) {
   const el = RADIO.el;
   if (!a) { if (el && !el.paused) el.pause(); return; }
-  if (!RADIO.out) { const vol = S.sound ? 0.5 * REC_GAIN : 0; if (el.volume !== vol) el.volume = vol; }
+  if (!RADIO.out) { const vol = S.sound ? 0.5 * REC_GAIN * AU.duck : 0; if (el.volume !== vol) el.volume = vol; }
   if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = G.time - el.currentTime; return; }
   if (el.ended) return;   // over: wait for the next turn
   if (RADIO.seek < 0 && Math.abs(el.currentTime - a.pos) > 1.5) el.currentTime = a.pos;

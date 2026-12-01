@@ -70,8 +70,8 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   eighties metal on Neon 88.1, and Bay Talk 1090 AM, the county's first station run
   entirely by artificial intelligence: the news, traffic and weather, sports, a call-in
   about stolen cars, a request line that plays the other stations' songs, and adverts,
-  with jingles and stings. The hosts are voices made with
-  [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and the station computer reads the
+  with jingles and stings. The hosts and callers are voices made with
+  [Fish Audio](https://fish.audio/) Drama 3 (Built with Fish Audio), and the station computer reads the
   details in your browser's own voice. It talks about what you do: a police chase breaks
   into the show with your car's colour, model, speed and where you are, the sports desk
   has your race results and medals, and the owner of the car you are driving may call in.
@@ -165,6 +165,7 @@ They share one global scope, so there are no imports.
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
 | `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
+| `15-satnav.js` | The sat-nav: a voice in the car that reads the route (`radio/talk/nav.js`, the voice `nav` of `talk/script.txt`) |
 | `15-scores.js` | The radio's instrumental pieces and the talk station's jingles, as scores (written by `tools/radio.mjs scores` from `music/`) |
 | `15-talk.js` | Bay Talk: its voices (`radio/talk/`, rendered by `tools/talk.py` from `talk/script.txt`), the station computer, the show and the news it reports |
 | `15-tracks.js` | The radio's recorded songs in `radio/` (written by `tools/radio.mjs import`) |
@@ -192,7 +193,8 @@ The talk station's voices are rendered from `talk/script.txt`. Its whole lines c
 take yet and checks each take with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) at `../whisper.cpp`.
 Then a local [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) install (kokoro-onnx and misaki) renders
 the fallback with names cut in, and packs everything into `radio/talk/`:
-`../kokoro-tts/.venv/bin/python tools/talk.py` (or set `KOKORO_DIR`).
+`../kokoro-tts/.venv/bin/python tools/talk.py` (or set `KOKORO_DIR`). The sat-nav's voice is Kokoro's too,
+in the same script (`tools/talk.py --only nav`).
 
 A push to `main` runs the syntax and generator checks and then publishes
 `index.html`, `style.css`, `src/`, `vendor/` and `radio/` to GitHub Pages
@@ -216,7 +218,10 @@ new (every version, newest first), from the foot of the title card and of the pa
   both. The radio's pieces and Bay Talk's jingles are scores, played in the browser by
   [musicbox](https://a403.space/musicbox/), a fork of
   [Scrimshaw Jukebox](https://tools.simonwillison.net/scrimshaw-jukebox) by Simon Willison, Apache License 2.0.
-- **Bay Talk.** The voices of the hosts and the callers are made with
+- **Bay Talk.** Built with Fish Audio: the voices of the hosts, the callers and the adverts are made with
+  [Fish Audio](https://fish.audio/) Drama 3, under the Fish Audio Community License (the notice is
+  `radio/talk/NOTICE.txt`). Every voice is synthetic: none is cloned from a real person. The sat-nav, and
+  the hosts in a browser that cannot speak English, are made with
   [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0. The station computer is the
   browser's own speech voice.
 - **Fonts.** [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) and

@@ -368,7 +368,7 @@ function renderPanel() {
   } else if (pn.kind === 'pause') {
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Your look', 'wardrobe') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart'))
       + (P.veh && P.veh.type === 'taxi' && !G.quest ? btn('Start a cab shift', 'cab') : '') + (G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the current job', 'abandon') : '')
-      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + (S.music && P.veh && !P.veh.t.pedal ? btn('Station: ' + carStation(P.veh).name, 'station') : '') + btn('Camera: ' + (S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal'), 'zoom') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>'
+      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + btn('Sat-nav voice: ' + (S.satnav ? 'on' : 'off'), 'satnav') + (S.music && P.veh && !P.veh.t.pedal ? btn('Station: ' + carStation(P.veh).name, 'station') : '') + btn('Camera: ' + (S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal'), 'zoom') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>'
       + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
@@ -635,6 +635,7 @@ function panelAct(act, arg) {
     case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); const first = introRest(); closePanel(); toast('You slept. It is morning.'); if (first) finishQuest(); saveGame(); return; }
     case 'perk': buyPerk(arg); break;
     case 'sound': S.sound = !S.sound; auMute(); break;
+    case 'satnav': S.satnav = !S.satnav; if (S.satnav) navLoad(); break;
     case 'music': S.music = !S.music; if (S.music && P.veh) startRadio(); else stopRadio(); break;
     case 'station': nextStation(true); break;
     case 'zoom': setZoom(S.zoom > 1.12 ? 1 : S.zoom < 0.9 ? 1.3 : 0.75); break;   // close, normal, wide, and round again

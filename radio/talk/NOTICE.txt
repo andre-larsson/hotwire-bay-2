@@ -1,0 +1,14 @@
+Built with Fish Audio.
+
+The voices of Bay Talk 1090 AM (the packs in this folder, but for nav.js and the *.cut.js packs) are audio made
+with Fish Audio Drama 3: the hosts Hal and Rosa, the callers and the adverts.
+
+These Fish Audio Materials are licensed under the Fish Audio Community License, Version 1.0. Copyright © 39 AI,
+INC. All Rights Reserved.
+
+No Fish Audio Materials (the models or their code) are distributed with the game, only audio made with them. The
+takes were trimmed of silence, set to -16 LUFS through a limiter, and encoded as MP3. Every voice is synthetic:
+each was cloned from clips that were themselves made by text-to-speech, not from a real person.
+
+The sat-nav (nav.js) and the fallback packs (*.cut.js), for a browser that cannot speak English, are made with
+Kokoro (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0.

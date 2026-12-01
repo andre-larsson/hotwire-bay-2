@@ -128,7 +128,7 @@ function blowUp(v) {
 function sinkVehicle(v) {
   splash(v.x, v.y, 26); sfxAt('splash', v.x, v.y);
   if (!v.dead) { v.dead = true; questEvent('vdead', v); }
-  if (P.veh === v) { P.veh = null; P.x = v.x; P.y = v.y; toast('The car is gone. Swim for it.'); hurtPlayer(10); styleBreak(); }
+  if (P.veh === v) { navSea(v); P.veh = null; P.x = v.x; P.y = v.y; toast('The car is gone. Swim for it.'); hurtPlayer(10); styleBreak(); }
   v.gone = true;
 }
 function bailDriver(v) {

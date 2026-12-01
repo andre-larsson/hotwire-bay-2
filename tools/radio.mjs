@@ -322,7 +322,7 @@ function checkTalk() {
     const miss = [...keys].filter(k => { const [key, part] = k.split('|'); return !packs[part || ''] || !packs[part || ''][key]; });
     if (miss.length) bad.push(v + ' lacks ' + miss.slice(0, 8).join(', ') + (miss.length > 8 ? ' and ' + (miss.length - 8) + ' more' : ''));
   }
-  const extra = existsSync(at('radio/talk')) ? readdirSync(at('radio/talk')).filter(f => !want[f.split('.')[0]]) : [];
+  const extra = existsSync(at('radio/talk')) ? readdirSync(at('radio/talk')).filter(f => f !== 'NOTICE.txt' && !want[f.split('.')[0]]) : [];   // NOTICE.txt: Fish Audio's notice
   if (extra.length) bad.push('not a voice of the script: ' + extra.join(', '));
   if (bad.length) { console.error('radio check: the talk station: ' + bad.join('; ') + '. Run tools/talk.py'); process.exit(1); }
   // the request line introduces each piece and song by name; one without its lines is not requested (not an error)

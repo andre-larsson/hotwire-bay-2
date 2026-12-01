@@ -287,6 +287,7 @@ const SEGMENTS = {
     } else if (fast) out.push(seq(tPlace('anchor', 'tw.fast', pl), A('tw.fast.car', fCar(carOf(v)))));
     const s = TALK.seen.news;
     if (S.stats.smashed - s.smashed >= 6) { s.smashed = S.stats.smashed; out.push(A('tw.smash')); }
+    if (W.oldBridge && out.length < 2 && !TALK.recent.includes('anchor/tw.bridge.1') && Math.random() < 0.35) out.push(A('tw.bridge'));   // a standing item: the old lift bridge is still up
     while (out.length < 2) out.push(A('tw.road'));
     const w = G.wx, h = (G.clock / 60) % 24, temp = Math.round(16 + 9 * Math.sin((h - 9) / 24 * Math.PI * 2) + (G.rain > 0.3 ? -4 : 0));
     const wx = comp && Math.random() < 0.6 ? seq(A('tw.wx.in'), CP('Temperature: ' + temp + ' degrees. Rain: ' + (G.rain > 0.3 ? 'yes' : 'no') + '. Chance of rain in the next hour: ' + (G.rain > 0.3 ? 100 : !w.on && w.t < 120 ? 80 : 10 + Math.floor(Math.random() * 15)) + ' percent. Road surface: ' + (G.wet > 0.3 ? 'wet' : 'dry') + '.')) : null;
@@ -411,13 +412,13 @@ const CALLS = {
 const human = c => (Math.random() < 0.2 && !TALK.recent.includes('host/lf.human.1') ? [TL('host', 'lf.human.1'), TL(c, 'c.human.1'), TL('host', 'lf.human.2')] : null);
 const callScripted = k => { const c = CALLS[k], l = c.slice(1).map((id, i) => tline(i % 2 ? 'host' : c[0], id)); l.splice(1, 0, human(c[0])); return seq(l); };
 // The owner of the car you are in calls in, and the station computer finds it on the register (or, with no
-// computer, the host has it on a traffic camera).
+// computer, the host has it on a traffic camera). If its alarm went off when you took it, that is how they know.
 function callMine(v, c) {
   const end = rnd.pick(['piece', 'fill', 'glasses']), H = b => TL('host', b), k = kmh(v), pl = talkPlace(P.x, P.y);
   const found = compVoice()
     ? (() => { const m = k > 80 ? 'fast' : rnd.pick(['where', 'radio']); return [H('lf.reg'), CP('Registered to the caller: ' + carSay(carOf(v)) + '. Where it is now: ' + placeSay(pl) + '. Speed now: ' + (k < 5 ? 'zero. It is parked.' : k + ' kilometres an hour.')), TL(c, 'c.mine.moving.' + m), H('lf.reg.after.' + m)]; })()
     : [H('lf.ask.car'), TL(c, 'c.car', fCar(carOf(v))), Math.random() < 0.5 ? [H('lf.ask.where'), TL(c, 'c.mine.where')] : null, tPlace('host', 'lf.match', pl)];
-  return seq(TL(c, 'c.mine.open'), human(c), found, TL(c, 'c.mine.end.' + end), H('lf.reply.' + end), H('lf.match.end'));
+  return seq(TL(c, v.alarmed ? 'c.mine.alarm' : 'c.mine.open'), human(c), found, TL(c, 'c.mine.end.' + end), H('lf.reply.' + end), H('lf.match.end'));
 }
 // Somebody saw your last chase.
 function callChase(ch, c) {
@@ -464,7 +465,7 @@ function talkOut() {
   if (TALK.out) return true;
   if (!AU.ctx) return false;
   const a = AU.ctx, hp = TALK.door = a.createBiquadFilter(), lp = a.createBiquadFilter();
-  hp.type = 'highpass'; hp.frequency.value = 90; lp.type = 'lowpass'; lp.frequency.value = 6500; hp.connect(lp); lp.connect(AU.out);
+  hp.type = 'highpass'; hp.frequency.value = 90; lp.type = 'lowpass'; lp.frequency.value = 6500; hp.connect(lp); lp.connect(radioBus());
   TALK.out = a.createGain(); TALK.out.gain.value = TALK_GAIN; TALK.out.connect(hp);
   return true;
 }

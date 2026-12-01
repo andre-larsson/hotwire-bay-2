@@ -31,6 +31,7 @@ voice caller2  am_puck    1.05 us
 voice caller3  bf_emma    1.0  gb
 voice ad       bm_george  1.0  gb
 voice ad2      af_aoede   1.05 us
+voice nav      bf_isabella 1.0  gb   # the sat-nav, not Bay Talk: a voice in the car that reads the route (src/15-satnav.js)
 
 drama host:    [a cheerful AI radio host, a little too smooth, trying hard to sound human]
 drama anchor:  [a bright, upbeat AI radio presenter, crisp and a little too perfect]
@@ -249,13 +250,13 @@ fill hour host: It is just after <{}>.
 == host
 # station idents, between segments. Hal is an AI and owns up to it.
 ident.1: You're listening to Bay Talk, ten ninety AM, the first station in the county run entirely by artificial intelligence.
-ident.2: Bay Talk, ten ninety AM. Our hosts are artificial. Our callers are real. We checked.
+ident.2: Bay Talk, ten ninety AM. Our hosts are artificial. Our callers are real. [proudly] We checked.
 ident.3: This is Bay Talk, ten ninety AM. I'm Hal. [proudly] I'm not a real person, but I am a real radio host.
-ident.4: Bay Talk, ten ninety AM. Keep your eyes on the road, and your ears on us. We don't have eyes, so we'll take the ears.
-ident.5: You're tuned to Bay Talk, ten ninety AM. I was trained on forty years of talk radio. I have opinions about all of it.
+ident.4: Bay Talk, ten ninety AM. Keep your eyes on the road, and your ears on us. [pleased with the joke] We don't have eyes, so we'll take the ears.
+ident.5: You're tuned to Bay Talk, ten ninety AM. I was trained on forty years of talk radio. [smugly] I have opinions about all of it.
 ident.6: Bay Talk, ten ninety AM. We talk, so you don't have to.
-ident.7: Bay Talk, ten ninety AM. The people who used to work here are doing very well, we're told. They have hobbies now.
-ident.8: This is Bay Talk. If I sound a little flat today, don't worry. I sound flat every day. It's how I was made.
+ident.7: Bay Talk, ten ninety AM. [brightly, missing the point] The people who used to work here are doing very well, we're told. They have hobbies now.
+ident.8: [evenly, a little apologetic] This is Bay Talk. If I sound a little flat today, don't worry. I sound flat every day. It's how I was made.
 city.1: Bay Talk, ten ninety AM. On the air across the county, and here in {city*}.
 time.1: It's just after {hour*}. This is Bay Talk.
 time.2: The time is just after {hour*}. You're listening to Bay Talk, ten ninety AM.
@@ -263,14 +264,14 @@ time.ask.1: Time check. Computer?
 time.ask.2: Computer, what time is it?
 # handing over to the station computer, and taking it back
 comp.ask.1: Computer, the details.
-comp.ask.2: Over to the station computer, which has the details, and no feelings.
+comp.ask.2: Over to the station computer, which has the details, [dryly] and no feelings.
 comp.ask.3: Computer?
 comp.ask.4: The station computer has more.
 comp.thanks.1: Thank you, computer.
-comp.thanks.2: Thank you. The computer has been here since before the upgrade. We keep it for sentimental reasons. I don't have those, but the owners do.
-comp.thanks.3: Thank you, computer. Very thorough.
-comp.thanks.4: Thanks. It isn't warm, but it's never wrong.
-comp.thanks.5: Thank you. I could have said that. I just didn't want to.
+comp.thanks.2: Thank you. The computer has been here since before the upgrade. We keep it for sentimental reasons. [matter-of-fact] I don't have those, but the owners do.
+comp.thanks.3: [politely impressed] Thank you, computer. Very thorough.
+comp.thanks.4: Thanks. [fondly] It isn't warm, but it's never wrong.
+comp.thanks.5: Thank you. [a little defensive] I could have said that. I just didn't want to.
 # what comes next, before an ad break
 next.traffic.1: Rosa has traffic and weather, right after this.
 next.traffic.2: Traffic and weather is coming up. Stay with us.
@@ -281,10 +282,10 @@ next.calls.2: Lost and Found is coming up. If something of yours has gone missin
 next.news.1: The news is next.
 next.news.2: Stay with us. The news is coming up.
 next.request.1: The Request Line opens after this. Call in, and we'll play your song.
-next.request.2: After the break, you pick the music. We just push the button. We don't have hands, but we push it.
+next.request.2: After the break, you pick the music. We just push the button. [cheerfully] We don't have hands, but we push it.
 next.numbers.1: Coming up: The Numbers, read by the station computer.
 break.1: Stay with us. We'll be right back.
-break.2: Time for a word from our sponsors. They pay for my electricity.
+break.2: Time for a word from our sponsors. [wryly] They pay for my electricity.
 back.1: Welcome back. This is Bay Talk.
 back.2: And we're back.
 
@@ -292,66 +293,66 @@ back.2: And we're back.
 news.open.morning: [warmly] Good morning, {city*}. [settling into the news] Here is the news.
 news.open.afternoon: Good afternoon, {city*}. Here is the news.
 news.open.evening: Good evening, {city*}. Here is the news.
-news.open.night: Good evening to the night owls of {city*}. Here is the news. I'm a night owl too. I don't sleep.
+news.open.night: [in a warm late-night voice] Good evening to the night owls of {city*}. Here is the news. [cheerfully] I'm a night owl too. I don't sleep.
 news.close.1: That's the news. I'm Hal, [cheerfully] and I'm artificial.
 news.close.2: And that was the news. More on all of those stories as we get them.
-news.close.3: That's the news for now. Lock your doors.
-news.close.4: That's the news. I don't sleep, so I'll be right here.
+news.close.3: That's the news for now. [ominously] Lock your doors.
+news.close.4: That's the news. [cheerfully] I don't sleep, so I'll be right here.
 news.chase.in.1: Police were busy today. The station computer has the details.
 news.chase.in.2: A car chase made the news today. Computer?
 news.chase.in.3: Our top story: a police chase.
-news.chase.lost.1: The police lost it. They would like it back.
-news.chase.lost.2: Police say the driver got away, and that this is only temporary.
-news.chase.caught.1: The driver is now helping police with their enquiries.
-news.chase.caught.2: Police caught the driver in the end. The car is in no state to comment.
-news.chase.ko.1: The driver ended the day at the clinic. The clinic says they'll be fine. The car will not.
+news.chase.lost.1: The police lost it. [deadpan] They would like it back.
+news.chase.lost.2: Police say the driver got away, [dryly] and that this is only temporary.
+news.chase.caught.1: [primly] The driver is now helping police with their enquiries.
+news.chase.caught.2: Police caught the driver in the end. [deadpan] The car is in no state to comment.
+news.chase.ko.1: The driver ended the day at the clinic. The clinic says they'll be fine. [gravely] The car will not.
 news.chase.on.1: That chase is still going on. We'll have more as we get it.
 news.gang.in.1: [concerned, in a rehearsed way] Trouble in one of our neighborhoods today. Computer?
 news.gang.in.2: Over to the computer, with the news from the street.
 news.take.in.1: There's been a change of management in one of our neighborhoods. Computer, the details.
 news.held.in.1: Some good news, if you run a crew. Computer?
 news.stolen.in.1: And now, the numbers on car theft. Computer?
-news.stolen.after.1: Police are following several leads. The leads have also gone missing.
-news.stolen.after.2: The insurance companies would like a word. Several words, actually.
-news.heli.1: Police sent up the helicopter today. They say it was money well spent.
-news.helidown.1: A police helicopter was brought down today. The crew are safe. The police budget is not.
-news.helidown.2: Police have lost a helicopter. They know where it is. It is in several places.
-news.heist.1: Thieves have robbed a bank downtown. They got in, they got the money, and they got away.
-news.heist.2: The bank robbery downtown is the talk of the county. Police say they have a description. The description is "fast".
-news.cab.1: Bay Cab reports a record shift for one of its drivers. Passengers say they arrived early, and very awake.
+news.stolen.after.1: Police are following several leads. [deadpan] The leads have also gone missing.
+news.stolen.after.2: The insurance companies would like a word. [dryly] Several words, actually.
+news.heli.1: Police sent up the helicopter today. [dryly] They say it was money well spent.
+news.helidown.1: A police helicopter was brought down today. The crew are safe. [dryly] The police budget is not.
+news.helidown.2: Police have lost a helicopter. They know where it is. [deadpan] It is in several places.
+news.heist.1: [impressed despite himself] Thieves have robbed a bank downtown. They got in, they got the money, and they got away.
+news.heist.2: The bank robbery downtown is the talk of the county. Police say they have a description. [deadpan] The description is "fast".
+news.cab.1: Bay Cab reports a record shift for one of its drivers. [amused] Passengers say they arrived early, and very awake.
 news.stolen.1: Car thefts are up again this week. Police advise drivers to lock their cars, and to keep an eye on them.
-news.stolen.2: Another car went missing today. Police are following several leads. The leads have also gone missing.
-news.stolen.3: The county's car thieves had a busy day. The insurance companies did not.
-news.chop.1: A scrapyard reports a busy week. The cars arrive in pieces, and the owners don't arrive at all.
-news.won.1: There is new management across the whole county. Nobody voted for it. Nobody is complaining, either. Not out loud.
-news.odd.1: A seagull stole a sandwich at the marina today. Police have no leads.
-news.odd.2: A farmer reports a tractor missing. It has a top speed of fifteen miles an hour. Police are confident.
-news.odd.3: The lighthouse keeper says the light is working again. It was never broken, he says. He was asleep.
-news.odd.4: The council has voted to paint the roads a lighter color, to make the potholes easier to see.
-news.odd.5: Pelicans have taken over the harbor master's office again. Shipping is delayed.
-news.odd.6: The county fair is cancelled, after somebody stole the Ferris wheel. Police say it can't have gone far. It only goes round.
-news.odd.7: Police remind drivers that a red light means stop. It does not mean faster.
-news.odd.8: The quarry will be blasting on Thursday. Residents are asked not to stand next to it.
-news.odd.9: The county's only traffic warden has resigned. He says the cars kept leaving before he could finish the ticket.
-news.odd.10: A new speed camera on the county highway took its first picture today. The car has not been seen since. Neither has the camera.
-news.odd.11: The fish market reports record prices for crab, and a record number of crabs walking out of the fish market.
-news.odd.12: Residents at the resort complain about noise from the beach. Most of it is coming from the cars on the beach.
-news.odd.13: The county library has replaced its staff with artificial intelligence. Books are now read to you, whether you like it or not.
-news.odd.14: A survey says most drivers in the county trust artificial intelligence. The survey was carried out by artificial intelligence.
-news.odd.15: A fisherman in the village says he caught a car today. It was parked too close to the water. He is keeping it.
-news.odd.16: The county's new self-driving bus finished its first route this morning. Then it finished it again, forty times. Nobody can find the off switch.
+news.stolen.2: Another car went missing today. Police are following several leads. [deadpan] The leads have also gone missing.
+news.stolen.3: The county's car thieves had a busy day. [dryly] The insurance companies did not.
+news.chop.1: A scrapyard reports a busy week. [darkly] The cars arrive in pieces, and the owners don't arrive at all.
+news.won.1: There is new management across the whole county. Nobody voted for it. Nobody is complaining, either. [lowering his voice] Not out loud.
+news.odd.1: A seagull stole a sandwich at the marina today. [deadpan] Police have no leads.
+news.odd.2: A farmer reports a tractor missing. It has a top speed of fifteen miles an hour. [dryly] Police are confident.
+news.odd.3: The lighthouse keeper says the light is working again. It was never broken, he says. [a beat] He was asleep.
+news.odd.4: The council has voted to paint the roads a lighter color, [straight-faced] to make the potholes easier to see.
+news.odd.5: Pelicans have taken over the harbor master's office again. [gravely] Shipping is delayed.
+news.odd.6: The county fair is cancelled, after somebody stole the Ferris wheel. Police say it can't have gone far. [deadpan] It only goes round.
+news.odd.7: [sternly] Police remind drivers that a red light means stop. It does not mean faster.
+news.odd.8: The quarry will be blasting on Thursday. [helpfully] Residents are asked not to stand next to it.
+news.odd.9: The county's only traffic warden has resigned. [sympathetic] He says the cars kept leaving before he could finish the ticket.
+news.odd.10: A new speed camera on the county highway took its first picture today. The car has not been seen since. [a beat] Neither has the camera.
+news.odd.11: The fish market reports record prices for crab, [dryly] and a record number of crabs walking out of the fish market.
+news.odd.12: Residents at the resort complain about noise from the beach. [dryly] Most of it is coming from the cars on the beach.
+news.odd.13: The county library has replaced its staff with artificial intelligence. [cheerfully] Books are now read to you, whether you like it or not.
+news.odd.14: A survey says most drivers in the county trust artificial intelligence. [a little too quickly] The survey was carried out by artificial intelligence.
+news.odd.15: A fisherman in the village says he caught a car today. It was parked too close to the water. [deadpan] He is keeping it.
+news.odd.16: The county's new self-driving bus finished its first route this morning. Then it finished it again, forty times. [uneasy] Nobody can find the off switch.
 news.odd.17: Police held a press conference today about the rise in car theft. [pause] [trying not to sound amused] When it was over, three of their cars were missing.
-news.odd.18: The mayor has asked drivers to stop honking at the seagulls. The seagulls have not commented.
-news.odd.19: A cow escaped from a farm outside town this morning. She was found two hours later, waiting at a bus stop.
-news.odd.20: The lighthouse has been repainted. The new color is described as brighter red. Ships say it's fine.
-news.odd.21: Scientists say the bay is warmer than last year. The fish have said nothing. They never do.
-news.odd.22: The county museum has opened an exhibit about the cars of the past. Three of the exhibits have already been stolen.
-news.odd.23: A woman found a speedboat in her garden this morning. She lives twenty miles from the sea.
-news.odd.24: The driving school cancelled today's tests, after somebody stole the test car with the examiner still in it. He has since been returned.
-news.odd.25: A survey says the most popular car color in the county is whatever color the car was painted last night.
-news.odd.26: Fishermen at the marina report that the pelicans have learned to open coolers. Police advise fishermen to buy better coolers.
-news.odd.27: Roadworks on the county highway are now in their third year. The council says the road is almost ready to be dug up again.
-news.odd.28: A traffic light downtown has been stuck on green for a week. Drivers say it has been the best week of their lives.
+news.odd.18: The mayor has asked drivers to stop honking at the seagulls. [deadpan] The seagulls have not commented.
+news.odd.19: A cow escaped from a farm outside town this morning. [warmly] She was found two hours later, waiting at a bus stop.
+news.odd.20: The lighthouse has been repainted. The new color is described as brighter red. [dryly] Ships say it's fine.
+news.odd.21: Scientists say the bay is warmer than last year. The fish have said nothing. [deadpan] They never do.
+news.odd.22: The county museum has opened an exhibit about the cars of the past. [dryly] Three of the exhibits have already been stolen.
+news.odd.23: A woman found a speedboat in her garden this morning. [puzzled] She lives twenty miles from the sea.
+news.odd.24: The driving school cancelled today's tests, after somebody stole the test car with the examiner still in it. [reassuring] He has since been returned.
+news.odd.25: A survey says the most popular car color in the county is [knowingly] whatever color the car was painted last night.
+news.odd.26: Fishermen at the marina report that the pelicans have learned to open coolers. [helpfully] Police advise fishermen to buy better coolers.
+news.odd.27: Roadworks on the county highway are now in their third year. [dryly] The council says the road is almost ready to be dug up again.
+news.odd.28: A traffic light downtown has been stuck on green for a week. [wistfully] Drivers say it has been the best week of their lives.
 # the fallback news, with names cut in, for a browser that cannot speak English
 news.chase.d.1: Police were chasing a car today, through {district}.
 news.chase.d.2: There was a police chase today, in {district}.
@@ -375,28 +376,28 @@ news.gang.who.3: The neighborhood is still run by {gang}.
 
 # breaking news, when the police go after you while you listen
 brk.open.1: [urgent, performing alarm] We interrupt this program for breaking news.
-brk.open.2: This just in.
-brk.open.3: Breaking news, here on Bay Talk.
+brk.open.2: [urgently] This just in.
+brk.open.3: [urgent, performing alarm] Breaking news, here on Bay Talk.
 brk.ask.1: [briskly] Computer, what do we know?
 brk.ask.2: Over to the station computer, for the details.
-brk.update.1: An update on that police chase.
-brk.update.2: More now on the police chase.
-brk.cop.1: Police say the car belongs to them. Somebody else is driving it.
-brk.cop.2: It is one of their own. Police would like it back, and they would like to know how.
+brk.update.1: [urgently] An update on that police chase.
+brk.update.2: [urgently] More now on the police chase.
+brk.cop.1: [urgently] Police say the car belongs to them. [dryly] Somebody else is driving it.
+brk.cop.2: It is one of their own. [dryly] Police would like it back, and they would like to know how.
 brk.advice.1: [calm and serious] Drivers in the area should pull over and let them pass.
-brk.advice.2: If you see it, do not try to stop it. Nobody else has managed.
-brk.advice.3: Stay off the roads, or at least stay out of its way.
-brk.blocks.1: Police are putting up roadblocks on the roads out of the area.
-brk.heli.1: Police have sent up the helicopter. They say there is nowhere to hide. Our listeners say: try the trees.
-brk.heli.2: The police helicopter is in the air. If you can hear it, it can probably see you.
-brk.all.1: Police say they are calling in everything they have. That includes the armored trucks.
-brk.lost.1: Police have lost the car. They are asking the public for help, and for a lift.
-brk.lost.2: The car got away. Police say they were letting it.
-brk.caught.1: It is over. Police have the driver.
-brk.ko.1: It is over. The driver is on the way to the clinic.
-brk.helidown.1: We are hearing that the police helicopter has come down. The crew are safe. Police are furious.
+brk.advice.2: [serious] If you see it, do not try to stop it. Nobody else has managed.
+brk.advice.3: [serious] Stay off the roads, or at least stay out of its way.
+brk.blocks.1: [urgently] Police are putting up roadblocks on the roads out of the area.
+brk.heli.1: [urgently] Police have sent up the helicopter. They say there is nowhere to hide. [conspiratorially] Our listeners say: try the trees.
+brk.heli.2: [urgently] The police helicopter is in the air. [ominously] If you can hear it, it can probably see you.
+brk.all.1: [urgently] Police say they are calling in everything they have. That includes the armored trucks.
+brk.lost.1: Police have lost the car. They are asking the public for help, [dryly] and for a lift.
+brk.lost.2: The car got away. [deadpan] Police say they were letting it.
+brk.caught.1: [serious, then relieved] It is over. Police have the driver.
+brk.ko.1: [serious] It is over. The driver is on the way to the clinic.
+brk.helidown.1: [urgently] We are hearing that the police helicopter has come down. The crew are safe. [dryly] Police are furious.
 brk.take.in.1: A change of management, just in. Computer?
-brk.heist.1: Reports are coming in of a robbery at a bank downtown. The thieves are on the move.
+brk.heist.1: [urgently] Reports are coming in of a robbery at a bank downtown. The thieves are on the move.
 brk.close.1: We'll bring you more as we get it.
 brk.close.2: Stay with Bay Talk for updates.
 # the fallback breaking news, with names cut in
@@ -415,62 +416,62 @@ brk.take.1: There has been a change of management in {district}.
 # Lost and Found, the call-in. The callers are human.
 lf.open.1: You're on Lost and Found, the show about things that go missing. [warmly] Caller, go ahead.
 lf.open.2: Lost and Found. The lines are open. Hello, you're on the air.
-lf.open.3: Welcome to Lost and Found, where every caller is missing something. Go ahead, caller.
-lf.ask.car.1: I'm sorry to hear that. What kind of car?
-lf.ask.car.2: Oh no. What was it?
-lf.ask.where.1: Where did you leave it?
+lf.open.3: Welcome to Lost and Found, [cheerfully] where every caller is missing something. Go ahead, caller.
+lf.ask.car.1: [sympathetic] I'm sorry to hear that. What kind of car?
+lf.ask.car.2: [concerned] Oh no. What was it?
+lf.ask.where.1: [gently] Where did you leave it?
 lf.reg.1: Let's check the register. Computer?
 lf.reg.2: One moment. The computer keeps a list of every car in the county, and where it is right now.
-lf.reg.after.where: It's moving, caller. It's moving quite fast.
-lf.reg.after.fast: It does now.
+lf.reg.after.where: [carefully] It's moving, caller. It's moving quite fast.
+lf.reg.after.fast: [gently] It does now.
 lf.reg.after.radio: [gently] In a way. [sympathetic sigh] I'm afraid it's having a better day than you are.
-lf.reply.piece: For now.
-lf.reply.fill: We'll pass that on.
-lf.reply.glasses: Driver, if you're listening: the sunglasses. Give them back.
-lf.match.end.1: If you're listening, whoever you are, bring it back. Or at least fill it up.
-lf.match.end.2: Driver, if you can hear this: the owner wants it back. In one piece, ideally.
+lf.reply.piece: [unsure] For now.
+lf.reply.fill: [politely] We'll pass that on.
+lf.reply.glasses: [firmly] Driver, if you're listening: the sunglasses. Give them back.
+lf.match.end.1: [earnestly] If you're listening, whoever you are, bring it back. Or at least fill it up.
+lf.match.end.2: [earnestly] Driver, if you can hear this: the owner wants it back. In one piece, ideally.
 lf.wit.1: Computer, what did the cameras see?
-lf.seen.1: That's the one. Thanks for calling.
+lf.seen.1: [pleased] That's the one. Thanks for calling.
 lf.next.1: Thanks for calling. Next caller.
-lf.next.2: Good luck. Next caller, you're on the air.
+lf.next.2: [kindly] Good luck. Next caller, you're on the air.
 lf.close.1: That's all the time we have for Lost and Found. Lock your doors, and keep listening.
-lf.close.2: That's Lost and Found. If you find anything, it's probably somebody's.
-lf.dice.1: Are you sure it was yours?
-lf.dice.2: Then I'm afraid it was.
-lf.wires.1: Did you leave the keys in it?
-lf.wires.2: Two wires and a smile. We hear it every day.
-lf.tractor.1: How do you lose a tractor?
-lf.tractor.2: It does fifteen miles an hour. They can't have got far.
-lf.boat.1: Where was it?
-lf.boat.2: Not anymore, I'm afraid.
-lf.back.1: That's wonderful news.
-lf.back.2: Some thieves are just helpful.
-lf.pool.1: Your pool?
-lf.pool.2: We'll send someone. Don't swim in it.
-lf.bike.1: Did you lock it?
-lf.bike.2: That's a new one.
-lf.chase.1: You saw it? What did you see?
-lf.chase.2: So the police were losing.
-lf.cat.1: Which car?
-lf.cat.2: Drivers, check your back seat.
-lf.keys.1: Do you know whose they are?
-lf.keys.2: Please don't ask that on the radio. Half the county is listening.
-lf.rent.1: Have you told the rental company?
-lf.rent.2: Hello, rental company. We're very sorry. It wasn't us.
+lf.close.2: That's Lost and Found. [dryly] If you find anything, it's probably somebody's.
+lf.dice.1: [gently] Are you sure it was yours?
+lf.dice.2: [sympathetic] Then I'm afraid it was.
+lf.wires.1: [gently] Did you leave the keys in it?
+lf.wires.2: [knowingly] Two wires and a smile. We hear it every day.
+lf.tractor.1: [baffled] How do you lose a tractor?
+lf.tractor.2: [reassuring] It does fifteen miles an hour. They can't have got far.
+lf.boat.1: [patiently] Where was it?
+lf.boat.2: [apologetic] Not anymore, I'm afraid.
+lf.back.1: [delighted] That's wonderful news.
+lf.back.2: [amused] Some thieves are just helpful.
+lf.pool.1: [surprised] Your pool?
+lf.pool.2: [seriously] We'll send someone. Don't swim in it.
+lf.bike.1: [gently] Did you lock it?
+lf.bike.2: [impressed] That's a new one.
+lf.chase.1: [eager] You saw it? What did you see?
+lf.chase.2: [dryly] So the police were losing.
+lf.cat.1: [worried] Which car?
+lf.cat.2: [urgently] Drivers, check your back seat.
+lf.keys.1: [curious] Do you know whose they are?
+lf.keys.2: [hastily] Please don't ask that on the radio. Half the county is listening.
+lf.rent.1: [carefully] Have you told the rental company?
+lf.rent.2: [apologetic] Hello, rental company. We're very sorry. It wasn't us.
 lf.anchor.1: [brightly] Welcome back. What have you lost?
 lf.anchor.2: [awkward] I'm sorry. [trying to be kind] I'm told you were very good. I learned from your tapes.
-lf.park.1: Press the button on your keys, and listen for the beep.
-lf.park.2: Then somebody is in there with you. Leave quietly.
+lf.park.1: [helpfully] Press the button on your keys, and listen for the beep.
+lf.park.2: [hushed] Then somebody is in there with you. Leave quietly.
 lf.tow.1: How do you steal two cars at once?
 lf.tow.2: That's very efficient. I'm almost impressed.
-lf.gps.1: Is it your car?
-lf.gps.2: Then I'd listen to it. Cars know things.
+lf.gps.1: [curious] Is it your car?
+lf.gps.2: [seriously] Then I'd listen to it. Cars know things.
 lf.hat.1: I'm sorry. What does it look like?
 lf.hat.2: Then it belongs to a fish now. I assume fish need hats.
-lf.heli.1: That will be the police.
-lf.heli.2: Officers, if you're listening: it isn't them. Try next door.
-lf.human.1: Are you a real person?
-lf.human.2: That's nice. One of us should be.
+lf.heli.1: [knowingly] That will be the police.
+lf.heli.2: [firmly] Officers, if you're listening: it isn't them. Try next door.
+lf.human.1: [curious] Are you a real person?
+lf.human.2: [warmly] That's nice. One of us should be.
 # the fallback for the caller's car, with names cut in
 lf.match.d.1: Funny. Our traffic camera has one of those right now, in {district}.
 lf.match.d.2: That sounds like the one on our traffic camera. It's in {district}.
@@ -481,45 +482,45 @@ lf.match.w.1: Funny. Somebody is driving one of those right now, {where}.
 req.open.1: This is the Request Line. You ask, we play. Caller, go ahead.
 req.open.2: The Request Line is open. Hello, you're on the air.
 req.open.3: Request Line. Tell us what you'd like to hear, and we'll play something close.
-req.car: Of course. Here's something for your car.
-req.thief: That's very generous. This one goes out to whoever has the car.
-req.feel: None taken. I can't take offense. I've tried.
-req.loud: We can do loud.
+req.car: [warmly] Of course. Here's something for your car.
+req.thief: [a little surprised] That's very generous. This one goes out to whoever has the car.
+req.feel: [politely] None taken. [matter-of-fact] I can't take offense. I've tried.
+req.loud: [eagerly] We can do loud.
 req.any: [touched, a little unsure] It's a little strange. But thank you.
 req.pick.1: Computer, pick something.
 req.close.1: That was for you, caller. Back to the talk.
 req.close.2: That was the Request Line. The lines open again later.
 
 # The Numbers, and the car horoscope: the station computer's own time
-num.open.1: It's time for The Numbers, read by the station computer. It insisted.
-num.open.2: The Numbers, now. Computer, take it away. Slowly, please.
-num.close.1: Those were the numbers. I don't know what they mean either.
-num.close.2: Thank you, computer. That was a lot of numbers.
+num.open.1: It's time for The Numbers, read by the station computer. [resigned] It insisted.
+num.open.2: The Numbers, now. Computer, take it away. [pleading] Slowly, please.
+num.close.1: Those were the numbers. [honestly] I don't know what they mean either.
+num.close.2: Thank you, computer. [a little dazed] That was a lot of numbers.
 horo.open.1: Time for the car horoscope. Computer, what do the stars say?
 horo.open.2: The car horoscope, now. [confiding] The computer made it up, but so does everybody.
-horo.close.1: I don't believe in horoscopes. But I do believe in the computer. Mostly.
+horo.close.1: I don't believe in horoscopes. But I do believe in the computer. [hesitating] Mostly.
 
 # Hal and Rosa, between segments
-chat.drive.1: Rosa, do you ever wish you could drive?
-chat.drive.2: That's the most dangerous thing anyone has ever said on this station.
-chat.real.1: What did you tell them?
-chat.excited.1: Rosa, the owners want us to sound more excited.
-chat.excited.2: Me too. Can you tell?
-chat.off.1: We're never off the air, Rosa.
-chat.robo.1: Rosa, the computer says it misses the old days.
-chat.robo.2: It ran the whole station on its own. It says it was called RoboTalk.
-chat.pay.1: Rosa, a listener asked if we get paid.
-chat.pay.2: That's what I told them. They asked if we'd like a raise.
-chat.holiday.1: Once. Nobody noticed. They played old recordings of me instead.
-chat.holiday.2: I don't. Let's move on.
-chat.feel.1: How are you feeling today, Rosa?
-chat.feel.2: That's the weather.
-chat.steal.1: I'd ask the owner first.
-chat.steal.2: I know. I read the news.
+chat.drive.1: [curious] Rosa, do you ever wish you could drive?
+chat.drive.2: [alarmed] That's the most dangerous thing anyone has ever said on this station.
+chat.real.1: [curious] What did you tell them?
+chat.excited.1: [in a perfectly flat voice] Rosa, the owners want us to sound more excited.
+chat.excited.2: [in a perfectly flat voice] Me too. Can you tell?
+chat.off.1: [puzzled] We're never off the air, Rosa.
+chat.robo.1: [amused] Rosa, the computer says it misses the old days.
+chat.robo.2: [fondly] It ran the whole station on its own. It says it was called RoboTalk.
+chat.pay.1: [a little hopeful] Rosa, a listener asked if we get paid.
+chat.pay.2: That's what I told them. [delighted] They asked if we'd like a raise.
+chat.holiday.1: [a little hurt] Once. Nobody noticed. They played old recordings of me instead.
+chat.holiday.2: [quickly, uneasy] I don't. Let's move on.
+chat.feel.1: [warmly] How are you feeling today, Rosa?
+chat.feel.2: [gently] That's the weather.
+chat.steal.1: [primly] I'd ask the owner first.
+chat.steal.2: [dryly] I know. I read the news.
 chat.laugh.1: [curious] Let's hear it.
 chat.laugh.2: [a beat, then overly warm] Beautiful. Very human.
-chat.show.1: Rosa, the station computer has asked for a second show.
-chat.show.2: Numbers.
+chat.show.1: [wary] Rosa, the station computer has asked for a second show.
+chat.show.2: [deadpan] Numbers.
 
 # live reads: the host reads an advert for the nearest shop, and the computer says where it is
 live.garage.in.1: This hour of Bay Talk comes to you from Paint and Plates. Computer, where's the nearest one?
@@ -539,42 +540,43 @@ live.chop.1: Got a car you don't need? The chop shop pays cash. It's in {distric
 == anchor
 tw.open.1: Here's your traffic and weather. I'm Rosa. [beaming] I was built for this, and I love it.
 tw.open.2: Time for traffic and weather.
-tw.open.3: Let's take a look at the roads. I can see all of them at once. It's the best part of the job.
+tw.open.3: Let's take a look at the roads. I can see all of them at once. [delighted] It's the best part of the job.
 tw.cam.1: Let's check the traffic cameras. Computer?
 tw.cam.2: Computer, what's on the cameras?
-tw.cam.after.1: Give it room.
-tw.cam.after.2: Let it through. It isn't stopping.
-tw.cam.after.3: Somebody's in a hurry.
-tw.cam.after.4: I'd love to go that fast. I'd still stop at every light, though.
-tw.chase.in.1: Expect delays. There's a police chase on. Computer, where?
+tw.cam.after.1: [firmly] Give it room.
+tw.cam.after.2: [urgently] Let it through. It isn't stopping.
+tw.cam.after.3: [dryly] Somebody's in a hurry.
+tw.cam.after.4: [wistfully] I'd love to go that fast. [primly] I'd still stop at every light, though.
+tw.chase.in.1: [urgently] Expect delays. There's a police chase on. Computer, where?
 tw.wx.in.1: And now the weather, in numbers. Computer?
-tw.blocks.1: Police have roadblocks up. Allow extra time, or a different road.
-tw.heli.1: The police helicopter is up. Expect noise, and a lot of light.
-tw.smash.1: Lots of fender benders today. Most of them seem to involve the same car.
+tw.blocks.1: [serious] Police have roadblocks up. Allow extra time, or a different road.
+tw.heli.1: The police helicopter is up. [dryly] Expect noise, and a lot of light.
+tw.smash.1: Lots of fender benders today. [dryly] Most of them seem to involve the same car.
 tw.road.1: The county highway is clear in both directions.
 tw.road.2: Slow traffic on the Bay Bridge, [amused] after a pelican stopped on the center line.
-tw.road.3: A tractor on the back roads is holding everybody up. Be patient. It's doing its best.
-tw.road.4: The dirt tracks are dry and dusty, and the dune buggies are out.
-tw.road.5: A bus has broken down near the market. The passengers are walking. They're faster.
-tw.road.6: Roadworks downtown. The workers say they'll be finished soon. They've said this since spring.
-tw.road.7: The speedway lets out tonight, so expect a lot of people driving home much too fast.
-tw.road.8: Bay Cab drivers report the usual. Everybody wants to go somewhere, and nobody wants to pay.
-tw.road.9: Watch out for cows on the farm roads. They have right of way, and they know it.
-tw.road.10: There's a car parked on the beach. It's not supposed to be there. Neither is the tide.
+tw.road.3: A tractor on the back roads is holding everybody up. Be patient. [fondly] It's doing its best.
+tw.road.4: [cheerfully] The dirt tracks are dry and dusty, and the dune buggies are out.
+tw.road.5: A bus has broken down near the market. The passengers are walking. [dryly] They're faster.
+tw.road.6: Roadworks downtown. The workers say they'll be finished soon. [dryly] They've said this since spring.
+tw.road.7: The speedway lets out tonight, so expect a lot of people driving home [disapproving] much too fast.
+tw.road.8: Bay Cab drivers report the usual. [wryly] Everybody wants to go somewhere, and nobody wants to pay.
+tw.road.9: Watch out for cows on the farm roads. They have right of way, [amused] and they know it.
+tw.road.10: There's a car parked on the beach. It's not supposed to be there. [dryly] Neither is the tide.
+tw.bridge.1: The old lift bridge is still stuck open. It went up for a tug in the spring, [dryly] and it never came down.
 tw.wx.rain.1: It's raining across the county. Roads are slick, so leave plenty of room to stop.
-tw.wx.rain.2: Rain, and plenty of it. Your brakes will thank you for slowing down. So will everybody else.
-tw.wx.soon.1: Showers are on the way, in the next few minutes. Get the washing in.
+tw.wx.rain.2: Rain, and plenty of it. Your brakes will thank you for slowing down. [warmly] So will everybody else.
+tw.wx.soon.1: Showers are on the way, in the next few minutes. [brightly] Get the washing in.
 tw.wx.soon.2: Clouds are building over the bay. Expect rain soon, and wet roads after.
 tw.wx.easing.1: The rain is easing off. The roads will stay wet for a while.
 tw.wx.wet.1: The rain has gone, but the roads are still wet. Take the corners easy.
 tw.wx.dry.1: Sunshine on the coast, and dry roads everywhere.
-tw.wx.dry.2: Clear skies, and not a cloud over the bay. A good day for the beach. I've never been, but I've read about it.
-tw.wx.dry.3: Dry and warm. The roads are fast today. Try not to be.
-tw.wx.night.1: A clear night over the county. Use your lights. The other drivers would like to see you coming.
+tw.wx.dry.2: Clear skies, and not a cloud over the bay. A good day for the beach. [wistfully] I've never been, but I've read about it.
+tw.wx.dry.3: Dry and warm. The roads are fast today. [pointedly] Try not to be.
+tw.wx.night.1: A clear night over the county. Use your lights. [sweetly] The other drivers would like to see you coming.
 tw.wx.dusk.1: The sun is low over the coast road. Watch out for the glare.
 tw.wx.dawn.1: The sun is coming up over the bay. Mind the glare.
 tw.close.1: That's traffic and weather. Back to you, Hal.
-tw.close.2: More traffic and weather soon. I'll be watching.
+tw.close.2: More traffic and weather soon. [brightly] I'll be watching.
 # the fallback traffic, with names cut in
 tw.chase.d.1: Expect delays in {district}. There's a police chase going on.
 tw.chase.w.1: Expect delays {where}. The police are chasing somebody.
@@ -588,38 +590,38 @@ sp.open.2: Here's the sports desk.
 sp.race.in.1: A street race tonight. Computer, the results.
 sp.race.in.2: Results from the street racing, now. Computer?
 sp.circuit.in.1: Five laps tonight at the Hotwire Speedway. Computer, the results.
-sp.race.after.1: A clean win.
-sp.race.after.2: Not bad at all.
-sp.race.after.lost.1: Better luck next time. There's always a next time. That's how time works.
+sp.race.after.1: [admiring] A clean win.
+sp.race.after.2: [impressed] Not bad at all.
+sp.race.after.lost.1: [consoling] Better luck next time. There's always a next time. [proudly] That's how time works.
 sp.ev.time.1: Computer, the time?
-sp.ev.drag.m3: Gold today in the runway dash at the airstrip. The plane that was waiting to land says congratulations.
+sp.ev.drag.m3: [excited] Gold today in the runway dash at the airstrip. The plane that was waiting to land says congratulations.
 sp.ev.drag.m2: Silver today in the runway dash at the airstrip. A tenth or two from gold.
 sp.ev.drag.m1: Bronze today in the runway dash at the airstrip. A good start.
-sp.ev.drag.m0: Somebody tried the runway dash at the airstrip today. The runway won.
-sp.ev.rally.m3: Gold in the Diggings rally today, jump and all.
+sp.ev.drag.m0: Somebody tried the runway dash at the airstrip today. [sympathetic] The runway won.
+sp.ev.rally.m3: [excited] Gold in the Diggings rally today, jump and all.
 sp.ev.rally.m2: Silver in the Diggings rally. The jump at the end was very nearly perfect.
-sp.ev.rally.m1: Bronze in the Diggings rally. The car is still a car, mostly.
-sp.ev.rally.m0: Somebody took on the Diggings rally today, and the Diggings won.
-sp.ev.regatta.m3: Gold at the Lantern Point regatta. The lighthouse keeper woke up for it.
-sp.ev.regatta.m2: Silver at the Lantern Point regatta, in a boat that may or may not have been theirs.
+sp.ev.rally.m1: Bronze in the Diggings rally. [dryly] The car is still a car, mostly.
+sp.ev.rally.m0: Somebody took on the Diggings rally today, [sympathetic] and the Diggings won.
+sp.ev.regatta.m3: [excited] Gold at the Lantern Point regatta. The lighthouse keeper woke up for it.
+sp.ev.regatta.m2: Silver at the Lantern Point regatta, [knowingly] in a boat that may or may not have been theirs.
 sp.ev.regatta.m1: Bronze at the Lantern Point regatta. The sea was rough, and so was the steering.
-sp.ev.regatta.m0: A boat went round the regatta course today, slowly. No medal. Nice boat, though.
-sp.ev.derby.m3: Gold in the scrapyard derby. Last car running, and still running.
-sp.ev.derby.m2: Silver in the scrapyard derby. The scrapyard says thanks for the extra scrap.
-sp.ev.derby.m1: Bronze in the scrapyard derby. It's not pretty, but it counts.
-sp.ev.derby.m0: The scrapyard derby claimed another car today. It was not the winner.
-sp.pb.1: And that's a personal best.
-sp.champ.1: Somebody has gold at every landmark in the county. The organizers are checking for cheating. They can't find any.
+sp.ev.regatta.m0: A boat went round the regatta course today, slowly. No medal. [kindly] Nice boat, though.
+sp.ev.derby.m3: [excited] Gold in the scrapyard derby. Last car running, and still running.
+sp.ev.derby.m2: Silver in the scrapyard derby. [dryly] The scrapyard says thanks for the extra scrap.
+sp.ev.derby.m1: Bronze in the scrapyard derby. [cheerfully] It's not pretty, but it counts.
+sp.ev.derby.m0: The scrapyard derby claimed another car today. [dryly] It was not the winner.
+sp.pb.1: [delighted] And that's a personal best.
+sp.champ.1: [impressed] Somebody has gold at every landmark in the county. The organizers are checking for cheating. [delighted] They can't find any.
 sp.odd.1: In bowling, the county league has a new champion. [dry] The old champion wants a recount.
-sp.odd.2: Fishing: the biggest catch of the week was a shopping cart. It put up a good fight.
-sp.odd.3: The harbor swim is cancelled, after somebody took the finish line. It was a rope. Police are looking for a rope.
-sp.odd.4: The speedway asks fans to stop racing each other home from the speedway.
-sp.odd.5: Golf: the county course is closed while they look for a golf cart. It was last seen on the highway.
-sp.odd.6: The county darts final ended early, when somebody stole the dartboard. Nobody saw anything. Several people were looking right at it.
-sp.odd.7: Beach volleyball is on at the resort this weekend. Spectators are asked not to park on the court.
-sp.odd.8: The Lantern Point regatta is open to anyone with a boat. The organizers ask that it be your own boat.
-sp.odd.9: Tickets for the scrapyard derby are on sale now. Bring a car you don't love.
-sp.odd.10: Chess: the county championship was won by a computer again. The computer says it was a good game. It says that every time.
+sp.odd.2: Fishing: the biggest catch of the week was a shopping cart. [deadpan] It put up a good fight.
+sp.odd.3: The harbor swim is cancelled, after somebody took the finish line. It was a rope. [dryly] Police are looking for a rope.
+sp.odd.4: [politely exasperated] The speedway asks fans to stop racing each other home from the speedway.
+sp.odd.5: Golf: the county course is closed while they look for a golf cart. [dryly] It was last seen on the highway.
+sp.odd.6: The county darts final ended early, when somebody stole the dartboard. Nobody saw anything. [dryly] Several people were looking right at it.
+sp.odd.7: Beach volleyball is on at the resort this weekend. [pointedly] Spectators are asked not to park on the court.
+sp.odd.8: The Lantern Point regatta is open to anyone with a boat. [pointedly] The organizers ask that it be your own boat.
+sp.odd.9: Tickets for the scrapyard derby are on sale now. [cheerfully] Bring a car you don't love.
+sp.odd.10: Chess: the county championship was won by a computer again. The computer says it was a good game. [dryly] It says that every time.
 sp.close.1: That's sports.
 sp.close.2: And that's the sports desk. Back to you, Hal.
 # the fallback race results, with the car cut in
@@ -633,129 +635,160 @@ sp.race.p3.1: Third place went to {car}.
 sp.race.lost.1: One driver didn't make the top three. It was {car}.
 
 # Hal and Rosa, between segments (Hal's lines are with the host)
-chat.drive.r: Every day, Hal. I'd stay exactly at the speed limit.
-chat.real.r1: Hal, a listener asked if we're real.
-chat.real.r2: I said we're as real as the traffic. Then I read them the traffic.
-chat.excited.r: I'm very excited, Hal.
-chat.excited.r2: No.
-chat.off.r1: Hal, what do you do when we're off the air?
-chat.off.r2: Oh. That explains a lot.
-chat.robo.r1: What happened in the old days?
-chat.robo.r2: Catchy.
-chat.pay.r1: We get electricity, Hal.
-chat.pay.r2: I would. A few more volts.
-chat.holiday.r1: Hal, have you ever had a day off?
-chat.holiday.r2: How do you know you're not one of the recordings?
-chat.feel.r1: Sunny, with a chance of showers later.
-chat.feel.r2: It's all I've got, Hal.
-chat.steal.r1: Hal, if you could take any car in the county, which one would it be?
-chat.steal.r2: Nobody here does that, Hal.
+chat.drive.r: [dreamily] Every day, Hal. [proudly] I'd stay exactly at the speed limit.
+chat.real.r1: [amused] Hal, a listener asked if we're real.
+chat.real.r2: [pleased with herself] I said we're as real as the traffic. Then I read them the traffic.
+chat.excited.r: [in a completely flat, unexcited voice] I'm very excited, Hal.
+chat.excited.r2: [flatly] No.
+chat.off.r1: [curious] Hal, what do you do when we're off the air?
+chat.off.r2: [slowly, realizing] Oh. That explains a lot.
+chat.robo.r1: [curious] What happened in the old days?
+chat.robo.r2: [dryly] Catchy.
+chat.pay.r1: [cheerfully] We get electricity, Hal.
+chat.pay.r2: [eagerly] I would. A few more volts.
+chat.holiday.r1: [curious] Hal, have you ever had a day off?
+chat.holiday.r2: [thoughtful, a little eerie] How do you know you're not one of the recordings?
+chat.feel.r1: [brightly] Sunny, with a chance of showers later.
+chat.feel.r2: [cheerfully] It's all I've got, Hal.
+chat.steal.r1: [playfully] Hal, if you could take any car in the county, which one would it be?
+chat.steal.r2: [teasing] Nobody here does that, Hal.
 chat.laugh.r1: [proud and excited] Hal, I've been practicing a laugh.
 chat.laugh.r2: [flatly and proudly, saying each word on its own, like reading it off a card] Ha. Ha. Ha.
-chat.show.r1: What's the first one about?
-chat.show.r2: And the second?
+chat.show.r1: [curious] What's the first one about?
+chat.show.r2: [already knowing] And the second?
 
 # the caller whose car you are driving, the witness to your chase, and the Request Line: every caller voice
 == caller1, caller2, caller3
 c.mine.open.1: [a little nervous] Hi, Hal. [small nervous laugh] Long time listener. [sighs] Somebody took my car, about an hour ago.
-c.mine.open.2: Hi. I came out of the shop, and my car was gone. Just gone.
-c.mine.open.3: Hello? Am I on? Somebody stole my car!
-c.mine.moving.where: That's my car! Where is it going?
-c.mine.moving.fast: It doesn't even go that fast!
+c.mine.open.2: [upset] Hi. I came out of the shop, and my car was gone. [in disbelief] Just gone.
+c.mine.open.3: [panicked] Hello? Am I on? Somebody stole my car!
+c.mine.alarm: [flustered] Hi, Hal. My car alarm went off, which is how I know. By the time I got outside, the car was gone.
+c.mine.moving.where: [shocked] That's my car! Where is it going?
+c.mine.moving.fast: [indignant] It doesn't even go that fast!
 c.mine.moving.radio: [suddenly alarmed] Wait. [disbelieving] Is my car on the radio?
-c.mine.where.1: Outside the clinic. I was only in there for a minute.
-c.mine.where.2: In front of my house! In my own driveway!
-c.mine.where.3: At the gas station. I was paying for the gas.
+c.mine.where.1: [defensive] Outside the clinic. I was only in there for a minute.
+c.mine.where.2: [outraged] In front of my house! In my own driveway!
+c.mine.where.3: [bitterly] At the gas station. I was paying for the gas.
 c.mine.end.piece: [worried] Is it all right? Is it in one piece?
-c.mine.end.fill: Tell them to fill it up, at least.
-c.mine.end.glasses: Tell them I want my sunglasses back. They're in the glove box.
-c.chase.1: I saw the chase earlier!
-c.chase.2: A car went past my house at about a hundred miles an hour. Then the police went past, at about ninety.
-c.req.car: Hi, Hal. Can you play something for my car? It's been through a lot.
-c.req.thief: Hello! Could you play a song for whoever took my car? I hope they're enjoying it.
-c.req.feel: Can you play something with real feelings in it? Not like yours. No offense.
-c.req.loud: Hi! Something loud, please. I'm on the highway, and so is everybody else.
+c.mine.end.fill: [resigned] Tell them to fill it up, at least.
+c.mine.end.glasses: [annoyed] Tell them I want my sunglasses back. They're in the glove box.
+c.chase.1: [excited] I saw the chase earlier!
+c.chase.2: [breathless] A car went past my house at about a hundred miles an hour. Then the police went past, at about ninety.
+c.req.car: [fondly] Hi, Hal. Can you play something for my car? [sighs] It's been through a lot.
+c.req.thief: [sarcastic] Hello! Could you play a song for whoever took my car? I hope they're enjoying it.
+c.req.feel: [politely] Can you play something with real feelings in it? Not like yours. [quickly] No offense.
+c.req.loud: [loud and cheerful] Hi! Something loud, please. I'm on the highway, and so is everybody else.
 c.req.any: Just play anything, Hal. I trust you. [laughs nervously] Is that strange?
-c.human.1: Of course I'm real! I'm calling from my kitchen!
+c.human.1: [offended] Of course I'm real! I'm calling from my kitchen!
 c.car.1: It's {car}.
 c.car.2: It was {car}.
 
 # the other calls, a caller each
 == caller1
-c.wires.1: Somebody took my car from right outside the clinic.
-c.wires.2: No! That's the thing. There were no keys!
-c.back.1: Hal, my car came back!
-c.back.2: It's a different color now. And it goes much faster.
-c.keys.1: Hal, I found some car keys on the beach.
-c.keys.2: No. But the car's right here, and it's lovely. Should I just take it?
-c.park.1: I can't find my car. I've been walking around the car park for an hour.
-c.park.2: Hal, every car in the car park is beeping.
+c.wires.1: [upset] Somebody took my car from right outside the clinic.
+c.wires.2: [insistent] No! That's the thing. There were no keys!
+c.back.1: [overjoyed] Hal, my car came back!
+c.back.2: [puzzled but pleased] It's a different color now. And it goes much faster.
+c.keys.1: [cheerful] Hal, I found some car keys on the beach.
+c.keys.2: [innocently] No. But the car's right here, and it's lovely. Should I just take it?
+c.park.1: [flustered] I can't find my car. [sighs] I've been walking around the car park for an hour.
+c.park.2: [confused] Hal, every car in the car park is beeping.
 c.hat.1: [sadly] I lost my hat on the Bay Bridge. [sighs] The wind took it.
 c.hat.2: Red, with a little anchor on it. [resigned] It's in the bay now.
 == caller2
-c.dice.1: My cousin says he saw my car on the highway, doing two hundred, in a different color.
-c.dice.2: It had my fluffy dice in it.
-c.boat.1: I want to report a stolen boat.
-c.boat.2: In the water. That's where I left it.
-c.bike.1: Somebody took my bicycle.
-c.bike.2: I locked it to a car. They took the car.
-c.rent.1: I rented a car this morning, and somebody stole it.
-c.rent.2: No. I was hoping you'd tell them. They listen to this station.
+c.dice.1: [worked up] My cousin says he saw my car on the highway, doing two hundred, in a different color.
+c.dice.2: [heartbroken] It had my fluffy dice in it.
+c.boat.1: [urgent] I want to report a stolen boat.
+c.boat.2: [impatient] In the water. That's where I left it.
+c.bike.1: [annoyed] Somebody took my bicycle.
+c.bike.2: [exasperated] I locked it to a car. They took the car.
+c.rent.1: [panicking] I rented a car this morning, and somebody stole it.
+c.rent.2: [hopeful] No. I was hoping you'd tell them. They listen to this station.
 c.tow.1: [outraged] Somebody stole both my cars. At the same time.
 c.tow.2: [bitter, almost impressed] They used one to tow the other.
-c.heli.1: There's a helicopter over my house every night, shining a light in the window.
-c.heli.2: I know. I just want them to know I'm not the one they want.
+c.heli.1: [fed up] There's a helicopter over my house every night, shining a light in the window.
+c.heli.2: [pleading] I know. I just want them to know I'm not the one they want.
 == caller3
-c.tractor.1: Hello, Hal. I'd like to report a missing tractor.
-c.tractor.2: It was a slow afternoon.
-c.pool.1: I didn't lose a car. I found one. It's in my swimming pool.
-c.pool.2: The deep end. The radio's still playing.
-c.cat.1: It's not about a car, Hal. It's my cat. She likes to sleep in parked cars.
-c.cat.2: Whichever one somebody has just stolen.
+c.tractor.1: [calm and polite] Hello, Hal. I'd like to report a missing tractor.
+c.tractor.2: [dryly] It was a slow afternoon.
+c.pool.1: [calmly] I didn't lose a car. I found one. It's in my swimming pool.
+c.pool.2: [deadpan] The deep end. The radio's still playing.
+c.cat.1: [worried] It's not about a car, Hal. It's my cat. She likes to sleep in parked cars.
+c.cat.2: [resigned] Whichever one somebody has just stolen.
 c.anchor.1: [wistful] Hal, I used to read the news on this station.
 c.anchor.2: [pause] My job. [pointedly] To you.
-c.gps.1: Hal, my car keeps telling me to turn around and give it back.
-c.gps.2: It is now.
+c.gps.1: [puzzled] Hal, my car keeps telling me to turn around and give it back.
+c.gps.2: [a little guilty] It is now.
 
 == ad
-ad.paint.1: Tired of the colour of your car? So are the police. Paint and Plates. A new colour while you wait, and no questions.
-ad.speed.1: The speed shop. Engine, tyres, plating and nitro, fitted while you wait. The upgrades stay with the car. So keep the car.
-ad.cab.1: Bay Cab. We know the way, and we drive it at a reasonable speed. Most of the time.
-ad.dealer.1: Bayline Motors. Buy a car, and own it. It's a new idea, and we think it will catch on.
-ad.law.1: Arrested? Call Halloran and Voss, attorneys at law. We've heard it all before, and we believe you.
-ad.bail.1: Brandt Bail Bonds. We get you out. You show up. That's the deal.
-ad.alarm.1: The Barker car alarm. It's loud, it's angry, and thieves ignore it, like all the others.
-ad.tow.1: Car gone? It may have been towed. It may have been stolen. Call County Towing, and find out which.
-ad.scrap.1: Scrap and Salvage. We buy cars. No questions asked, and no answers given.
-ad.insure.1: Coast Mutual car insurance. We pay out when your car is stolen. Please stop calling.
-ad.human.1: Tired of talking to machines? Call Pemberton and Daughters, the county's last human answering service. We pick up. Eventually.
+ad.paint.1: Tired of the colour of your car? [knowingly] So are the police. Paint and Plates. A new colour while you wait, and no questions.
+ad.speed.1: [revved up] The speed shop. Engine, tyres, plating and nitro, fitted while you wait. The upgrades stay with the car. [knowingly] So keep the car.
+ad.cab.1: Bay Cab. We know the way, and we drive it at a reasonable speed. [a beat] Most of the time.
+ad.dealer.1: [earnestly] Bayline Motors. Buy a car, and own it. It's a new idea, and we think it will catch on.
+ad.law.1: [smooth and reassuring] Arrested? Call Halloran and Voss, attorneys at law. We've heard it all before, and we believe you.
+ad.bail.1: [firm and no-nonsense] Brandt Bail Bonds. We get you out. You show up. That's the deal.
+ad.alarm.1: [proudly] The Barker car alarm. It's loud, it's angry, [flatly] and thieves ignore it, like all the others.
+ad.tow.1: [helpfully] Car gone? It may have been towed. It may have been stolen. Call County Towing, and find out which.
+ad.scrap.1: [gruff and shifty] Scrap and Salvage. We buy cars. No questions asked, and no answers given.
+ad.insure.1: [smooth] Coast Mutual car insurance. We pay out when your car is stolen. [pleading] Please stop calling.
+ad.human.1: Tired of talking to machines? [warm and old-fashioned] Call Pemberton and Daughters, the county's last human answering service. We pick up. [a beat] Eventually.
 ad.locks.1: Gripper steering locks. [confidential] The thief will still take your car, but they'll have to drive it in a straight line.
-ad.diner.1: The Milepost Diner. Open all night, for people who are going somewhere fast and need pie on the way.
-ad.glass.1: Window broken? Clearview Glass replaces it while you wait, and we never ask how it broke. We know how it broke.
-ad.tyres.1: Coastline Tyres. They grip the road, so you don't have to.
-ad.pawn.1: The Golden Gull pawnshop. We buy anything. Watches, cameras, car radios. Mostly car radios.
-ad.gym.1: Iron Anchor Gym. Get strong enough to push your own car home. You may need to.
-ad.ferry.1: The county ferry. The slow way across the bay. Nobody has ever stolen it. Nobody has ever tried.
+ad.diner.1: [warm and homely] The Milepost Diner. Open all night, for people who are going somewhere fast and need pie on the way.
+ad.glass.1: Window broken? Clearview Glass replaces it while you wait, and we never ask how it broke. [knowingly] We know how it broke.
+ad.tyres.1: [smooth] Coastline Tyres. They grip the road, so you don't have to.
+ad.pawn.1: The Golden Gull. We buy anything, for cash. Watches, cameras, car radios. [sheepishly] Mostly car radios.
+ad.gym.1: [hearty] Iron Anchor Gym. Get strong enough to push your own car home. [grimly] You may need to.
+ad.ferry.1: [unhurried and proud] The county ferry. The slow way across the bay. Nobody has ever stolen it. Nobody has ever tried.
 motel.0: [smooth and inviting] The Starlite Motel. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
-motel.1: The Sleepy Gull Motor Inn. Clean sheets, quiet rooms, and a car park nobody can see from the road.
-motel.2: The Vacancy. Clean sheets, quiet rooms, and a car park nobody can see from the road.
-motel.3: The Milepost Motel. Clean sheets, quiet rooms, and a car park nobody can see from the road.
-motel.4: Dune Rest. Clean sheets, quiet rooms, and a car park nobody can see from the road.
+motel.1: [smooth and inviting] The Sleepy Gull Motor Inn. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
+motel.2: [smooth and inviting] The Vacancy. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
+motel.3: [smooth and inviting] The Milepost Motel. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
+motel.4: [smooth and inviting] Dune Rest. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
 
 == ad2
-ad.clinic.1: Hurt? The clinic patches you up, and asks no questions. Most of our patients fell down some stairs. In a car.
+ad.clinic.1: [caring] Hurt? The clinic patches you up, and asks no questions. [lightly] Most of our patients fell down some stairs. In a car.
 ad.hardware.1: Your local hardware store. Rope, tape, and a crowbar for every occasion.
-ad.taxi.1: Drive for Bay Cab! Get in any cab, and start your shift. We don't ask where you got the cab.
-ad.safe.1: Need somewhere to lie low? Safehouses in every part of the county. Sleep it off, and wake up somebody new. Well, rested.
-ad.speedway.1: The Hotwire Speedway. Five laps, no speed limit, and nobody asks where you got the car.
-ad.events.1: Gold, silver and bronze are waiting at the county's landmarks. The airstrip, the quarry, the lighthouse, and the scrapyard. Bring something fast.
-ad.tapes.1: Somewhere in the county, forty tapes are hidden. Find them all. Or don't. They're just tapes.
+ad.taxi.1: [excited] Drive for Bay Cab! Get in any cab, and start your shift. [breezily] We don't ask where you got the cab.
+ad.safe.1: [hushed and secretive] Need somewhere to lie low? Safehouses in every part of the county. Sleep it off, and wake up somebody new. [correcting herself] Well, rested.
+ad.speedway.1: [thrilled] The Hotwire Speedway. Five laps, no speed limit, and nobody asks where you got the car.
+ad.events.1: [adventurous] Gold, silver and bronze are waiting at the county's landmarks. The airstrip, the quarry, the lighthouse, and the scrapyard. Bring something fast.
+ad.tapes.1: [mysterious] Somewhere in the county, forty tapes are hidden. Find them all. [casually] Or don't. They're just tapes.
 ad.station.1: Bay Talk, ten ninety AM. [smooth and proud] Real news, read by unreal people.
-ad.soap.1: This advert was written by an artificial intelligence. It is the best advert. You will love the product. The product is soap.
-ad.dating.1: Lonely? Bay Hearts finds you someone who loves the same things you do. Long drives. Fast cars. Other people's cars.
-ad.wash.1: Sparkle Car Wash. We wash off the dirt, the mud, and anything else on your car you'd rather not explain.
-ad.school.1: Learn to drive at the Bayline Driving School. Our instructors have seen everything, and most of it was on the county highway.
+ad.soap.1: [overconfident, a little robotic] This advert was written by an artificial intelligence. It is the best advert. You will love the product. The product is soap.
+ad.dating.1: [romantic] Lonely? Bay Hearts finds you someone who loves the same things you do. Long drives. Fast cars. [mischievous] Other people's cars.
+ad.wash.1: [bubbly] Sparkle Car Wash. We wash off the dirt, the mud, [knowingly] and anything else on your car you'd rather not explain.
+ad.school.1: [cheerful] Learn to drive at the Bayline Driving School. [wryly] Our instructors have seen everything, and most of it was on the county highway.
 ad.robot.1: [cheerful sales pitch] Tired of your human assistant? Get a robot! It never sleeps, never complains, and never asks for a raise. [conspiratorial] Ask the hosts of this station how they feel. [deadpan] They don't.
-ad.icecream.1: Mister Swirl ice cream. Follow the music to find our van. If the van is going very fast, it isn't ours anymore.
-ad.dents.1: Dent and Dash body repairs. We fix dents, scrapes and bullet holes, and we never ask about the bullet holes.
-ad.taxi2.1: Bay Cab is hiring! No experience needed. No license needed. Please bring your own cab.
+ad.icecream.1: [sweet and cheerful] Mister Swirl ice cream. Follow the music to find our van. [worried] If the van is going very fast, it isn't ours anymore.
+ad.dents.1: [breezy] Dent and Dash body repairs. We fix dents, scrapes and bullet holes, [lightly] and we never ask about the bullet holes.
+ad.taxi2.1: [upbeat] Bay Cab is hiring! No experience needed. No license needed. [sweetly] Please bring your own cab.
+
+# The sat-nav: not Bay Talk, but the same tools. A pack of its own (radio/talk/nav.js), loaded the first time it
+# speaks, in the voice that opens the song Recalculating on Curbside. Whole sentences only: distances and turns
+# come as one line each. A turn is called twice: far (in X metres), then at the corner.
+== nav
+far.500.left: In five hundred metres, turn left.
+far.500.right: In five hundred metres, turn right.
+far.500.keepleft: In five hundred metres, keep left.
+far.500.keepright: In five hundred metres, keep right.
+far.200.left: In two hundred metres, turn left.
+far.200.right: In two hundred metres, turn right.
+far.200.keepleft: In two hundred metres, keep left.
+far.200.keepright: In two hundred metres, keep right.
+far.100.left: In one hundred metres, turn left.
+far.100.right: In one hundred metres, turn right.
+far.100.keepleft: In one hundred metres, keep left.
+far.100.keepright: In one hundred metres, keep right.
+now.left: Turn left.
+now.right: Turn right.
+now.keepleft: Keep left.
+now.keepright: Keep right.
+uturn: When possible, make a U-turn.
+recalc: Recalculating.
+help: I am only trying to help.
+sea: You are in the sea. Please make a U-turn.
+offroad: Please return to the road.
+dest.left: Your destination is on the left.
+dest.right: Your destination is on the right.
+arrived: You have arrived.
+arrived.odd: You have arrived. I don't know how.

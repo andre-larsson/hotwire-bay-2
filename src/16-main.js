@@ -130,7 +130,7 @@ function stepGps(dt) {
   G.gpsT = 0.7;
   if (d < 280 || (P.veh && P.veh.t.boat) || P.swim || W.tileAt(tx, ty) === T.WATER || (G.quest && G.quest.noGps)) { G.gps = null; return; }
   const r = routePts(P.x, P.y, tx, ty);
-  G.gps = r ? { pts: r.pts, lane: lanePts(r.pts) } : null;   // pts on the centre lines (the map, the radar), lane in the right lane (on the road)
+  G.gps = r ? { pts: r.pts, lane: lanePts(r.pts), nodes: r.nodes } : null;   // pts on the centre lines (the map, the radar), lane in the right lane (on the road)
 }
 
 // Weather: dry spells and showers. G.rain is how hard it is raining now, and G.wet how wet the roads are:
@@ -193,7 +193,7 @@ function step(dt) {
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);
-  stepHeat(dt); stepQuest(dt); stepStyle(dt); stepGps(dt); stepCamera(dt); stepFog(dt);
+  stepHeat(dt); stepQuest(dt); stepStyle(dt); stepGps(dt); stepSatnav(dt); stepCamera(dt); stepFog(dt);
   sweep();
   G.saveT += dt; if (G.saveT > 45) { G.saveT = 0; saveGame(); }
 }

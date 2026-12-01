@@ -152,6 +152,9 @@ export default async ({ evaluate, sleep }) => {
   check('  talk', await ev(`const s = TALK.seg && TALK.seg.steps[TALK.cur], o = { show: onNow(STATION.talk), line: s && s.say + '/' + s.id, voice: TALK.srcs.length, missing: talkMissing(), music: RADIO.el.paused && !RADIO.mb.state.playing };
     if (!P.veh) o.why = { dead: P.dead && P.deadKind, hp: Math.round(P.hp), heat: G.heat.level, t: +G.time.toFixed(1) };
     if (o.show !== 'The news' || !o.voice || !(o.line || '').endsWith('@' + W.towns[0].name) || o.missing.length || !o.music) throw new Error('talk: ' + JSON.stringify(o)); return o`));
+  // the sat-nav: its pack loads, and has every line the game asks for (navMissing)
+  await ev(`navLoad(); return 1`); await sleep(800);
+  check('sat-nav', await ev(`const m = navMissing(); if (m.length) throw new Error('sat-nav lines missing: ' + m.join(' ')); return { lines: NAV_LINES.length, on: S.satnav }`));
   await ev(`G.heat.v = 1.6; TALK.brkT = -1e9; return 1`);
   await sleep(600);
   check('  breaking', await ev(`const s = TALK.seg, o = { show: TALK.show, heat: G.heat.level, frame: !!(TALK.mb && TALK.mb.state.playing), names: s ? s.steps.filter(x => x.say).flatMap(x => x.parts.map(p => p[1]).filter(k => k.includes(':'))) : [] };

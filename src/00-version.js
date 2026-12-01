@@ -9,10 +9,15 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.25.0';
+const VERSION = '0.26.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.26.0', date: '2026-12-01', items: [
+    'Bay Talk has new voices. Hal, Rosa, the callers and the adverts were recorded again, with more feeling: the callers sigh, panic and grumble, Hal and Rosa try a little too hard to sound human, and the jokes land on the right word.',
+    'A sat-nav in the car reads the route to your job or your waypoint: the next turn, a U-turn, which side your destination is on, and that you have arrived. It recalculates when you miss a turn, and it has opinions about the sea. The radio turns down while it speaks. Switch it off in the pause menu.',
+    'Lost and Found knows when a stolen car’s alarm went off, and Rosa keeps an eye on the old lift bridge in the traffic report.',
+  ] },
   { v: '0.25.0', date: '2026-12-01', items: [
     'Saltmere light, a second lighthouse, built like the one in Brinelight: a tower and the keeper’s cottage on a rock islet off a headland, reached on foot or by boat over a spit of wet rock. The keepers’ stair goes down into the sea. A lantern burns on the last dry step, and a dog waits beside it. Nobody is home.',
     'At night its lamp throws two beams. A bell-buoy rocks off the islet and tolls on the swell.',
@@ -150,7 +155,8 @@ const CREDITS = [
     'The pieces and Bay Talk’s jingles are scores, played in your browser by [musicbox](https://a403.space/musicbox/), a fork of [Scrimshaw Jukebox](https://tools.simonwillison.net/scrimshaw-jukebox) by Simon Willison. Apache License 2.0.',
   ] },
   { head: 'Bay Talk', lines: [
-    'The voices of the hosts and the callers are made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0.',
+    'Built with Fish Audio: the voices of the hosts, the callers and the adverts are made with [Fish Audio](https://fish.audio/) Drama 3, under the Fish Audio Community License. Every voice is synthetic: none is cloned from a real person.',
+    'The sat-nav, and the hosts in a browser that cannot speak English, are made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0.',
     'The station computer is your browser’s own speech voice.',
   ] },
   { head: 'Fonts', lines: [
