@@ -2,3 +2,24 @@
 # One song for each station that lacks any in turn, the one with the fewest songs of its own first. Each song lands in radio/unheard/.
 # refused 2026-12-01 https://gemini.google.com/app/43d8ab5393750f88	radio/unheard/girl-you-stole-my-car.mp3	@radio/girl-you-stole-my-car/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
 # late 2026-12-01 https://gemini.google.com/app/50a4f814bb93585c	radio/unheard/back-of-the-bayliner.mp3	@radio/back-of-the-bayliner/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/speaker-in-the-door.mp3	@radio/speaker-in-the-door/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/i-park.mp3	@radio/i-park/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/zebra-crossing.mp3	@radio/zebra-crossing/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/little-blue-tug.mp3	@radio/little-blue-tug/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/the-man-on-the-phone.mp3	@radio/the-man-on-the-phone/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/one-more-job.mp3	@radio/one-more-job/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/lamps-in-the-road.mp3	@radio/lamps-in-the-road/prompt.txt	Redline 105.9: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/nothing-to-report.mp3	@radio/nothing-to-report/prompt.txt	Neon 88.1: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/no-radio-on-a-roadster.mp3	@radio/no-radio-on-a-roadster/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/somebody-hit-the-hydrant.mp3	@radio/somebody-hit-the-hydrant/prompt.txt	Curbside 99.1: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/bell-buoy-version.mp3	@radio/bell-buoy-version/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/circles-once.mp3	@radio/circles-once/prompt.txt	Odd Meter 103.3: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/mended-by-morning.mp3	@radio/mended-by-morning/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/this-one-goes-out.mp3	@radio/this-one-goes-out/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/one-in-thirty.mp3	@radio/one-in-thirty/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/driver-if-youre-listening.mp3	@radio/driver-if-youre-listening/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/ten-dollars-each-way.mp3	@radio/ten-dollars-each-way/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/the-road-will-dry.mp3	@radio/the-road-will-dry/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/one-boat-regatta.mp3	@radio/one-boat-regatta/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/who-is-that.mp3	@radio/who-is-that/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
+radio/unheard/theme-from-harbour-patrol.mp3	@radio/theme-from-harbour-patrol/prompt.txt	Swell 94.5: listen, and move a keeper to gemini/radio/inbox/ for import
