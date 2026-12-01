@@ -182,6 +182,31 @@ function openPanel(kind, poi, tab, more) {
 function focusPanel() { if (IN.touch) return; const p = $('panel'), f = p.querySelector('.go') || p.querySelector('button:not(.x)'); if (f) f.focus({ preventScroll: true }); }
 // A panel can carry `then`, which runs once when it closes (the tutorial uses it to start the welcome tips).
 function closePanel() { const pn = UI.panel; UI.panel = null; G.paused = false; $('overlay').hidden = true; IN.hit = {}; cv.focus && cv.focus(); if (pn && pn.then) pn.then(); }
+// What's new and the Credits (src/00-version.js), from the foot of the title card and of the pause menu. The last
+// version read in What's new is kept under its own key, outside the save, and What's new is marked New until this
+// one has been read. A player with no save has nothing to catch up on: their first look counts as read.
+const VERSION_KEY = 'hotwire-bay-2-version-v1';
+function versionIsNew() {
+  try {
+    const seen = localStorage.getItem(VERSION_KEY);
+    if (seen === VERSION) return false;
+    if (seen) return true;
+    const played = localStorage.getItem(SAVE_KEY) != null;
+    if (!played) localStorage.setItem(VERSION_KEY, VERSION);
+    return played;
+  } catch (e) { return false; }
+}
+const newsLabel = () => 'v' + VERSION + ' · What’s new' + (versionIsNew() ? '<span class="new-pill">New</span>' : '');
+const mdLinks = s => esc(s).replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+const fmtDay = d => { const p = d.split('-'); return +p[2] + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[p[1] - 1] + ' ' + p[0]; };
+// `back` runs when the panel closes: from the pause menu it opens the menu again, on the title it gives the focus back.
+function openInfo(kind, back) {
+  if (kind === 'changelog') {
+    try { localStorage.setItem(VERSION_KEY, VERSION); } catch (e) { /* storage may be unavailable */ }
+    $('btnNews').innerHTML = newsLabel();
+  }
+  openPanel(kind, null, null, { then: back || null });
+}
 function openPoi(poi) {
   if (poi.type === 'precinct') { toast(G.heat.level ? 'Walking into a precinct while wanted is a bold plan.' : 'The desk sergeant ignores you. For now.'); return; }
   openPanel(poi.type === 'contact' || poi.type === 'phone' || poi.type === 'race' ? 'jobs' : poi.type, poi);
@@ -343,7 +368,8 @@ function renderPanel() {
   } else if (pn.kind === 'pause') {
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body menu">' + btn('Back to the street', 'close', '', false, 'primary') + btn('Map and status', 'status', 'map') + btn('How to play', 'status', 'help') + btn('Your look', 'wardrobe') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart'))
       + (P.veh && P.veh.type === 'taxi' && !G.quest ? btn('Start a cab shift', 'cab') : '') + (G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the current job', 'abandon') : '')
-      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + (S.music && P.veh && !P.veh.t.pedal ? btn('Station: ' + carStation(P.veh).name, 'station') : '') + btn('Camera: ' + (S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal'), 'zoom') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>';
+      + btn('Sound: ' + (S.sound ? 'on' : 'off'), 'sound') + btn('Car radio: ' + (S.music ? 'on' : 'off'), 'music') + (S.music && P.veh && !P.veh.t.pedal ? btn('Station: ' + carStation(P.veh).name, 'station') : '') + btn('Camera: ' + (S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal'), 'zoom') + btn('Building depth: ' + (S.depth ? 'on' : 'flat'), 'depth') + btn('Save and return to title', 'quit') + '</div>'
+      + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
   } else if (pn.kind === 'look') {
@@ -406,8 +432,16 @@ function renderPanel() {
       + '<footer class="tutnav">' + (pg ? btn('Back', 'tpage', pg - 1, false, 'ghost') : btn('Skip', 'close', '', false, 'ghost'))
       + '<span class="dots" aria-hidden="true">' + pages.map((_, i) => '<i' + (i === pg ? ' class="on"' : '') + '></i>').join('') + '</span>'
       + (pg < n - 1 ? btn('Next', 'tpage', pg + 1, false, 'primary go') : btn('Hit the street', 'close', '', false, 'primary go')) + '</footer>';
+  } else if (pn.kind === 'changelog') {
+    h += head('Hotwire Bay 2 · v' + VERSION, 'What’s new', 'Every version of the game, newest first.') + '<div class="body news">'
+      + CHANGELOG.map(r => '<section><h3>v' + esc(r.v) + '<small>' + fmtDay(r.date) + '</small></h3><ul>' + r.items.map(t => '<li>' + mdLinks(t) + '</li>').join('') + '</ul></section>').join('')
+      + '</div><footer class="tutnav">' + btn('Credits', 'credits', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
+  } else if (pn.kind === 'credits') {
+    h += head('Hotwire Bay 2 · v' + VERSION, 'Credits', 'Who and what made the game.') + '<div class="body credits">'
+      + CREDITS.map(c => '<section><h3>' + esc(c.head) + '</h3>' + c.lines.map(l => '<p>' + mdLinks(creditText(l)) + '</p>').join('') + '</section>').join('')
+      + '</div><footer class="tutnav">' + btn('What’s new', 'changelog', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step'].includes(pn.kind)) h += foot();
+  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits'].includes(pn.kind)) h += foot();
   el.innerHTML = h;
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
@@ -606,6 +640,7 @@ function panelAct(act, arg) {
     case 'zoom': setZoom(S.zoom > 1.12 ? 1 : S.zoom < 0.9 ? 1.3 : 0.75); break;   // close, normal, wide, and round again
     case 'depth': S.depth = !S.depth; G.depthK = S.depth ? 1 : 0; break;
     case 'quit': saveGame(); closePanel(); toTitle(); return;
+    case 'changelog': case 'credits': openInfo(act, pn.kind === 'pause' ? () => openPanel('pause') : pn.then); return;   // the two pass the way back between them
   }
   renderPanel();
 }
@@ -621,6 +656,12 @@ function bindUI() {
   $('btnMap').addEventListener('click', () => openPanel('status', null, 'map'));
   $('btnPause').addEventListener('click', () => openPanel('pause'));
   addEventListener('keydown', e => {
+    // What's new and the Credits scroll on the arrow and page keys, which the game holds back from the page
+    if (UI.panel && (UI.panel.kind === 'changelog' || UI.panel.kind === 'credits') && /^(Arrow|Page)(Up|Down)$/.test(e.code)) {
+      const b = $('panel').querySelector('.body');
+      b.scrollTop += (e.code[0] === 'P' ? b.clientHeight * 0.85 : 48) * (e.code.endsWith('Up') ? -1 : 1); e.preventDefault(); return;
+    }
+    if (G.state === 'title') { if (UI.panel && e.code === 'Escape') { closePanel(); e.preventDefault(); } return; }   // a panel over the title card
     if (G.state !== 'play' || (e.target && e.target.tagName === 'INPUT')) return;
     if (UI.panel && UI.panel.kind === 'brief') { if (!e.repeat) briefSkip(); if (e.code === 'Escape' || e.code === 'Tab') e.preventDefault(); return; }
     // Space is the handbrake: it must not press Got it on a step card that opened under a braking driver
@@ -641,11 +682,13 @@ function bindUI() {
   $('btnNew').addEventListener('click', () => { auInit(); startGame((seedIn.value.trim() || randomSeed()), null); });
   $('btnContinue').addEventListener('click', () => { const s = readSave(); auInit(); if (s) startGame(s.seed, s); });
   seedIn.addEventListener('keydown', e => { if (e.code === 'Enter') $('btnNew').click(); });
+  for (const [id, kind] of [['btnNews', 'changelog'], ['btnCredits', 'credits']]) $(id).addEventListener('click', () => openInfo(kind, () => { if (G.state === 'title' && !IN.touch) $(id).focus(); }));
 }
 function randomSeed() { return (rnd.pick(NM.dPre) + '-' + rnd.pick(NM.gangB) + '-' + rnd.int(10, 99)).toLowerCase(); }
 function showTitle() {
   const s = readSave(), c = $('btnContinue');
   c.hidden = !s; $('btnNew').textContent = s ? 'Start over in this county' : 'Start in this county';
   if (s) c.querySelector('span').textContent = 'day ' + s.day + ', rank ' + s.rank + ', ' + fmtCash(s.cash);
+  $('btnNews').innerHTML = newsLabel();
   $('title').hidden = false; $('hud').hidden = true; $('touch').hidden = true; $('overlay').hidden = true;
 }

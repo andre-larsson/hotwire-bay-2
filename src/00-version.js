@@ -1,0 +1,171 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// The version number, What's new and the Credits. Both open from the foot of the title card and of the pause
+// menu (panel kinds `changelog` and `credits` in 14-ui.js).
+//
+// Every change a player can see bumps VERSION and adds an entry at the top of CHANGELOG, written for players:
+// what they will notice, in plain words, with no file or function names. A minor version (0.x.0) is for anything
+// new, a patch (0.x.y) for fixes only. Several changes merged on the same day can share one entry. The deploy
+// checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
+// real dates.
+// ---------------------------------------------------------------------------
+const VERSION = '0.23.0';
+
+// Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
+const CHANGELOG = [
+  { v: '0.23.0', date: '2026-12-01', items: [
+    'What’s new and Credits, at the foot of the title card and of the pause menu. What’s new is this list: every version of the game, newest first, marked New when the game has changed since you last read it. Credits says who and what made the game.',
+  ] },
+  { v: '0.22.0', date: '2026-12-01', items: [
+    'An old lift bridge, stuck open. In every county one stunt jump is a lift bridge that went up for a tug and never came down: two raised leaves, a barrier pushed aside, “Closed for repair” boards, and the little blue tug it went up for. Its red lamp still blinks at night. Clear the gap for a Bridge jump.',
+  ] },
+  { v: '0.21.0', date: '2026-12-01', items: [
+    'People on foot step round you, and round a car you have driven while it stands or creeps along. Before, they walked into it and stayed there. When a car blocks the whole way, they turn back.',
+  ] },
+  { v: '0.20.0', date: '2026-12-01', items: [
+    'The route line on the road runs in your lane, on the right, instead of down the middle. On the map and the radar it still follows the middle of the road.',
+  ] },
+  { v: '0.19.0', date: '2026-12-01', items: [
+    'Traffic signals its turns. A car blinks on the side it turns to, from shortly before the junction until it is on the next road. One driver in forty never switches the blinker off. Bicycles do not signal.',
+  ] },
+  { v: '0.18.0', date: '2026-12-01', items: [
+    'The police helicopter has a searchlight, at night and at dusk and dawn. It follows you while the crew can see you. When trees hide you, it sweeps a figure of eight round the place where it lost you.',
+  ] },
+  { v: '0.17.0', date: '2026-12-01', items: [
+    'Car alarms. A parked car worth stealing wails and blinks all four indicators for six seconds when you take it, whether you drive off or not. Police close by notice at once. Cars around the village you start in have no alarm.',
+  ] },
+  { v: '0.16.0', date: '2026-12-01', items: [
+    'A mullet in the wardrobe: short on top, long at the back. One bystander in thirty wears one. Contacts keep the faces you know.',
+  ] },
+  { v: '0.15.0', date: '2026-11-30', items: [
+    'Bay Talk 1090 AM takes over from RoboTalk. Its hosts, Hal and Rosa, are artificial and say so. The station computer reads the names, cars, places and numbers in your browser’s own voice, and the callers are the only humans.',
+    'The show goes round the news, adverts, traffic and weather, Hal and Rosa, Lost and Found, the Request Line, sports, and The Numbers or the car horoscope, with jingles and stings between them.',
+    'It talks about what you do. A police chase breaks into the show with your car and where you are, and your races, medals, heists and takeovers make the news. The Request Line plays songs from the other stations.',
+    'Sixteen new songs. Overture 87.7 and Gravel 97.3 come on the air, and Neon, Curbside and Odd Meter get new songs too. Overture also plays Fugue in Five Lights, a police chase as a fugue, on mallets.',
+  ] },
+  { v: '0.14.0', date: '2026-11-30', items: [
+    'Odd Meter 103.3 plays two new pieces by Torque Theory: Rush Hour in Seven, in 7/4, and Gear Ratio, in 5/4.',
+    'Fixed: after you started a new game, a station could go on with the song it had on before, at the wrong point, instead of its next piece.',
+  ] },
+  { v: '0.13.0', date: '2026-11-30', items: [
+    'Neon 88.1 plays five new pieces in place of its old loops: Neon Mile, Chrome Exit and Low Tide, and two from Brinelight, Harpoon Charge and Break the Bronze.',
+    'The talk station is now RoboTalk 1090 AM, where every voice is a computer.',
+  ] },
+  { v: '0.12.0', date: '2026-11-30', items: [
+    'Twelve songs from Brinelight come on the air: rap on Curbside 99.1, jazz fusion on Odd Meter 103.3 and sea metal on Redline 105.9.',
+  ] },
+  { v: '0.11.0', date: '2026-11-30', items: [
+    'The radio has seven stations. Each plays its pieces one after another, whether you listen or not, so you tune in partway through, and a note names each piece as it starts.',
+    'Neon 88.1 plays synthesised electronic music. Bay Talk 1090 AM reads the county’s news, takes calls about stolen cars and runs adverts, in your browser’s own voices. The other stations come on the air as their songs are made.',
+  ] },
+  { v: '0.10.0', date: '2026-11-30', items: [
+    'Every vehicle has its own radio station on, picked by its kind: the cab has its favourite, a sports car another. A car keeps its station, in the garage too.',
+  ] },
+  { v: '0.9.1', date: '2026-11-30', items: [
+    'The card that opens a new game shows your own face, not the contact’s, so it changes when you come back from the wardrobe.',
+  ] },
+  { v: '0.9.0', date: '2026-11-30', items: [
+    'The first day: each step opens a card that says what to do and why, with the keys it needs, and waits for Got it or Skip the first day. After the payout, a last card sends you on your way.',
+  ] },
+  { v: '0.8.0', date: '2026-11-30', items: [
+    'The city has a name, picked by the seed from sixteen. It is on the map and at the city limits.',
+    'Towns are no longer plain rectangles. One or two corners of each are left open to the country, and the map draws every district with its notches.',
+    'On the map, the district lines lie under the fog.',
+    'Sturdier landmark sites: no rock beside the runway or round the scrapyard where the derby is fought, and the regatta starts and ends at a buoy in open water.',
+  ] },
+  { v: '0.7.0', date: '2026-11-30', items: [
+    'Fog on the map. The big map and the radar are faded where you have not been, with no places marked. Going there clears it, and your save keeps what you have seen.',
+    'A calm start: no fast cars or motorbikes park or drive in the village you start in, or on the country roads near it.',
+    'The Wasp sport bike is slower and pulls a little less hard.',
+  ] },
+  { v: '0.6.2', date: '2026-11-30', items: [
+    'Bicycles are slower: a lower top speed, a gentler start, and less of a burst when you sprint.',
+  ] },
+  { v: '0.6.1', date: '2026-11-30', items: [
+    'On foot, turning from backing away to walking on, or breaking into a sprint, gathers speed over half a second instead of jumping to it.',
+  ] },
+  { v: '0.6.0', date: '2026-11-30', items: [
+    'A dial in the car box, like the one behind a steering wheel: a needle over a speed scale that fits the vehicle, a rev band with a red zone, the gear on the centre cap and the speed in figures.',
+    'Zoom with the mouse wheel, with - and +, or with a two-finger pinch. The pause menu has three settings. The wheel no longer changes weapon: Q and 1 to 8 do.',
+    'People in the way of a fast car dive clear, lie flat for a moment and run. Not all of them see it coming.',
+    'On foot, backing away is slower than walking forward, and you cannot sprint backwards.',
+    'Fewer police on patrol. Backup comes more slowly, and the two highest heat levels send one car fewer.',
+    'Cars take twice as long to reach their top speed and brake a quarter less hard. Road jobs give 12% more time to make up for it, ramps throw a little harder, and the rally and runway have new medal times.',
+  ] },
+  { v: '0.5.0', date: '2026-11-30', items: [
+    'Your own character. Choose a build, skin, hair, headwear, top, trousers and shoes in a wardrobe with a portrait. It is free to change, from the opening card, the pause menu or a safehouse. Everybody in the county is drawn the same way. On foot, the camera comes in close while things are calm.',
+    'Every contact has a face, drawn from the seed and dressed for the district, and it warms to you as trust grows. The wardrobe has beards and glasses too.',
+    'Weather and light. Showers come and go, with rain on the screen, puddles on the road and less grip until it dries. Dawn and dusk are warm, with a low sun. At night, lamps, headlights and tail lights glow, and brake lights flare.',
+    'A card for every job: who it is for, what it is called, the first thing to do and what it pays. It goes after three seconds, or at once on any key or tap.',
+  ] },
+  { v: '0.4.0', date: '2026-11-29', items: [
+    'A guided first day. A new game opens on a card that offers a first job in six steps. You can skip it, and play it again from the pause menu.',
+    'A job that fails can be tried again from its checkpoint, with the car, health and ammo you had there.',
+    'The station name in the car box is a button that changes the station, and the pause menu has one too.',
+    'Bystanders carry no cash, and nobody who is run over drops any.',
+    'Fixed: the tabs of the status panel were squashed when one had a long name, and some car colours had the wrong name.',
+  ] },
+  { v: '0.3.0', date: '2026-11-29', items: [
+    'A new look. The county is drawn as an illustrated road atlas: pale roads, pastel towns, lavender and sunflower fields, and an ink line round every car, roof and tree. The interface is printed paper cards. At night a blue cast lies over the county.',
+    'The car box names your vehicle and shows its speed, revs and gear, its condition and its nitro. Text is larger on a computer screen.',
+    'Petrol cars and motorbikes change gear by themselves. Electric vehicles have no gears and pull hardest from a standstill.',
+    'Nine new vehicles, 30 in all: three electric cars (the Firefly, the Eel and the Manta), three motorbikes (the Longhorn, the Hornet and the Gnat), the Moth electric scooter, and two bicycles (the Roadster and the Goat) that sprint on your legs.',
+  ] },
+  { v: '0.2.0', date: '2026-11-29', items: [
+    'Contacts have a trade that fits their district, and pay extra for it as trust grows. At full pull a contact offers one big job, and pulling it off opens the takeover.',
+    'Each kind of district you hold gives a standing bonus: more garage bays, a chop shop that takes more cars, cheaper shops, less heat, a harbour patrol that stays in port, and more.',
+    'Four landmark events, each with bronze, silver and gold: a runway dash at the airstrip, a rally out of the quarry, a regatta off the lighthouse and a derby in the scrapyard.',
+    'Fixed: resting, or waking up in a clinic, paid the whole morning take each time. The take now pays for time spent on the street.',
+  ] },
+  { v: '0.1.0', date: '2026-11-29', items: [
+    'The first version. A whole county, about nine times the size of the first game’s island: a city on a bay, four towns, highways, back roads and dirt tracks, farms, forest, a quarry, an airstrip, a speedway and open water. Every seed builds a different county.',
+    'There are 21 vehicles, among them a motorbike, a dune buggy, a bus, a tractor and four kinds of boat. You can swim, for a while.',
+    'Sixteen stunt ramps, and a style chain for drifts, near misses, jumps and flat-out runs. A garage for eight cars, a speed shop and a car dealer.',
+    'Seven new kinds of work: street races, a five-lap circuit at the speedway, smuggling runs by boat, long hauls between towns, convoy ambushes, a heist and cab shifts.',
+    'Harder police: Interceptors on the highways, roadblocks, harbour patrol boats and a helicopter, which trees hide you from. Street lamps, hydrants, bins and benches to knock flying, 40 hidden tapes, and three synthesised radio stations.',
+  ] },
+];
+
+// Credits, in sections. [text](https://...) is a link, which opens in a new tab, so following one never leaves a
+// game. {songs}, {scores}, {gemini} and {brinelight} are counted from the radio's lists (TRACKS, SCORES) when the
+// page opens (creditText), so they stay true as songs come and go.
+const CREDITS = [
+  { head: 'Made by', lines: [
+    '[github.com/andre-larsson](https://github.com/andre-larsson)',
+  ] },
+  { head: 'Made with', lines: [
+    'Claude Code (Anthropic): the code, the drawing, the text, the musicbox scores, the Bay Talk script, and the words and prompts of the songs. The words of Remember the Eye, one of Brinelight’s songs, are the maker’s.',
+    'Google Gemini: the recorded songs, from those words and prompts. Gemini wrote the words of Take the Coast Road itself, from a loose prompt of the maker’s.',
+  ] },
+  { head: 'Music', lines: [
+    'The radio plays {songs} recorded songs and {scores} pieces. Of the songs, {gemini} were made for this game and {brinelight} come from [Brinelight](https://a403.space/brinelight/), the maker’s other game.',
+    'The pieces and Bay Talk’s jingles are scores, played in your browser by [musicbox](https://a403.space/musicbox/), a fork of [Scrimshaw Jukebox](https://tools.simonwillison.net/scrimshaw-jukebox) by Simon Willison. Apache License 2.0.',
+  ] },
+  { head: 'Bay Talk', lines: [
+    'The voices of the hosts and the callers are made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0.',
+    'The station computer is your browser’s own speech voice.',
+  ] },
+  { head: 'Fonts', lines: [
+    '[DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) and [Outfit](https://fonts.google.com/specimen/Outfit), from Google Fonts, under the [SIL Open Font License](https://openfontlicense.org/).',
+  ] },
+  { head: 'More', lines: [
+    'Source code: [github.com/andre-larsson/hotwire-bay-2](https://github.com/andre-larsson/hotwire-bay-2)',
+    'The first game: [Hotwire Bay](https://a403.space/hotwire-bay/)',
+    'Also by the maker: [Brinelight](https://a403.space/brinelight/), a roguelike deckbuilder',
+    'More games and tools: [a403.space](https://a403.space/)',
+  ] },
+];
+
+// The radio's songs that come from Brinelight: those with `Source: ../brinelight/...` in gemini/radio/songs.md.
+// tools/version.mjs checks that the two lists agree.
+const FROM_BRINELIGHT = ['pop-the-shell', 'it-went-dark-on-my-watch', 'ring-for-the-deep', 'harbour-bells-at-dawn', 'high-tide-departure',
+  'king-of-the-herrings', 'ring-it-once-again', 'the-gardener', 'nobody-in-the-dress', 'remember-the-eye', 'down-on-the-chain', 'the-toll-of-the-sunken-stair'];
+
+// A line of the credits with its counts filled in. TRACKS and SCORES load after this file, so it runs only when
+// the page opens.
+function creditText(line) {
+  const songs = typeof TRACKS === 'undefined' ? [] : TRACKS, scores = typeof SCORES === 'undefined' ? [] : SCORES;
+  const brine = songs.filter(t => FROM_BRINELIGHT.includes(t.id)).length;
+  const n = { songs: songs.length, scores: scores.length, brinelight: brine, gemini: songs.length - brine };
+  return line.replace(/\{(\w+)\}/g, (m, k) => (k in n ? String(n[k]) : m));
+}

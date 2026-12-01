@@ -3,14 +3,28 @@
 //   node tools/drive.mjs tools/smoke.mjs
 export default async ({ evaluate, sleep }) => {
   const ev = s => evaluate(`(() => { const h = __hb, G = h.G, P = h.P, W = h.W, S = h.S; try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
+  let fails = 0;
+  const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };
+  // What's new and the Credits from the title card: no New mark for a player with no save, a New mark for one with
+  // a save who has not read this version, the list starts at the version and scrolls, the credits have their counts
+  // and links that open in a new tab, and Escape and the close button go back to the title
+  check('title news', await ev(`const K = 'hotwire-bay-2-version-v1', pill = () => !!document.querySelector('#btnNews .new-pill'), o = {};
+    localStorage.removeItem(K); localStorage.removeItem(SAVE_KEY); showTitle(); o.fresh = pill(); o.marked = localStorage.getItem(K) === VERSION;
+    localStorage.setItem(K, '0.0.1'); localStorage.setItem(SAVE_KEY, '{}'); showTitle(); o.back = pill(); localStorage.removeItem(SAVE_KEY);
+    document.getElementById('btnNews').click(); const b = document.querySelector('#panel .body');
+    Object.assign(o, { kind: UI.panel && UI.panel.kind, over: document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#panel') !== null, entries: document.querySelectorAll('#panel .news section').length, top: document.querySelector('#panel .news h3').textContent.startsWith('v' + VERSION), scrolls: b.scrollHeight > b.clientHeight + 100, read: !pill() && localStorage.getItem(K) === VERSION });
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); o.esc = !UI.panel && document.getElementById('overlay').hidden && G.state === 'title';
+    if (o.fresh || !o.marked || !o.back || o.kind !== 'changelog' || !o.over || o.entries !== CHANGELOG.length || !o.top || !o.scrolls || !o.read || !o.esc) throw new Error('title news: ' + JSON.stringify(o)); return o`));
+  check('  credits', await ev(`document.getElementById('btnCredits').click(); const t = document.querySelector('#panel .body').textContent, links = [...document.querySelectorAll('#panel .credits a')];
+    const o = { kind: UI.panel && UI.panel.kind, links: links.length, away: links.every(a => a.target === '_blank' && a.href.startsWith('https://')), counts: t.includes(TRACKS.length + ' recorded songs and ' + SCORES.length + ' pieces'), left: /[{}[\\]]/.test(t) };
+    document.querySelector('#panel .x').click(); o.closed = !UI.panel && G.state === 'title';
+    if (o.kind !== 'credits' || o.links < 8 || !o.away || !o.counts || o.left || !o.closed) throw new Error('credits: ' + JSON.stringify(o)); return o`));
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
   await ev(`G.god = true; S.rank = 12; S.cash = 1e6; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
-  let fails = 0;
-  const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };
   // the village you start in has no fast cars or bikes, parked or driving, but the city does (boats at the piers are not counted)
   check('calm start', await ev(`const fast = G.vehicles.filter(v => v.type !== 'police' && !v.t.boat && v.t.max > CALM_MAX).map(v => v.type), city = W.districts.find(d => d.type === 'downtown');
     const o = { vehicles: G.vehicles.length, fast: fast.length, cityFast: mixAt(city.cx, city.cy, city.id).filter(m => VTYPES[m[0]].max > CALM_MAX).length };
@@ -49,6 +63,12 @@ export default async ({ evaluate, sleep }) => {
   for (const inf of [0, 40, 70, 100]) check('trust ' + inf, await ev(`const poi = W.pois.find(p => p.type === 'contact'); S.districts[poi.d].inf = ${inf}; h.openPanel('jobs', poi); const t = document.querySelector('#panel .story').textContent, big = !!document.querySelector('#panel .offer.big'); document.querySelector('#panel .x').click(); return (big ? 'BIG JOB · ' : '') + t`));
   for (const p of await ev(`return W.pois.filter(p => p.type === 'event').map(p => p.id)`)) check('panel event', await ev(`const poi = W.pois[${p}]; h.openPanel('event', poi); const t = document.querySelector('#panel h2').textContent, n = document.querySelectorAll('#panel .btn').length; document.querySelector('#panel .x').click(); return t + ' · ' + n + ' button'`));
   check('wardrobe', await ev(`h.openPanel('pause'); document.querySelector('#panel [data-act=wardrobe]').click(); const n = document.querySelectorAll('#panel .sw, #panel .pick').length; document.querySelector('#panel [data-arg="build:heavy"]').click(); document.querySelector('#panel [data-act=lookrnd]').click(); document.querySelector('#panel [data-arg="hair:afro"]').click(); const o = { controls: n, hair: S.look.hair, canvas: document.getElementById('lookCv').width > 10 }; document.querySelector('#panel [data-act=close]').click(); o.kept = !!localStorage.getItem('hotwire-bay-2-look-v1'); if (o.hair !== 'afro' || !o.kept || !o.canvas) throw new Error('wardrobe ' + JSON.stringify(o)); return o`));
+  // What's new and the Credits from the foot of the pause menu: each opens, the one passes to the other, and closing
+  // either (the close button or Escape) goes back to the menu, with the game still paused
+  check('pause news', await ev(`h.openPanel('pause'); const foot = a => document.querySelector('#panel footer [data-act=' + a + ']'), kind = () => UI.panel && UI.panel.kind, o = { label: foot('changelog').textContent };
+    foot('changelog').click(); o.news = kind(); foot('credits').click(); o.credits = kind(); document.querySelector('#panel .x').click(); o.back = kind(); o.paused = G.paused;
+    foot('credits').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); o.esc = kind(); document.querySelector('#panel .x').click(); o.street = !UI.panel && !G.paused;
+    if (!o.label.startsWith('v' + VERSION) || o.news !== 'changelog' || o.credits !== 'credits' || o.back !== 'pause' || !o.paused || o.esc !== 'pause' || !o.street) throw new Error('pause news: ' + JSON.stringify(o)); return o`));
   // faces: one for every contact on the Districts tab, and each of them has been painted
   check('faces', await ev(`h.openPanel('status', null, 'city'); const cs = [...document.querySelectorAll('#panel .body canvas.face')], inked = cs.filter(c => c.width > 10 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0).length; document.querySelector('#panel .x').click(); if (cs.length !== W.districts.length || inked !== cs.length) throw new Error('faces ' + cs.length + ' painted ' + inked); return { faces: cs.length, looks: new Set(W.districts.map(d => JSON.stringify(contactLook(d)))).size }`));
   // the card a job opens with: taking a job from a panel shows it, the game waits, and a key sends it away

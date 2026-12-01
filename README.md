@@ -149,6 +149,7 @@ They share one global scope, so there are no imports.
 
 | File | Contents |
 | --- | --- |
+| `00-version.js` | The version number, What's new (every version, newest first) and the credits |
 | `01-util.js` | Maths, seeded random numbers, noise, a heap, name tables |
 | `02-terrain.js` | Tile types, district kinds, the heightfield, the bay, where the towns go |
 | `03-town.js` | Streets, blocks, lots and buildings of one town |
@@ -173,6 +174,7 @@ Tests (the browser ones need `google-chrome` on the path):
 
 ```sh
 node tools/test-world.mjs                       # generator checks on ten seeds, no browser
+node tools/version.mjs                          # What's new starts at the version, versions go down, dates are real
 node tools/test-world.mjs --png out harbor      # also writes a map image
 node tools/drive.mjs tools/smoke.mjs            # starts every job, opens every panel, maxes heat
 node tools/drive.mjs tools/playthrough.mjs      # plays every job, big job and landmark event to the payout
@@ -198,3 +200,28 @@ A push to `main` runs the syntax and generator checks and then publishes
 
 Add `--mobile --w 390 --h 844` to a `drive.mjs` run for a phone-sized touch
 page. In the browser console, `__hb` exposes the game state for debugging.
+
+## Credits
+
+Made by [github.com/andre-larsson](https://github.com/andre-larsson). The game shows these credits, and What's
+new (every version, newest first), from the foot of the title card and of the pause menu. Both are in
+`src/00-version.js`.
+
+- **Made with.** Claude Code (Anthropic): the code, the drawing, the text, the musicbox scores, the Bay Talk
+  script, and the words and prompts of the songs. The words of Remember the Eye, one of Brinelight's songs, are
+  the maker's. Google Gemini: the recorded songs, from those words and prompts. Gemini wrote the words of Take
+  the Coast Road itself, from a loose prompt of the maker's.
+- **Music.** The radio's songs were made for this game, except those that come from
+  [Brinelight](https://a403.space/brinelight/), the maker's other game. The Credits page in the game counts
+  both. The radio's pieces and Bay Talk's jingles are scores, played in the browser by
+  [musicbox](https://a403.space/musicbox/), a fork of
+  [Scrimshaw Jukebox](https://tools.simonwillison.net/scrimshaw-jukebox) by Simon Willison, Apache License 2.0.
+- **Bay Talk.** The voices of the hosts and the callers are made with
+  [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0. The station computer is the
+  browser's own speech voice.
+- **Fonts.** [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) and
+  [Outfit](https://fonts.google.com/specimen/Outfit), from Google Fonts, under the
+  [SIL Open Font License](https://openfontlicense.org/).
+- **More.** The first game, [Hotwire Bay](https://a403.space/hotwire-bay/).
+  [Brinelight](https://a403.space/brinelight/), a roguelike deckbuilder. More games and tools at
+  [a403.space](https://a403.space/).

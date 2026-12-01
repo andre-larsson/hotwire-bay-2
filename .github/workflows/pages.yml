@@ -32,6 +32,9 @@ jobs:
         run: for f in src/*.js tools/*.mjs; do node --check "$f"; done
       - name: Check that index.html loads every source file, in order
         run: diff <(ls src/*.js) <(grep -o 'src/[^"]*\.js' index.html)
+      # What's new starts with the version number, the versions go down the list, and every date is a real date
+      - name: Check the version history and the credits
+        run: node tools/version.mjs
       - name: Check the world generator
         run: node tools/test-world.mjs
       - name: Check that every radio track has its file
