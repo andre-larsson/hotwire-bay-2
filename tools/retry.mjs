@@ -13,7 +13,8 @@ export default async ({ evaluate, sleep }) => {
   await ev(`S.rank = 12; S.cash = 5000; S.ammo.pistol = 40; S.weapons.pistol = 1; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   const contact = `const poi = W.pois.find(p => p.type === 'contact' && W.towns[W.districts[p.d].town].metro); if (P.veh) exitVehicle(); P.x = poi.x; P.y = poi.y;`;
   for (const t of ['courier', 'sprint', 'fare', 'rounds', 'haul', 'race', 'boost', 'smuggle', 'wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist']) {
-    const r = await ev(`${contact} G.heat.v = 0; G.heat.level = 0; P.hp = P.maxHp; const car = makeVehicle('sedan', P.x, P.y, 0, {}); enterVehicle(car);
+    // G.god: a hit's guards or a gang shoot at you in the seconds before the job fails, and now and then you went down
+    const r = await ev(`${contact} G.god = true; G.heat.v = 0; G.heat.level = 0; P.hp = P.maxHp; const car = makeVehicle('sedan', P.x, P.y, 0, {}); enterVehicle(car);
       const o = genOffer('${t}', poi); if (!o) return 'ERR no offer'; startQuest(o); const q0 = G.quest, x0 = P.x, y0 = P.y;
       car.x += 300; P.x += 300; car.hp = 5; run(1); if (!G.quest) return 'ERR ended by itself';
       failQuest('test'); if (!G.retry) return 'ERR no retry record'; run(2);
@@ -21,7 +22,7 @@ export default async ({ evaluate, sleep }) => {
       document.querySelector('#panel [data-act=retry]').click(); run(1);
       const q = G.quest; if (!q) return 'ERR no job after retry';
       const out = { same: q.title === q0.title && q !== q0, back: Math.round(dist(P.x, P.y, x0, y0)), car: P.veh ? P.veh.type + ' ' + Math.round(P.veh.hp / P.veh.maxHp * 100) + '%' : 'on foot', obj: q.obj, ents: q.ents.length };
-      failQuest('', true); return out`);
+      failQuest('', true); G.god = false; return out`);
     check(t, r, o => o.same && o.back < 120);
     await sleep(150);
   }

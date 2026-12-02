@@ -72,8 +72,8 @@ function updateHud(dt) {
   setVis('prompt', (phone || !!pr) && !IN.touch);
   if (!IN.touch && (phone || pr)) setTxt('prompt', phone ? 'F — Answer the payphone' + (pr ? ' · ' + pr : '') : pr);
   if (IN.touch) {
-    const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the ');
-    setTxt('tbAct', v && !pr ? 'EXIT' : drive ? 'DRIVE' : 'USE');
+    const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the '), pick = pr.startsWith('Pick') || pr.startsWith('Picking');
+    setTxt('tbAct', v && !pr ? 'EXIT' : drive ? 'DRIVE' : pick ? 'PICK' : 'USE');
     setVis('tbPhone', phone); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
     $('tbAct').classList.toggle('ready', !!pr || !!v);
   }
@@ -123,8 +123,8 @@ function drawDash(v, dt) {
   DASH.v += (kmh - DASH.v) * Math.min(1, dt * 9);   // the needle has a little weight
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, el.width, el.height); c.drawImage(DASH.face, 0, 0);
   c.setTransform(dpr, 0, 0, dpr, R * dpr, R * dpr);
-  if (eng) {
-    const rpm = clamp(v.rpm, 0, 1);
+  if (eng) {   // off: no band; turning over: it flickers low
+    const rpm = v.eng === 0 ? 0 : v.eng === 2 ? 0.06 + 0.06 * Math.abs(Math.sin(G.time * 27)) : clamp(v.rpm, 0, 1);
     c.lineCap = 'butt'; c.lineWidth = sm ? 4 : 5; c.strokeStyle = ev ? '#7fd4ff' : rpm > 0.9 ? '#ff5a4d' : ROUTE;
     c.beginPath(); c.arc(0, 0, R - 7, DASH_A0, DASH_A0 + DASH_SW * rpm); c.stroke();
   }
@@ -133,9 +133,9 @@ function drawDash(v, dt) {
   c.strokeStyle = '#ff6a4d'; c.lineWidth = sm ? 2.6 : 3.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(ca * tip, sa * tip); c.stroke();
   c.textAlign = 'center'; c.textBaseline = 'middle';
   if (eng) {   // the gear, on the cap the needle turns on. Without gears it is D, as on an automatic.
-    const g = v.gear < 0 ? 'R' : Math.abs(v.speed) < 3 && !v.in.thr ? 'N' : v.t.gears ? String(v.gear) : 'D', hr = R * 0.215;
+    const g = v.eng !== 1 ? 'OFF' : v.gear < 0 ? 'R' : Math.abs(v.speed) < 3 && !v.in.thr ? 'N' : v.t.gears ? String(v.gear) : 'D', hr = R * 0.215;   // OFF: the engine is off (a click on the dial starts it)
     c.fillStyle = g === 'R' ? '#ff6a4d' : '#fff8ea'; c.beginPath(); c.arc(0, 0, hr, 0, TAU); c.fill();
-    c.globalAlpha = v.shiftT > 0 ? 0.4 : 1; c.fillStyle = g === 'R' ? '#fff' : INK; c.font = '700 ' + Math.round(R * 0.29) + 'px ' + FONT; c.fillText(g, 0, R * 0.012); c.globalAlpha = 1;
+    c.globalAlpha = v.shiftT > 0 || v.eng === 2 && G.time * 6 % 1 < 0.5 ? 0.4 : 1; c.fillStyle = g === 'R' ? '#fff' : INK; c.font = '700 ' + Math.round(R * (g === 'OFF' ? 0.14 : 0.29)) + 'px ' + FONT; c.fillText(g, 0, R * 0.012); c.globalAlpha = 1;
   } else { c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(0, 0, sm ? 4 : 5, 0, TAU); c.fill(); }
   c.fillStyle = '#fff8ea'; c.font = '700 ' + Math.round(R * (sm ? 0.42 : 0.38)) + 'px ' + FONT; c.fillText(String(Math.round(kmh)), 0, R * 0.47);
 }
@@ -489,9 +489,9 @@ function renderPanel() {
   panelAnim();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'Switch the engine off or on, standing still. It goes off by itself after half a minute at a standstill, and the throttle starts it'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
-    + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone. Hold BRAKE for the handbrake.</p>'
+    + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. An engine left standing goes off by itself, and the stick starts it again.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
     + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
@@ -557,11 +557,11 @@ function tutorialPages() {
   return [
     { title: 'Getting around', sub: tc ? 'Touch controls' : 'Keyboard and mouse',
       body: (tc
-        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop'], ['ANSWER', 'Answer a payphone on foot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
-        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
+        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop. Tap it fast to pick a lock'], ['ANSWER', 'Answer a payphone on foot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
+        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'Switch the engine off or on, standing still. It goes off by itself after half a minute at a standstill, and the throttle starts it'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
         + (tc ? '' : '<p>Look for the button prompts near the bottom of the screen.</p>') },
     { title: 'Take any car. Or boat', sub: 'Everything with an engine is up for grabs.',
-      body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out. Boats wait at the piers. You can swim to one, but not far.</p>'
+      body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out, but it is locked: tap ' + use + ' fast to pick the lock, and you hotwire it. Its owner may see you and come running, and a driver you pull out may chase you: slow down near them and they drag you out. Boats wait at the piers. You can swim to one, but not far.</p>'
         + item(ico('garage'), 'Paint &amp; Plates', 'Repairs and resprays. A respray clears your heat.')
         + item(ico('modshop'), 'Speed shop', 'Engine, tires, plating and nitro. Upgrades stay with the car.')
         + item(ico('safehouse'), 'Safehouse garage', 'Drive a car onto the marker of a safehouse you own to keep it.')
@@ -665,7 +665,7 @@ function panelAct(act, arg) {
     case 'buyw': { const w = WEAPONS[arg]; if (S.rank >= w.rank && spend(gearPrice(arg, w.price))) { S.weapons[arg] = true; if (!w.melee) S.ammo[arg] += w.pack; P.weapon = arg; } break; }
     case 'ammo': { const w = WEAPONS[arg]; if (spend(gearPrice(arg, w.ammoPrice))) S.ammo[arg] += Math.round(w.pack * (1 + 0.25 * S.perks.deep)); break; }
     case 'armor': if (P.armor < 100 && spend(gearPrice('armor', 400))) P.armor = 100; break;
-    case 'fix': if (v && spend(price(Math.ceil((v.maxHp - v.hp) * 1.6)))) { v.hp = v.maxHp; v.dead = false; v.fire = 0; } break;
+    case 'fix': if (v && spend(price(Math.ceil((v.maxHp - v.hp) * 1.6)))) { v.hp = v.maxHp; v.dead = false; v.fire = 0; v.dents = null; } break;
     case 'spray': if (v && !G.heat.seen && spend(price(180 + 140 * G.heat.level))) { if (!FIXED_COLOR[v.type]) v.color = rnd.pick(CAR_COLORS.filter(c => c !== v.color)); G.heat.v = 0; G.heat.level = 0; G.heat.unseen = 0; closePanel(); toast('Fresh paint, clean plates. Nobody is looking for this car.'); saveGame(); return; } break;
     case 'upg': if (v) { buyUpgrade(v, arg); if (arg === 'nos') tip('nos', IN.touch ? 'Nitro fitted. Hold BOOST.' : 'Nitro fitted. Hold Shift.'); } break;
     case 'buycar': { const t = VTYPES[arg]; if (spend(price(t.value * 5 + 500))) { const tx = -poi.ny, ty = poi.nx; makeVehicle(arg, poi.rx + tx * 20, poi.ry + ty * 20, Math.atan2(ty, tx), { parked: true, owned: true }); closePanel(); toast('Your ' + t.name + ' is at the kerb. Store it at a safehouse to keep it.', true); saveGame(); return; } break; }
@@ -696,6 +696,7 @@ function bindUI() {
   // A stray tap outside should not throw away the win screen or the tutorial.
   $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if ((e.target === $('overlay') || e.target === $('sheet')) && UI.panel && !['win', 'tutorial', 'intro', 'step'].includes(UI.panel.kind)) closePanel(); });
   // The radio row in the car box. It must not keep the focus, or Space (the handbrake) would press it again.
+  $('dash').addEventListener('click', () => { if (G.state === 'play' && !G.paused) toggleEngine(); });   // the key: off standing still, on when off
   $('radioBtn').addEventListener('pointerdown', e => e.preventDefault());
   $('radioBtn').addEventListener('click', e => { e.currentTarget.blur(); nextStation(); });
   $('btnMap').addEventListener('click', () => openPanel('status', null, 'map'));

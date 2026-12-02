@@ -11,6 +11,10 @@
 // the station computer of Bay Talk speaks in outside WebAudio. `lim`: a limiter on the end, which keeps the peaks of a
 // loud moment (a boom over the radio and a siren) under full scale.
 const MASTER = 2;
+// The engine of a combustion vehicle: its gain at idle, what the revs add at the red line and what the throttle adds.
+// The user found it too loud against the radio, most of all standing still: idle is 11 dB under what it was (15 or more under a
+// song, tools/levels.mjs), flat out 5 dB under what it was (about 4 under a song).
+const ENG_IDLE = 0.011, ENG_REV = 0.016, ENG_THR = 0.022;
 const AU = { ctx: null, out: null, lim: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
@@ -50,7 +54,7 @@ function burst(dur, vol, freq, q, type) {
 }
 function sfx(name, vol) {
   if (!AU.ctx || !S.sound || G.state !== 'play') return;
-  const now = AU.ctx.currentTime, gap = { shot: 0.03, crash: 0.08, skid: 0.25, thud: 0.06, tink: 0.04, horn: 0.3, shift: 0.05, buoy: 0.5 }[name] || 0;
+  const now = AU.ctx.currentTime, gap = { shot: 0.03, crash: 0.08, skid: 0.25, thud: 0.06, tink: 0.04, horn: 0.3, shift: 0.05, buoy: 0.5, lock: 0.03 }[name] || 0;
   if (gap && now - (AU.last[name] || 0) < gap) return;
   AU.last[name] = now;
   const v = vol == null ? 1 : vol;
@@ -81,7 +85,28 @@ function sfx(name, vol) {
     case 'rank': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.18, 'triangle', 0.16, 1, i * 0.09)); break;
     case 'fail': [392, 330, 262, 196].forEach((f, i) => tone(f, 0.2, 'sawtooth', 0.09, 1, i * 0.14)); break;
     case 'heat': tone(880, 0.1, 'square', 0.09); tone(660, 0.16, 'square', 0.09, 1, 0.1); break;
+    // the engine (engineStart, engineStop in 08-vehicles.js) and the lock of a parked car (pickLock in 11-player.js)
+    case 'catch': burst(0.22, 0.2, 170, 0.8, 'lowpass'); tone(52, 0.3, 'sawtooth', 0.035, 2.4); break;
+    case 'engoff': burst(0.3, 0.06, 150, 0.7, 'lowpass'); tone(64, 0.45, 'triangle', 0.07, 0.45); break;
+    case 'ready': tone(784, 0.12, 'sine', 0.05); tone(1175, 0.2, 'sine', 0.05, 1, 0.1); break;
+    case 'evoff': tone(1175, 0.1, 'sine', 0.04); tone(784, 0.18, 'sine', 0.04, 1, 0.09); break;
+    case 'lock': burst(0.03, 0.09 * v, 2600 + Math.random() * 1400, 3); tone(1900 + Math.random() * 900, 0.025, 'square', 0.03 * v, 0.8); break;
+    case 'unlock': burst(0.08, 0.28, 420, 1, 'lowpass'); tone(190, 0.06, 'square', 0.06, 0.6); tone(1500, 0.04, 'square', 0.04, 1, 0.07); break;
   }
+}
+// A starter motor turning an engine over for dur seconds: a whirr through a low pass, pulsing once for each
+// compression, about nine times a second and a little quicker as it spins up.
+function crankSound(dur) {
+  if (!AU.ctx || !S.sound || G.state !== 'play') return;
+  const a = AU.ctx, t0 = a.currentTime + 0.02, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(118, t0); o.frequency.linearRampToValueAtTime(150, t0 + dur);
+  f.type = 'lowpass'; f.frequency.value = 900; g.gain.setValueAtTime(0, t0);
+  for (let t = 0, i = 0; t < dur; i++) {
+    g.gain.setValueAtTime(0.05, t0 + t); g.gain.setTargetAtTime(0.014, t0 + t + 0.015, 0.03);
+    t += 1 / (8.5 + 3 * t / dur);
+  }
+  g.gain.setTargetAtTime(0, t0 + dur, 0.02);
+  o.connect(f); f.connect(g); g.connect(AU.out); o.start(t0); o.stop(t0 + dur + 0.15);
 }
 // reach: how far it is heard, in px. A bell over the water carries further than the usual 720.
 function sfxAt(name, x, y, vol, reach) { const k = clamp(1 - dist(x, y, P.x, P.y) / (reach || 720), 0, 1); if (k > 0.02) sfx(name, k * k * (vol == null ? 1 : vol)); }
@@ -92,10 +117,15 @@ function stepAudio() {
   // that follows the speed for an electric motor, the old speed-bound drone for a boat, nothing for a bicycle.
   const kind = !v ? '' : v.t.boat ? 'boat' : v.t.pedal ? 'pedal' : v.t.ev ? 'ev' : v.t.bike ? 'moto' : 'car';
   if (kind && kind !== AU.engKind) { AU.engKind = kind; AU.eng.type = kind === 'ev' ? 'triangle' : 'sawtooth'; AU.engLp.frequency.setTargetAtTime(kind === 'ev' ? 2600 : kind === 'moto' ? 820 : 520, t, 0.04); }
-  const thr = v ? Math.abs(v.in.thr) : 0;
-  AU.engG.gain.setTargetAtTime(!live || !v || kind === 'pedal' ? 0 : kind === 'ev' ? 0.006 + 0.028 * thr * clamp(Math.abs(v.speed) / 120, 0.3, 1) + 0.012 * clamp(Math.abs(v.speed) / 300, 0, 1) : 0.05 + 0.04 * thr * (v.shiftT > 0 ? 0.2 : 1) + (v.boost ? 0.04 : 0), t, v && v.shiftT > 0 ? 0.03 : 0.08);
-  if (v) AU.eng.frequency.setTargetAtTime(kind === 'boat' ? 38 + Math.abs(v.speed) * 0.3 : kind === 'ev' ? 170 + Math.abs(v.speed) * 1.25 + thr * 40
-    : (kind === 'moto' ? 62 : 38) + v.rpm * (78 + v.t.acc * 0.09) + Math.max(0, v.gear) * 5 + v.slip * 0.05 + (v.boost ? 34 : 0), t, 0.05);
+  // The engine sits well under the radio: quiet at idle, louder with the revs and the throttle (ENG_IDLE, ENG_REV,
+  // ENG_THR). Off, or turning over on the starter (engineStart in 08-vehicles.js), it is silent here: the starter
+  // has a sound of its own (crankSound). blip: the rev as it catches.
+  const thr = v ? Math.abs(v.in.thr) : 0, on = !!v && v.eng === 1, blip = v && v.blipT > 0 ? v.blipT / ENG_BLIP : 0;
+  const revs = !v ? 0 : kind === 'boat' ? clamp(Math.abs(v.speed) / v.t.max, 0, 1) : v.rpm;
+  AU.engG.gain.setTargetAtTime(!live || !on || kind === 'pedal' ? 0 : kind === 'ev' ? 0.004 + 0.022 * thr * clamp(Math.abs(v.speed) / 120, 0.3, 1) + 0.01 * clamp(Math.abs(v.speed) / 300, 0, 1)
+    : ENG_IDLE + ENG_REV * revs + ENG_THR * thr * (v.shiftT > 0 ? 0.2 : 1) + (v.boost ? 0.02 : 0) + 0.035 * blip, t, v && v.shiftT > 0 ? 0.03 : 0.08);
+  if (v) AU.eng.frequency.setTargetAtTime(kind === 'boat' ? 38 + Math.abs(v.speed) * 0.3 + blip * 30 : kind === 'ev' ? 170 + Math.abs(v.speed) * 1.25 + thr * 40
+    : (kind === 'moto' ? 62 : 38) + v.rpm * (78 + v.t.acc * 0.09) + Math.max(0, v.gear) * 5 + v.slip * 0.05 + (v.boost ? 34 : 0) + blip * 70, t, 0.05);
   const roof = !!v && !v.t.bike && !v.t.boat;
   AU.rainG.gain.setTargetAtTime(live ? G.rain * (roof ? 0.05 : 0.04) : 0, t, 0.5); AU.rainLp.frequency.setTargetAtTime(roof ? 1300 : 5200, t, 0.2);
   let near = 0;

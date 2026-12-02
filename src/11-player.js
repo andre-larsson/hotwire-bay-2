@@ -117,14 +117,19 @@ function nearVehicle() {
   }
   return best;
 }
-function enterVehicle(v) {
+// how: 'key' when you get in with E, 'pick' when you have just picked its lock. Either starts an engine that is off
+// (engineStart, hotwired after a pick). Without it (the tools, a job's checkpoint) the engine runs at once.
+function enterVehicle(v, how) {
+  const off = v.eng === 0;
   if (v.npc) {
     if (isCop(v)) {
       crime(1.5, 1);
       if (v.ai && !v.ai.deployed && !v.t.boat) { const s = sidePos(v, 1); makePed('cop', s.x, s.y, { home: v, state: 'chase' }); }
     } else if (!v.vip && !v.t.boat) {
       const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, {});
-      if (rnd.chance(0.2)) { d.state = 'brawl'; d.fleeT = 8; } else { d.state = 'flee'; d.fleeT = 8; d.fx = v.x; d.fy = v.y; }
+      // only a driver of the traffic comes back for their car: a racer's, a chaser's or a job's car is nobody's to fetch
+      if (!v.t.pedal && v.ai && v.ai.kind === 'traffic' && !jobCar(v) && ownersAllowed(v.x, v.y) && rnd.chance(JACK_CHASE)) { ownerOf(d, v, rnd.pick(['Hey! Give it back!', 'That\'s my car!', 'Oi! Get out!'])); d.downT = rnd.range(0.9, 1.4); }   // up off the road, then after it
+      else if (rnd.chance(0.2)) { d.state = 'brawl'; d.fleeT = 8; } else { d.state = 'flee'; d.fleeT = 8; d.fx = v.x; d.fy = v.y; }
       crime(0.5, 0.3);
     } else if (!v.vip) crime(0.4, 0.2);
     S.stats.jacked++;
@@ -136,7 +141,8 @@ function enterVehicle(v) {
   if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }
   if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }
   v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
-  P.veh = v; P.swim = false; sfx('door');
+  P.veh = v; P.swim = false; P.inT = G.time; G.pick = null; sfx('door');
+  if (how && off && !jobCar(v)) engineStart(v, how === 'pick'); else if (v.eng !== 2) v.eng = 1;
   questEvent('enter', v);
   if (v.type === G.hotType && !G.quest) toast('The chop shop pays extra for a ' + v.t.name + ' today.');
   if (v.type === 'taxi' && !G.quest) tip('cab', IN.touch ? 'This is a cab. Start a cab shift from the pause menu.' : 'This is a cab. Press T to start a cab shift.');
@@ -173,12 +179,81 @@ function doAction() {
   if (P.dead) return;
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
+    if (P.veh.eng === 2 || G.time - (P.inT || -9) < 0.5) return;   // still getting in or starting it: a mashed E does not throw you out again
     if (poi && CAR_POI[poi.type] && Math.abs(P.veh.speed) < 70 && !P.veh.t.boat) { openPoi(poi); return; }
     exitVehicle(); return;
   }
   const v = nearVehicle();
   if (poi && !P.swim && !carFirst(v, poi)) { openPoi(poi); return; }
-  if (v) enterVehicle(v);
+  if (v) { if (locked(v)) pickLock(v); else enterVehicle(v, 'key'); }
+}
+
+// ---- the lock of a parked car -----------------------------------------------------------
+// A parked car that is not yours is locked (locked). E, or USE on a touch screen, starts on the lock, and every press
+// works it (pickLock): about PICK_N presses, more for a dearer car or a police car, quick enough that the work does
+// not slip back (PICK_SLIP a second after PICK_HOLD s without one). Then the door opens and you hotwire it
+// (enterVehicle with 'pick'). Walking off, getting hurt or anything else that takes you away drops it (stepPick).
+// Bikes, boats, bicycles, your own cars, a car its driver has left, and the cars of a job are not locked.
+const PICK_N = 6, PICK_SLIP = 0.35, PICK_HOLD = 0.45;
+const jobCar = v => !!v.q || !!(G.quest && (G.quest.car === v || (G.quest.cars && G.quest.cars.includes(v))));
+// Locked: a car standing in a parking spot (v.spot) that nobody has opened. A car you have driven is owned, a car
+// someone got out of is open, and a job's car, a bike, a boat or a bicycle has no lock to pick.
+const locked = v => v.spot >= 0 && v.parked && !v.npc && !v.owned && !v.open && !v.t.bike && !v.t.boat && !v.t.pedal && !jobCar(v);
+const pickNeed = v => PICK_N + (v.t.value >= 3000 ? 5 : v.t.value >= 1200 ? 3 : v.t.value >= 600 ? 1 : 0) + (isCop(v) ? 4 : 0);
+function pickLock(v) {
+  let pk = G.pick;
+  if (!pk || pk.v !== v) {
+    pk = G.pick = { v, k: 0, t: 0, n: pickNeed(v), jig: 0 };
+    tip('pick', IN.touch ? 'Locked. Tap USE fast to pick the lock.' : 'Locked. Tap E fast to pick the lock.');
+    ownerComes(v);
+  }
+  pk.k += 1 / pk.n; pk.t = 0; pk.jig = 0.12; sfx('lock');
+  if (pk.k >= 0.999) { G.pick = null; sfx('unlock'); enterVehicle(v, 'pick'); }
+}
+function stepPick(dt) {
+  const pk = G.pick;
+  if (!pk) return;
+  if (P.veh || P.dead || P.swim || pk.v.gone || pk.v.npc || nearVehicle() !== pk.v) { G.pick = null; return; }
+  pk.t += dt; pk.jig = Math.max(0, pk.jig - dt);
+  if (pk.t > PICK_HOLD) pk.k = Math.max(0, pk.k - PICK_SLIP * dt);
+}
+
+// ---- owners --------------------------------------------------------------------------------
+// Somebody whose car you take may come after it: the owner of a parked car, from a door nearby, OWNER_ODDS of the
+// time you start on its lock (on a real parking spot only), and JACK_CHASE of the drivers you pull out, once they
+// are up off the road. They run for the driver's door (stepReclaim, in 10-people.js). Beside you on foot they fight
+// you for it; at an empty car they get in and drive it away (driveOff); with you in it and slower than GRAB_SPEED
+// they pull you out (pullOut) and drive off, or fight you first and drive off after. They give up after OWNER_T s,
+// or when the car is far away. Never in the calm start, a landmark event or the first day.
+const OWNER_ODDS = 0.3, JACK_CHASE = 0.35, OWNER_T = 30, GRAB_SPEED = 45;
+const ownersAllowed = (x, y) => !calmAt(x, y, W.districtAt(x, y)) && !(G.quest && (G.quest.ev || G.quest.type === 'intro'));
+function ownerOf(p, v, shout) {
+  Object.assign(p, { state: 'reclaim', car: v, giveT: OWNER_T, owner: true, run: 150 });
+  floater(p.x, p.y - 24, shout, '#ffd27a', 14);
+  return p;
+}
+function ownerComes(v) {
+  if (v.ownerRolled || !(v.spot >= 0)) return;
+  v.ownerRolled = true;
+  if (!ownersAllowed(v.x, v.y) || !rnd.chance(OWNER_ODDS)) return;
+  for (let i = 0; i < 80; i++) {   // out of a door: pavement a little way off, in sight of the car
+    const a = rnd() * TAU, r = rnd.range(110, 230), x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r;
+    if (PEDWALK(W.tileAt(x, y)) && !pushOut(x, y, 9, M_PED).hit && (i > 50 || losClear(x, y, v.x, v.y))) { ownerOf(makePed('civ', x, y, {}), v, rnd.pick(['Hey! That\'s my car!', 'Get away from my car!', 'Hey! Thief!'])); return; }
+  }
+}
+function pullOut(p, v) {
+  exitVehicle();
+  const a = Math.atan2(P.y - v.y, P.x - v.x), o = pushProps(pushOut(P.x + Math.cos(a) * 14, P.y + Math.sin(a) * 14, P.r, M_CAR), P.r, true);
+  P.x = o.x; P.y = o.y; hurtPlayer(5); G.shake = Math.max(G.shake, 6); sfxAt('punch', P.x, P.y);
+  toast('The owner dragged you out of the ' + v.t.name + '.');
+  if (rnd.chance(0.5)) { p.state = 'brawl'; p.fleeT = 6; p.cd = 0.5; } else driveOff(p, v);
+}
+function driveOff(p, v) {
+  p.gone = true; sfxAt('door', v.x, v.y);
+  v.owned = false; v.parked = false; v.eng = 1; v.alarmT = 0; v.open = true;
+  if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }   // out of its spot, as when you take a car
+  toTraffic(v);
+  if (v.npc) floater(v.x, v.y - 26, 'Mine!', '#ffd27a', 14);
 }
 // A car parked beside a door: whichever you are standing closer to wins.
 const carFirst = (v, poi) => !!v && dist(P.x, P.y, v.x, v.y) - v.t.len / 2 < dist(P.x, P.y, poi.x, poi.y) - 10;
@@ -187,6 +262,7 @@ function promptText() {
   const key = IN.touch ? '' : 'E — ';
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
+    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.touch ? '' : 'W or X — Start the engine';
     const toll = tollPrompt();
     if (toll) return toll;
     if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
@@ -195,7 +271,7 @@ function promptText() {
   }
   const nv = nearVehicle();
   if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
-  if (nv) return key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
+  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? (IN.touch ? '' : 'E E E — ') + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
 
@@ -221,6 +297,7 @@ function stepPlayer(dt) {
     S.stats.dist += Math.abs(v.speed) * dt; if (v.t.boat) S.stats.sea += Math.abs(v.speed) * dt;
     if (hitKey('KeyH')) { sfx(v.t.pedal ? 'bell' : 'horn'); alarm(v.x, v.y, v.t.pedal ? 70 : 150, 'env'); }
     if (hitKey('KeyR') && !v.t.pedal) nextStation();
+    if (hitKey('KeyX')) toggleEngine();
     if (hitKey('KeyT') && v.type === 'taxi' && !G.quest) startCab();
     aim = IN.touch ? autoTarget() : Math.atan2(wy - P.y, wx - P.x);
     if (aim == null) aim = v.a;
@@ -267,6 +344,7 @@ function stepPlayer(dt) {
   if (k.Minus || k.NumpadSubtract) zoomBy(Math.exp(-dt * 1.1)); else if (k.Equal || k.NumpadAdd) zoomBy(Math.exp(dt * 1.1));
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
   for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
+  stepPick(dt);
   const phone = hitKey('KeyF', 'tb_phone') ? nearPayphone() : null;
   if (phone) openPoi(phone);
   else if (hitKey('KeyE', 'Enter', 'tb_act')) doAction();
@@ -275,7 +353,7 @@ function stepPlayer(dt) {
 function hurtPlayer(dmg) {
   if (P.dead || G.god) return;
   if (P.armor > 0) { const ab = Math.min(P.armor, dmg * 0.7); P.armor -= ab; dmg -= ab; }
-  P.hp -= dmg; P.flash = Math.min(0.9, P.flash + 0.3 + dmg / 80); P.lastHurt = G.time;
+  P.hp -= dmg; P.flash = Math.min(0.9, P.flash + 0.3 + dmg / 80); P.lastHurt = G.time; G.pick = null;
   questEvent('hurt', dmg);
   if (P.hp <= 0) { P.hp = 0; playerDown('ko'); }
 }
@@ -290,6 +368,7 @@ function playerDown(kind) {
   sfx('fail');
 }
 function clearStreets() {
+  G.pick = null;
   G.vehicles.length = 0; G.peds.length = 0; G.bullets.length = 0; G.pickups.length = 0; G.heli = null; G.sprays.length = 0;
   for (const s of W.spots) s.v = null;
   for (const m of W.moor) m.v = null;

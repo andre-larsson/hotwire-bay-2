@@ -78,7 +78,7 @@ function explode(x, y, rad, dmg, team) {
   G.shake = Math.min(18, G.shake + 14 * clamp(1 - dist(x, y, P.x, P.y) / 700, 0, 1));
   sfxAt('boom', x, y);
   for (const p of G.peds) { if (p.dead) continue; const d = dist(x, y, p.x, p.y); if (d < rad) hurtPed(p, dmg * (1 - d / rad * 0.7), team); }
-  for (const v of G.vehicles) { if (v.gone) continue; const d = dist(x, y, v.x, v.y); if (d < rad && d > 1) { damageVehicle(v, dmg * 0.9 * (1 - d / rad * 0.7), team); v.vx += (v.x - x) / d * 140 / v.t.mass; v.vy += (v.y - y) / d * 140 / v.t.mass; v.parked = false; } }
+  for (const v of G.vehicles) { if (v.gone) continue; const d = dist(x, y, v.x, v.y); if (d < rad && d > 1) { damageVehicle(v, dmg * 0.9 * (1 - d / rad * 0.7), team, x, y); v.vx += (v.x - x) / d * 140 / v.t.mass; v.vy += (v.y - y) / d * 140 / v.t.mass; v.parked = false; } }
   if (G.heli && dist(x, y, G.heli.x, G.heli.y) < rad + 30) hurtHeli(dmg);
   if (!P.dead) { const d = dist(x, y, P.x, P.y); if (d < rad) { if (P.veh) damageVehicle(P.veh, 0, team); else hurtPlayer(dmg * (1 - d / rad * 0.7) * 0.7); } }
   alarm(x, y, 500, team);
@@ -97,20 +97,38 @@ function makeVehicle(type, x, y, a, o) {
   const v = { id: _id++, type, t, x, y, a, vx: 0, vy: 0, z: 0, vz: 0, air: 0, jump: null, speed: 0, slip: 0, hp: t.hp, maxHp: t.hp,
     color: FIXED_COLOR[type] || rnd.pick(CAR_COLORS), up: { eng: 0, tire: 0, arm: 0, nos: 0 }, boost: 0,
     in: { thr: 0, steer: 0, hb: false, nos: false }, ai: null, npc: false, parked: false, fire: 0, wreck: false, wreckT: 0, gone: false, q: null, spot: -1, moor: -1, flash: 0, siren: false, smokeT: 0, dead: false, owned: false, gid: 0, tag: '', tagCol: '', knockT: 0,
-    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0, radio: '' };
+    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0, radio: '', eng: 1, crankT: 0, crankDur: 0, hot: false, idleT: 0, blipT: 0, dents: null };
   Object.assign(v, o);
+  if (v.parked && !(o && o.eng != null)) v.eng = 0;   // a parked car stands with its engine off (engineStart)
   if (o && o.up) { v.up = Object.assign({ eng: 0, tire: 0, arm: 0, nos: 0 }, o.up); v.maxHp = t.hp * (1 + 0.25 * v.up.arm); if (!(o.hp > 0)) v.hp = v.maxHp; v.nitro = v.up.nos || t.pedal ? 1 : 0; }
   G.vehicles.push(v);
   return v;
 }
 
-function damageVehicle(v, amt, team) {
+// px, py: where it was hit, if anyone knows: a dent goes on the body there (dentAt), which drawDamage draws.
+function damageVehicle(v, amt, team, px, py) {
   if (v.wreck || v.gone) return;
+  if (px != null && amt > 1) dentAt(v, px, py, amt);
   if (v === P.veh) { amt *= (1 - 0.15 * S.perks.gear) * (G.quest && G.quest.cage || 1); questEvent('impact', amt); if (v.t.bike && amt > 5 && team !== 'player') hurtPlayer(amt * 0.5); if (amt > 6) styleBreak(); }
   v.hp -= amt; if (amt > 2) v.flash = 0.12;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'traffic') v.ai.panic = 7;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'chaser') v.ai.angry = true;
   if (v.hp <= 0 && !v.dead) { v.dead = true; if (!v.t.pedal) v.fire = v.t.boat ? 1.2 : 2.4; questEvent('vdead', v); if (team === 'player' && v !== P.veh) { S.stats.wrecked++; if (P.veh) style('Wrecked', 150); } if (v.npc && v.ai && v.ai.kind === 'traffic') bailDriver(v); if (v.t.pedal) crumple(v); }
+}
+// Cosmetic damage: how bad it looks follows the car's health alone (drawDamage in 07-scene.js), and the dents only
+// say where it shows, so a repair, a retry or a car from the garage need nothing kept in step. A dent is a point on
+// the edge of the body in the car's own frame, nearest where the blow landed, with the damage it took there; blows
+// within 9 px of one deepen it. At most DENTS; the deepest stay.
+const DENTS = 7;
+function dentAt(v, px, py, amt) {
+  if (v.t.pedal) return;
+  const c = Math.cos(v.a), s = Math.sin(v.a), dx = px - v.x, dy = py - v.y, hl = v.t.len / 2, hw = v.t.wid / 2;
+  let lx = clamp(dx * c + dy * s, -hl, hl), ly = clamp(-dx * s + dy * c, -hw, hw);
+  if (hl - Math.abs(lx) < hw - Math.abs(ly)) lx = Math.sign(lx || 1) * hl; else ly = Math.sign(ly || 1) * hw;   // onto the nearest edge
+  const D = v.dents || (v.dents = []);
+  for (const d of D) if (Math.abs(d.x - lx) + Math.abs(d.y - ly) < 9) { d.s += amt; return; }
+  D.push({ x: lx, y: ly, s: amt, h: (v.id * 131 + D.length * 977) >>> 0 });
+  if (D.length > DENTS) { D.sort((a, b) => b.s - a.s); D.length = DENTS; }
 }
 // A bicycle has nothing in it to burn. It folds up and throws its rider.
 function crumple(v) {
@@ -134,7 +152,7 @@ function sinkVehicle(v) {
 function bailDriver(v) {
   if (isCop(v) || v.vip || v.t.boat) return;
   const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, { state: 'flee', fleeT: 9, fx: v.x, fy: v.y });
-  d.speed = 50; v.npc = false; v.ai = null;
+  d.speed = 50; v.npc = false; v.ai = null; v.open = true;   // left with its door open: no lock to pick
 }
 // The automatic gearbox of a combustion engine. Each gear covers a band of speed. The pull is strongest in the
 // middle of the band, fades toward the red line, and sags for a moment while the box changes gear.
@@ -163,6 +181,53 @@ function shiftGear(v, dir) {
   if (v === P.veh) sfx('shift', dir > 0 ? 1 : 0.6);
   if (dir > 0 && t.mass >= 1.4 && !t.ev && onScreen(v.x, v.y, 40)) smoke(v.x - Math.cos(v.a) * t.len * 0.5, v.y - Math.sin(v.a) * t.len * 0.5, t.mass > 2);
 }
+// ---- the engine: off, turning over on the starter, running ----------------------------------------------------
+// v.eng: 0 off, 2 turning over (crankT seconds to go), 1 running. Traffic and everything the game drives runs. A
+// parked car stands with its engine off, and getting into it with E starts it (enterVehicle with 'key'): a petrol
+// engine turns over on its starter (crankSound) for longer the more worn it is, and longer still hotwired after
+// picking its lock (hot: sparks under the dash), shaking the car (drawVehicle) until it catches with a rev and a puff
+// of smoke; an electric motor is ready at once, with a chime. Standing still with nothing pressed for ENG_OFF_T s, or
+// at X or a click on the dial (toggleEngine), it goes off, never during a job; the throttle starts it again. The
+// radio plays on with it off. The tools get into cars with enterVehicle alone, and those run at once, so that bots
+// and the medal times see no starter.
+const ENG_OFF_T = 30, ENG_BLIP = 0.6;
+const combustion = t => !t.ev && !t.pedal;
+function engineStart(v, hot) {
+  if (v.eng !== 0 || v.t.pedal) return;
+  if (!combustion(v.t)) { v.eng = 1; if (v === P.veh) sfx('ready'); return; }
+  v.eng = 2; v.hot = !!hot; v.idleT = 0;
+  v.crankT = v.crankDur = (hot ? 0.95 : 0.45) + 0.6 * clamp(1 - v.hp / v.maxHp, 0, 1) + rnd() * 0.2;
+  if (v === P.veh) crankSound(v.crankDur);
+}
+function engineStop(v) {
+  if (v.eng === 0 || v.t.pedal) return;
+  v.eng = 0; v.idleT = 0; v.crankT = 0; v.blipT = 0;
+  if (v === P.veh) sfx(combustion(v.t) ? 'engoff' : 'evoff');
+}
+// X, or a click on the dial: off when it runs and the car stands (or creeps), on when it is off.
+function toggleEngine() {
+  const v = P.veh;
+  if (!v || v.t.pedal || P.dead) return;
+  if (v.eng === 0) engineStart(v, false);
+  else if (v.eng === 1 && Math.abs(v.speed) < 25) { engineStop(v); tip('engine', IN.touch ? 'Engine off. Push the stick to start it.' : 'Engine off. Press W or X to start it. It goes off by itself if you sit still for half a minute.'); }
+}
+function stepEngine(v, dt) {
+  if (v.blipT > 0) v.blipT -= dt;
+  if (v.eng === 2) {
+    v.crankT -= dt;
+    if (v.hot && rnd() < dt * 16) { const fx = Math.cos(v.a), fy = Math.sin(v.a), lx = v.t.len * 0.12, ly = -v.t.wid * 0.18; part('spark', v.x + fx * lx - fy * ly, v.y + fy * lx + fx * ly, (rnd() - 0.5) * 60, (rnd() - 0.5) * 60, 0.12 + rnd() * 0.12, 1.3, '#ffe28a'); }
+    if (v.crankT <= 0) {   // it catches
+      v.eng = 1; v.blipT = ENG_BLIP; v.hot = false; v.rpm = 0.5;
+      const fx = Math.cos(v.a), fy = Math.sin(v.a), bx = v.x - fx * v.t.len * 0.52, by = v.y - fy * v.t.len * 0.52, dark = v.hp < v.maxHp * 0.45;
+      for (let k = 0; k < 4; k++) smoke(bx - fx * k * 3, by - fy * k * 3, dark);
+      if (v === P.veh) { sfx('catch'); G.shake = Math.max(G.shake, 2); }
+    }
+    return;
+  }
+  if (v !== P.veh || v.eng !== 1 || v.t.pedal) return;
+  if (Math.abs(v.speed) < 3 && !v.in.thr && !v.in.nos && !G.quest && !P.dead) { v.idleT += dt; if (v.idleT > ENG_OFF_T) { engineStop(v); tip('engineAuto', IN.touch ? 'The engine went off by itself. Push the stick to start it.' : 'The engine went off by itself. Press W or X to start it.'); } }
+  else v.idleT = 0;
+}
 function sidePos(v, sgn) { const k = v.t.wid / 2 + 13; return { x: v.x + Math.sin(v.a) * k * sgn, y: v.y - Math.cos(v.a) * k * sgn }; }
 
 function stepVehicle(v, dt) {
@@ -186,6 +251,8 @@ function stepVehicle(v, dt) {
   if (v.parked && !v.npc && v !== P.veh && Math.abs(v.vx) + Math.abs(v.vy) < 1) return;
 
   const t = v.t, i = v.in, mine = v === P.veh;
+  if (v.eng !== 1 || v.blipT > 0 || mine) stepEngine(v, dt);
+  if (mine && v.eng === 0 && (i.thr > 0.1 || i.thr < -0.1 && v.speed < 8)) engineStart(v, false);   // the throttle (or reverse) turns the key
   // ---- in the air after a ramp: no grip, a little steering, then the landing
   if (v.z > 0) {
     v.vz -= 640 * dt; v.z += v.vz * dt; v.air += dt;
@@ -207,6 +274,8 @@ function stepVehicle(v, dt) {
   let thr = i.thr, hb = i.hb, steer = i.steer;
   if (!v.npc && !mine) { thr = 0; hb = !t.boat; steer = 0; }
   if (v.dead) thr = Math.min(thr, 0);
+  const run = !mine || v.eng === 1 || t.pedal;   // only yours can be off: whatever the game drives runs, parked or not
+  if (!run) thr = vf > 8 ? Math.min(thr, 0) : 0;   // off or turning over: the brakes work, nothing drives
 
   if (t.boat) {
     const wet = surf === 3 || W.tileAt(v.x, v.y) === T.BRIDGE, max = t.max * perk * hpK * (wet ? 1 : 0.12), acc = t.acc * perk * hpK;
@@ -228,7 +297,7 @@ function stepVehicle(v, dt) {
   let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * ENGINE * perk * hpK * (1 + 0.09 * up.eng);
   if (t.pedal) {   // a bicycle sprints on its rider's legs: a short burst that comes back when you ease off
     if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.25; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
-  } else if (i.nos && v.nitro > 0.02 && !v.dead) {
+  } else if (i.nos && run && v.nitro > 0.02 && !v.dead) {
     v.nitro = Math.max(0, v.nitro - dt / (2.4 + up.nos * 0.9)); v.boost = 1; max *= 1.32; acc *= 2.1; thr = 1;
     if (mine) G.shake = Math.max(G.shake, 1.6);
   } else if (up.nos && v.nitro < 1) v.nitro = Math.min(1, v.nitro + dt / 30);
@@ -259,6 +328,10 @@ function stepVehicle(v, dt) {
   } else if (surf !== 0 && sp > 170 && onScreen(v.x, v.y, 40) && rnd() < dt * 14) dust(v.x - fx * t.len * 0.4, v.y - fy * t.len * 0.4, 1, W.tileAt(v.x, v.y) === T.SAND ? '#e0cf9c' : '#a89a78');
   vehWorld(v);
   if (sp > 70) { vehProps(v, sp); if (sp > 150) vehRamps(v); }
+  if (sp > 130 && !t.bike && v.hp < v.maxHp * (1 - HANG_K) && rnd() < dt * 7 && onScreen(v.x, v.y, 40)) {   // the loose bumper (drawDamage) drags on the road
+    const e = bumperEnd(v), cs = thash(v.id, 97) & 1 ? 1 : -1, lx = e * (t.len / 2 + 3), ly = -cs * 2;
+    sparks(v.x + fx * lx - fy * ly, v.y + fy * lx + fx * ly, 2);
+  }
   if (!v.npc && !mine && Math.abs(v.vx) + Math.abs(v.vy) < 1) { v.vx = v.vy = 0; v.parked = true; }
 }
 
@@ -287,7 +360,7 @@ function vehProps(v, sp) {
     sparks(o.x, o.y, lamp ? 7 : 3); sfxAt(lamp ? 'crash' : 'tink', o.x, o.y, 0.6);
     for (let k = 0; k < 4; k++) part('spark', o.x, o.y, v.vx * 0.5 + (rnd() - 0.5) * 160, v.vy * 0.5 + (rnd() - 0.5) * 160, 0.5 + rnd() * 0.4, 2.6, lamp ? '#55585f' : o.k === 'hydrant' ? '#c4372c' : o.k === 'cone' ? '#e8792b' : '#5c5f52');
     if (o.k === 'hydrant') G.sprays.push({ x: o.x, y: o.y, t: 9 });
-    if (lamp) damageVehicle(v, 2 + sp * 0.01, 'env');
+    if (lamp) damageVehicle(v, 2 + sp * 0.01, 'env', o.x, o.y);
     if (v === P.veh) { S.stats.smashed++; if (sp > 140) style('Smash', 20); }
   };
   for (const k of W.cK[ci]) hit(k, false);
@@ -306,7 +379,7 @@ function vehWorld(v) {
       v.vx -= 1.25 * vn * res.nx; v.vy -= 1.25 * vn * res.ny;
       v.vx *= 0.97; v.vy *= 0.97;
       v.a += clamp((fx * res.ny - fy * res.nx) * k * -vn * 0.0006, -0.12, 0.12);
-      if (-vn > 95) { damageVehicle(v, (-vn - 95) * (v.t.boat ? 0.05 : 0.085), 'env'); sparks(res.x - res.nx * r, res.y - res.ny * r, 5); sfxAt('crash', v.x, v.y, clamp(-vn / 400, 0.2, 1)); if (v === P.veh) G.shake = Math.min(12, G.shake + -vn / 60); }
+      if (-vn > 95) { damageVehicle(v, (-vn - 95) * (v.t.boat ? 0.05 : 0.085), 'env', res.x - res.nx * r, res.y - res.ny * r); sparks(res.x - res.nx * r, res.y - res.ny * r, 5); sfxAt('crash', v.x, v.y, clamp(-vn / 400, 0.2, 1)); if (v === P.veh) G.shake = Math.min(12, G.shake + -vn / 60); }
     }
   }
   const b = v.t.boat && W.saltmere && W.saltmere.buoy;
@@ -353,7 +426,8 @@ function collideVehicles() {
       a.parked = b.parked = false;
       if (imp > 70) {
         const dmg = (imp - 70) * 0.075, pl = a === pv || b === pv;
-        damageVehicle(a, dmg * 2 * mb / tot, b === pv ? 'player' : 'env'); damageVehicle(b, dmg * 2 * ma / tot, a === pv ? 'player' : 'env');
+        const hx = a.x + ca * oa * ka + nx * ra, hy = a.y + sa * oa * ka + ny * ra;   // where the two touch
+        damageVehicle(a, dmg * 2 * mb / tot, b === pv ? 'player' : 'env', hx, hy); damageVehicle(b, dmg * 2 * ma / tot, a === pv ? 'player' : 'env', hx, hy);
         sparks((a.x + b.x) / 2, (a.y + b.y) / 2, 6); sfxAt('crash', a.x, a.y, clamp(imp / 400, 0.2, 1));
         if (pl) {
           G.shake = Math.min(12, G.shake + imp / 60);

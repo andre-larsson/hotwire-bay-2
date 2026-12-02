@@ -39,21 +39,28 @@ export default async ({ evaluate, sleep, key }) => {
   };
   // a song and a score, through the door speaker
   const song = await ev(`const t = TRACKS.find(t => t.st === 'country' && !t.bad) || TRACKS[0]; return t.st + '/' + t.id`);
-  await rec('song ' + song, 10, `const t = TRACKS.find(x => x.st + '/' + x.id === '${song}'); RADIO.sched[t.st] = { order: [t], i: 0, n: 0, t0: radioNow() - 40, g: 'lv' }; RADIO.slot = ''; P.veh.radio = t.st; RADIO.on = true`, `RADIO.on = false`);
+  await rec('song ' + song, 10, `const t = TRACKS.find(x => x.st + '/' + x.id === '${song}'); RADIO.sched[t.st] = { order: [t], i: 0, n: 0, t0: radioNow() - 40, g: 'lv' }; RADIO.slot = ''; P.veh.radio = t.st; RADIO.on = true`, `RADIO.on = false; delete RADIO.sched['${song.split('/')[0]}']`);
   await sleep(500);
-  await rec('score (neon)', 10, `const t = SCORES.find(p => p.st === 'neon'); RADIO.sched.neon = { order: [t], i: 0, n: 0, t0: radioNow() - 20, g: 'lv' }; RADIO.slot = ''; P.veh.radio = 'neon'; RADIO.on = true`, `RADIO.on = false`);
+  // (a schedule of one piece runs out; dropped afterwards, the station makes a new one)
+  await rec('score (synth)', 10, `const t = SCORES.find(p => p.st === 'synth'); RADIO.sched.synth = { order: [t], i: 0, n: 0, t0: radioNow() - 20, g: 'lv' }; RADIO.slot = ''; P.veh.radio = 'synth'; RADIO.on = true`, `RADIO.on = false; delete RADIO.sched.synth`);
   await sleep(500);
   // Bay Talk's voices, played as the show plays them, and the sat-nav through its speaker
-  const play = (voice, keys, out) => `talkOut(); const a = AU.ctx; let t = a.currentTime + 0.3; for (const k of ${JSON.stringify(keys)}) { const c = clipOf('${voice}', k, 0); if (!c) continue; const s = a.createBufferSource(); s.buffer = c.buf; s.connect(${out}); s.start(t, c.off, c.dur); t += c.dur + 0.3; }`;
+  // the clips are scheduled ahead; whatever has not played when the recording ends is stopped (hush), so it does not spill into the next one
+  const play = (voice, keys, out) => `talkOut(); const a = AU.ctx; let t = a.currentTime + 0.3; window.__srcs = []; for (const k of ${JSON.stringify(keys)}) { const c = clipOf('${voice}', k, 0); if (!c) continue; const s = a.createBufferSource(); s.buffer = c.buf; s.connect(${out}); s.start(t, c.off, c.dur); __srcs.push(s); t += c.dur + 0.3; }`;
+  const hush = `for (const s of window.__srcs || []) try { s.stop(); } catch (e) {} window.__srcs = []`;
   const hostKeys = await ev(`return Object.keys(TALK.packs.host).filter(k => !k.includes('@') && TALK.packs.host[k][0] && TALK.packs.host[k][0][1]).slice(0, 40)`);
   await ev(hostKeys.slice(0, 12).map(k => `clipOf('host', '${k}', 0)`).join(';') + `; ${['arrived', 'now.left', 'far.200.right', 'recalc'].map(k => `clipOf('nav', '${k}', 0)`).join(';')}; return 1`);
   await sleep(1500);
-  await rec('Bay Talk (Hal)', 12, play('host', hostKeys.slice(0, 12), 'TALK.out'));
-  await rec('sat-nav', 7, play('nav', ['arrived', 'now.left', 'far.200.right', 'recalc'], 'navOut()'));
+  await rec('Bay Talk (Hal)', 12, play('host', hostKeys.slice(0, 12), 'TALK.out'), hush);
+  await rec('sat-nav', 7, play('nav', ['arrived', 'now.left', 'far.200.right', 'recalc'], 'navOut()'), hush);
+  await sleep(500);
   // the engine, idling and flat out
+  // flat out: held W on the longest highway, through the gears (stepPlayer sets the throttle from the keys every frame)
+  await ev(`const e = W.edges.filter(e => e.kind === 'highway').sort((a, b) => b.len - a.len)[0], q = lanePoint(e, true, 80, 0), v = P.veh; v.x = P.x = q.x; v.y = P.y = q.y; v.a = Math.atan2(q.ty, q.tx); v.vx = v.vy = 0; v.eng = 1; v.idleT = 0; G.spawnT = 1e9; G.vehicles = G.vehicles.filter(u => u === v); return 1`);
   await rec('engine idle (sedan)', 4);
-  await rec('engine full (sedan)', 4, `window.__thr = setInterval(() => { P.veh.in.thr = 1; }, 5)`, `clearInterval(__thr)`);
+  await rec('engine full (sedan)', 4, `IN.k = { KeyW: true }`, `IN.k = {}`);
   await ev(`P.veh.vx = P.veh.vy = P.veh.speed = 0; return 1`);
+  await rec('engine start (sedan)', 2.5, `engineStop(P.veh); engineStart(P.veh, false)`);
   // the sound effects, one by one
   for (const n of ['crash', 'shot', 'boom', 'horn', 'alarm', 'cash', 'win', 'splash'])
     await rec('sfx ' + n, 1.6, `G.state = 'play'; sfx('${n}')`);

@@ -31,7 +31,7 @@ function makePed(kind, x, y, o) {
   const K = KIND[kind];
   const p = { id: _id++, kind, x, y, a: rnd() * TAU, r: 7, hp: K.hp, maxHp: K.hp, run: K.run, state: 'wander', t: 0, walk: rnd() * 6, moving: false, tx: x, ty: y, dir: rnd.int(0, 3),
     speed: rnd.range(36, 56), shirt: K.shirt || rnd.pick(SHIRT), skin: rnd.pick(SKIN), hair: rnd.pick(HAIR), hat: K.hat || null, weapon: K.weapon || null, pref: K.pref || 150, acc: K.acc || 0.2, rateK: K.rateK || 2.4,
-    cd: rnd() * 1.2, dead: false, deadT: 0, gone: false, hostile: false, aggro: 0, q: null, home: null, stuck: 0, fleeT: 0, fx: 0, fy: 0, jit: 0, strT: 0, strDir: 0, punch: 0, ax: x, ay: y, ox: rnd.range(-11, 11), oy: rnd.range(-11, 11), boarded: false, diveT: 0, downT: 0, dvx: 0, dvy: 0, lookT: 0, side: 0, sideOf: null, pushed: false };
+    cd: rnd() * 1.2, dead: false, deadT: 0, gone: false, hostile: false, aggro: 0, q: null, home: null, stuck: 0, fleeT: 0, fx: 0, fy: 0, jit: 0, strT: 0, strDir: 0, punch: 0, ax: x, ay: y, ox: rnd.range(-11, 11), oy: rnd.range(-11, 11), boarded: false, diveT: 0, downT: 0, dvx: 0, dvy: 0, lookT: 0, side: 0, sideOf: null, sstep: 0, sstepOf: null, pushed: false, bumped: false, best: Infinity, goalT: 0 };
   Object.assign(p, o);
   if (o && o.hp) p.maxHp = o.hp;
   G.peds.push(p);
@@ -47,12 +47,25 @@ function spawnGang(n, x, y, dId, q, tier, o) {
   return out;
 }
 
-// ---- stepping round you and your cars -------------------------------------------
-// G.solid (made in stepWorld) is what people on foot step round: you on foot, as a circle, and every car you
-// have driven while it stands or creeps, as its box. Each is grown by the walker's radius and STEER_GAP. A
-// goal inside one is that thing itself (a cop after you, a fare getting into your car), and nobody steps
-// round what they are going to.
+// ---- stepping round things --------------------------------------------------------
+// G.solid (made in stepWorld) is what people on foot step round by its corners: you on foot, as a circle, and every
+// car you have driven while it stands or creeps, as its box. Each is grown by the walker's radius and STEER_GAP. A
+// goal inside one is that thing itself (a cop after you, a fare getting into your car), and nobody steps round what
+// they are going to. With none of those in the way, a walker also sidesteps the things on the pavement (lamp posts,
+// street furniture, fountains: propsNear) and the other walkers (sideStep). Walkers never push each other.
 const STEER_GAP = 4, STEER_LOOK = 30, _st = { x: 0, y: 0 };
+const propR = o => o.k === 'fountain' ? 18.5 : o.k === 'bench' ? 9.5 : o.k ? KNOCK_R[o.k] || 5 : 3;   // a lamp post has no k
+// Calls fn on every standing prop within m of (x, y), from the chunk buckets.
+function propsNear(x, y, m, fn) {
+  const cx0 = clamp(Math.floor((x - m) / CPX), 0, W.CW - 1), cx1 = clamp(Math.floor((x + m) / CPX), 0, W.CW - 1);
+  const cy0 = clamp(Math.floor((y - m) / CPX), 0, W.CHH - 1), cy1 = clamp(Math.floor((y + m) / CPX), 0, W.CHH - 1);
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const ci = cy * W.CW + cx;
+    for (const f of W.cP[ci]) if (f.k === 'fountain' && Math.abs(f.x - x) < m && Math.abs(f.y - y) < m) fn(f);
+    for (const l of W.cL[ci]) if (!l.dead && Math.abs(l.x - x) < m && Math.abs(l.y - y) < m) fn(l);
+    for (const k of W.cK[ci]) if (!k.dead && Math.abs(k.x - x) < m && Math.abs(k.y - y) < m) fn(k);
+  }
+}
 function solidHas(o, x, y, g) {
   const dx = x - o.x, dy = y - o.y;
   if (o === P) return dx * dx + dy * dy < (P.r + g) * (P.r + g);
@@ -101,7 +114,8 @@ function solidSide(p, o, side, wall) {
 }
 // Look STEER_LOOK px down the way to the goal. If that crosses something in G.solid, put a corner of it to make
 // for in _st and return true. The side is chosen once, the side nearer the goal unless a wall is there, and kept
-// (p.side) until the way is clear, so nobody swaps sides from one frame to the next.
+// (p.side) until the way is clear, so nobody swaps sides from one frame to the next. With nothing of those in the
+// way, a prop or another walker may still be (sideStep).
 function pedSteer(p, tx, ty, d) {
   const gx = (tx - p.x) / d, gy = (ty - p.y) / d, L = Math.min(STEER_LOOK, d), g = p.r + STEER_GAP;
   let hit = null, hd = Infinity;
@@ -110,7 +124,8 @@ function pedSteer(p, tx, ty, d) {
     if (Math.abs(dx) > reach || Math.abs(dy) > reach || solidHas(o, tx, ty, g) || !solidCuts(o, p.x, p.y, p.x + gx * L, p.y + gy * L, g)) continue;
     if (dx * dx + dy * dy < hd) { hd = dx * dx + dy * dy; hit = o; }
   }
-  if (!hit) { p.side = 0; p.sideOf = null; return false; }
+  if (!hit) { p.side = 0; p.sideOf = null; return sideStep(p, tx, ty, gx, gy, L, g); }
+  p.sstep = 0; p.sstepOf = null;
   if (!p.side || p.sideOf !== hit) {
     let side = gx * (hit.y - p.y) - gy * (hit.x - p.x) > 0 ? -1 : 1;   // it lies right of the way: pass it on the left
     if (!solidSide(p, hit, side, true) && solidSide(p, hit, -side, true)) side = -side;
@@ -118,14 +133,41 @@ function pedSteer(p, tx, ty, d) {
   }
   return solidSide(p, hit, p.side, false);
 }
+// A prop, or another walker, a circle of radius R on the way: make for the point beside it, R + g + 3 out on one
+// side, kept (p.sstep) while it is in the way. A walker met head on is passed on your right, as they pass you on
+// theirs. A side with a wall, the water or one of G.solid there will not do; with neither side free, nothing is
+// stepped round (a prop still pushes, pushProps; another walker is walked through).
+function sideStep(p, tx, ty, gx, gy, L, g) {
+  let hit = null, hd = Infinity, hr = 0;
+  const look = (o, R) => {
+    const dx = o.x - p.x, dy = o.y - p.y, Rg = R + g;
+    if (Math.abs(dx) > Rg + L || Math.abs(dy) > Rg + L || dx * gx + dy * gy < 0) return;   // behind you (abreast and past it): nothing to step round
+    const ex = tx - o.x, ey = ty - o.y;
+    if (ex * ex + ey * ey < Rg * Rg || segDist(o.x, o.y, p.x, p.y, p.x + gx * L, p.y + gy * L) >= Rg) return;   // the goal is at it, or it is not in the way
+    if (dx * dx + dy * dy < hd) { hd = dx * dx + dy * dy; hit = o; hr = R; }
+  };
+  propsNear(p.x, p.y, L + g + 20, o => look(o, propR(o)));
+  if (!hit) for (const o of G.peds) if (o !== p && !o.dead && !o.gone && !(o.diveT > 0) && !o.boarded && Math.abs(o.x - p.x) < L + 20 && Math.abs(o.y - p.y) < L + 20) look(o, o.r);
+  if (!hit) { p.sstep = 0; p.sstepOf = null; return false; }
+  const Rg = hr + g + 3, nx = -gy, ny = gx;   // the walker's right, on the screen
+  const free = sd => { const x = hit.x + nx * Rg * sd + gx * 4, y = hit.y + ny * Rg * sd + gy * 4; if (M_PED[W.tileAt(x, y)] || inSolid(x, y, p.r)) return false; _st.x = x; _st.y = y; return true; };
+  if (p.sstepOf === hit && free(p.sstep)) return true;
+  const off = (hit.x - p.x) * nx + (hit.y - p.y) * ny;   // how far right of the way it lies
+  let sd = hit.kind || Math.abs(off) < 1.5 ? 1 : off > 0 ? -1 : 1;   // a walker: keep right; a prop: the side it leaves more room on
+  if (!free(sd)) { sd = -sd; if (!free(sd)) { p.sstep = 0; p.sstepOf = null; return false; } }
+  p.sstep = sd; p.sstepOf = hit;
+  return true;
+}
 // Is (x, y) inside anything in G.solid?
 function inSolid(x, y, g) { for (const o of G.solid) if (solidHas(o, x, y, g)) return true; return false; }
+// ... or inside a prop on the pavement?
+function inProp(x, y, g) { let hit = false; propsNear(x, y, g + 20, o => { if (!hit && dist(x, y, o.x, o.y) < propR(o) + g) hit = true; }); return hit; }
 
 function pedMove(p, tx, ty, sp, dt) {
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
   if (d < 1) { p.moving = false; _po.hit = false; return d; }
   let mx = dx, my = dy, md = d;
-  if (G.solid.length && pedSteer(p, tx, ty, d)) { mx = _st.x - p.x; my = _st.y - p.y; md = Math.hypot(mx, my) || 1; }   // round something in the way
+  if (pedSteer(p, tx, ty, d)) { mx = _st.x - p.x; my = _st.y - p.y; md = Math.hypot(mx, my) || 1; }   // round something in the way
   p.a += clamp(angDiff(p.a, Math.atan2(my, mx)), -10 * dt, 10 * dt);
   const st = Math.min(md, sp * dt), o = pushProps(pushOut(p.x + mx / md * st, p.y + my / md * st, p.r, M_PED), p.r, true);
   p.x = o.x; p.y = o.y; p.moving = true; p.walk += sp * dt * 0.14;
@@ -134,6 +176,7 @@ function pedMove(p, tx, ty, sp, dt) {
 // A new goal one tile on. back: a car has held them up, so they turn back (or into a side street) and do not
 // press on into it.
 function pickWander(p, back) {
+  p.best = Infinity; p.goalT = 0;
   const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), ok = [];
   for (let i = 0; i < 4; i++) if (i !== (p.dir + 2) % 4 && !(back && i === p.dir) && PEDWALK(W.tile(tx + DIRS[i][0], ty + DIRS[i][1]))) ok.push(i);
   let dir = (p.dir + 2) % 4;
@@ -145,14 +188,17 @@ function pickWander(p, back) {
   }
   p.dir = dir; p.tx = (tx + DIRS[dir][0] + 0.5) * TILE + p.ox; p.ty = (ty + DIRS[dir][1] + 0.5) * TILE + p.oy;
 }
-// A push out of a car's box (p.pushed, from vehiclesVsPeople) counts as running into a wall, and someone held up
-// by a car or by you (pushed, or still stepping round when the time is up) turns back. A goal under one of your
-// cars or under your feet moves a tile on, past it, so that they go round.
+// A push out of a car's box (p.pushed, from vehiclesVsPeople) or off a prop counts as running into a wall, and
+// someone held up (pushed, or still stepping round when the time is up) turns back or into a side street rather than
+// pressing on the same way. A goal under one of your cars, your feet or a prop moves a tile on, past it, so that they
+// go round. And as a net under all that: a walker who has not got 6 px nearer their goal in 2 s picks another.
 function pedWander(p, dt, sp) {
-  for (let k = 0; k < 3 && G.solid.length && inSolid(p.tx, p.ty, p.r + STEER_GAP); k++) { const dx = p.tx - p.x, dy = p.ty - p.y, l = Math.hypot(dx, dy) || 1; p.tx += dx / l * TILE; p.ty += dy / l * TILE; }
+  for (let k = 0; k < 3 && (inSolid(p.tx, p.ty, p.r + STEER_GAP) || inProp(p.tx, p.ty, p.r + STEER_GAP)); k++) { const dx = p.tx - p.x, dy = p.ty - p.y, l = Math.hypot(dx, dy) || 1; p.tx += dx / l * TILE; p.ty += dy / l * TILE; }
   const d = pedMove(p, p.tx, p.ty, sp || p.speed, dt);
-  if (_po.hit || p.pushed) p.stuck += dt;
-  if (d < 4 || p.stuck > 0.8) { const back = d >= 4 && (p.pushed || p.side !== 0); p.stuck = 0; pickWander(p, back); }
+  if (_po.hit || p.pushed) { p.stuck += dt; p.bumped = true; }
+  if (d < p.best - 6) { p.best = d; p.goalT = 0; } else p.goalT += dt;
+  const slow = p.goalT > 2;
+  if (d < 4 || p.stuck > 0.8 || slow) { const back = d >= 4 && (p.pushed || p.bumped || p.side !== 0 || slow); p.stuck = 0; p.bumped = false; pickWander(p, back); }
   p.pushed = false;
 }
 function pedCombat(p, dt) {
@@ -249,14 +295,32 @@ function stepPed(p, dt) {
       break;
     }
     case 'brawl': {
+      if (p.car && P.veh === p.car) { p.state = 'reclaim'; break; }   // an owner: you got back in, so after the car again
       p.fleeT -= dt; pedMove(p, P.x, P.y, 125, dt);
       if (d < 23 && !P.veh && !P.swim && p.cd <= 0) { p.cd = 0.9; p.punch = 0.16; hurtPlayer(6); sfxAt('punch', p.x, p.y); }
-      if (p.fleeT <= 0 || P.dead || d > 400) { p.state = 'flee'; p.fleeT = 6; p.fx = P.x; p.fy = P.y; }
+      if (p.fleeT <= 0 || P.dead || d > 400) { if (p.car && !p.car.gone && !p.car.wreck && p.giveT > 0) p.state = 'reclaim'; else { p.state = 'flee'; p.fleeT = 6; p.fx = P.x; p.fy = P.y; } }
       break;
     }
+    case 'reclaim': stepReclaim(p, dt, d); break;
     case 'leave': pedWander(p, dt, 70); if (p.t > 4 && !onScreen(p.x, p.y, 30)) p.gone = true; break;
     default: pedWander(p, dt);
   }
+}
+// An owner after their car (ownerOf, 11-player.js): to the driver's door, and then a fight, a drive away, or you
+// dragged out of it.
+function stepReclaim(p, dt, d) {
+  const v = p.car;
+  p.giveT -= dt;
+  if (!v || v.gone || v.wreck || v.dead || v.npc || jobCar(v) || p.giveT <= 0 || dist(p.x, p.y, v.x, v.y) > 900) {   // gone, or out of reach: give it up
+    p.car = null; p.state = 'flee'; p.fleeT = 2.5; p.fx = v ? v.x : P.x; p.fy = v ? v.y : P.y;
+    return;
+  }
+  if (!P.veh && !P.dead && d < 46 && dist(P.x, P.y, v.x, v.y) < v.t.len / 2 + 34) { p.state = 'brawl'; p.fleeT = 7; return; }   // at their car, on foot: fight for it
+  const door = sidePos(v, 1), dd = pedMove(p, door.x, door.y, p.run, dt);
+  if (P.veh === v && Math.abs(v.speed) > 150) p.giveT -= dt * 2;   // getting away
+  if (dd > 16) return;
+  if (P.veh !== v) driveOff(p, v);
+  else if (Math.abs(v.speed) < GRAB_SPEED && !P.dead) pullOut(p, v);
 }
 function rally(p) { for (const o of G.peds) if (!o.dead && (o.kind === 'gang' || o.kind === 'target') && o.q === p.q && dist(o.x, o.y, p.x, p.y) < 420) o.hostile = true; }
 
@@ -332,7 +396,7 @@ function stepBullets(dt) {
         if (Math.abs(dx) > hlf + 4 || Math.abs(dy) > hlf + 4) continue;
         const c = Math.cos(v.a), sn = Math.sin(v.a), lx = dx * c + dy * sn, ly = -dx * sn + dy * c;
         if (Math.abs(lx) > hlf + 1 || Math.abs(ly) > v.t.wid / 2 + 1) continue;
-        if (!b.rocket && !b.nade) { damageVehicle(v, b.dmg * 0.5, b.team); sparks(b.x, b.y, 3); sfxAt('tink', b.x, b.y, 0.5); }
+        if (!b.rocket && !b.nade) { damageVehicle(v, b.dmg * 0.5, b.team, b.x, b.y); sparks(b.x, b.y, 3); sfxAt('tink', b.x, b.y, 0.5); }
         if (b.team === 'player' && v.npc && isCop(v)) crime(0.8, 1);
         if (v === P.veh && b.team !== 'player' && rnd.chance(v.t.bike || v.t.boat ? 0.5 : 0.25)) hurtPlayer(b.dmg * 0.5);
         kill(); continue outer;

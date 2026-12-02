@@ -63,7 +63,7 @@ function tollSolid(B, v) {
     if (vn >= 0) continue;
     v.vx -= 1.25 * vn * nx; v.vy -= 1.25 * vn * ny; v.vx *= 0.97; v.vy *= 0.97;
     v.a += clamp((fx * ny - fy * nx) * k * -vn * 0.0006, -0.12, 0.12);
-    if (-vn > 95) { damageVehicle(v, (-vn - 95) * 0.085, 'env'); sparks(cx - nx * r, cy - ny * r, 5); sfxAt('crash', v.x, v.y, clamp(-vn / 400, 0.2, 1)); if (v === P.veh) G.shake = Math.min(12, G.shake + -vn / 60); }
+    if (-vn > 95) { damageVehicle(v, (-vn - 95) * 0.085, 'env', cx - nx * r, cy - ny * r); sparks(cx - nx * r, cy - ny * r, 5); sfxAt('crash', v.x, v.y, clamp(-vn / 400, 0.2, 1)); if (v === P.veh) G.shake = Math.min(12, G.shake + -vn / 60); }
   }
 }
 // A car against an arm that is down. Yours, nosing up to it, is held. Anything faster breaks it.

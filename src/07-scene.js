@@ -109,9 +109,12 @@ function drawVehicle(c, v) {
   const t = v.t, z = v.z || 0, zs = 1 + z / 240, hl = t.len / 2, hw = t.wid / 2;
   c.save(); c.translate(v.x + 2 + z * 0.3, v.y + 3 + z * 0.55); c.rotate(v.a); c.fillStyle = '#152c3a59'; rr(c, -hl, -hw, t.len, t.wid, 4); c.fill(); c.restore();
   c.save(); c.translate(v.x, v.y - z * 0.3); c.rotate(v.a);
+  if (v.eng === 2) { const j = Math.sin(G.time * 71 + v.id) * 0.55; c.translate(j * 0.4, j); c.rotate(j * 0.012); }   // turning over on the starter: it shakes
+  else if (v.blipT > ENG_BLIP * 0.6) c.translate(0, Math.sin(G.time * 50) * 0.4);   // and shudders as it catches
   if (zs !== 1) c.scale(zs, zs);
   const sp = carSprite(v.type, v.color, v.wreck);
   c.drawImage(sp, -sp.width / SPR / 2, -sp.height / SPR / 2, sp.width / SPR, sp.height / SPR);
+  if (!v.wreck && v.hp < v.maxHp * 0.94) drawDamage(c, v);
   if (!v.wreck) {
     if ((t.bike || v.type === 'jetski') && (v.npc || v === P.veh)) {   // the rider
       const me = v === P.veh;
@@ -139,6 +142,205 @@ function drawVehicle(c, v) {
     if (v.boost > 0) { const f = 10 + rnd() * 12; c.fillStyle = '#7fd4ff'; c.beginPath(); c.moveTo(-hl, -3.5); c.lineTo(-hl - f, 0); c.lineTo(-hl, 3.5); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-hl, -1.6); c.lineTo(-hl - f * 0.5, 0); c.lineTo(-hl, 1.6); c.closePath(); c.fill(); }
   }
   c.restore();
+}
+
+// ---- cosmetic damage -----------------------------------------------------------------
+// The worse a car's health, the worse it looks (k, 0 new to 1 scrap): scratches first, then dents where it was hit
+// (v.dents, from dentAt in 08-vehicles.js; a car that was never seen hit, out of the garage say, gets them from its
+// id), bare primer, a cracked windscreen, a headlight out and at last a bumper hanging off one corner, which
+// scrapes sparks at speed (stepVehicle). Bikes only scratch; boats and bicycles show nothing. Drawn every frame
+// over the cached sprite, in the car's own frame, and only for a car that has lost some health.
+function glassAt(v) {   // where the windscreen is, from the cabins of drawCarSprite
+  const t = v.t, hl = t.len / 2, ty = v.type;
+  if (ty === 'truck') return hl - 6; if (ty === 'bus') return hl - 8; if (ty === 'van') return hl * 0.6; if (ty === 'swat') return hl * 0.66;
+  if (ty === 'pickup') return hl * 0.4; if (ty === 'suv') return hl * 0.28; if (ty === 'tractor') return hl * 0.08; if (ty === 'buggy') return null;
+  if (t.ev) return hl * (ty === 'ecity' ? 0.44 : ty === 'epickup' ? 0.46 : 0.32) - 2;
+  return hl * (ty === 'sports' ? 0.2 : ty === 'muscle' ? 0.12 : ty === 'super' ? 0.16 : ty === 'compact' ? 0.36 : 0.3) - 2;
+}
+const HANG_K = 0.62;   // past this much damage a bumper hangs off
+// The end a loose bumper hangs from: the one that took the harder blows, else the back.
+const bumperEnd = v => { let f = 0, r = 0; for (const d of v.dents || []) if (d.x > v.t.len * 0.3) f += d.s; else if (d.x < -v.t.len * 0.3) r += d.s; return f > r ? 1 : -1; };
+function drawDamage(c, v) {
+  const t = v.t;
+  if (t.pedal || t.boat) return;
+  const k = clamp(1 - v.hp / v.maxHp, 0, 1), hl = t.len / 2, hw = t.wid / 2, H = n => thash(v.id, n), u = (h, a, b) => a + (b - a) * (h % 1000) / 1000;
+  c.save(); rr(c, -hl, -hw, t.len, t.wid, 4); c.clip();
+  // scratches along the sides: bare metal with a dark edge
+  c.lineCap = 'round';
+  for (let i = 0, n = Math.floor(k * 10); i < n; i++) {
+    const h = H(i + 11), side = h & 1 ? 1 : -1, x0 = u(h >>> 3, -hl + 4, hl - 12), y0 = side * u(h >>> 13, hw * 0.55, hw - 1), l = u(h >>> 7, 5, 14), dy = u(h >>> 17, -1.6, 1.6);
+    c.strokeStyle = 'rgba(30,28,36,.3)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x0, y0 + 0.5); c.lineTo(x0 + l, y0 + dy + 0.5); c.stroke();
+    c.strokeStyle = 'rgba(255,250,236,.62)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + l, y0 + dy); c.stroke();
+  }
+  if (t.bike) { c.restore(); return; }
+  if (k > 0.4) for (let i = 0; i < (k > 0.7 ? 3 : 1); i++) {   // bare primer where the paint came off
+    const h = H(i + 41), x = u(h, -hl * 0.7, hl * 0.6), y = u(h >>> 11, -hw * 0.6, hw * 0.6), r = u(h >>> 5, 2, 3.6);
+    c.fillStyle = 'rgba(150,152,158,.55)'; c.beginPath();
+    for (let j = 0; j < 6; j++) { const a = j * TAU / 6, q = r * (0.7 + ((h >>> (j * 3)) & 7) / 14); if (j) c.lineTo(x + Math.cos(a) * q * 1.4, y + Math.sin(a) * q); else c.moveTo(x + Math.cos(a) * q * 1.4, y + Math.sin(a) * q); }
+    c.closePath(); c.fill();
+  }
+  let D = v.dents;
+  if (!D || !D.length) D = v.oldDents || (v.oldDents = [0, 1, 2].map(i => { const h = H(i + 61), e = h & 3, a = u(h >>> 4, -0.7, 0.7); return { x: e < 2 ? (e ? hl : -hl) : a * hl, y: e < 2 ? a * hw : (e === 2 ? hw : -hw), s: 14, h }; }));
+  for (const d of D) {
+    if (d.s < 5) {   // a bullet hole
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(d.x * 0.92, d.y * 0.86, 1.7, 0, TAU); c.fill();
+      c.fillStyle = '#15181f'; c.beginPath(); c.arc(d.x * 0.92, d.y * 0.86, 1.1, 0, TAU); c.fill();
+      continue;
+    }
+    const depth = clamp(d.s / 22, 0.35, 1.4) * (0.45 + k), r = Math.min(10, 2.4 + 5 * depth), h = d.h, cx = d.x - Math.sign(d.x) * (Math.abs(d.x) >= hl - 0.1 ? r * 0.25 : 0), cy = d.y - Math.sign(d.y) * (Math.abs(d.y) >= hw - 0.1 ? r * 0.25 : 0);
+    c.fillStyle = 'rgba(16,20,30,.4)'; c.beginPath();
+    for (let j = 0; j < 8; j++) { const a = j * TAU / 8 + (h & 7) * 0.1, q = r * (0.55 + ((h >>> (j * 3)) & 7) / 12); if (j) c.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); else c.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,250,236,.4)'; c.lineWidth = 0.7; c.beginPath();
+    for (let j = 0; j < 3; j++) { const a = ((h >>> (j * 5 + 2)) & 31) / 31 * TAU; c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9); }
+    c.stroke();
+    // the edge of the body pushed in: a ragged dark line along it
+    c.strokeStyle = 'rgba(16,20,30,.55)'; c.lineWidth = 1.2; c.beginPath();
+    const along = Math.abs(d.x) >= hl - 0.1;
+    for (let j = -2; j <= 2; j++) { const o = j * r * 0.45, z = ((h >>> (j + 8)) & 1) * 1.2 + 0.6; const x = along ? d.x - Math.sign(d.x) * z : d.x + o, y = along ? d.y + o : d.y - Math.sign(d.y) * z; if (j === -2) c.moveTo(x, y); else c.lineTo(x, y); }
+    c.stroke();
+  }
+  const sx = glassAt(v);
+  if (k > 0.35 && sx != null) {   // a stone through the windscreen: a star of cracks
+    const h = H(81), y = u(h, -hw * 0.45, hw * 0.45), x = sx - 1.2;
+    c.strokeStyle = 'rgba(236,246,255,.85)'; c.lineWidth = 0.55; c.beginPath();
+    for (let j = 0; j < 6; j++) { const a = j * TAU / 6 + (h & 15) * 0.2, l = 2 + ((h >>> (j * 2)) & 3) * 1.1 + k * 2; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l * 0.6, y + Math.sin(a) * l); }
+    c.stroke(); c.fillStyle = 'rgba(236,246,255,.9)'; c.beginPath(); c.arc(x, y, 0.8, 0, TAU); c.fill();
+  }
+  if (k > 0.5) {   // a headlight out, on the side that hit something if the front did
+    let side = H(91) & 1 ? 1 : -1;
+    for (const d of D) if (d.x > hl * 0.5 && d.s >= 5) { side = Math.sign(d.y) || side; break; }
+    c.fillStyle = '#2b2620'; c.fillRect(hl - 3.2, side > 0 ? hw - 7.2 : -hw + 2.3, 2.8, 4.9);
+    c.fillStyle = 'rgba(255,242,179,.7)'; c.fillRect(hl - 2.6, side > 0 ? hw - 6 : -hw + 3, 0.8, 0.8); c.fillRect(hl - 1.6, side > 0 ? hw - 4.2 : -hw + 4.6, 0.7, 0.7);
+  }
+  c.restore();
+  if (k > HANG_K) {   // the bumper, off at one corner, swinging as the car moves
+    const e = bumperEnd(v), cs = H(97) & 1 ? 1 : -1, x = e * (hl - 0.5), y = cs * (hw - 1.5), sw = clamp(Math.abs(v.speed) / 200, 0, 1);
+    const a = 0.14 + 0.25 * (k - HANG_K) + sw * 0.07 * Math.sin(G.time * 19 + v.id);
+    c.save(); c.translate(x, y); c.rotate(cs * e * a);
+    c.fillStyle = shade(v.color, -0.5); rr(c, e > 0 ? -1 : -1.2, -cs * t.wid * 0.78, 2.2, cs * t.wid * 0.78, 1); c.fill();
+    c.restore();
+  }
+}
+
+// The lock you are picking (G.pick, pickLock in 11-player.js): a padlock by the driver's door in a ring that fills
+// with each press and drains when you stop. It jumps at each press.
+function drawPick(c, pk) {
+  const v = pk.v, d = sidePos(v, 1), j = pk.jig > 0 ? Math.sin(pk.jig * 90) * 1.6 : 0, x = (v.x + d.x) / 2 + j, y = (v.y + d.y) / 2 - 2, R = 11;
+  c.fillStyle = INK + 'd0'; c.beginPath(); c.arc(x, y, R + 3, 0, TAU); c.fill();
+  c.lineWidth = 3; c.lineCap = 'round';
+  c.strokeStyle = 'rgba(255,248,234,.22)'; c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+  c.strokeStyle = pk.k > 0.75 ? '#7fe08a' : ROUTE; c.beginPath(); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * pk.k); c.stroke();
+  c.strokeStyle = '#fff8ea'; c.lineWidth = 1.7; c.beginPath(); c.arc(x, y - 2.5, 3, Math.PI, 0); c.stroke();   // the shackle
+  c.fillStyle = '#fff8ea'; rr(c, x - 4.5, y - 2.5, 9, 7, 1.5); c.fill();
+  c.fillStyle = INK; c.fillRect(x - 0.7, y - 0.5, 1.4, 2.8);
+}
+
+// ---- things with a height ----------------------------------------------------------
+// Fountains, lamp posts and street furniture stand up off the ground in three ways at once, so that they still do
+// with the 3D view off (G.depthK 0) and at night: a short shadow down and to the right (the paper's, as the buildings
+// cast, in castShadow), the top cut out again and lifted up and to the left of the side (LIFT, like the layers of a
+// car's body), and the parts that are high leaning away from the middle of the view as roofs do (LEAN per px of
+// height and of distance, the toll booth's TOLL_KZ). The user found the fountain flat.
+const LEAN = 0.0006, LIFT_X = -0.1, LIFT_Y = -0.2;
+const STONE = '#c9bb9c', STONE_D = '#8f8371';
+const _up = { x: 0, y: 0 };
+function upAt(x, y, h) { const k = h * LEAN * G.depthK; _up.x = x + (x - G.cam.x) * k + LIFT_X * h; _up.y = y + (y - G.cam.y) * k + LIFT_Y * h; return _up; }
+// A drum from height h0 to h1 of radius r: its side as the hull of the two end circles, then its top.
+function drum(c, x, y, r, h0, h1, side, top) {
+  const a = upAt(x, y, h0), ax = a.x, ay = a.y, b = upAt(x, y, h1), dx = b.x - ax, dy = b.y - ay, l = Math.hypot(dx, dy);
+  c.fillStyle = side; c.beginPath(); c.arc(ax, ay, r, 0, TAU); c.fill();
+  if (l > 0.2) { const nx = -dy / l * r, ny = dx / l * r; c.beginPath(); c.moveTo(ax + nx, ay + ny); c.lineTo(b.x + nx, b.y + ny); c.lineTo(b.x - nx, b.y - ny); c.lineTo(ax - nx, ay - ny); c.closePath(); c.fill(); }
+  if (top) { c.fillStyle = top; c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); c.fill(); }
+  return b;
+}
+// The shadow of something h px tall standing at (x, y): the shape again, moved by the sun (fill or stroke it).
+const shadowAt = (sun, h) => { _up.x = sun.sx * h / 6; _up.y = sun.sy * h / 6; return _up; };
+function lampFoot(c, l, sun, shK, day) {
+  if (day > 0.05) {
+    const o = shadowAt(sun, 44);
+    c.strokeStyle = shK; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(l.x + o.x, l.y + o.y); c.stroke();
+    c.fillStyle = shK; c.beginPath(); c.arc(l.x + o.x, l.y + o.y, 3, 0, TAU); c.fill();
+  }
+  c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(l.x, l.y, 3, 0, TAU); c.fill();
+}
+function lampPost(c, l) {
+  const t = upAt(l.x, l.y, 44), tx = t.x, ty = t.y;
+  c.strokeStyle = '#2c2e36'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(tx, ty); c.stroke();
+  c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(tx, ty, 3.2, 0, TAU); c.fill();
+  c.fillStyle = '#e9d9a0'; c.beginPath(); c.arc(tx - 0.3, ty - 0.4, 1.7, 0, TAU); c.fill();
+}
+const PROP_H = { hydrant: 7, bin: 9, box: 11, cone: 6, bench: 6 };
+function drawProp(c, k, sun, shK, day) {
+  const x = k.x, y = k.y, h = PROP_H[k.k] || 6;
+  if (day > 0.05) {
+    const o = shadowAt(sun, h); c.fillStyle = shK;
+    if (k.k === 'bench') { rr(c, x - 9 + o.x, y - 3.5 + o.y, 18, 7, 1.5); c.fill(); }
+    else if (k.k === 'box') { rr(c, x - 4.5 + o.x, y - 4.5 + o.y, 9, 9, 2.5); c.fill(); }
+    else { c.beginPath(); c.arc(x + o.x, y + o.y, k.k === 'cone' ? 3.5 : KNOCK_R[k.k] || 5, 0, TAU); c.fill(); }
+  }
+  if (k.k === 'hydrant') {
+    const t = drum(c, x, y, 4.2, 0, 5, '#8e2720', '#c4372c');
+    c.fillStyle = '#8e2720'; c.fillRect(t.x - 5.6, t.y - 1.1, 11.2, 2.2);   // the outlets either side
+    const cap = upAt(x, y, 7); c.fillStyle = '#e8695e'; c.beginPath(); c.arc(cap.x, cap.y, 2.2, 0, TAU); c.fill();
+  } else if (k.k === 'bin') {
+    const t = drum(c, x, y, 5, 0, 9, '#26382f', '#3d5a4a');
+    c.fillStyle = '#1b2822'; c.beginPath(); c.arc(t.x, t.y, 3.1, 0, TAU); c.fill();
+  } else if (k.k === 'box') {   // a post box: a box with its side showing, a slot on the lid
+    const t = upAt(x, y, 11), tx = t.x, ty = t.y;
+    c.fillStyle = '#1d3f80'; rr(c, x - 4.5, y - 4.5, 9, 9, 2.5); c.fill();
+    c.beginPath(); c.moveTo(x - 4.5, y - 2); c.lineTo(tx - 4.5, ty - 2); c.lineTo(tx + 4.5, ty + 2); c.lineTo(x + 4.5, y + 2); c.closePath(); c.fill();
+    c.fillStyle = '#2a57b0'; rr(c, tx - 4.5, ty - 4.5, 9, 9, 2.5); c.fill(); c.fillStyle = '#9cc0ee'; c.fillRect(tx - 3, ty - 1, 6, 1.6);
+  } else if (k.k === 'bench') {   // slats on legs, and the back a little higher
+    const s = upAt(x, y, 4), sx = s.x, sy = s.y;
+    c.fillStyle = '#3c2a1a'; c.fillRect(x - 8, y - 3, 1.6, 6); c.fillRect(x + 6.4, y - 3, 1.6, 6);
+    c.fillStyle = '#7a5a3a'; rr(c, sx - 9, sy - 3.5, 18, 7, 1.5); c.fill();
+    c.strokeStyle = '#5c4129'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(sx - 8.5, sy - 1); c.lineTo(sx + 8.5, sy - 1); c.moveTo(sx - 8.5, sy + 1.4); c.lineTo(sx + 8.5, sy + 1.4); c.stroke();
+    const b = upAt(x, y - 3, 8); c.fillStyle = '#5c4129'; rr(c, b.x - 9, b.y - 1.6, 18, 2.6, 1); c.fill();
+  } else {   // a traffic cone
+    c.fillStyle = '#b4561c'; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill();
+    const m = upAt(x, y, 3); c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(m.x, m.y, 3, 0, TAU); c.fill();
+    const t = upAt(x, y, 6); c.fillStyle = '#e8792b'; c.beginPath(); c.arc(t.x, t.y, 1.5, 0, TAU); c.fill();
+  }
+}
+// A fountain: a stone basin with the water lying lower than its rim (the rim's shadow falls across it), a column up
+// the middle to a bowl that spills over all round, a jet out of the top and rings on the water where it lands.
+function drawFountain(c, f, sun) {
+  const x = f.x, y = f.y, t = G.time, day = 1 - sun.night, shK = castShadow(sun);
+  if (day > 0.05) { const o = shadowAt(sun, 9); c.fillStyle = shK; c.beginPath(); c.arc(x + o.x, y + o.y, 18.5, 0, TAU); c.fill(); }
+  c.fillStyle = INK; c.beginPath(); c.arc(x, y, 18.6, 0, TAU); c.fill();
+  const rim = drum(c, x, y, 18, 0, 9, STONE_D, COL.white), rx = rim.x, ry = rim.y;
+  c.strokeStyle = STONE_D; c.lineWidth = 0.8; c.beginPath(); c.arc(rx, ry, 15, 0, TAU); c.stroke();
+  const w = upAt(x, y, 5), wx = w.x, wy = w.y;
+  c.save(); c.beginPath(); c.arc(wx, wy, 14, 0, TAU); c.clip();
+  c.fillStyle = COL.water; c.fillRect(wx - 15, wy - 15, 30, 30);
+  for (let i = 0; i < 3; i++) {   // rings spread from where the bowl spills
+    const ph = (t * 0.45 + i / 3) % 1; c.strokeStyle = 'rgba(220,244,244,' + (0.55 * (1 - ph)).toFixed(3) + ')'; c.lineWidth = 1;
+    c.beginPath(); c.arc(wx, wy, 9.5 + ph * 4.5, 0, TAU); c.stroke();
+  }
+  c.fillStyle = 'rgba(23,56,67,.32)'; c.beginPath(); c.arc(wx, wy, 16, 0, TAU); c.arc(wx + 2.4, wy + 3.4, 14, 0, TAU, true); c.fill();   // the rim's shadow on the water
+  if (day > 0.05) { const o = shadowAt(sun, 18); c.strokeStyle = shK; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + o.x, wy + o.y); c.stroke(); }
+  c.restore();
+  drum(c, x, y, 3.6, 5, 17, STONE_D, STONE);   // the column
+  drum(c, x, y, 8.4, 16, 19, STONE_D, COL.white);   // the bowl
+  const b = upAt(x, y, 19), bx = b.x, by = b.y;
+  c.fillStyle = '#8fd3ee'; c.beginPath(); c.arc(bx, by, 6.6, 0, TAU); c.fill();
+  // the water that spills over the edge of the bowl into the basin, running down
+  c.strokeStyle = 'rgba(226,247,247,.75)'; c.lineWidth = 1.2; c.setLineDash([2.5, 2.5]); c.lineDashOffset = -t * 18;
+  c.beginPath();
+  for (let i = 0; i < 14; i++) {
+    const a = i * TAU / 14 + 0.2, ca = Math.cos(a), sa = Math.sin(a), p0 = upAt(x + ca * 8.6, y + sa * 8.6, 18), x0 = p0.x, y0 = p0.y, p1 = upAt(x + ca * 11, y + sa * 11, 5);
+    c.moveTo(x0, y0); c.lineTo(p1.x, p1.y);
+  }
+  c.stroke(); c.setLineDash([]);
+  // the jet: a spout, a column of water and the drops that fall back into the bowl
+  const sp = drum(c, x, y, 1.6, 19, 22, STONE_D, STONE), sx = sp.x, sy = sp.y, top = upAt(x, y, 34);
+  c.strokeStyle = 'rgba(233,251,246,.7)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx, sy); c.lineTo(top.x, top.y); c.stroke();
+  c.fillStyle = '#e9fbf6';
+  for (let i = 0; i < 10; i++) {
+    const ph = (t * 1.3 + i * 0.37) % 1, a = i * TAU / 10 + 0.3, r = 1 + ph * 6, h = 33 - 14 * ph * ph, d = upAt(x + Math.cos(a) * r, y + Math.sin(a) * r, h);
+    c.beginPath(); c.arc(d.x, d.y, 1.1, 0, TAU); c.fill();
+  }
 }
 
 // ---- under a bridge ---------------------------------------------------------------
@@ -261,17 +463,10 @@ function render() {
   }
   drawGps(c);
   if (W.oldBridge && vis(W.oldBridge.x, W.oldBridge.y, 260)) drawOldBridge(c);
-  // street lamps and furniture
-  eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 10)) { c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(l.x, l.y, 3, 0, TAU); c.fill(); c.fillStyle = '#e9d9a0'; c.beginPath(); c.arc(l.x, l.y, 1.5, 0, TAU); c.fill(); } });
-  eachChunk(W.cK, k => {
-    if (k.dead || !vis(k.x, k.y, 12)) return;
-    c.fillStyle = 'rgba(10,10,25,.25)'; c.beginPath(); c.ellipse(k.x + 1.5, k.y + 2.5, 6, 4.5, 0, 0, TAU); c.fill();
-    if (k.k === 'hydrant') { c.fillStyle = '#c4372c'; c.beginPath(); c.arc(k.x, k.y, 4.2, 0, TAU); c.fill(); c.fillStyle = '#e8695e'; c.beginPath(); c.arc(k.x, k.y, 2, 0, TAU); c.fill(); }
-    else if (k.k === 'bin') { c.fillStyle = '#3d5a4a'; c.beginPath(); c.arc(k.x, k.y, 5, 0, TAU); c.fill(); c.fillStyle = '#26382f'; c.beginPath(); c.arc(k.x, k.y, 3, 0, TAU); c.fill(); }
-    else if (k.k === 'box') { c.fillStyle = '#2a57b0'; rr(c, k.x - 4.5, k.y - 4.5, 9, 9, 2.5); c.fill(); c.fillStyle = '#9cc0ee'; c.fillRect(k.x - 3, k.y - 1, 6, 1.6); }
-    else if (k.k === 'bench') { c.fillStyle = '#7a5a3a'; rr(c, k.x - 9, k.y - 3.5, 18, 7, 1.5); c.fill(); c.fillStyle = '#5c4129'; c.fillRect(k.x - 9, k.y - 0.6, 18, 1.2); }
-    else { c.fillStyle = '#e8792b'; c.beginPath(); c.arc(k.x, k.y, 4.5, 0, TAU); c.fill(); c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(k.x, k.y, 2.6, 0, TAU); c.fill(); c.fillStyle = '#e8792b'; c.beginPath(); c.arc(k.x, k.y, 1.2, 0, TAU); c.fill(); }
-  });
+  // street lamps and furniture, standing up off the ground (drawProp)
+  const shK = castShadow(sun);
+  eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 30)) lampFoot(c, l, sun, shK, day); });
+  eachChunk(W.cK, k => { if (!k.dead && vis(k.x, k.y, 14)) drawProp(c, k, sun, shK, day); });
   drawTollGround(c, vis, sun);
   // ground markers
   const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
@@ -318,6 +513,9 @@ function render() {
 
   for (const v of G.vehicles) if (!(v.z > 6) && !v.under && vis(v.x, v.y, 90)) drawVehicle(c, v);
   drawToll(c, vis, sun);
+  if (G.pick && G.state === 'play') drawPick(c, G.pick);
+  eachChunk(W.cP, f => { if (f.k === 'fountain' && vis(f.x, f.y, 40)) drawFountain(c, f, sun); });
+  eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 30)) lampPost(c, l); });   // over the people and cars that pass under it
 
   c.lineCap = 'round';
   for (const b of G.bullets) {

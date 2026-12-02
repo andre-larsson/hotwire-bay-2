@@ -9,10 +9,20 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.36.0';
+const VERSION = '0.37.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.37.0', date: '2026-12-02', items: [
+    'Parked cars are locked. Press E again and again to pick the lock: it slips back if you stop, and a dearer car or a police car takes longer. Then you hotwire it, and the engine takes a moment to catch.',
+    'Engines can be switched off and on with X, or with a click on the car dial, and one left standing still for half a minute goes off by itself. Press the throttle to start it again: petrol engines turn over on the starter, cough a puff of smoke and catch, and electric cars just chime.',
+    'Engines are much quieter against the radio, most of all at idle.',
+    'Owners want their cars back. A driver you throw out may pick themselves up and run after you, pull you out if you sit still and drive off in it, or start a fight. The owner of a parked car may come running while you pick its lock.',
+    'Cars show their damage: scratches, bare primer, dents where they were hit, bullet holes, a cracked windscreen, a dead headlight, and at the end a bumper that hangs loose and scrapes sparks.',
+    'Fountains, lamp posts, benches, bins and other street furniture stand up off the ground, with shadows that follow the sun. Fountains have running water.',
+    'You walk under trees, as cars always have.',
+    'People on foot step round lamp posts, benches and each other instead of walking into them and standing stuck.',
+  ] },
   { v: '0.36.0', date: '2026-12-02', items: [
     'Swell 94.5, a new station between Patch Bay and Gravel: reggae, ska and Afrobeat, with nine songs about the county. Vans, buses, scooters, skiffs and jet skis tend to have it on.',
     'Nine new songs on Redline 105.9, all of them the county’s own, so it has eleven beside the rare ones from Brinelight.',

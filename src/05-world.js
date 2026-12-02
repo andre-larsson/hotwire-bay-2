@@ -704,12 +704,11 @@ function pushOut(cx, cy, r, mask) {
   }
   return o;
 }
-// Things that stand on the ground: fountains, for everyone, and for people on foot the tree trunks, the street
-// furniture and the lamp posts too. Cars knock the furniture and the lamps down (vehProps in 08-vehicles.js) and pass
-// under the trees, as they always have: trunks in their way would wall off the woods and the rally course. Pushes
-// the circle in _po (as pushOut leaves it) out of them, and sets hit and the normal when it does. A shrub (tree
-// kind 6) is not solid.
-const TRUNK = t => 3.5 + t.r * 0.11;                                                   // the trunk under a canopy of radius t.r
+// Things that stand on the ground: fountains, for everyone, and for people on foot the street furniture and the
+// lamp posts too. Cars knock the furniture and the lamps down (vehProps in 08-vehicles.js). Trees stop nobody:
+// cars always passed under them (trunks in their way would wall off the woods and the rally course), and the user
+// asked for people on foot to do the same, so a walker goes under the canopy, which thins round you. Pushes the
+// circle in _po (as pushOut leaves it) out of them, and sets hit and the normal when it does.
 const KNOCK_R = { hydrant: 4.2, bin: 5, box: 5, cone: 4.5 };                         // a bench is a box of its own
 function pushProps(o, r, foot) {
   const m = r + 20, cx0 = clamp(Math.floor((o.x - m) / CPX), 0, W.CW - 1), cx1 = clamp(Math.floor((o.x + m) / CPX), 0, W.CW - 1);
@@ -726,7 +725,6 @@ function pushProps(o, r, foot) {
     const ci = cy * W.CW + cx;
     for (const f of W.cP[ci]) if (f.k === 'fountain') round(f.x, f.y, 18.5);
     if (!foot) continue;
-    for (const t of W.cT[ci]) if (t.k !== 6) round(t.x, t.y, TRUNK(t));
     for (const l of W.cL[ci]) if (!l.dead) round(l.x, l.y, 3);
     for (const k of W.cK[ci]) {
       if (k.dead) continue;

@@ -179,6 +179,78 @@ export default async ({ evaluate, sleep }) => {
       const dx = q.x - v.x, dy = q.y - v.y, c = Math.cos(v.a), s = Math.sin(v.a); if (Math.abs(dx * c + dy * s) < v.t.len / 2 + P.r && Math.abs(-dx * s + dy * c) < v.t.wid / 2 + P.r) touched = true; }
     const o = { stopped, passed: passed >= 0 ? Math.round(passed / 60 * 10) / 10 + ' s' : 'no', touched }; clearStreets(); G.spawnT = 0;
     if (passed < 0 || o.touched) throw new Error('drive round: ' + JSON.stringify(o)); return o`));
+  // people on foot walk under the trees, as cars always have
+  check('under trees', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};
+    const clear = (x, y) => { for (let d = -60; d <= 60; d += 10) if (M_PED[W.tileAt(x + d, y)]) return false; let n = 0; propsNear(x, y, 70, () => n++); return !n; };
+    const t = W.trees.find(t => t.k !== 6 && t.r > 20 && clear(t.x, t.y)); if (!t) return 'no tree';
+    P.x = t.x - 50; P.y = t.y; IN.k = { KeyD: true }; let near = 99; for (let i = 0; i < 90; i++) { step(1 / 60); P.y = t.y; near = Math.min(near, Math.abs(P.x - t.x)); } IN.k = {};
+    const o = { near: Math.round(near * 10) / 10, past: Math.round(P.x - t.x) }; G.spawnT = 0;
+    if (o.near > 2 || o.past < 20) throw new Error('under trees: ' + JSON.stringify(o)); return o`));
+  // the engine: X switches it off, the throttle cranks it (a moment on the starter) and it runs; it goes off by
+  // itself after ENG_OFF_T s standing still, but not during a job
+  check('engine', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};
+    const run = n => { for (let i = 0; i < n; i++) { step(1 / 60); IN.hit = {}; } };
+    const v = h.makeVehicle('sedan', P.x, P.y, 0, {}); h.enterVehicle(v); const o = { start: v.eng };
+    IN.hit = { KeyX: true }; run(1); o.off = v.eng; run(20); o.offStill = Math.round(Math.abs(v.speed));
+    IN.k = { KeyW: true }; run(2); o.crank = v.eng; run(Math.ceil(v.crankDur * 60) + 2); o.ran = v.eng; run(40); o.moved = Math.round(v.speed); IN.k = {};
+    run(180); v.idleT = ENG_OFF_T - 0.1; run(12); o.auto = v.eng;
+    toggleEngine(); run(Math.ceil(v.crankDur * 60) + 2); o.again = v.eng;
+    const q0 = G.quest; G.quest = { type: 'test', markers: [] }; v.idleT = ENG_OFF_T - 0.1; stepEngine(v, 0.2); o.inJob = v.eng; G.quest = q0;
+    RADIO.on = true; v.idleT = ENG_OFF_T - 0.1; run(12); o.radioAfterOff = v.eng === 0 && RADIO.on; RADIO.on = false;   // switching off by itself leaves the radio on
+    const e = h.makeVehicle('esedan', P.x, P.y + 60, 0, {}); h.exitVehicle(); h.enterVehicle(e); toggleEngine(); o.evOff = e.eng; toggleEngine(); o.evOn = e.eng;
+    h.exitVehicle(); clearStreets(); G.spawnT = 0;
+    if (o.start !== 1 || o.off !== 0 || o.offStill || o.crank !== 2 || o.ran !== 1 || o.moved < 20 || o.auto !== 0 || o.again !== 1 || o.inJob !== 1 || !o.radioAfterOff || o.evOff !== 0 || o.evOn !== 1) throw new Error('engine: ' + JSON.stringify(o)); return o`));
+  // a parked car is locked: each E works the lock a notch, it slips back if you stop, and when it gives you get in
+  // and hotwire it; a car you stole earlier (owned) opens at once
+  check('lock pick', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};
+    const run = n => { for (let i = 0; i < n; i++) { step(1 / 60); IN.hit = {}; } };
+    const s = W.spots.find(s => !calmAt(s.x, s.y, s.d) && !s.v); const v = h.makeVehicle('sedan', s.x, s.y, s.a, { parked: true, spot: s.id }); s.v = v; v.ownerRolled = true;
+    const sp = sidePos(v, 1); P.x = sp.x; P.y = sp.y; G.cam.x = P.x; G.cam.y = P.y;
+    const o = { locked: locked(v), eng: v.eng, need: pickNeed(v) };
+    const free = [{ parked: true }, { parked: true, spot: s.id, owned: true }, { parked: true, spot: s.id, q: {} }].map(f => { const u = h.makeVehicle('sedan', s.x, s.y + 400, 0, f), l = locked(u); u.gone = true; return l; });
+    o.unlocked = !free.some(Boolean);   // no spot, yours, a job's
+    IN.hit = { KeyE: true }; run(1); o.first = G.pick ? +G.pick.k.toFixed(2) : 'none'; run(Math.ceil(PICK_HOLD * 60) + 60); o.slipped = G.pick ? +G.pick.k.toFixed(2) : 'none';
+    let n = 0; while (!P.veh && n < 40) { IN.hit = { KeyE: true }; run(8); n++; } o.presses = n; o.inside = P.veh === v; o.crank = v.eng;
+    run(150); o.ran = v.eng; h.exitVehicle(); o.owned = v.owned; o.again = locked(v);
+    clearStreets(); G.spawnT = 0;
+    if (!o.locked || !o.unlocked || o.eng !== 0 || !(o.first > 0) || !(o.slipped < o.first) || !o.inside || o.presses < o.need || o.presses > o.need + 3 || o.crank !== 2 || o.ran !== 1 || o.again) throw new Error('lock pick: ' + JSON.stringify(o)); return o`));
+  // a driver you throw out of their car gets up and comes after it: pulls you out if you sit still, or drives off
+  // in it; the owner of a parked car may come running while you pick its lock
+  check('owners', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {}; G.heat.v = 0; G.heat.level = 0;
+    const run = n => { for (let i = 0; i < n; i++) { step(1 / 60); IN.hit = {}; } };
+    const mid = e => edgeAt(e, e.len / 2), e = W.edges.filter(e => !e.rural && e.len > 600 && ownersAllowed(mid(e).x, mid(e).y)).sort((a, b) => b.len - a.len)[0], q = lanePoint(e, true, e.len * 0.5, 0);
+    const v = h.makeVehicle('sedan', q.x, q.y, Math.atan2(q.ty, q.tx), {}); h.startTraffic(v, e, true, 0, e.len * 0.5); const sp = sidePos(v, 1); P.x = sp.x; P.y = sp.y;
+    const c0 = rnd.chance; rnd.chance = p => p === JACK_CHASE || p === OWNER_ODDS ? true : c0(p);
+    try { h.enterVehicle(v, 'key'); } finally { rnd.chance = c0; }
+    const ow = G.peds.find(p => p.owner && p.car === v), o = { jacked: ow ? ow.state : 'none' }; v.vx = v.vy = 0;
+    let t = 0; while (P.veh && t < 600) { run(1); t++; } o.out = P.veh ? 'no' : Math.round(t / 6) / 10 + ' s';
+    run(60); o.then = ow && (ow.gone ? (v.npc ? 'drove off' : 'gone') : ow.state);
+    if (P.veh) h.exitVehicle(); const r = h.makeVehicle('sedan', q.x, q.y, Math.atan2(q.ty, q.tx), {}); h.startTraffic(r, e, true, 0, e.len * 0.5); r.ai.kind = 'racer';
+    rnd.chance = p => p === JACK_CHASE ? true : c0(p); try { h.enterVehicle(r, 'key'); } finally { rnd.chance = c0; }
+    o.racer = G.peds.some(p => p.owner && p.car === r) ? 'owner' : 'none'; h.exitVehicle();
+    clearStreets(); const s = W.spots.find(s => ownersAllowed(s.x, s.y) && !s.v), w = h.makeVehicle('sedan', s.x, s.y, s.a, { parked: true, spot: s.id }); s.v = w;
+    const wp = sidePos(w, 1); P.x = wp.x; P.y = wp.y; P.veh = null;
+    rnd.chance = p => p === OWNER_ODDS ? true : c0(p); try { pickLock(w); } finally { rnd.chance = c0; }
+    const ow2 = G.peds.find(p => p.owner && p.car === w); o.parked = ow2 ? Math.round(dist(ow2.x, ow2.y, w.x, w.y)) + ' px' : 'none';
+    t = 0; while (ow2 && ow2.state === 'reclaim' && t < 900) { run(1); t++; } o.reached = ow2 ? ow2.state + ' after ' + Math.round(t / 6) / 10 + ' s' : 'none';
+    // walk off while they come: they get in and drive it away, out of its spot and onto the road
+    clearStreets(); G.pick = null; const s3 = W.spots.find(u => ownersAllowed(u.x, u.y) && !u.v && u.id !== s.id), z = h.makeVehicle('sedan', s3.x, s3.y, s3.a, { parked: true, spot: s3.id }); s3.v = z;
+    const zp = sidePos(z, 1); P.x = zp.x; P.y = zp.y; P.veh = null;
+    rnd.chance = p => p === OWNER_ODDS ? true : c0(p); try { pickLock(z); } finally { rnd.chance = c0; }
+    const ow3 = G.peds.find(p => p.owner && p.car === z); G.pick = null; P.x = z.x + 320; P.y = z.y; IN.k = {};
+    t = 0; while (ow3 && !ow3.gone && t < 900) { run(1); P.x = z.x + 320; P.y = z.y; t++; } run(240); P.x = z.x + 320; P.y = z.y;
+    o.driven = ow3 && ow3.gone ? { npc: z.npc, kind: z.ai && z.ai.kind, spotFree: !s3.v && z.spot === -1, road: !!nearestEdge(z.x, z.y, 30, true), moved: Math.round(dist(z.x, z.y, s3.x, s3.y)) } : 'no';
+    G.pick = null; clearStreets(); G.spawnT = 0; P.hp = 100;
+    const dv = o.driven; if (!dv.npc || dv.kind !== 'traffic' || !dv.spotFree || dv.moved < 60) throw new Error('owners: ' + JSON.stringify(o));
+    if (o.jacked !== 'reclaim' || o.out === 'no' || !o.then || o.racer !== 'none' || o.parked === 'none' || !/brawl|flee/.test(o.reached)) throw new Error('owners: ' + JSON.stringify(o)); return o`));
+  // a knock leaves a dent where it hit, and a car worn down far enough draws all its damage without an error
+  check('dents', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9;
+    const v = h.makeVehicle('sedan', P.x + 50, P.y, 0, {}); G.vehicles.push(v); v.owned = true;
+    damageVehicle(v, 20, null, v.x + v.t.len / 2, v.y); damageVehicle(v, 20, null, v.x + v.t.len / 2 - 1, v.y + 1); damageVehicle(v, 20, null, v.x, v.y + v.t.wid / 2);
+    const o = { dents: v.dents ? v.dents.length : 0 }; v.hp = v.maxHp * 0.15; render(); o.drawn = true;
+    const b = h.makeVehicle('bike', P.x - 50, P.y, 0, {}); G.vehicles.push(b); b.hp = b.maxHp * 0.2; render();
+    clearStreets(); G.spawnT = 0;
+    if (o.dents !== 2) throw new Error('dents: ' + JSON.stringify(o)); return o`));
   // How to play and Controls, opened from the pause menu, go back to it however they close: Skip, Done, the close
   // button or Escape. Map and status goes back to the street, as before.
   check('back to menu', await ev(`const q = sel => document.querySelector('#panel ' + sel), esc = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));

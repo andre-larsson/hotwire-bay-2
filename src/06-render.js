@@ -320,11 +320,9 @@ function drawChunk(c, cx, cy) {
     c.stroke();
   }
   c.globalAlpha = 1;
-  for (const p of W.cP[ci]) {   // fountains
-    c.fillStyle = INK; c.beginPath(); c.arc(p.x, p.y, 18.5, 0, TAU); c.fill();
-    c.fillStyle = COL.white; c.beginPath(); c.arc(p.x, p.y, 17, 0, TAU); c.fill();
-    c.fillStyle = COL.water; c.beginPath(); c.arc(p.x, p.y, 13, 0, TAU); c.fill();
-    c.fillStyle = '#e9fbf6'; c.beginPath(); c.arc(p.x, p.y, 4, 0, TAU); c.fill();
+  for (const p of W.cP[ci]) {   // the worn paving round a fountain; the fountain stands on it, drawn with the frame (drawFountain)
+    c.fillStyle = shade(COL.plaza, -0.1); c.beginPath(); c.arc(p.x, p.y, 23, 0, TAU); c.fill();
+    c.fillStyle = shade(COL.plaza, -0.2); c.beginPath(); c.arc(p.x, p.y, 19.5, 0, TAU); c.fill();
   }
   for (const r of W.cR[ci]) {   // stunt ramps (the old lift bridge is drawn with the frame: drawOldBridge)
     if (r.bridge) continue;
