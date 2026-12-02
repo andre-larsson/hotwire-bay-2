@@ -46,6 +46,13 @@ voice caller12 am_eric    1.05 us   # a cheerful mechanic
 voice caller13 af_kore    1.0  us   # a retired schoolteacher
 voice caller14 af_sarah   1.0  us   # a shy young woman
 voice caller15 am_echo    1.05 us   # a whiny man
+# six more, who came with the songs of 2026-12-02 and ask for those (WAVES in tools/talk.py): the cast grows with the songs
+voice caller16 am_onyx    0.95 us   # a truck driver with a very deep voice
+voice caller17 bf_lily    1.05 gb   # a florist from Dublin
+voice caller18 bf_alice   1.0  gb   # the loud, hearty owner of a guest house
+voice caller19 bm_fable   1.1  gb   # a used-car salesman, far too friendly
+voice caller20 bm_lewis   0.95 gb   # a retired bus driver, Jamaican
+voice caller21 af_jessica 1.1  us   # a student from Lagos
 voice ad       bm_george  1.0  gb
 voice ad2      af_aoede   1.05 us
 # the people of the long-form pieces: heard only there, in Drama 3, cloned from voices designed for them
@@ -79,6 +86,12 @@ drama caller12: [a real person phoning a radio show, a cheerful mechanic, quick,
 drama caller13: [a real person phoning a radio show, a retired schoolteacher, precise and a little stern]
 drama caller14: [a real person phoning a radio show, a shy young woman, hesitant and polite]
 drama caller15: [a real person phoning a radio show, a whiny man, nasal and complaining]
+drama caller16: [a real person phoning a radio show, a long-haul truck driver, a big man with a very deep, rumbling voice, slow and friendly]
+drama caller17: [a real person phoning a radio show, a florist from Dublin, a woman in her forties, quick, wry and warm, with an Irish accent]
+drama caller18: [a real person phoning a radio show, a woman in her sixties who runs a guest house, loud, hearty and bossy]
+drama caller19: [a real person phoning a radio show, a used-car salesman, a fast-talking man, smooth, loud and far too friendly]
+drama caller20: [a real person phoning a radio show, a retired bus driver, an older Jamaican man, warm, unhurried and amused, with a Jamaican accent]
+drama caller21: [a real person phoning a radio show, a student from Lagos, a young woman, bright, quick and sure of herself, with a Nigerian accent]
 drama ad:      [a confident, warm radio announcer reading an advert]
 drama ad2:     [a bright, energetic radio announcer, smiling]
 drama dale:    [a real person on a radio show, a police sergeant, gruff, tired and plain-spoken]
@@ -215,7 +228,7 @@ fill city host, anchor: Good evening, <{}>.
   Larkspur Bay
   Shale Harbor
 # A car is its colour with the article ("a red", "an orange") + its model, which says what it is.
-fill acol host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15: Witnesses say it was <{}> Ridgeback.
+fill acol host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15, caller16, caller17, caller18, caller19, caller20, caller21: Witnesses say it was <{}> Ridgeback.
   red = a red
   blue = a blue
   cream = a cream
@@ -229,7 +242,7 @@ fill acol host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, ca
   grey = a grey
   yellow = a yellow
   white = a white
-fill model host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15: Witnesses say it was a red <{}>.
+fill model host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15, caller16, caller17, caller18, caller19, caller20, caller21: Witnesses say it was a red <{}>.
   compact = Pip hatchback
   sedan = Tern sedan
   taxi = Bay Cab
@@ -733,7 +746,7 @@ chat.show.r1: [curious] What's the first one about?
 chat.show.r2: [already knowing] And the second?
 
 # the caller whose car you are driving, the witness to your chase, and the Request Line: every caller voice
-== caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15
+== caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15, caller16, caller17, caller18, caller19, caller20, caller21
 c.mine.open.1: [a little nervous] Hi, Hal. [small nervous laugh] Long time listener. [sighs] Somebody took my car, about an hour ago.
 c.mine.open.2: [upset] Hi. I came out of the shop, and my car was gone. [in disbelief] Just gone.
 c.mine.open.3: [panicked] Hello? Am I on? Somebody stole my car!

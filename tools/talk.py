@@ -168,10 +168,10 @@ def parse(path):
         own = OWN if t['by'] == HOSTS_BY else None
         lines.append({'voice': 'host', 'id': 'song.in@' + t['key'], 'text': (own['in'] if own else "Here's {title}, by {by}.").format(**t), 'n': 0})
         lines.append({'voice': 'host', 'id': 'song.out@' + t['key'], 'text': (own['out'] if own else "That was {title}, by {by}.").format(**t), 'n': 0})
-        for c, ask in zip(askers(t['key']), own['song'] if own else asks(t['key'], ASK_SONG)):
+        for c, ask in zip(askers(t['key'], wave([t['key']])), own['song'] if own else asks(t['key'], ASK_SONG)):
             lines.append({'voice': c, 'id': 'c.req.song@' + t['key'], 'text': ask.format(**t), 'n': 0})
     for by in sorted({t['by'] for t in songs()}):
-        for c, ask in zip(askers('by ' + by), OWN['by'] if by == HOSTS_BY else asks(by, ASK_BY)):
+        for c, ask in zip(askers('by ' + by, wave([t['key'] for t in songs() if t['by'] == by])), OWN['by'] if by == HOSTS_BY else asks(by, ASK_BY)):
             lines.append({'voice': c, 'id': 'c.req.by@' + slug(by), 'text': ask.format(by=by), 'n': 0})
     return voices, slots, fills, lines
 
@@ -179,7 +179,18 @@ def parse(path):
 # The request line: a caller asks for a piece or song by name, or for anything by an artist (the Brinelight songs
 # are also asked for by what they are about, in the script: c.req.brine.<id>).
 CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9',
-           'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15']   # another changes the hash of most request lines: add several at once
+           'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15',
+           'caller16', 'caller17', 'caller18', 'caller19', 'caller20', 'caller21']
+# The cast grows with the songs, which the user asked for: a batch of songs brings callers of its own, who ask for
+# those songs and their artists, so the callers there were get nothing more to say and none of their lines moves.
+# Each wave is its callers and the songs that came with them; the first has every song no later wave names. For
+# the next batch, add callers at the end of CALLERS (and of CALLERS in 15-talk.js) and a wave here.
+WAVES = [(CALLERS[:15], None),
+         (CALLERS[15:21], {'reggae/speaker-in-the-door', 'reggae/one-more-job', 'reggae/mended-by-morning', 'reggae/this-one-goes-out',   # 2026-12-02
+                           'reggae/one-in-thirty', 'reggae/ten-dollars-each-way', 'reggae/the-road-will-dry', 'reggae/one-boat-regatta',
+                           'reggae/theme-from-harbour-patrol', 'rock/i-park', 'rock/searchlight-saga', 'rock/room-for-the-bins',
+                           'rock/she-laughs-on-four', 'rock/two-knocks-back', 'rock/the-quarry-sings-flat', 'rock/fare-for-a-chair',
+                           'rock/purple-on-the-wheel', 'rock/fifth-time-past'})]
 ASK_SONG = ["Hi, Hal. Could you play {title}, by {by}?", "Hello? Oh, I'm on! Can you play {title}? It's by {by}.",
             "Hi. I'd love to hear {title}, by {by}. If that's all right."]
 ASK_BY = ["Hi, Hal. Can you play something by {by}?", "Hello! Have you got anything by {by}?",
@@ -198,11 +209,19 @@ def hashed(key, options):
     return options[int(hashlib.sha1(key.encode()).hexdigest(), 16) % len(options)]
 
 
-def askers(key):
-    """The two callers who ask for a song or an artist, for variety: the first by a hash of the key, the second another."""
-    i = CALLERS.index(hashed(key, CALLERS))
-    j = (i + 1 + int(hashlib.sha1(('2 ' + key).encode()).hexdigest(), 16) % (len(CALLERS) - 1)) % len(CALLERS)
-    return CALLERS[i], CALLERS[j]
+def wave(keys):
+    """The callers who ask for these songs (one song, or all the songs of an artist): those of the latest wave that
+    has every one of them, so an artist with an older song stays with the callers who ask for them already."""
+    for callers, mine in reversed(WAVES):
+        if mine is None or all(k in mine for k in keys):
+            return callers
+
+
+def askers(key, pool):
+    """The two callers of the pool who ask for a song or an artist, for variety: the first by a hash of the key, the second another."""
+    i = pool.index(hashed(key, pool))
+    j = (i + 1 + int(hashlib.sha1(('2 ' + key).encode()).hexdigest(), 16) % (len(pool) - 1)) % len(pool)
+    return pool[i], pool[j]
 
 
 def asks(key, options):

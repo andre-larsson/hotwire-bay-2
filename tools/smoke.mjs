@@ -243,7 +243,7 @@ export default async ({ evaluate, sleep }) => {
     const o = { list: (TALK.list || []).length, id, show: f && f.show, says, lines, secs: p && p.secs };
     if (!o.list || !p || !says || says !== lines || f.steps.some(x => x.speak)) throw new Error('pieces: ' + JSON.stringify(o));
     cutTalk(); TALK.seg = f; TALK.i = 0; TALK.cur = -1; TALK.endT = 0; TALK.song = null; TALK.flash = []; TALK.held = null; window.__piece = f; return o`));
-  for (let i = 0; i < 60; i++) { await sleep(250); if (await evaluate('__piece.steps.filter((x, k) => x.say && k <= TALK.cur).length >= 2')) break; }   // it plays: the sting, then line after line
+  for (let i = 0; i < 100; i++) { await sleep(250); if (await evaluate('__piece.steps.filter((x, k) => x.say && k <= TALK.cur).length >= 2')) break; }   // it plays: the sting, then line after line (the first runs 11 s)
   check('    plays', await ev(`const f = __piece, id = f.piece, says = f.steps.map((x, k) => x.say ? k : -1).filter(k => k >= 0), o = { show: TALK.show, cur: TALK.cur, voice: TALK.srcs.length, lines: says.filter(k => k <= TALK.cur).length };
     if (TALK.seg !== f || o.lines < 2 || !o.voice) throw new Error('piece plays: ' + JSON.stringify(o));
     const ep0 = Object.assign({}, S.talk.ep), heard0 = S.talk.heard[id] || 0, rest = TALK.list.filter(q => q.id !== id);

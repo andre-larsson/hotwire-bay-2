@@ -12,7 +12,8 @@
 // inside a musicbox frame of idents, stings and beds (TALK_SCORE, from music/talk.scrim). The recorded voices and
 // the frame go through a door speaker like the songs, on the game's AudioContext, so they work from file:// too.
 // It only moves on while somebody listens.
-const CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9', 'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15'];
+const CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9', 'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15',
+  'caller16', 'caller17', 'caller18', 'caller19', 'caller20', 'caller21'];   // the last six came with the songs of 2026-12-02, and ask for those
 const TALK_VOICES = ['host', 'anchor', ...CALLERS, 'ad', 'ad2'];
 // The callers whose voices have come in (the station starts once the host's has).
 const callersIn = () => { const c = CALLERS.filter(v => TALK.got.has(v)); return c.length ? c : CALLERS; };

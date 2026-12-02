@@ -48,16 +48,20 @@ SAME = {'colour': 'color', 'colours': 'colors', 'programme': 'program', 'ok': 'o
         'neighbourhood': 'neighborhood', 'neighbourhoods': 'neighborhoods', 'tyres': 'tires', 'tyre': 'tire', 'mr': 'mister',
         'how': 'hal', 'hell': 'hal', 'howl': 'hal', 'hall': 'hal', 'al': 'hal', 'hel': 'hal', 'hello': 'hello',
         # words that sound the same, which whisper cannot tell apart
-        'lyle': 'lisle', 'inquiries': 'enquiries', 'inquiry': 'enquiry', 'peel': 'peal', 'jim': 'gym', 'metal': 'medal', 'than': 'then', 'vaults': 'volts',
+        'lyle': 'lisle', 'fair': 'fare', 'kerb': 'curb', 'jo': 'joe', 'passed': 'past', 'wait': 'weight', 'waite': 'weight', 'inquiries': 'enquiries', 'inquiry': 'enquiry', 'peel': 'peal', 'jim': 'gym', 'metal': 'medal', 'than': 'then', 'vaults': 'volts',
         # British spellings whisper may write the American way
         'manoeuvre': 'maneuver', 'signalled': 'signaled', 'signalling': 'signaling', 'metres': 'meters', 'kilometres': 'kilometers', 'realise': 'realize', 'realised': 'realized'}
 ARTICLES = {'a', 'an', 'the'}
+ORDINALS = {'1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', '5th': 'fifth', '6th': 'sixth', '7th': 'seventh', '8th': 'eighth',
+            '9th': 'ninth', '10th': 'tenth', '11th': 'eleventh', '12th': 'twelfth'}
 
 
 def words_of(text):
     text = re.sub(r'\([^)]*\)|\[[^\]]*\]|\*[^*]*\*', ' ', text.lower())   # what whisper writes for a sound: (laughs) [sighs]
     text = text.replace('a.m.', 'am').replace('p.m.', 'pm').replace('’', "'").replace('-', ' ').replace('&', ' and ')   # "Paint & Plates"
     text = re.sub(r'\bno\.\s*(?=[0-9])', 'number ', text)   # "Roadblock No. 9"
+    text = re.sub(r'\$\s*([0-9]+)', r'\1 dollars', text)   # "Ten Dollars Each Way" heard as "$10 each way"
+    text = re.sub(r'\b[0-9]+(?:st|nd|rd|th)\b', lambda m: ORDINALS.get(m.group(0), m.group(0)), text)   # "Fifth Time Past" heard as "5th"
     text = re.sub(r'(?<=[0-9])(?=[a-z])|(?<=[a-z])(?=[0-9])', ' ', text)   # "1090am"
     out = []
     for w in re.findall(r"[a-z0-9']+", text):
