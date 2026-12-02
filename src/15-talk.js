@@ -46,7 +46,7 @@ const PIECE_WAIT = 40;
 // The long-form pieces: `list` (radio/talk/pieces.js), `pieces` those loaded, `next` the one to play next, `held` a
 // piece that breaking news cut into, and where it goes on.
 const TALK = { on: false, asked: false, dead: false, packs: {}, clips: new Map(), keep: 0, vars: {}, recent: [], seg: null, i: 0, cur: -1, endT: 0, lineEnd: 0, n: 0, show: '', bed: '', resume: false,
-  srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, tail: null, songN: 0, got: new Set(), city: '', cut: false,
+  kind: '', after: '', srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, tail: null, songN: 0, got: new Set(), city: '', cut: false,
   list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set() };
 // A pack of clips for a voice; `part`: the lines of one city, which come in a pack of their own (host.<city>.js).
 function TALKPACK(voice, clips, part) { TALK.packs[voice] = Object.assign(TALK.packs[voice] || {}, clips); TALK.vars = {}; if (!part) TALK.got.add(voice); }
@@ -285,10 +285,18 @@ const pickOf = a => a[Math.floor(Math.random() * a.length)];
 
 // ---- the show ----------------------------------------------------------------------
 const seq = (...s) => s.flat(Infinity).filter(Boolean);
+// The stings between segments. The user found a full jingle at every turn a lot, and asked for muted ones between
+// similar segments. SEG_KIN: the desk (a full sting in, a bed under it) and the talk (the hosts and the callers).
+// A segment that hands over to one of its own kind closes on `softout` (`outCue`), and the short host bits among
+// the talk open on a soft sting of their own (the Request Line on `soft`, The Numbers on `softnum`, the horoscope on
+// `softstar`): all are the call on a glockenspiel, vibes, a chime or a celesta, short, with no brass and no drums. The ident, a long-form piece, the desk and the adverts keep their full stings.
+const SEG_KIN = { news: 'desk', traffic: 'desk', sports: 'desk', chat: 'talk', calls: 'talk', request: 'talk', numbers: 'talk', feature: 'talk', ident: 'talk' };
+const outCue = () => ({ cue: SEG_KIN[TALK.kind] && SEG_KIN[TALK.kind] === SEG_KIN[TALK.after] ? 'softout' : 'out', after: 0.35 });
 function nextSegment() {
   talkLoad();   // the fallback, if the browser has lost its voice since
   const kind = TALK.n === 0 ? 'ident' : TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length];
   TALK.n++;
+  TALK.kind = kind; TALK.after = TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length];   // this segment, and the one after it
   const seg = SEGMENTS[kind]();
   return seg.steps.some(s => s.say || s.speak) ? seg : SEGMENTS.ident();
 }
@@ -352,7 +360,7 @@ const SEGMENTS = {
       ])), thanks()) : seq(H('news.gang', fD(d.id)), H('news.gang.who', fGang(d.id))));
     }
     while (items.length < 3) items.push(H('news.odd'));
-    return { show: 'The news', steps: seq({ cue: 'news' }, TW('host', 'news.open.' + dayPart(), W.towns[0].name), items.slice(0, 4), H('news.close'), { cue: 'out', after: 0.35 }) };
+    return { show: 'The news', steps: seq({ cue: 'news' }, TW('host', 'news.open.' + dayPart(), W.towns[0].name), items.slice(0, 4), H('news.close'), outCue()) };
   },
   traffic() {
     const A = (b, ...sl) => TL('anchor', b, ...sl), v = P.veh, pl = talkPlace(P.x, P.y), out = [], comp = !!compVoice();
@@ -370,7 +378,7 @@ const SEGMENTS = {
     while (out.length < 2) out.push(A('tw.road'));
     const w = G.wx, h = (G.clock / 60) % 24, temp = Math.round(16 + 9 * Math.sin((h - 9) / 24 * Math.PI * 2) + (G.rain > 0.3 ? -4 : 0));
     const wx = comp && Math.random() < 0.6 ? seq(A('tw.wx.in'), CP('Temperature: ' + temp + ' degrees. Rain: ' + (G.rain > 0.3 ? 'yes' : 'no') + '. Chance of rain in the next hour: ' + (G.rain > 0.3 ? 100 : !w.on && w.t < 120 ? 80 : 10 + Math.floor(Math.random() * 15)) + ' percent. Road surface: ' + (G.wet > 0.3 ? 'wet' : 'dry') + '.')) : null;
-    return { show: 'Traffic and weather', steps: seq({ cue: 'traffic' }, A('tw.open'), out, A(talkWeather()), wx, A('tw.close'), { cue: 'out', after: 0.35 }) };
+    return { show: 'Traffic and weather', steps: seq({ cue: 'traffic' }, A('tw.open'), out, A(talkWeather()), wx, A('tw.close'), outCue()) };
   },
   sports() {
     const A = (b, ...sl) => TL('anchor', b, ...sl), out = [], comp = !!compVoice();
@@ -386,7 +394,7 @@ const SEGMENTS = {
     }
     for (const w of wireFresh('champ', 'sports')) { w.sports = true; out.push(A('sp.champ')); }
     while (out.length < 2) out.push(A('sp.odd'));
-    return { show: 'Sports', steps: seq({ cue: 'sports' }, A('sp.open'), out.slice(0, 3), A('sp.close'), { cue: 'out', after: 0.35 }) };
+    return { show: 'Sports', steps: seq({ cue: 'sports' }, A('sp.open'), out.slice(0, 3), A('sp.close'), outCue()) };
   },
   calls() {
     const H = b => TL('host', b), v = P.veh, calls = [], who = shuffled(callersIn());
@@ -397,7 +405,7 @@ const SEGMENTS = {
     while (calls.length < 2 && left.length) { const k = left.splice(Math.floor(Math.random() * left.length), 1)[0]; talkRemember('call/' + k); calls.push(callScripted(k, who)); }
     const out = [{ cue: 'calls' }, H('lf.open')];
     calls.forEach((c, i) => { if (i) out.push(H('lf.next')); out.push(...c); });
-    return { show: 'Lost and Found', steps: seq(out, H('lf.close'), { cue: 'out', after: 0.35 }) };
+    return { show: 'Lost and Found', steps: seq(out, H('lf.close'), outCue()) };
   },
   // A caller asks for a song, and a piece or song of the music stations plays, from the start. More often than not
   // they ask for it by name (c.req.song@), for anything by its artist (c.req.by@, and Hal picks one of theirs) or,
@@ -416,13 +424,13 @@ const SEGMENTS = {
     if (asks.length && Math.random() < REQ_NAMED) {
       const a = rnd.pick(asks), t = a.t;
       talkRemember('song/' + key(t));
-      return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), tline(a.c, a.id), H(t.by === HOSTS_BY && a.reply !== 'req.brine' ? 'req.own' : a.reply),
+      return { show: 'Request Line', steps: seq({ cue: 'soft' }, H('req.open'), tline(a.c, a.id), H(t.by === HOSTS_BY && a.reply !== 'req.brine' ? 'req.own' : a.reply),
         tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t, cut: reqCut(t) },
         tline('host', 'song.out@' + key(t)) || CP('That was ' + t.title + ', by ' + t.by + '.'), H('req.close'), { gap: 0.4 }) };
     }
     const t = rnd.pick(pool), c = rnd.pick(callersIn()), k = rnd.pick(['car', 'thief', 'feel', 'loud', 'any']);
     talkRemember('song/' + key(t));
-    return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), TL(c, 'c.req.' + k), H('req.' + k),
+    return { show: 'Request Line', steps: seq({ cue: 'soft' }, H('req.open'), TL(c, 'c.req.' + k), H('req.' + k),
       tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t, cut: reqCut(t) },
       tline('host', 'song.out@' + key(t)) || CP('That was ' + t.title + ', by ' + t.by + '.'), H('req.close'), { gap: 0.4 }) };
   },
@@ -432,7 +440,7 @@ const SEGMENTS = {
     if (!compVoice()) return { show: 'Bay Talk', steps: [] };
     if (v && SAY_COLOR[v.color] && Math.random() < 0.4) {
       const c = carOf(v), d = rnd.pick(W.districts).name;
-      return { show: 'The car horoscope', steps: seq({ cue: 'ident' }, H('horo.open'), CP('Horoscope for ' + SAY_COLOR[c.color] + ' ' + (SAY_MODEL[c.type] || v.t.name) + 's. ' + pickOf([
+      return { show: 'The car horoscope', steps: seq({ cue: 'softstar' }, H('horo.open'), CP('Horoscope for ' + SAY_COLOR[c.color] + ' ' + (SAY_MODEL[c.type] || v.t.name) + 's. ' + pickOf([
         'You will travel far today, though perhaps not with your owner.', 'A stranger will open your door. Do not let them. You cannot stop them.', 'Avoid ' + d + '. You know why.',
         'Your lucky colour is the colour you will be painted next.', 'Your lucky number is ' + (2 + Math.floor(Math.random() * 97)) + '. Your unlucky number is the police.',
         'Someone will love you for your engine. It will not last.', 'Today is a good day to be parked somewhere quiet. You will not be.', 'Romance is in the air. So is your back bumper.',
@@ -455,14 +463,14 @@ const SEGMENTS = {
     facts.push('Neighborhoods under new management: ' + owned + ' of ' + W.districts.length + '.');
     facts.push('Hidden tapes found: ' + S.tapes.filter(Boolean).length + ' of ' + W.tapes.length + '.');
     const shown = shuffled(facts).slice(0, 4);
-    return { show: 'The Numbers', steps: seq({ cue: 'ident' }, H('num.open'), CP(shown.join(' ') + ' ' + pickOf(['Seagulls: many.', 'Hosts who are human: zero.', 'Number of numbers: ' + (shown.length + 1) + '.'])), H('num.close'), { gap: 0.5 }) };
+    return { show: 'The Numbers', steps: seq({ cue: 'softnum' }, H('num.open'), CP(shown.join(' ') + ' ' + pickOf(['Seagulls: many.', 'Hosts who are human: zero.', 'Number of numbers: ' + (shown.length + 1) + '.'])), H('num.close'), { gap: 0.5 }) };
   },
   // A long-form piece, if the next one has loaded (else an ident, and it plays next time round).
   feature() {
     const id = TALK.next, p = id && TALK.pieces[id];
     pieceAhead();
     if (!p) return { show: 'Bay Talk', steps: [] };
-    return { show: p.show, piece: id, steps: seq({ cue: 'ident' }, p.steps.map(([v, x]) => (v === 'comp' ? CP(x) : tline(v, x))), { done: id }, { cue: 'out', after: 0.35 }) };
+    return { show: p.show, piece: id, steps: seq({ cue: 'ident' }, p.steps.map(([v, x]) => (v === 'comp' ? CP(x) : tline(v, x))), { done: id }, outCue()) };
   },
   // Hal and Rosa, between segments.
   chat() {
@@ -488,7 +496,7 @@ const SEGMENTS = {
       const l = pool.splice(Math.floor(Math.random() * pool.length), 1)[0](), id = l && (Array.isArray(l) ? l[0].say + '/' + l[0].id : l.say + '/' + l.id);
       if (l && !TALK.recent.includes(id)) { two.push(l); talkRemember(id); }
     }
-    return { show: 'Adverts', steps: seq(up ? H(up) : H('break'), { cue: 'ads' }, two[0], { gap: 0.5 }, two[1], { cue: 'out', after: 0.35 }) };
+    return { show: 'Adverts', steps: seq(up ? H(up) : H('break'), { cue: 'ads' }, two[0], { gap: 0.5 }, two[1], outCue()) };
   },
 };
 function talkWeather() {

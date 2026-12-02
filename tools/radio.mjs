@@ -354,7 +354,7 @@ function checkTalk() {
   console.log('radio check: the talk station has ' + Object.keys(want).length + ' voices with every line of talk/script.txt, and ' + Object.keys(pieces).length + ' long-form pieces');
 }
 // The frame of the talk station: idents, stings and beds, a cue each (15-talk.js plays them by name).
-const TALK_CUES = ['ident', 'news', 'breaking', 'traffic', 'sports', 'calls', 'ads', 'out'];
+const TALK_CUES = ['ident', 'news', 'breaking', 'traffic', 'sports', 'calls', 'ads', 'out', 'soft', 'softnum', 'softstar', 'softout'];
 function talkScore() {
   const f = join(MUSIC, 'talk.scrim');
   if (!existsSync(f)) return null;
