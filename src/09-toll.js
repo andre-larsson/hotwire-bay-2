@@ -174,18 +174,17 @@ const tollPoly = (c, pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineT
 
 const TOLL_LIFT = 1.25;   // radians: how far up a lifted arm stands
 const tollPt = (B, a, n) => ({ x: B.x + B.tx * a + B.nx * n, y: B.y + B.ty * a + B.ny * n });
-const tollShadow = sun => 'rgba(78,52,112,' + (0.27 * (1 - sun.night) * (1 - 0.75 * G.rain)).toFixed(3) + ')';
 // the striped bar of an arm, along a path already begun on c
 function tollBar(c, w) {
   c.lineCap = 'butt'; c.lineJoin = 'round';
   c.strokeStyle = INK; c.lineWidth = w + 1.8; c.stroke();
-  c.strokeStyle = '#fff8ea'; c.lineWidth = w; c.stroke();
+  c.strokeStyle = COL.white; c.lineWidth = w; c.stroke();
   c.strokeStyle = '#e2463f'; c.setLineDash([7, 7]); c.lineDashOffset = -3; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
 }
 // A thrown arm: in the air (z > 0) it is drawn after the cars, on the ground before them.
 function tollDebris(c, B, d, sun) {
   const Ld = (B.hw + 2 - TOLL_IW - 7) * 0.5, ex = Math.cos(d.a) * Ld, ey = Math.sin(d.a) * Ld, h = d.z + 2, sx = sun.sx * h / 30, sy = sun.sy * h / 30;
-  c.strokeStyle = 'rgba(78,52,112,.3)'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(d.x - ex + sx + 1, d.y - ey + sy + 2); c.lineTo(d.x + ex + sx + 1, d.y + ey + sy + 2); c.stroke();
+  c.strokeStyle = castShadow(sun); c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(d.x - ex + sx + 1, d.y - ey + sy + 2); c.lineTo(d.x + ex + sx + 1, d.y + ey + sy + 2); c.stroke();
   const q = tollUp(d.x, d.y, h), qx = q.x, qy = q.y;
   c.beginPath(); c.moveTo(qx - ex, qy - ey); c.lineTo(qx + ex, qy + ey); tollBar(c, 2.8);
 }
@@ -196,7 +195,7 @@ function drawTollGround(c, vis, sun) {
   if (!B || !vis(B.x, B.y, B.hw + 240)) return;
   c.save(); c.translate(B.x, B.y); c.rotate(Math.atan2(B.ty, B.tx));
   // TOLL on every lane before its arm, the right way up for whoever drives up to it
-  c.font = '800 12px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#e2703a';
+  c.font = '800 12px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = COL.white;
   for (const sg of [1, -1]) for (let l = 0; (l + 0.5) * TILE < B.hw; l++) { c.save(); c.translate(sg * (TOLL_A - 150), sg * (l + 0.5) * TILE); c.rotate(sg * Math.PI / 2); c.fillText('TOLL', 0, 0); c.restore(); }
   // the island: a kerb with hazard stripes at both ends
   c.fillStyle = COL.curb; rr(c, -TOLL_IL - 1.5, -TOLL_IW - 1.5, TOLL_IL * 2 + 3, TOLL_IW * 2 + 3, 5); c.fill();
@@ -205,7 +204,7 @@ function drawTollGround(c, vis, sun) {
   c.restore();
   // shadows of the booth and of each arm, in the sun
   if (sun.night < 0.95) {
-    const sh = tollShadow(sun), so = { x: sun.sx * TOLL_BH / 30, y: sun.sy * TOLL_BH / 30 }, foot = [tollPt(B, -TOLL_BL, -TOLL_BW), tollPt(B, TOLL_BL, -TOLL_BW), tollPt(B, TOLL_BL, TOLL_BW), tollPt(B, -TOLL_BL, TOLL_BW)];
+    const sh = castShadow(sun), so = { x: sun.sx * TOLL_BH / 30, y: sun.sy * TOLL_BH / 30 }, foot = [tollPt(B, -TOLL_BL, -TOLL_BW), tollPt(B, TOLL_BL, -TOLL_BW), tollPt(B, TOLL_BL, TOLL_BW), tollPt(B, -TOLL_BL, TOLL_BW)];
     c.fillStyle = sh; tollPoly(c, tollHull([...foot, ...foot.map(p => ({ x: p.x + so.x, y: p.y + so.y }))])); c.fill();
     c.strokeStyle = sh; c.lineWidth = 3; c.lineCap = 'round';
     for (const arm of B.arms) {
@@ -244,11 +243,12 @@ function drawToll(c, vis, sun) {
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4, p = foot[i], q = foot[j], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
     if ((cam.x - mx) * (mx - B.x) + (cam.y - my) * (my - B.y) <= 0) continue;
-    c.fillStyle = '#9fd3dc'; tollPoly(c, [p, q, top[j], top[i]]); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke();
-    c.strokeStyle = 'rgba(42,39,64,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo((p.x + top[i].x) / 2, (p.y + top[i].y) / 2); c.lineTo((q.x + top[j].x) / 2, (q.y + top[j].y) / 2); c.stroke();
+    c.fillStyle = '#a5cedb'; tollPoly(c, [p, q, top[j], top[i]]); c.fill(); c.strokeStyle = INK + '68'; c.lineWidth = 1.3; c.stroke();
+    c.strokeStyle = INK + '55'; c.lineWidth = 1; c.beginPath(); c.moveTo((p.x + top[i].x) / 2, (p.y + top[i].y) / 2); c.lineTo((q.x + top[j].x) / 2, (q.y + top[j].y) / 2); c.stroke();
   }
-  c.fillStyle = B.roof; tollPoly(c, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, n]) => at(a * (TOLL_BL + 2), n * (TOLL_BW + 2), TOLL_BH))); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
-  c.fillStyle = shade(B.roof, 0.2); tollPoly(c, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, n]) => at(a * (TOLL_BL - 1.5), n * (TOLL_BW - 1.5), TOLL_BH))); c.fill();
+  const roof = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  c.fillStyle = COL.white; tollPoly(c, roof.map(([a, n]) => at(a * (TOLL_BL + 2), n * (TOLL_BW + 2), TOLL_BH))); c.fill();
+  c.fillStyle = B.roof; tollPoly(c, roof.map(([a, n], i) => at(a * TOLL_BL - (i === 0 ? 1 : 0), n * TOLL_BW + (i === 2 ? 1 : 0), TOLL_BH))); c.fill();
   c.lineCap = 'round';
 }
 
@@ -286,7 +286,7 @@ function drawGull(c, vis, sun) {
   if (!vis(g.x, g.y, 200)) return;
   const day = 1 - sun.night;
   if (g.fly && day > 0.05) {
-    c.fillStyle = 'rgba(78,52,112,' + (0.22 * day).toFixed(3) + ')';
+    c.fillStyle = castShadow(sun);
     c.beginPath(); c.ellipse(g.x + sun.sx * g.h / 30, g.y + sun.sy * g.h / 30, 7, 3, g.a, 0, TAU); c.fill();
   }
   const t = G.time - B.gullT, u = t / TOLL_GULL, beating = g.fly && (u < 0.12 || u > 0.86 || (G.time + B.gullT) % 3.2 < 0.8), beat = beating ? Math.abs(Math.sin(G.time * 13)) : 0.08;

@@ -8,12 +8,14 @@ const _blds = [], _walls = [];
 function sunState() {
   const h = (G.clock / 60) % 24;
   const night = 1 - smooth(5.2, 7.2, h) * (1 - smooth(18.6, 20.8, h));
-  const ph = clamp((h - 6) / 13, 0, 1), th = Math.PI + ph * Math.PI, len = 0.3 + 1.3 * Math.pow(Math.abs(Math.cos(ph * Math.PI)), 1.5);
   const bump = (c0, w) => smooth(0, 1, 1 - Math.abs(h - c0) / w), gold = Math.max(bump(6.4, 1.5), bump(19, 1.9));   // the low sun of dawn and dusk
-  return { night, gold, sx: Math.cos(th) * len * 8, sy: Math.sin(th) * len * 8 - 2, h };
+  const len = 1 + gold * 1.25;   // the paper casts a short shadow down and to the right
+  return { night, gold, sx: 1.4 * len, sy: 2.2 * len, h };
 }
+const castShadow = sun => 'rgba(23,56,67,' + (0.36 * (1 - sun.night) * (1 - 0.75 * G.rain)).toFixed(3) + ')';
 const SPOT_R = 130;   // the radius of the helicopter's searchlight on the ground
 const isCop = v =>v.type === 'police' || v.type === 'swat' || v.type === 'pursuit' || v.type === 'pboat';
+const jobMarkerColor = kind => kind === 'target' ? '#fa5845' : kind === 'pickup' ? '#ffae31' : ROUTE;
 
 function wallCols(b) { const base = WALL[b.style] || b.col; return [shade(base, -0.34), shade(base, -0.16), shade(base, -0.42), shade(base, -0.06)]; }
 // A building is its footprint on the ground and its roof, which is the footprint scaled away from the camera.
@@ -41,9 +43,9 @@ function drawBuilding(c, b, camx, camy, z) {
   const rx = X + (X - camx) * k, ry = Y + (Y - camy) * k, rx2 = X2 + (X2 - camx) * k, ry2 = Y2 + (Y2 - camy) * k, wc = b.wc || (b.wc = wallCols(b));
   const lit = (b.style === 'tower' || b.style === 'shop' || b.style === 'oldtown' || b.style === 'house') && !b.dark;   // dark: nobody is home
   const quad = (ax, ay, bx, by, qx, qy, dx, dy, col) => {
-    c.fillStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(qx, qy); c.lineTo(dx, dy); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke();
+    c.fillStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(qx, qy); c.lineTo(dx, dy); c.closePath(); c.fill(); c.strokeStyle = INK + '68'; c.lineWidth = 1.3; c.stroke();
     if (b.ht >= 3 && (Math.abs(dx - ax) + Math.abs(dy - ay)) * z > 9) {
-      c.strokeStyle = 'rgba(42,39,64,.22)'; c.lineWidth = 1.3; c.beginPath();
+      c.strokeStyle = INK + '30'; c.lineWidth = 1.5; c.beginPath();
       for (let i = 1; i < b.ht; i++) { const t = i / b.ht; c.moveTo(lerp(ax, dx, t), lerp(ay, dy, t)); c.lineTo(lerp(bx, qx, t), lerp(by, qy, t)); }
       c.stroke();
     }
@@ -65,25 +67,26 @@ function drawOldBridge(c) {
   // the tug, moored in the gap, beside the leaves: hull, fenders, wheelhouse, funnel
   c.save(); c.translate(tx, ty); c.rotate(b0.a + Math.PI / 2 + Math.sin(G.time * 0.9) * 0.04);
   c.fillStyle = 'rgba(8,50,70,.25)'; rr(c, -15, -5, 34, 15, 7); c.fill();
-  c.fillStyle = '#2f6fb3'; c.strokeStyle = INK; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-17, -6.5); c.lineTo(9, -6.5); c.quadraticCurveTo(19, -6.5, 20, 0); c.quadraticCurveTo(19, 6.5, 9, 6.5); c.lineTo(-17, 6.5); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = '#2a2740'; for (const fx of [-12, -4, 4]) { c.beginPath(); c.arc(fx, -7, 1.6, 0, TAU); c.arc(fx, 7, 1.6, 0, TAU); c.fill(); }
-  c.fillStyle = '#fff8ea'; rr(c, -9, -4, 11, 8, 1.5); c.fill(); c.stroke(); c.fillStyle = '#9cc0ee'; c.fillRect(-1, -3, 2, 6);
-  c.fillStyle = '#2a2740'; c.beginPath(); c.arc(-13, 0, 2.8, 0, TAU); c.fill(); c.fillStyle = '#e2574c'; c.beginPath(); c.arc(-13, 0, 1.5, 0, TAU); c.fill();
+  paperPoly(c, INK, -17, -6.5, 10, -6.5, 16, -4, 20, 0, 16, 4, 10, 6.5, -17, 6.5);
+  paperPoly(c, '#4085bd', -16, -5.5, 10, -5.5, 15, -3.2, 18, 0, 14, 3.3, 9, 5, -16, 5);
+  c.fillStyle = INK; for (const fx of [-12, -4, 4]) { c.beginPath(); c.arc(fx, -7, 1.6, 0, TAU); c.arc(fx, 7, 1.6, 0, TAU); c.fill(); }
+  c.fillStyle = COL.white; c.fillRect(-9, -4, 11, 8); c.fillStyle = '#9cc0ee'; c.fillRect(-1, -3, 2, 6);
+  c.fillStyle = INK; c.beginPath(); c.arc(-13, 0, 2.8, 0, TAU); c.fill(); c.fillStyle = '#e54a36'; c.beginPath(); c.arc(-13, 0, 1.5, 0, TAU); c.fill();
   c.restore();
   if (o.tug.side) { const s = o.tug.side, cs = Math.cos(b0.a), sn = Math.sin(b0.a); c.strokeStyle = 'rgba(42,39,64,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(tx - cs * 14, ty - sn * 14); c.lineTo(b0.x + cs * 22 - sn * 40 * s, b0.y + sn * 22 + cs * 40 * s); c.stroke(); }   // its line, to the abutment
   o.banks.forEach((b, i) => {
     c.save(); c.translate(b.x, b.y); c.rotate(b.a);
     // the shadow of the raised leaf on the water, then the abutment and the counterweight on the bank
     c.fillStyle = 'rgba(8,40,60,.28)'; c.beginPath(); c.moveTo(20, -hw + 6); c.lineTo(14 + L + 16, -hw + 12); c.lineTo(14 + L + 16, hw + 12); c.lineTo(20, hw + 6); c.closePath(); c.fill();
-    c.fillStyle = '#cfc6b4'; c.strokeStyle = INK; c.lineWidth = 1.5; c.fillRect(8, -hw - 6, 14, hw * 2 + 12); c.strokeRect(8, -hw - 6, 14, hw * 2 + 12);
-    c.fillStyle = '#3b3946'; c.fillRect(-6, -hw + 4, 14, hw * 2 - 8);
-    // the leaf: dark at the hinge, pale at the raised tip
-    const g = c.createLinearGradient(14, 0, 14 + L, 0); g.addColorStop(0, '#4b4855'); g.addColorStop(1, '#a6a0ad');
-    c.fillStyle = g; c.fillRect(14, -hw, L, hw * 2); c.strokeRect(14, -hw, L, hw * 2);
+    c.fillStyle = COL.white; c.fillRect(8, -hw - 6, 14, hw * 2 + 12);
+    c.fillStyle = COL.rail; c.fillRect(-6, -hw + 4, 14, hw * 2 - 8);
+    // the leaf is two pieces of slate card with a pale edge at the raised tip
+    c.fillStyle = COL.bridge; c.fillRect(14, -hw, L, hw * 2);
+    paperPoly(c, '#6d8390', 29, -hw + 2, 14 + L, -hw + 1, 14 + L, hw - 1, 27, hw - 2);
     c.strokeStyle = 'rgba(226,190,90,.7)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(16, 0); c.lineTo(14 + L - 2, 0); c.stroke(); c.setLineDash([]);
     c.strokeStyle = '#9a4e2c'; c.lineWidth = 3; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(14, s * (hw - 1.5)); c.lineTo(14 + L, s * (hw - 1.5)); c.stroke(); }
     c.fillStyle = '#6b3520'; for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) c.fillRect(14 + k * (L - 3) / 4, s * (hw - 1.5) - 2, 3, 4);
-    c.fillStyle = '#2a2740'; c.fillRect(14 + L - 3, -hw, 3, hw * 2);
+    c.fillStyle = COL.white; c.fillRect(14 + L - 2, -hw, 2, hw * 2);
     if (i === 0) { c.fillStyle = '#7a1d18'; c.beginPath(); c.arc(14 + L - 4, -hw + 4, 2.6, 0, TAU); c.fill(); }
     // the barrier, pushed aside, and the board
     c.save(); c.translate(-4, -hw - 2); c.rotate(-2.6);
@@ -104,7 +107,7 @@ const alarmOn = v => Math.floor((ALARM_T - v.alarmT) * 4) % 2 === 0;   // on for
 function drawVehicle(c, v) {
   const t = v.t, z = v.z || 0, zs = 1 + z / 240, hl = t.len / 2, hw = t.wid / 2;
   const under = t.boat && W.tileAt(v.x, v.y) === T.BRIDGE;
-  c.save(); c.translate(v.x + 2 + z * 0.3, v.y + 4 + z * 0.55); c.rotate(v.a); c.fillStyle = t.boat ? 'rgba(8,50,70,.22)' : 'rgba(66,44,98,.32)'; rr(c, -hl, -hw, t.len, t.wid, 5); c.fill(); c.restore();
+  c.save(); c.translate(v.x + 2 + z * 0.3, v.y + 3 + z * 0.55); c.rotate(v.a); c.fillStyle = '#152c3a59'; rr(c, -hl, -hw, t.len, t.wid, 4); c.fill(); c.restore();
   c.save(); c.translate(v.x, v.y - z * 0.3); c.rotate(v.a);
   if (zs !== 1) c.scale(zs, zs);
   if (under) c.globalAlpha = 0.3;
@@ -141,10 +144,12 @@ function drawVehicle(c, v) {
 
 function render() {
   const c = ctx, cam = G.cam, vw = G.vw, vh = G.vh, z = cam.zoom, sun = sunState();
+  const dpr = G.dpr, sx = vw / 2 + (G.shx - cam.x) * z, sy = vh / 2 + (G.shy - cam.y) * z;
+  const worldView = () => c.setTransform(dpr * z, 0, 0, dpr * z, sx * dpr, sy * dpr);
   G.night = sun.night; G.chunkBudget = G.warm > 0 ? 99 : 2; if (G.warm > 0) G.warm--;
   c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
   c.fillStyle = COL.deep; c.fillRect(0, 0, vw, vh);
-  c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+  worldView();
   const x0 = cam.x - vw / 2 / z - 8, y0 = cam.y - vh / 2 / z - 8, x1 = cam.x + vw / 2 / z + 8, y1 = cam.y + vh / 2 / z + 8;
   const cx0 = Math.floor(x0 / CPX), cy0 = Math.floor(y0 / CPX), cx1 = Math.floor(x1 / CPX), cy1 = Math.floor(y1 / CPX);
   // ground: nearest missing chunks are drawn first; the rest show the overview map until their turn
@@ -160,6 +165,8 @@ function render() {
     if (im) c.drawImage(im, cx * CPX, cy * CPX, CPX + 0.5, CPX + 0.5);
     else c.drawImage(mapCv, cx * CH * MAPS, cy * CH * MAPS, CH * MAPS, CH * MAPS, cx * CPX, cy * CPX, CPX + 0.5, CPX + 0.5);
   }
+  // The world transform keeps the fibres in place as the camera moves, zooms and shakes.
+  drawPaperGrain(c, x0 - G.shx, y0 - G.shy, x1 - x0, y1 - y0);
   const vis = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
   const eachChunk = (arr, fn) => { for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(W.CHH - 1, cy1 + 1); cy++) for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(W.CW - 1, cx1 + 1); cx++) for (const o of arr[cy * W.CW + cx]) fn(o); };
 
@@ -194,15 +201,13 @@ function render() {
       else { c.moveTo(X + ox, Y + oy); c.lineTo(X2 + ox, Y + oy); c.lineTo(X2, Y); c.lineTo(X2, Y2); c.lineTo(X, Y2); c.lineTo(X + ox, Y2 + oy); }
       c.closePath();
     }
-    eachChunk(W.cT, t => { if (vis(t.x, t.y, 60)) { c.moveTo(t.x + sun.sx * 1.6 + t.r, t.y + sun.sy * 1.6); c.arc(t.x + sun.sx * 1.6, t.y + sun.sy * 1.6, t.r, 0, TAU); } });
-    c.fillStyle = 'rgba(78,52,112,' + (0.27 * day * (1 - 0.75 * G.rain)).toFixed(3) + ')'; c.fill(); c.restore();
+    c.fillStyle = castShadow(sun); c.fill(); c.restore();
   }
 
-  drawGps(c);
   // decals
   for (const d of G.decals) {
     if (!vis(d.x, d.y, 60)) continue;
-    if (d.k === 0) { c.strokeStyle = 'rgba(42,39,64,' + (0.34 * d.a) + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
+    if (d.k === 0) { c.strokeStyle = 'rgba(12,21,32,' + (0.48 * d.a) + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     else if (d.k === 3) { c.strokeStyle = 'rgba(235,250,250,' + (0.5 * d.a) + ')'; c.lineWidth = d.r; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x2, d.y2); c.stroke(); }
     else { c.fillStyle = d.k === 1 ? 'rgba(120,18,22,' + (0.55 * d.a) + ')' : 'rgba(14,12,12,' + (0.5 * d.a) + ')'; c.beginPath(); c.arc(d.x, d.y, d.r, 0, TAU); c.fill(); }
   }
@@ -223,6 +228,7 @@ function render() {
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
+  drawGps(c);
   if (W.oldBridge && vis(W.oldBridge.x, W.oldBridge.y, 260)) drawOldBridge(c);
   // street lamps and furniture
   eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 10)) { c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(l.x, l.y, 3, 0, TAU); c.fill(); c.fillStyle = '#e9d9a0'; c.beginPath(); c.arc(l.x, l.y, 1.5, 0, TAU); c.fill(); } });
@@ -248,11 +254,13 @@ function render() {
   if (G.quest) for (const m of G.quest.markers) {
     const mx = m.e ? m.e.x : m.x, my = m.e ? m.e.y : m.y;
     if (!vis(mx, my, 140)) continue;
-    const col = m.k === 'target' ? '#e2332f' : m.k === 'pickup' ? '#f2a900' : '#e0349a', r = (m.e ? 28 : m.r) * (0.92 + 0.08 * pulse);
+    const col = jobMarkerColor(m.k), r = (m.e ? 28 : m.r) * (0.92 + 0.08 * pulse);
     c.fillStyle = col; c.globalAlpha = (0.16 + 0.1 * pulse) * (m.dim ? 0.4 : 1); c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
-    c.globalAlpha = m.dim ? 0.4 : 1; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = m.dim ? 0.4 : 1; c.beginPath(); c.arc(mx, my, r, 0, TAU);
+    c.strokeStyle = INK + '99'; c.lineWidth = 5; c.stroke();
+    c.strokeStyle = col; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1;
   }
-  if (G.waypoint) { c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.arc(G.waypoint.x, G.waypoint.y, 16 + pulse * 4, 0, TAU); c.stroke(); }
+  if (G.waypoint) { c.beginPath(); c.arc(G.waypoint.x, G.waypoint.y, 16 + pulse * 4, 0, TAU); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = COL.white; c.lineWidth = 3; c.stroke(); }
 
   for (const p of G.pickups) {
     if (!vis(p.x, p.y, 20)) continue;
@@ -315,40 +323,13 @@ function render() {
     c.restore();
   }
 
-  // world-space labels
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (const p of W.pois) {
-    if (!vis(p.x, p.y, 40) || (p.type === 'hq' && S.districts[p.d].owned)) continue;
-    const near = dist(p.x, p.y, P.x, P.y) < 260, bob = Math.sin(G.time * 2.4 + p.id) * 2;
-    poiIcon(c, p.type, p.x, p.y - 30 + bob, 9);
-    if (near) {
-      const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : p.type === 'event' ? p.name : POI[p.type].label;
-      c.font = '700 12px ' + FONT;
-      const tw = c.measureText(txt).width + 12; c.fillStyle = INK; rr(c, p.x - tw / 2 - 1.5, p.y - 60.5 + bob, tw + 3, 20, 5); c.fill(); c.fillStyle = '#fff8ea'; rr(c, p.x - tw / 2, p.y - 59 + bob, tw, 17, 3.5); c.fill();
-      c.fillStyle = INK; c.fillText(txt, p.x, p.y - 50 + bob);
-    }
-  }
-  if (G.quest) for (const m of G.quest.markers) {
-    const mx = m.e ? m.e.x : m.x, my = m.e ? m.e.y : m.y;
-    if (!vis(mx, my, 20) || m.dim) continue;
-    const col = m.k === 'target' ? '#e2332f' : m.k === 'pickup' ? '#f2a900' : '#e0349a', by = my - (m.e ? 34 : 14) + Math.sin(G.time * 5) * 3;
-    c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(mx - 9, by - 12); c.lineTo(mx + 9, by - 12); c.lineTo(mx, by + 3); c.closePath(); c.fill();
-    c.fillStyle = col; c.beginPath(); c.moveTo(mx - 6, by - 10); c.lineTo(mx + 6, by - 10); c.lineTo(mx, by); c.closePath(); c.fill();
-  }
-  for (const v of G.vehicles) if (v.tag && !v.wreck && vis(v.x, v.y, 40)) {   // racers and other named cars
-    c.font = '700 12px ' + FONT;
-    const tw = c.measureText(v.tag).width + 8; c.fillStyle = 'rgba(42,39,64,.8)'; rr(c, v.x - tw / 2, v.y - 40, tw, 15, 3); c.fill(); c.fillStyle = v.tagCol || '#fff8ea'; c.fillText(v.tag, v.x, v.y - 32);
-  }
-  for (const f of G.floaters) { c.globalAlpha = clamp(f.life * 2, 0, 1); c.font = '700 ' + f.size + 'px ' + FONT; c.lineWidth = 3; c.strokeStyle = 'rgba(42,39,64,.8)'; c.strokeText(f.text, f.x, f.y); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
-  c.globalAlpha = 1;
-
-  // Night, first layer: the whole frame takes a blue cast. The pale ground would stay as bright as day under a
-  // lamp otherwise. The second layer, below, is the darkness that lamps and headlights cut holes in.
+  // Night, first layer: the whole frame takes a blue cast. The second layer, below, is the darkness that lamps
+  // and headlights cut holes in. Let the road and the warm paper keep some contrast through both passes.
   // Dawn and dusk warm it instead, and rain cloud greys it. The three are one multiply.
   const gold = sun.gold * (1 - 0.6 * G.rain), cloud = G.rain;
   if (sun.night > 0.03 || gold > 0.02 || cloud > 0.02) {
     const k = sun.night, ch = (n, g, w) => Math.round((255 - n * k) * (1 - g * gold) * (1 - w * cloud));
-    c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + ch(128, 0, 0.2) + ',' + ch(138, 0.1, 0.17) + ',' + ch(62, 0.24, 0.1) + ')'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + ch(78, 0, 0.17) + ',' + ch(69, 0.1, 0.14) + ',' + ch(24, 0.24, 0.08) + ')'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalCompositeOperation = 'source-over';
   }
   // the low sun itself: a haze of light from the side it stands on
   if (gold > 0.03) {
@@ -372,10 +353,16 @@ function render() {
   // night: darken the frame, cut holes where lamps and headlights reach
   if (sun.night > 0.03) {
     const lc = lightCtx, ls = 0.5, lw = lightCv.width, lh = lightCv.height;
-    lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, lw, lh);
-    lc.fillStyle = 'rgba(24,14,64,' + (0.9 * sun.night).toFixed(3) + ')'; lc.fillRect(0, 0, lw, lh);
+    lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.globalAlpha = 1; lc.clearRect(0, 0, lw, lh);
+    lc.fillStyle = 'rgba(12,27,56,' + (0.36 * sun.night).toFixed(3) + ')'; lc.fillRect(0, 0, lw, lh);
     lc.globalCompositeOperation = 'destination-out';
     lc.translate(lw / 2, lh / 2); lc.scale(z * ls, z * ls); lc.translate(-cam.x + G.shx, -cam.y + G.shy);
+    // Let the reflective strip keep some of its colour through the darkness.
+    const lane = G.gps && G.gps.lane;
+    if (lane && lane.length > 1) {
+      lc.globalAlpha = 0.58; lc.strokeStyle = '#fff'; lc.lineWidth = 7; lc.lineJoin = lc.lineCap = 'round';
+      pathPts(lc, lane); lc.stroke();
+    }
     const hole = glowSprite('rgba(255,255,255,1)');
     lc.globalAlpha = 0.44; eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 120)) lc.drawImage(hole, l.x - 95, l.y - 95, 190, 190); });
     if (W.toll && vis(W.toll.x, W.toll.y, 120)) lc.drawImage(hole, W.toll.x - 95, W.toll.y - 95, 190, 190);
@@ -401,8 +388,8 @@ function render() {
     c.drawImage(lightCv, 0, 0, vw, vh);
     // lit windows on the walls that face the camera
     if (_walls.length) {
-      c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
-      c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,214,130,' + (0.5 * sun.night).toFixed(3) + ')'; c.lineWidth = 3; c.lineCap = 'butt'; c.setLineDash([5, 9]);
+      worldView();
+      c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,214,130,' + (0.34 * sun.night).toFixed(3) + ')'; c.lineWidth = 2.5; c.lineCap = 'butt'; c.setLineDash([5, 9]);
       const w = _walls;
       for (let i = 0; i < w.length; i += 10) {
         const ht = w[i + 8]; c.lineDashOffset = w[i + 9]; c.beginPath();
@@ -416,14 +403,14 @@ function render() {
   // that it shows at dusk and dawn too. By day it is not drawn. stepHeli in 09-ai.js aims it.
   const spotK = hl ? Math.max(sun.night, sun.gold) : 0;
   if (spotK > 0.03 && vis(hl.sx, hl.sy, SPOT_R)) {
-    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+    worldView();
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 * spotK; c.drawImage(spotSprite('rgba(236,244,255,1)'), hl.sx - SPOT_R, hl.sy - SPOT_R, SPOT_R * 2, SPOT_R * 2);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // Bloom: the lights themselves, drawn over the darkness so that they stay bright. A lamp is a hot point in
   // a soft halo, a car has two white points in front and two red ones behind, brighter when it brakes.
   if (lampK || carK > 0.05) {
-    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+    worldView();
     c.globalCompositeOperation = 'lighter';
     if (lampK) {
       const core = glowSprite('rgba(255,224,160,1)'), halo = 46 + 30 * G.rain;
@@ -450,13 +437,13 @@ function render() {
   if (W.oldBridge && sun.night > 0.1) {   // the old lift bridge's lamp, still blinking
     const lp = oldBridgeLamp();
     if (lp.on && vis(lp.x, lp.y, 60)) {
-      c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+      worldView();
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.9 * sun.night; c.drawImage(glowSprite('rgba(255,50,40,1)'), lp.x - 18, lp.y - 18, 36, 36); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
   }
   // car alarms: a glow at each blinking indicator, over the darkness, by day as well
   if (G.vehicles.some(v => v.alarmT > 0)) {
-    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.translate(vw / 2, vh / 2); c.scale(z, z); c.translate(-cam.x + G.shx, -cam.y + G.shy);
+    worldView();
     c.globalCompositeOperation = 'lighter'; const am = glowSprite('rgba(255,160,30,1)');
     for (const v of G.vehicles) {
       if (!(v.alarmT > 0) || !alarmOn(v) || v.wreck || !vis(v.x, v.y, 60)) continue;
@@ -467,6 +454,7 @@ function render() {
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
+  worldView(); drawWorldLabels(c, vis);
   if (G.rain > 0.02) drawRain(c, vw, vh, G.rain, sun.night);
 
   // screen-space: objective pointer and damage vignette
@@ -477,14 +465,47 @@ function render() {
     if (sx < m || sy < m || sx > vw - m || sy > vh - m) {
       const a = Math.atan2(sy - vh / 2, sx - vw / 2), k = Math.min((vw / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (vh / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
       const ax = vw / 2 + Math.cos(a) * k, ay = vh / 2 + Math.sin(a) * k;
-      c.save(); c.translate(ax, ay); c.rotate(a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(16, 0); c.lineTo(-10, -12); c.lineTo(-4, 0); c.lineTo(-10, 12); c.closePath(); c.fill();
-      c.fillStyle = '#ffc93c'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-6, -8); c.lineTo(-1, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.restore();
+      c.save(); c.translate(ax, ay); c.rotate(a);
+      paperPoly(c, INK, 16, 0, -10, -12, -4, 0, -10, 12);
+      paperPoly(c, ROUTE, 11, 0, -6, -8, -1, 0, -6, 8); c.restore();
       c.font = '700 13px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
       const dm = dist(P.x, P.y, tx, ty) / 10, txt = dm >= 1000 ? (dm / 1000).toFixed(1) + ' km' : Math.round(dm) + ' m', ox = ax - Math.cos(a) * 30, oy = ay - Math.sin(a) * 30;
       c.lineWidth = 3; c.strokeStyle = 'rgba(42,39,64,.85)'; c.strokeText(txt, ox, oy); c.fillStyle = '#fff8ea'; c.fillText(txt, ox, oy);
     }
   }
   if (P.flash > 0) { const g = c.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); g.addColorStop(0, 'rgba(216,54,43,0)'); g.addColorStop(1, 'rgba(216,54,43,' + Math.min(0.55, P.flash).toFixed(3) + ')'); c.fillStyle = g; c.fillRect(0, 0, vw, vh); }
+}
+
+// Paper labels sit over the lighting so the same signs stay legible after dark.
+function drawWorldLabels(c, vis) {
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const p of W.pois) {
+    if (!vis(p.x, p.y, 40) || (p.type === 'hq' && S.districts[p.d].owned)) continue;
+    const near = dist(p.x, p.y, P.x, P.y) < 260, bob = Math.sin(G.time * 2.4 + p.id) * 2;
+    poiIcon(c, p.type, p.x, p.y - 30 + bob, 9);
+    if (near) {
+      const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : p.type === 'event' ? p.name : POI[p.type].label;
+      c.font = '700 12px ' + FONT;
+      const tw = c.measureText(txt).width + 12, x = p.x - tw / 2, y = p.y - 59 + bob;
+      c.fillStyle = INK + 'bf'; c.fillRect(x - 1, y - 1, tw + 4, 21);
+      c.fillStyle = COL.white; c.fillRect(x, y, tw, 17);
+      c.fillStyle = INK; c.fillText(txt, p.x, p.y - 50 + bob);
+    }
+  }
+  if (G.quest) for (const m of G.quest.markers) {
+    const mx = m.e ? m.e.x : m.x, my = m.e ? m.e.y : m.y;
+    if (!vis(mx, my, 20) || m.dim) continue;
+    const by = my - (m.e ? 34 : 14) + Math.sin(G.time * 5) * 3;
+    paperPoly(c, INK, mx - 9, by - 12, mx + 9, by - 12, mx, by + 3);
+    paperPoly(c, jobMarkerColor(m.k), mx - 6, by - 10, mx + 6, by - 10, mx, by);
+  }
+  for (const v of G.vehicles) if (v.tag && !v.wreck && vis(v.x, v.y, 40)) {   // racers and other named cars
+    c.font = '700 12px ' + FONT;
+    const tw = c.measureText(v.tag).width + 8; c.fillStyle = INK; c.fillRect(v.x - tw / 2, v.y - 40, tw, 15);
+    c.fillStyle = v.tagCol || COL.white; c.fillText(v.tag, v.x, v.y - 32);
+  }
+  for (const f of G.floaters) { c.globalAlpha = clamp(f.life * 2, 0, 1); c.font = '700 ' + f.size + 'px ' + FONT; c.lineWidth = 3; c.strokeStyle = INK + 'cc'; c.strokeText(f.text, f.x, f.y); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
+  c.globalAlpha = 1;
 }
 
 // ---- rain ---------------------------------------------------------------------
@@ -534,7 +555,8 @@ function drawRain(c, vw, vh, rain, night) {
   c.lineCap = 'round';
   for (let band = 0; band < 3; band++) {
     const dk = [0.62, 0.86, 1.2][band];
-    c.strokeStyle = 'rgba(' + Math.round(lerp(92, 232, night)) + ',' + Math.round(lerp(112, 242, night)) + ',' + Math.round(lerp(156, 255, night)) + ',' + ([0.24, 0.34, 0.46][band] * (1 - 0.3 * night)).toFixed(3) + ')';   // dark against the pale day, pale against the night c.lineWidth = [0.9, 1.2, 1.6][band]; c.beginPath();
+    c.strokeStyle = 'rgba(226,241,255,' + ([0.24, 0.34, 0.46][band] * (1 - 0.22 * night)).toFixed(3) + ')';
+    c.lineWidth = [0.9, 1.2, 1.6][band]; c.beginPath();
     for (let i = band; i < n; i += 3) {
       const h = thash(i, 911), len = (15 + (h & 15)) * dk, y = ((((h >>> 4) & 1023) / 1023) * H + t * (980 + ((h >>> 14) & 255)) * dk) % H - 40, x = ((((h >>> 22) & 1023) / 1023) * Wd + y * lean + Wd) % Wd - 160;
       c.moveTo(x, y); c.lineTo(x + lean * len, y + len);
@@ -639,9 +661,9 @@ function figure(c, L, o) {
   }
   // the body
   if (swim) { c.save(); c.globalAlpha = lerp(0.36, 0.62, pace); c.translate(-1.6 * pace, 0); c.scale(1 + 0.55 * pace, 0.8 + 0.1 * pace); }
-  el(0, 0, bx + 0.7, by + 0.7, ink); el(0, 0, bx, by, L.topCol);
-  el(-bx * 0.34, 0, bx * 0.6, by * 0.86, 'rgba(42,39,64,.15)');                                         // the back is in shade
-  el(bx * 0.2, -by * 0.6, bx * 0.42, by * 0.2, 'rgba(255,255,255,.2)'); el(bx * 0.2, by * 0.6, bx * 0.42, by * 0.2, 'rgba(255,255,255,.2)');   // light on the shoulders
+  paperPoly(c, ink, -bx - 0.7, -by * 0.63, -bx * 0.6, -by - 0.7, bx * 0.5, -by, bx + 0.7, -by * 0.54, bx + 0.7, by * 0.54, bx * 0.5, by, -bx * 0.6, by + 0.7, -bx - 0.7, by * 0.63);
+  paperPoly(c, L.topCol, -bx, -by * 0.59, -bx * 0.52, -by, bx * 0.45, -by + 0.6, bx, -by * 0.52, bx, by * 0.52, bx * 0.45, by - 0.6, -bx * 0.52, by, -bx, by * 0.59);
+  paperPoly(c, INK + '33', -bx, -by * 0.59, -bx * 0.52, -by, -bx * 0.14, -by * 0.8, -bx * 0.25, by * 0.72, -bx * 0.52, by, -bx, by * 0.59);
   if (L.top === 'jacket') {   // open at the front, over a shirt
     c.fillStyle = L.inner; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.quadraticCurveTo(bx * 1.02, 0, bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.lineTo(0.5, -by * 0.34); c.closePath(); c.fill();
     c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.lineTo(0.5, -by * 0.34); c.moveTo(bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.stroke();
@@ -805,10 +827,10 @@ function drawPed(c, p) {
   if (p.swim) { drawSwimmer(c, p, L); c.restore(); return; }
   if (p.diveT > 0 || p.downT > 0) {   // thrown flat: a hop off the ground, then lying where they landed
     const up = p.diveT > 0 ? Math.sin(clamp(p.diveT / 0.3, 0, 1) * Math.PI) : 0;
-    c.fillStyle = 'rgba(42,39,64,.26)'; c.save(); c.rotate(p.a); c.beginPath(); c.ellipse(1 + up * 3, up * 5, 12, 6, 0, 0, TAU); c.fill(); c.restore();
+    c.fillStyle = '#17384359'; c.save(); c.rotate(p.a); c.beginPath(); c.ellipse(1 + up * 3, up * 5, 12, 6, 0, 0, TAU); c.fill(); c.restore();
     c.rotate(p.a); c.scale(FIG * (1 + up * 0.14), FIG * (1 + up * 0.14)); figure(c, L, { dive: true }); c.restore(); return;
   }
-  c.fillStyle = 'rgba(42,39,64,.26)'; c.beginPath(); c.ellipse(2, 3.5, 8.5, 6.5, 0, 0, TAU); c.fill();
+  c.fillStyle = '#17384359'; c.beginPath(); c.ellipse(2, 3.5, 8.5, 6.5, 0, 0, TAU); c.fill();
   if (me) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 12.5, 0, TAU); c.stroke(); }   // a ring on the ground, to find yourself in a crowd
   c.rotate(p.a); c.scale(FIG, FIG);
   figure(c, L, { walk: p.walk, moving: p.moving, punch: p.punch, weapon: p.weapon, badge: p.kind === 'cop' });
@@ -907,6 +929,11 @@ function saltLamp(sm) {
 function drawGps(c) {
   const g = G.gps, l = g && g.lane;
   if (!l || l.length < 2) return;
-  c.strokeStyle = 'rgba(224,52,154,.42)'; c.lineWidth = 9; c.lineJoin = 'round'; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(l[0].x, l[0].y); for (let i = 1; i < l.length; i++) c.lineTo(l[i].x, l[i].y); c.stroke();
+  c.save();
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  pathPts(c, l);
+  c.strokeStyle = G.rain > 0.02 ? '#122335de' : INK + 'b0'; c.lineWidth = 10 + 2 * G.rain; c.stroke();
+  c.strokeStyle = ROUTE; c.lineWidth = 7; c.stroke();
+  c.strokeStyle = '#fff6b8a8'; c.lineWidth = 1; c.setLineDash([4, 5]); c.stroke();
+  c.restore();
 }

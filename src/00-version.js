@@ -9,10 +9,21 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.32.0';
+const VERSION = '0.34.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.34.1', date: '2026-12-02', items: [
+    'Paper grain stays on the ground as the camera moves and zooms.',
+  ] },
+  { v: '0.34.0', date: '2026-12-02', items: [
+    'Paper grain has Off, Light and Full settings in the pause menu.',
+    'The radio station, song title and vehicle condition are easier to read on desktop.',
+  ] },
+  { v: '0.33.0', date: '2026-12-02', items: [
+    'The county is drawn in cut paper, with cobalt water, golden piers, folded roofs and slate roads. Follow the yellow route through towns, across the bay and up into the hills.',
+    'The map, driving instruments and menus use the same paper colors.',
+  ] },
   { v: '0.32.0', date: '2026-12-02', items: [
     'More long shows on Bay Talk: the rest of Bay Talk Theatre’s detective serial, Two Wires and a Smile (Rosa’s true crime podcast, in five parts), two more of Hal and Rosa at length, and Bay Talk Meets with six more people of the county.',
     'Twelve new callers ring Bay Talk. On the Request Line two different callers ask for each song, each in their own words, and most of the stories on Lost and Found can come from either of two callers.',

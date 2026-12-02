@@ -18,10 +18,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Countryside.** Fields, forest, beaches, rock. Most cars are slow off the
   road. A Ridgeback or a Sandflea is not. Along the roads: gas stations, a
   motel, a scrapyard, farms, a quarry, an airstrip, marinas, a lighthouse.
-- **Its own look.** The first game was dark asphalt and road signs. This one
-  is drawn like an illustrated road atlas of a sunny coast: pale roads, pastel
-  towns, lavender and sunflower fields, one ink line round every car, roof
-  and tree, and an interface of printed paper cards.
+- **Cut-paper coast.** Cobalt water runs past golden piers, folded roofs and
+  layered trees. Slate roads carry the yellow route, and the map and dashboards
+  are printed on blue paper cards.
 - **30 vehicles**, including a dune buggy, a bus, a tractor and four kinds of
   boat. You can swim, for a while.
 - **Engines that differ.** Petrol cars and motorbikes change gear by

@@ -69,6 +69,37 @@ export default async ({ evaluate, sleep }) => {
     foot('changelog').click(); o.news = kind(); foot('credits').click(); o.credits = kind(); document.querySelector('#panel .x').click(); o.back = kind(); o.paused = G.paused;
     foot('credits').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); o.esc = kind(); document.querySelector('#panel .x').click(); o.street = !UI.panel && !G.paused;
     if (!o.label.startsWith('v' + VERSION) || o.news !== 'changelog' || o.credits !== 'credits' || o.back !== 'pause' || !o.paused || o.esc !== 'pause' || !o.street) throw new Error('pause news: ' + JSON.stringify(o)); return o`));
+  check('paper grain', await ev(`h.openPanel('pause');
+    const button = level => document.querySelector('#panel [data-arg="grain:' + level + '"]');
+    if (button('full').getAttribute('aria-pressed') !== 'true') throw new Error('Full should be the default');
+    for (const level of ['off', 'light', 'full']) {
+      button(level).click();
+      const selected = button(level);
+      if (selected.getAttribute('aria-pressed') !== 'true' || document.activeElement !== selected ||
+          S.grain !== level || readSave().grain !== level) throw new Error('Paper grain setting: ' + level);
+    }
+    // Sample open water at one world pixel per canvas pixel, then pan and sample that same patch again.
+    const camera = { ...G.cam }, { clock, rain, wet, shx, shy } = G;
+    const sea = W.wdep.findIndex((d, i) => d === 9 && W.tiles[i] === T.WATER);
+    const sample = (dx = 0, dy = 0) => {
+      G.frame++; render();
+      return ctx.getImageData((cv.width >> 1) - 8 - dx, (cv.height >> 1) - 8 - dy, 16, 16).data;
+    };
+    const diff = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0);
+    try {
+      Object.assign(G, { clock: 720, rain: 0, wet: 0, shx: 0, shy: 0 });
+      Object.assign(G.cam, { x: (sea % W.TW + 0.5) * TILE, y: (Math.floor(sea / W.TW) + 0.5) * TILE, zoom: 1 / G.dpr });
+      setPaperGrain('off'); const off = sample();
+      setPaperGrain('light'); const light = diff(off, sample());
+      setPaperGrain('full'); const full = sample();
+      if (light === 0 || diff(off, full) <= light) throw new Error('Paper grain strength');
+      G.cam.x += 37; G.cam.y += 23;
+      if (diff(full, sample(37, 23)) > light / 8) throw new Error('Paper grain moved across the ground');
+    } finally {
+      setPaperGrain('full'); Object.assign(G.cam, camera); Object.assign(G, { clock, rain, wet, shx, shy });
+      closePanel();
+    }
+    return 'Off, Light and Full apply and save. Grain follows the ground.'`));
   // faces: one for every contact on the Districts tab, and each of them has been painted
   check('faces', await ev(`h.openPanel('status', null, 'city'); const cs = [...document.querySelectorAll('#panel .body canvas.face')], inked = cs.filter(c => c.width > 10 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0).length; document.querySelector('#panel .x').click(); if (cs.length !== W.districts.length || inked !== cs.length) throw new Error('faces ' + cs.length + ' painted ' + inked); return { faces: cs.length, looks: new Set(W.districts.map(d => JSON.stringify(contactLook(d)))).size }`));
   // the card a job opens with: taking a job from a panel shows it, the game waits, and a key sends it away

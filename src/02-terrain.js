@@ -12,8 +12,8 @@ const WORLD_W = 640, WORLD_H = 448;   // tiles
 // mn/mx: block size limits between road centrelines. lot*: building lot limits.
 const DTYPES = {
   downtown:    { label: 'Downtown',    mn: 11, mx: 21, lotMin: 4, lotMax: 8,  alley: 0.35, kinds: [['bldg', 0.78], ['plaza', 0.12], ['park', 0.10]], peds: 1.4, cars: 1.3, tint: '#7da2c4' },
-  residential: { label: 'Residential', mn: 10, mx: 19, lotMin: 3, lotMax: 4,  alley: 0,    kinds: [['bldg', 0.76], ['park', 0.18], ['lot', 0.06]],   peds: 0.8, cars: 0.8, tint: '#d9805a' },
-  industrial:  { label: 'Industrial',  mn: 14, mx: 27, lotMin: 5, lotMax: 11, alley: 0.5,  kinds: [['bldg', 0.62], ['yard', 0.26], ['lot', 0.12]],   peds: 0.5, cars: 0.9, tint: '#a5947f' },
+  residential: { label: 'Residential', mn: 10, mx: 19, lotMin: 3, lotMax: 4,  alley: 0,    kinds: [['bldg', 0.76], ['park', 0.18], ['lot', 0.06]],   peds: 0.8, cars: 0.8, tint: '#d3ba7d' },
+  industrial:  { label: 'Industrial',  mn: 14, mx: 27, lotMin: 5, lotMax: 11, alley: 0.5,  kinds: [['bldg', 0.62], ['yard', 0.26], ['lot', 0.12]],   peds: 0.5, cars: 0.9, tint: '#b8af98' },
   commercial:  { label: 'Commercial',  mn: 11, mx: 21, lotMin: 4, lotMax: 7,  alley: 0.3,  kinds: [['bldg', 0.64], ['lot', 0.24], ['park', 0.12]],   peds: 1.2, cars: 1.2, tint: '#e3a84f' },
   oldtown:     { label: 'Old town',    mn: 9,  mx: 17, lotMin: 3, lotMax: 5,  alley: 0.25, kinds: [['bldg', 0.78], ['plaza', 0.14], ['park', 0.08]], peds: 1.1, cars: 0.7, tint: '#c85f45' },
 };
@@ -59,14 +59,14 @@ const DKIND = {
 };
 const GANG_COLORS = ['#c2385a', '#7a4fd0', '#d97a1e', '#2a9d8f', '#3b6fd4', '#8a8d21', '#b0452c', '#4f9a3a', '#c24fa6', '#3a8fb0', '#a98a2a', '#6a6fd8'];
 const ROOF = {
-  tower: ['#9fc0d4', '#f1dcb9', '#a6cdbd', '#ebbba8', '#cbc5df', '#f4e9d2'],
-  house: ['#dc6a41', '#eaaa4e', '#82abbc', '#cb573f', '#a2bc8c', '#e28c5c'],
-  warehouse: ['#cb8c6c', '#91b7a5', '#9fb2c6', '#dacdaa', '#bba99c'],
-  container: ['#e2574c', '#3f8fc4', '#f0a03c', '#4fae8a', '#f6efe0', '#9a6fc0'],
-  shop: ['#f8ead0', '#f5c6b1', '#c1e5d2', '#bedbf0', '#f7db7a', '#ebbace'],
-  oldtown: ['#dc6a41', '#e28c52', '#cb573f', '#e5a263', '#bb654e'],
-  barn: ['#cb4c3c', '#ba5c3e', '#d26c4a'],
-  hangar: ['#abbac8', '#c4cabf', '#9aaaba'],
+  tower: ['#3178b7', '#edb547', '#38928b', '#e4763d', '#536da8', '#f2edd3'],
+  house: ['#e54a36', '#f6ab26', '#1a84bd', '#f2edd3', '#3562b8', '#e4763d'],
+  warehouse: ['#ca6543', '#47998a', '#54799a', '#e1c789', '#8e9da5'],
+  container: ['#e54a36', '#1a84bd', '#f6ab26', '#399355', '#f2edd3', '#536da8'],
+  shop: ['#f2edd3', '#e54a36', '#38928b', '#1a84bd', '#f6ab26', '#e4763d'],
+  oldtown: ['#e54a36', '#e4763d', '#f6ab26', '#f2edd3', '#3562b8'],
+  barn: ['#ba4635', '#d99243', '#377193'],
+  hangar: ['#719bb3', '#dfcda0', '#4d8b8b'],
 };
 
 let W = null;   // the current world

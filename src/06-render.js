@@ -3,37 +3,77 @@
 // Drawing, part 1: what is cached. Ground chunks (terrain, city streets and
 // the curved country roads), roof images, sprites, icons, the overview map.
 // ---------------------------------------------------------------------------
-// The look: an illustrated road atlas of a sunny coast. Roads are pale, sun-bleached concrete, the ground is
-// pastel, and every solid thing (cars, roofs, trees) carries the same dark ink line.
-const INK = '#2a2740';
-const FONT = '"Outfit", "Avenir Next", "Segoe UI", system-ui, sans-serif';
+// Cut paper in the Block Harbor palette: cobalt water, slate roads and ochre card at the edges.
+const INK = '#1e3549';
+const ROUTE = '#ffdc56';
+const RAMP_INK = '#f58a53';
+const FONT = 'system-ui, "Segoe UI", sans-serif';
 const COL = {
-  water: '#48bcb4', deep: '#2189a3', wave: '#a6ece0', foam: '#f6fcf3', sand: '#f3e0ad', grass: '#b6cb82', park: '#a2c47c', yard: '#c3d691',
-  forest: '#84b47c', dirt: '#d8ba8e', rock: '#a79eac', tarmac: '#8d8a97',
-  road: '#ece4d1', road2: '#e3dac5', walk: '#dcab8d', seam: '#cf9b7c', curb: '#8a6c64', plaza: '#eecba6', alley: '#cdc1b2',
-  lot: '#cbc4b8', dock: '#bb8c5e', bridge: '#e2d8c2', rail: '#6f6570', yellow: '#e2703a', white: '#fffaf0', shoulder: '#b8a288', track: '#d4b285',
-  mark: '#a89d8e', zebra: '#918894', ledge: '#7f8a96',
+  water: '#36a1d1', deep: '#18539b', wave: '#83bdef', foam: '#82c6e7', shore: '#f3d37e',
+  sand: '#e9bd57', grass: '#78a44b', park: '#75a24a', yard: '#87a753', forest: '#548548', dirt: '#b88e56', rock: '#929f9d', tarmac: '#455365',
+  road: '#354553', walk: '#daad5e', curb: '#9f7446', plaza: '#dfb36c', alley: '#af9568', foundation: '#6c8954',
+  lot: '#bca678', dock: '#edb745', bridge: '#4a5a65', rail: '#624c36', yellow: '#edbd49', white: '#f4ecd8',
+  shoulder: '#8c845d', track: '#ba985d', mark: '#bfc9c7', zebra: '#3f505c', ledge: '#63838d',
 };
 // Saltmere light, in the colours of Brinelight's title picture: a whitewashed tower streaked with rust, a lantern
 // room and dome of dark iron, the keeper's cottage under a rust-brown roof, and Bosun, the gold of lantern light.
 const SALT = { wall: '#e8ddc3', rust: '#b0703e', iron: '#30454a', dome: '#263a3f', glass: '#ffe39a', plinth: '#857e86', step: '#9a94a3', dog: '#dca54c', dogDark: '#b47f32', dogLight: '#f0c67a', buoy: '#c4552f', bronze: '#b8913f' };
-const CROPS = ['#e7ca66', '#b8a2dd', '#9ec26e', '#f2d055', '#c4c78c', '#eaa696'];   // wheat, lavender, vines, sunflowers, olives, poppies
+const CROPS = ['#e7bf46', '#ad8bbb', '#76a34c', '#f2cd3d', '#a9ae53', '#df6f52'];   // wheat, lavender, vines, sunflowers, olives, poppies
 const POI = {
-  contact:   { c: '#ffc93c', ink: '#2a2740', label: 'Jobs' },
-  phone:     { c: '#ffc93c', ink: '#2a2740', label: 'Payphone gig' },
-  race:      { c: '#fff8ea', ink: '#2a2740', label: 'Race meet' },
-  event:     { c: '#fff8ea', ink: '#2a2740', label: 'Landmark event' },
-  hardware:  { c: '#0f8b8d', ink: '#ffffff', label: 'Hardware' },
-  garage:    { c: '#0f8b8d', ink: '#ffffff', label: 'Paint & Plates' },
-  modshop:   { c: '#0f8b8d', ink: '#ffffff', label: 'Speed shop' },
-  dealer:    { c: '#0f8b8d', ink: '#ffffff', label: 'Car dealer' },
-  clinic:    { c: '#0f8b8d', ink: '#ffffff', label: 'Clinic' },
-  chop:      { c: '#0f8b8d', ink: '#ffffff', label: 'Chop shop' },
-  motel:     { c: '#3d9a5f', ink: '#ffffff', label: 'Motel' },
-  precinct:  { c: '#3b3a5c', ink: '#ffffff', label: 'Precinct' },
-  safehouse: { c: '#3d9a5f', ink: '#ffffff', label: 'Safehouse' },
-  hq:        { c: '#e2463f', ink: '#ffffff', label: 'Rival HQ' },
+  contact:   { c: ROUTE, ink: INK, label: 'Jobs' },
+  phone:     { c: ROUTE, ink: INK, label: 'Payphone gig' },
+  race:      { c: COL.white, ink: INK, label: 'Race meet' },
+  event:     { c: COL.white, ink: INK, label: 'Landmark event' },
+  hardware:  { c: '#2372a6', ink: '#fff', label: 'Hardware' },
+  garage:    { c: '#2372a6', ink: '#fff', label: 'Paint & Plates' },
+  modshop:   { c: '#2372a6', ink: '#fff', label: 'Speed shop' },
+  dealer:    { c: '#2372a6', ink: '#fff', label: 'Car dealer' },
+  clinic:    { c: '#2372a6', ink: '#fff', label: 'Clinic' },
+  chop:      { c: '#2372a6', ink: '#fff', label: 'Chop shop' },
+  motel:     { c: '#347249', ink: '#fff', label: 'Motel' },
+  precinct:  { c: '#173a78', ink: '#fff', label: 'Precinct' },
+  safehouse: { c: '#347249', ink: '#fff', label: 'Safehouse' },
+  hq:        { c: '#bf4031', ink: '#fff', label: 'Rival HQ' },
 };
+
+function paperPoly(c, col, ...pts) {
+  c.beginPath(); c.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+  c.closePath(); c.fillStyle = col; c.fill();
+}
+
+// One repeatable tile for the paper surface of the county.
+function makePaperGrain() {
+  const tile = document.createElement('canvas'), size = 379, R = makeRng(10134);
+  tile.width = tile.height = size;
+  const c = tile.getContext('2d'), pixels = c.createImageData(size, size), d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = d[i + 1] = d[i + 2] = R() > 0.5 ? 255 : 0;
+    d[i + 3] = 3 + R() * 18;
+  }
+  c.putImageData(pixels, 0, 0);
+  for (let i = 0; i < 1900; i++) {
+    const x = R() * size, y = R() * size;
+    c.strokeStyle = i % 7 ? '#fff1be3b' : '#3d393145'; c.lineWidth = 0.42 + R() * 0.75;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 1 + R() * 4, y - R() * 1.9); c.stroke();
+  }
+  return tile;
+}
+
+const PAPER_GRAIN = { off: 0, light: 0.45, full: 1 };
+let paperGrainPattern;
+function setPaperGrain(level) {
+  S.grain = typeof level === 'string' && Object.hasOwn(PAPER_GRAIN, level) ? level : 'full';
+}
+function drawPaperGrain(c, x, y, w, h) {
+  const alpha = PAPER_GRAIN[S.grain];
+  if (!alpha) return;
+  paperGrainPattern ??= c.createPattern(makePaperGrain(), 'repeat');
+  c.fillStyle = paperGrainPattern;
+  c.globalAlpha = alpha;
+  c.fillRect(x, y, w, h);
+  c.globalAlpha = 1;
+}
 
 const chunkCache = new Map();
 function clearChunks() { chunkCache.clear(); roofCache.clear(); roofPx = 0; }
@@ -71,6 +111,39 @@ function edgeMarks(e) {
   return pts;
 }
 
+const WATER_PAPER = [COL.water, '#287cc2', '#1d68b1', COL.deep];
+const waterBand = depth => clamp((depth - 1) >> 1, 0, WATER_PAPER.length - 1);
+const WATER_SIDES = [
+  [-1, 0, 0, 0, Math.PI / 2, -1], [1, 0, TILE, 0, Math.PI / 2, 1],
+  [0, -1, 0, 0, 0, 1], [0, 1, 0, TILE, 0, -1],
+];
+function drawWaterTile(c, tx, ty, x, y, h, depth) {
+  const band = waterBand(depth);
+  c.fillStyle = WATER_PAPER[band]; c.fillRect(x, y, TILE, TILE);
+  for (const [dx, dy, ox, oy, a, flip] of WATER_SIDES) {
+    const nx = tx + dx, ny = ty + dy, t = W.tile(nx, ny);
+    if (t === T.BRIDGE || t === T.DOCK) continue;
+    const shore = t !== T.WATER, near = waterBand(nx < 0 || nx >= W.TW ? 9 : W.wdep[ny * W.TW + nx] || 9);
+    if (!shore && near >= band) continue;
+    c.save(); c.translate(x + ox, y + oy); c.rotate(a); c.scale(1, flip);
+    const cut = (h >>> 20) % 4;
+    if (shore) {
+      paperPoly(c, '#20484651', 0, 0, TILE, 0, TILE, 8, 31, 8 + cut, 18, 12, 8, 8 + cut, 0, 8);
+      paperPoly(c, t === T.ROCK || t === T.LEDGE ? '#b9bb9e' : COL.shore, 0, 0, TILE, 0, TILE, 4, 29, 3 + cut, 23, 2, 12, 4 + cut, 0, 4);
+    } else {
+      paperPoly(c, '#1734472b', 0, 0, TILE, 0, TILE, 5, 28, 4 + cut, 18, 6, 7, 3 + cut, 0, 5);
+      paperPoly(c, WATER_PAPER[near], 0, 0, TILE, 0, TILE, 2, 27, 1 + cut, 17, 3, 7, cut, 0, 2);
+    }
+    c.restore();
+  }
+  if (depth > 1 && h % 5 === 0) {
+    const u = x + 6 + (h >>> 12) % 14, v = y + 7 + (h >>> 19) % 24;
+    paperPoly(c, COL.wave + '85', u - 6, v + 2, u + 1, v - 1, u + 11, v - 3, u + 20, v - 3.5, u + 15, v - 1, u + 6, v + 1);
+    if (h & 1) paperPoly(c, COL.foam + '69', u + 2, v + 7, u + 9, v + 4, u + 20, v + 3, u + 18, v + 5);
+  }
+}
+
+const DOCK_PAPER = [shade(COL.dock, 0.04), shade(COL.dock, 0.12), shade(COL.dock, -0.04)];
 function drawChunk(c, cx, cy) {
   const x0 = cx * CH, y0 = cy * CH;
   c.translate(-x0 * TILE, -y0 * TILE);
@@ -79,24 +152,16 @@ function drawChunk(c, cx, cy) {
     const t = W.tile(tx, ty), h = thash(tx, ty), px = tx * TILE, py = ty * TILE, inb = tx >= 0 && ty >= 0 && tx < W.TW && ty < W.TH, a = inb ? W.auxAt(tx, ty) : 0;
     switch (t) {
       case T.WATER: {
-        const dp = inb ? W.wdep[ty * W.TW + tx] : 9;
-        c.fillStyle = mixHex(COL.water, COL.deep, clamp((dp - 1.5 + ((h >>> 7) % 100) / 100) / 6, 0, 1)); c.fillRect(px, py, TILE, TILE);
-        c.strokeStyle = COL.wave; c.lineWidth = 1.5; c.globalAlpha = dp > 4 ? 0.3 : 0.55;
-        if (h % 3 === 0) { const wx = px + 4 + (h >>> 4) % 18, wy = py + 6 + (h >>> 9) % 28; c.beginPath(); c.moveTo(wx, wy); c.quadraticCurveTo(wx + 5, wy - 3, wx + 10, wy); c.quadraticCurveTo(wx + 15, wy + 3, wx + 20, wy); c.stroke(); }
-        c.globalAlpha = 1;
-        if (dp <= 1) {
-          c.fillStyle = COL.foam;
-          const land = q => q !== T.WATER && q !== T.BRIDGE && q !== T.DOCK;
-          if (land(W.tile(tx - 1, ty))) c.fillRect(px, py, 4, TILE); if (land(W.tile(tx + 1, ty))) c.fillRect(px + TILE - 4, py, 4, TILE);
-          if (land(W.tile(tx, ty - 1))) c.fillRect(px, py, TILE, 4); if (land(W.tile(tx, ty + 1))) c.fillRect(px, py + TILE - 4, TILE, 4);
-        }
+        drawWaterTile(c, tx, ty, px, py, h, inb ? W.wdep[ty * W.TW + tx] : 9);
         break;
       }
       case T.SAND: case T.GRASS: case T.PARK: case T.YARD: case T.FOREST: case T.DIRT: {
         const base = t === T.SAND ? COL.sand : t === T.GRASS ? COL.grass : t === T.PARK ? COL.park : t === T.YARD ? COL.yard : t === T.FOREST ? COL.forest : COL.dirt;
         c.fillStyle = base; c.fillRect(px, py, TILE, TILE);
-        for (let i = 0; i < 4; i++) { const hh = thash(tx * 7 + i, ty * 13 + i); c.fillStyle = shade(base, i % 2 ? 0.1 : -0.09); c.fillRect(px + hh % 36, py + (hh >>> 8) % 36, 3 + (hh >>> 16) % 3, 2); }
-        if (t === T.DIRT && h % 9 === 0) { c.fillStyle = '#8f8676'; c.beginPath(); c.arc(px + 8 + (h >>> 6) % 24, py + 8 + (h >>> 12) % 24, 2 + (h >>> 18) % 3, 0, TAU); c.fill(); }
+        if (h % 4 === 0 && t !== T.SAND) {
+          const x = px + 5 + h % 24, y = py + 4 + (h >>> 7) % 28;
+          paperPoly(c, shade(base, -0.11), x, y + 3, x + 1, y - 2, x + 3, y + 3, x + 7, y, x + 5, y + 4);
+        }
         break;
       }
       case T.FIELD: {
@@ -120,7 +185,6 @@ function drawChunk(c, cx, cy) {
       }
       case T.ROAD: case T.XWALK: case T.BRIDGE: {
         c.fillStyle = t === T.BRIDGE ? COL.bridge : t === T.XWALK ? COL.zebra : COL.road; c.fillRect(px, py, TILE, TILE);
-        if (h % 7 === 0 && t !== T.XWALK) { c.fillStyle = COL.road2; c.fillRect(px + (h >>> 5) % 20, py + (h >>> 11) % 20, 12 + (h >>> 15) % 10, 10 + (h >>> 19) % 8); }
         if (t === T.XWALK) { c.fillStyle = COL.white; c.globalAlpha = 0.95; for (let i = 0; i < 4; i++) { if (a === 0) c.fillRect(px + 7, py + 3 + i * 10, TILE - 14, 5); else c.fillRect(px + 3 + i * 10, py + 7, 5, TILE - 14); } c.globalAlpha = 1; }
         if (t === T.BRIDGE && !(inb && W.rmap[ty * W.TW + tx])) {
           c.fillStyle = COL.rail;
@@ -142,8 +206,8 @@ function drawChunk(c, cx, cy) {
       }
       case T.WALK: {
         c.fillStyle = COL.walk; c.fillRect(px, py, TILE, TILE);
-        c.fillStyle = COL.seam; c.fillRect(px, py, TILE, 1); c.fillRect(px, py, 1, TILE); c.fillRect(px + 20, py, 1, TILE); c.fillRect(px, py + 20, TILE, 1);
-        c.fillStyle = COL.curb;
+        if (h % 6 === 0) paperPoly(c, '#f4c985', px + 10, py + 24, px + 17, py + 23, px + 16, py + 27, px + 10, py + 27);
+        c.fillStyle = COL.curb + 'a1';
         if (roadish(W.tile(tx - 1, ty))) c.fillRect(px, py, 3, TILE); if (roadish(W.tile(tx + 1, ty))) c.fillRect(px + TILE - 3, py, 3, TILE);
         if (roadish(W.tile(tx, ty - 1))) c.fillRect(px, py, TILE, 3); if (roadish(W.tile(tx, ty + 1))) c.fillRect(px, py + TILE - 3, TILE, 3);
         if (W.tile(tx - 1, ty) === T.WATER || W.tile(tx + 1, ty) === T.WATER) { c.fillStyle = COL.rail; c.fillRect(W.tile(tx - 1, ty) === T.WATER ? px : px + TILE - 4, py, 4, TILE); }
@@ -157,7 +221,9 @@ function drawChunk(c, cx, cy) {
       }
       case T.DOCK: {
         c.fillStyle = COL.dock; c.fillRect(px, py, TILE, TILE);
-        c.fillStyle = shade(COL.dock, -0.18); for (let i = 0; i < TILE; i += 8) c.fillRect(px + i, py, 1, TILE);
+        c.fillStyle = '#ac8436'; c.fillRect(px, py + 36, TILE, 4);
+        c.fillStyle = '#f2cd7c'; c.fillRect(px, py, TILE, 2);
+        for (let i = 0; i < 5; i++) { c.fillStyle = DOCK_PAPER[(h >>> (i * 3)) % 3]; c.fillRect(px + i * 8 + 1, py + 2, 7, 34); }
         break;
       }
       case T.LEDGE: {   // wet rock: broken slabs, weed in the cracks, a shine of water on top
@@ -170,7 +236,7 @@ function drawChunk(c, cx, cy) {
         c.strokeStyle = '#ffffff'; c.globalAlpha = 0.35; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 8 + (h % 10), py + 10 + (h >>> 5) % 14); c.lineTo(px + 18 + (h % 10), py + 7 + (h >>> 5) % 14); c.stroke(); c.globalAlpha = 1;
         break;
       }
-      default: c.fillStyle = '#4a4560'; c.fillRect(px, py, TILE, TILE);   // the ground a building stands on
+      default: c.fillStyle = COL.foundation; c.fillRect(px, py, TILE, TILE);   // the ground a building stands on
     }
   }
   const ci = cy * W.CW + cx;
@@ -237,19 +303,19 @@ function drawChunk(c, cx, cy) {
   c.globalAlpha = 1;
   for (const p of W.cP[ci]) {   // fountains
     c.fillStyle = INK; c.beginPath(); c.arc(p.x, p.y, 18.5, 0, TAU); c.fill();
-    c.fillStyle = '#f6ecd8'; c.beginPath(); c.arc(p.x, p.y, 17, 0, TAU); c.fill();
-    c.fillStyle = '#48bcb4'; c.beginPath(); c.arc(p.x, p.y, 13, 0, TAU); c.fill();
+    c.fillStyle = COL.white; c.beginPath(); c.arc(p.x, p.y, 17, 0, TAU); c.fill();
+    c.fillStyle = COL.water; c.beginPath(); c.arc(p.x, p.y, 13, 0, TAU); c.fill();
     c.fillStyle = '#e9fbf6'; c.beginPath(); c.arc(p.x, p.y, 4, 0, TAU); c.fill();
   }
   for (const r of W.cR[ci]) {   // stunt ramps (the old lift bridge is drawn with the frame: drawOldBridge)
     if (r.bridge) continue;
     c.save(); c.translate(r.x, r.y); c.rotate(r.a);
-    c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-20, -27, 46, 60);
-    const g = c.createLinearGradient(-22, 0, 22, 0); g.addColorStop(0, '#8a6c64'); g.addColorStop(1, '#f1d7ae');
-    c.fillStyle = g; c.fillRect(-22, -30, 44, 60); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(-22, -30, 44, 60);
-    c.strokeStyle = '#e0349a'; c.lineWidth = 4;
+    c.fillStyle = '#17384364'; c.fillRect(-20, -27, 46, 60);
+    paperPoly(c, COL.white, -22, -30, 22, -29, 21, 30, -22, 29);
+    paperPoly(c, COL.road, -20, -27, 19, -26, 18, 27, -20, 26);
+    c.strokeStyle = RAMP_INK; c.lineWidth = 4;
     for (const o of [-10, 4]) { c.beginPath(); c.moveTo(o, -20); c.lineTo(o + 10, 0); c.lineTo(o, 20); c.stroke(); }
-    c.fillStyle = '#2a2740'; c.fillRect(19, -30, 3, 60);
+    c.fillStyle = COL.curb; c.fillRect(19, -29, 3, 58);
     c.restore();
   }
   const sm = W.saltmere;
@@ -326,14 +392,30 @@ function roofImage(b) {
   return cv;
 }
 const SIGN_TXT = { contact: 'JOBS', hardware: 'ARMS', garage: 'PAINT', clinic: 'CLINIC', chop: 'SALVAGE', precinct: 'POLICE', safehouse: 'HOME', modshop: 'SPEED', dealer: 'MOTORS', motel: 'MOTEL', race: 'RACE' };
+
+// Each side has a few small nicks. Use the same seed for the face and the backing.
+function cutRect(c, x, y, w, h, seed) {
+  const R = makeRng(seed), corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  c.beginPath(); c.moveTo(x, y);
+  for (let side = 0; side < 4; side++) {
+    const [x0, y0] = corners[side], [x1, y1] = corners[(side + 1) % 4], across = y0 === y1;
+    const n = Math.max(2, Math.ceil((across ? w : h) / 15));
+    for (let i = 1; i < n; i++) {
+      const t = i / n, d = (R() - 0.5) * 4.1;
+      c.lineTo(lerp(x0, x1, t) + (across ? 0 : d), lerp(y0, y1, t) + (across ? d : 0));
+    }
+    c.lineTo(x1, y1);
+  }
+  c.closePath();
+}
+
 function drawRoof(c, b) {
-  const R = makeRng(b.sd), g = b.style === 'container' ? 3 : 0;
-  const x = b.x * TILE + g, y = b.y * TILE + g, w = b.w * TILE - g * 2, h = b.h * TILE - g * 2, col = b.col;
-  const frame = (ix, iy, iw, ih, cc, lw) => { c.strokeStyle = cc; c.lineWidth = lw; c.strokeRect(ix + lw / 2, iy + lw / 2, iw - lw, ih - lw); };
-  const unit = () => { const ux = x + 10 + R() * Math.max(1, w - 34), uy = y + 10 + R() * Math.max(1, h - 30); c.fillStyle = '#9ba1a7'; c.fillRect(ux, uy, 14, 10); c.fillStyle = '#5a6068'; c.beginPath(); c.arc(ux + 7, uy + 5, 3.4, 0, TAU); c.fill(); };
+  const R = makeRng(b.sd), col = b.col;
+  let x = b.x * TILE, y = b.y * TILE, w = b.w * TILE, h = b.h * TILE;
+  const mx = x + w / 2, my = y + h / 2;
   if (b.style === 'light' && b.brine) {   // Saltmere light's lantern room from above: the gallery rail, the glass, the iron dome
-    const mx = x + w / 2, my = y + h / 2, r = w / 2;
-    c.fillStyle = INK; c.beginPath(); c.arc(mx, my, r - 2.5, 0, TAU); c.fill();
+    const r = w / 2;
+    c.fillStyle = SALT.wall; c.beginPath(); c.arc(mx, my, r - 2.5, 0, TAU); c.fill();
     c.fillStyle = SALT.iron; c.beginPath(); c.arc(mx, my, r - 4.5, 0, TAU); c.fill();
     c.strokeStyle = shade(SALT.iron, 0.35); c.lineWidth = 1.5; c.beginPath(); c.arc(mx, my, r - 7, 0, TAU); c.stroke();
     c.fillStyle = SALT.glass; c.beginPath(); c.arc(mx, my, r - 11, 0, TAU); c.fill();
@@ -347,99 +429,114 @@ function drawRoof(c, b) {
     return;
   }
   if (b.style === 'light') {   // lighthouse lantern, seen from above
-    const mx = x + w / 2, my = y + h / 2;
-    c.fillStyle = INK; c.beginPath(); c.arc(mx, my, w / 2 - 2.5, 0, TAU); c.fill();
-    c.fillStyle = '#e2463f'; c.beginPath(); c.arc(mx, my, w / 2 - 4, 0, TAU); c.fill();
-    c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(mx, my, w / 2 - 14, 0, TAU); c.fill();
+    c.fillStyle = shade('#e54a36', -0.3); c.beginPath(); c.arc(mx + 1, my + 2, w / 2 - 2.5, 0, TAU); c.fill();
+    c.fillStyle = COL.white; c.beginPath(); c.arc(mx, my, w / 2 - 2.5, 0, TAU); c.fill();
+    c.fillStyle = '#e54a36'; c.beginPath(); c.arc(mx, my, w / 2 - 4, 0, TAU); c.fill();
+    c.fillStyle = COL.white; c.beginPath(); c.arc(mx - 1, my - 1, w / 2 - 14, 0, TAU); c.fill();
     c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(mx, my, 9, 0, TAU); c.fill();
     return;
   }
-  c.fillStyle = col; c.fillRect(x, y, w, h);
+  const angle = (b.sd % 7 - 3) * 0.006, inset = Math.max(4, Math.max(w, h) * Math.abs(angle) / 2 + 3);
+  x += inset; y += inset; w -= inset * 2; h -= inset * 2;
+  c.save(); c.translate(mx, my); c.rotate(angle); c.translate(-mx, -my);
+  cutRect(c, x + 2.7, y + 3.4, w, h, b.sd); c.fillStyle = '#173843a3'; c.fill();
+  cutRect(c, x, y, w, h, b.sd); c.fillStyle = COL.white; c.fill();
+  x += 1.2; y += 0.8; w -= 3.7; h -= 3.4;
+  cutRect(c, x, y, w, h, b.sd); c.fillStyle = col; c.fill();
+  c.save(); c.clip();
+  const frame = (ix, iy, iw, ih, cc, lw) => { c.strokeStyle = cc; c.lineWidth = lw; c.strokeRect(ix + lw / 2, iy + lw / 2, iw - lw, ih - lw); };
+  const unit = () => {
+    const ux = x + 10 + R() * Math.max(1, w - 34), uy = y + 10 + R() * Math.max(1, h - 30);
+    c.fillStyle = '#17384364'; c.fillRect(ux + 2, uy + 2, 14, 10);
+    c.fillStyle = COL.white; c.fillRect(ux, uy, 14, 10); c.fillStyle = '#7d949b'; c.fillRect(ux + 4, uy + 2, 6, 6);
+  };
+  const horiz = w >= h;
   switch (b.style) {
     case 'tower': {
-      frame(x, y, w, h, shade(col, -0.28), 4);
-      c.fillStyle = shade(col, 0.1); c.fillRect(x + 4, y + 4, w - 8, 3); c.fillRect(x + 4, y + 4, 3, h - 8);
-      if (Math.min(w, h) >= 190) { const k = 26; c.fillStyle = shade(col, 0.16); c.fillRect(x + k, y + k, w - k * 2, h - k * 2); frame(x + k, y + k, w - k * 2, h - k * 2, shade(col, -0.2), 3); }
+      const k = Math.min(7, w * 0.13, h * 0.13);
+      c.fillStyle = shade(col, -0.15); c.fillRect(x + k, y + k, w - k * 2, h - k * 2);
+      c.fillStyle = shade(col, 0.25); c.fillRect(x + k, y + k, w - k * 2, 2);
+      if (Math.min(w, h) >= 190) {
+        cutRect(c, x + 28, y + 29, w - 52, h - 52, b.sd); c.fillStyle = '#17384364'; c.fill();
+        cutRect(c, x + 26, y + 26, w - 52, h - 52, b.sd); c.fillStyle = shade(col, 0.19); c.fill();
+      }
       const n = 1 + Math.floor(w * h / 26000); for (let i = 0; i < n; i++) unit();
       if (Math.min(w, h) >= 230 && R.chance(0.5)) { const hx = x + w / 2, hy = y + h / 2; c.strokeStyle = '#e8e4d6'; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy, 26, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(hx - 9, hy - 12); c.lineTo(hx - 9, hy + 12); c.moveTo(hx + 9, hy - 12); c.lineTo(hx + 9, hy + 12); c.moveTo(hx - 9, hy); c.lineTo(hx + 9, hy); c.stroke(); }
       else if (R.chance(0.6)) { c.fillStyle = '#9fc4d6'; c.fillRect(x + w * 0.25, y + h * 0.3, Math.min(40, w * 0.3), Math.min(22, h * 0.2)); }
       break;
     }
-    case 'house': case 'barn': {
-      const horiz = w >= h;
-      c.fillStyle = shade(col, 0.14); if (horiz) c.fillRect(x, y, w, h / 2); else c.fillRect(x, y, w / 2, h);
-      c.fillStyle = shade(col, -0.14); if (horiz) c.fillRect(x, y + h / 2, w, h / 2); else c.fillRect(x + w / 2, y, w / 2, h);
-      c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 1; c.beginPath();
-      if (horiz) for (let i = 6; i < h; i += 6) { c.moveTo(x, y + i); c.lineTo(x + w, y + i); } else for (let i = 6; i < w; i += 6) { c.moveTo(x + i, y); c.lineTo(x + i, y + h); }
-      c.stroke();
-      c.fillStyle = shade(col, -0.4); if (horiz) c.fillRect(x, y + h / 2 - 1, w, 2); else c.fillRect(x + w / 2 - 1, y, 2, h);
-      if (b.style === 'house') { c.fillStyle = '#6a5a52'; c.fillRect(x + w * 0.2, y + h * 0.2, 8, 8); }
-      else { c.strokeStyle = '#efe6d0'; c.lineWidth = 3; c.strokeRect(x + 5, y + 5, w - 10, h - 10); }
-      frame(x, y, w, h, shade(col, -0.35), 2);
+    case 'house': case 'barn': case 'oldtown': {
+      const parts = b.style === 'oldtown' ? Math.max(1, Math.round((horiz ? w : h) / 70)) : 1;
+      for (let i = 0; i < parts; i++) {
+        const rw = horiz ? w / parts : w, rh = horiz ? h : h / parts;
+        const rx = x + (horiz ? i * rw : 0), ry = y + (horiz ? 0 : i * rh);
+        const tone = i ? ROOF.oldtown[(b.sd + i * 7) % ROOF.oldtown.length] : col;
+        c.fillStyle = tone; c.fillRect(rx, ry, rw, rh);
+        c.fillStyle = shade(tone, -0.21);
+        if (horiz) c.fillRect(rx, ry + rh / 2, rw, rh / 2 + 2); else c.fillRect(rx + rw / 2, ry, rw / 2 + 2, rh);
+        c.fillStyle = shade(tone, 0.22);
+        if (horiz) c.fillRect(rx, ry + rh / 2 - 1.5, rw, 1.5); else c.fillRect(rx + rw / 2 - 1.5, ry, 1.5, rh);
+        if (i) { c.fillStyle = '#17384364'; c.fillRect(rx, ry, horiz ? 2 : rw, horiz ? rh : 2); }
+        if (b.style !== 'barn') {
+          const cx = rx + rw * 0.22, cy = ry + rh * 0.24;
+          c.fillStyle = '#59463959'; c.fillRect(cx, cy, 8, 7);
+          c.fillStyle = COL.white; c.fillRect(cx - 1, cy - 1, 7, 5);
+        }
+      }
+      if (b.style === 'barn') frame(x + 4, y + 4, w - 8, h - 8, COL.white, 2);
       break;
     }
     case 'warehouse': case 'hangar': {
-      const horiz = w >= h;
-      c.strokeStyle = 'rgba(0,0,0,.13)'; c.lineWidth = 1; c.beginPath();
-      if (horiz) for (let i = 8; i < w; i += 8) { c.moveTo(x + i, y); c.lineTo(x + i, y + h); } else for (let i = 8; i < h; i += 8) { c.moveTo(x, y + i); c.lineTo(x + w, y + i); }
-      c.stroke();
-      c.fillStyle = shade(col, 0.18); if (horiz) c.fillRect(x, y + h / 2 - 2, w, 4); else c.fillRect(x + w / 2 - 2, y, 4, h);
+      c.fillStyle = shade(col, -0.16);
+      if (horiz) c.fillRect(x, y + h / 2, w + 3, h / 2 + 3); else c.fillRect(x + w / 2, y, w / 2 + 3, h + 3);
+      c.fillStyle = shade(col, 0.25);
+      if (horiz) c.fillRect(x, y + h / 2 - 3, w, 3); else c.fillRect(x + w / 2 - 3, y, 3, h);
       const n = Math.max(1, Math.floor((horiz ? w : h) / 110));
-      c.fillStyle = '#b5d2dc';
-      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; if (horiz) { c.fillRect(x + w * t - 13, y + h * 0.25 - 5, 26, 10); c.fillRect(x + w * t - 13, y + h * 0.75 - 5, 26, 10); } else { c.fillRect(x + w * 0.25 - 5, y + h * t - 13, 10, 26); c.fillRect(x + w * 0.75 - 5, y + h * t - 13, 10, 26); } }
-      frame(x, y, w, h, shade(col, -0.32), 3);
+      for (let i = 0; i < n; i++) for (const f of [0.25, 0.75]) {
+        const t = (i + 0.5) / n, cx = x + w * (horiz ? t : f), cy = y + h * (horiz ? f : t);
+        const u = horiz ? 13 : 5, v = horiz ? 5 : 13;
+        paperPoly(c, '#17384364', cx - u + 2, cy - v + 2, cx + u + 2, cy - v + 2, cx + u + 1, cy + v + 2, cx - u + 2, cy + v + 1);
+        paperPoly(c, '#b8d7e3', cx - u, cy - v, cx + u, cy - v - 1, cx + u - 1, cy + v, cx - u, cy + v - 1);
+      }
       break;
     }
     case 'container': {
-      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1; c.beginPath();
-      for (let i = 5; i < w; i += 5) { c.moveTo(x + i, y + 2); c.lineTo(x + i, y + h - 2); }
-      c.stroke(); frame(x, y, w, h, shade(col, -0.4), 2);
+      c.fillStyle = shade(col, -0.18);
+      if (horiz) for (let i = 6; i < h; i += 7) c.fillRect(x, y + i, w, 2);
+      else for (let i = 6; i < w; i += 7) c.fillRect(x + i, y, 2, h);
       break;
     }
     case 'shop': {
-      frame(x, y, w, h, shade(col, -0.3), 4);
-      c.fillStyle = shade(col, -0.08); c.fillRect(x + 8, y + 8, w - 16, h - 16);
+      c.fillStyle = shade(col, -0.15); c.fillRect(x + 8, y + 8, w - 16, h - 16);
       const n = 1 + Math.floor(w * h / 30000); for (let i = 0; i < n; i++) unit();
-      const aw = ['#c0392b', '#1f7a6a', '#2e6fb5', '#c9832a'][b.sd % 4];
+      const aw = ['#c53c2b', '#277c62', '#1e5a9a', '#d99024'][b.sd % 4];
       for (let i = 0; i < (b.face % 2 ? h : w); i += 16) {
-        c.fillStyle = (i / 16) % 2 ? '#efeadd' : aw;
+        c.fillStyle = (i / 16) % 2 ? COL.white : aw;
         if (b.face === 0) c.fillRect(x + i, y, Math.min(16, w - i), 7); else if (b.face === 2) c.fillRect(x + i, y + h - 7, Math.min(16, w - i), 7);
         else if (b.face === 1) c.fillRect(x + w - 7, y + i, 7, Math.min(16, h - i)); else c.fillRect(x, y + i, 7, Math.min(16, h - i));
       }
       break;
     }
-    default: {   // old town: patchwork of tiled roofs
-      const horiz = w >= h, parts = Math.max(1, Math.round((horiz ? w : h) / 70));
-      for (let i = 0; i < parts; i++) {
-        const sc = shade(col, (R() - 0.5) * 0.3), a0 = i / parts, a1 = (i + 1) / parts;
-        const rx = horiz ? x + w * a0 : x, ry = horiz ? y : y + h * a0, rw = horiz ? w * (a1 - a0) : w, rh = horiz ? h : h * (a1 - a0);
-        c.fillStyle = sc; c.fillRect(rx, ry, rw, rh);
-        c.fillStyle = 'rgba(255,255,255,.1)'; if (horiz) c.fillRect(rx, ry, rw / 2, rh); else c.fillRect(rx, ry, rw, rh / 2);
-        c.fillStyle = 'rgba(0,0,0,.28)'; if (horiz) c.fillRect(rx + rw / 2 - 1, ry, 2, rh); else c.fillRect(rx, ry + rh / 2 - 1, rw, 2);
-        c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-      }
-      c.strokeStyle = 'rgba(0,0,0,.1)'; c.lineWidth = 1; c.beginPath();
-      for (let i = 4; i < (horiz ? h : w); i += 4) { if (horiz) { c.moveTo(x, y + i); c.lineTo(x + w, y + i); } else { c.moveTo(x + i, y); c.lineTo(x + i, y + h); } }
-      c.stroke();
-      if (Math.min(w, h) >= 150) { c.fillStyle = '#5d7a4c'; c.fillRect(x + w / 2 - 18, y + h / 2 - 18, 36, 36); frame(x + w / 2 - 18, y + h / 2 - 18, 36, 36, 'rgba(0,0,0,.35)', 2); }
-    }
   }
-  frame(x, y, w, h, INK, 2);
+  c.restore(); c.restore();
   if (b.poi && SIGN_TXT[b.poi] && Math.min(w, h) >= 60) {   // rooftop sign
     const p = POI[b.poi], txt = SIGN_TXT[b.poi];
     c.font = '700 13px ' + FONT;
-    const tw = c.measureText(txt).width + 14, sx = x + w / 2 - tw / 2, sy = y + h / 2 - 10;
-    c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(sx + 2, sy + 3, tw, 20);
-    c.fillStyle = p.c; c.fillRect(sx, sy, tw, 20); c.strokeStyle = p.ink; c.lineWidth = 1; c.strokeRect(sx + 2.5, sy + 2.5, tw - 5, 15);
-    c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, sy + 10.5);
+    const tw = Math.min(w - 4, c.measureText(txt).width + 14), sx = mx - tw / 2, sy = my - 10;
+    c.fillStyle = '#17384364'; c.fillRect(sx + 2, sy + 3, tw, 20);
+    c.fillStyle = p.c; c.fillRect(sx, sy, tw, 20);
+    c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, mx, sy + 10.5, tw - 8);
   }
 }
-const WALL = { tower: '#c6d6df', house: '#fbf0da', warehouse: '#d6c8b4', container: null, shop: '#f7e9d0', oldtown: '#f3d5ab', barn: '#c0563f', hangar: '#c5ced4', light: '#f6f0e2' };
+const WALL = { tower: '#b7cfd8', house: COL.white, warehouse: '#d3ba8e', shop: '#f1ddb6', oldtown: '#efd09b', barn: '#be6141', hangar: '#b8cacf' };
 
 // ---- sprites ---------------------------------------------------------------
 const SPR = 3;                       // sprite supersampling
 const sprCache = new Map();
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function paperBody(c, col, x, y, tail, nose) {
+  paperPoly(c, col, -x + tail, -y, x - nose, -y, x, -y * 0.6, x, y * 0.6, x - nose, y, -x + tail, y, -x, y * 0.71, -x, -y * 0.71);
+}
 function carSprite(type, color, wreck) {
   const key = type + color + (wreck ? 'w' : '');
   let cv = sprCache.get(key);
@@ -447,7 +544,7 @@ function carSprite(type, color, wreck) {
   const t = VTYPES[type], L = t.len, Wd = t.wid;
   cv = document.createElement('canvas'); cv.width = (L + 12) * SPR; cv.height = (Wd + 12) * SPR;
   const c = cv.getContext('2d'); c.scale(SPR, SPR); c.translate(L / 2 + 6, Wd / 2 + 6);
-  const glass = '#1c2733', hl = L / 2, hw = Wd / 2;
+  const glass = '#223f58', hl = L / 2, hw = Wd / 2;
   if (wreck) {
     c.fillStyle = '#211e1c'; rr(c, -hl, -hw, L, Wd, t.boat ? [3, hw, hw, 3] : 5); c.fill();
     c.fillStyle = '#3a332e'; rr(c, -hl * 0.4, -hw + 3, L * 0.5, Math.max(2, Wd - 6), 3); c.fill();
@@ -455,13 +552,14 @@ function carSprite(type, color, wreck) {
     sprCache.set(key, cv); return cv;
   }
   if (t.boat) {
-    const hull = () => { c.beginPath(); c.moveTo(-hl, -hw + 2); c.lineTo(hl * 0.35, -hw); c.quadraticCurveTo(hl * 0.9, -hw * 0.6, hl, 0); c.quadraticCurveTo(hl * 0.9, hw * 0.6, hl * 0.35, hw); c.lineTo(-hl, hw - 2); c.closePath(); };
-    c.fillStyle = INK; hull(); c.fill();
-    c.save(); c.scale(0.9, 0.84); c.fillStyle = color; hull(); c.fill(); c.restore();
+    const hull = col => paperPoly(c, col, -hl, -hw + 2, hl * 0.32, -hw, hl * 0.75, -hw * 0.63, hl, 0, hl * 0.75, hw * 0.63, hl * 0.32, hw, -hl, hw - 2);
+    hull(shade(color, -0.37));
+    c.save(); c.translate(-0.2, -0.45); c.scale(0.94, 0.86); hull(color); c.restore();
+    c.fillStyle = COL.white + '99'; c.fillRect(-hl * 0.87, -hw + 1.7, hl * 1.14, 0.9);
     if (type === 'jetski') { c.fillStyle = '#17181c'; rr(c, -hl * 0.6, -2.5, L * 0.5, 5, 2); c.fill(); c.fillStyle = '#e8e4d8'; c.fillRect(hl * 0.1, -4.5, 2, 9); }
     else if (type === 'skiff') { c.fillStyle = shade(color, -0.3); rr(c, -hl + 4, -hw + 3.5, L * 0.66, Wd - 7, 3); c.fill(); c.fillStyle = '#8a6a44'; c.fillRect(-hl * 0.4, -hw + 3.5, 3, Wd - 7); c.fillRect(hl * 0.1, -hw + 3.5, 3, Wd - 7); c.fillStyle = '#26282e'; c.fillRect(-hl - 1, -3, 5, 6); }
     else {
-      c.fillStyle = '#e9e4d6'; rr(c, -hl + 4, -hw + 3.5, L * 0.5, Wd - 7, 3); c.fill();
+      c.fillStyle = COL.white; c.fillRect(-hl + 4, -hw + 3.5, L * 0.5, Wd - 7);
       c.fillStyle = glass; c.beginPath(); c.moveTo(hl * 0.12, -hw + 3.5); c.lineTo(hl * 0.36, -hw + 5.5); c.lineTo(hl * 0.36, hw - 5.5); c.lineTo(hl * 0.12, hw - 3.5); c.closePath(); c.fill();
       c.fillStyle = '#26282e'; c.fillRect(-hl - 1, -hw + 4, 5, 4); c.fillRect(-hl - 1, hw - 8, 5, 4);
       if (type === 'pboat') { c.fillStyle = '#1f2a44'; c.fillRect(-hl + 6, -hw + 5, L * 0.3, Wd - 10); c.fillStyle = '#d8362b'; c.fillRect(-2, -5, 4, 4.5); c.fillStyle = '#2a57b0'; c.fillRect(-2, 0.5, 4, 4.5); }
@@ -515,14 +613,16 @@ function carSprite(type, color, wreck) {
   const wheels = (x0, x1, ww) => { c.fillStyle = '#17181c'; for (const x of [x0, x1]) { rr(c, x - 5, -hw - ww, 10, ww + 3, 1.5); c.fill(); rr(c, x - 5, hw - 3, 10, ww + 3, 1.5); c.fill(); } };
   if (type === 'buggy') wheels(-hl + 8, hl - 9, 3); else if (type === 'tractor') { wheels(hl - 9, hl - 9, 1.5); c.fillStyle = '#17181c'; rr(c, -hl + 2, -hw - 3, 16, 7, 2); c.fill(); rr(c, -hl + 2, hw - 4, 16, 7, 2); c.fill(); }
   const sleek = type === 'super' || t.ev;   // electric cars have no grille to square off the nose
-  c.fillStyle = INK; rr(c, -hl, -hw, L, Wd, sleek ? [t.ev ? 6 : 4, 10, 10, t.ev ? 6 : 4] : [4, 7, 7, 4]); c.fill();
-  c.fillStyle = color; rr(c, -hl + 1, -hw + 1, L - 2, Wd - 2, sleek ? [t.ev ? 5.5 : 3.5, 9.5, 9.5, t.ev ? 5.5 : 3.5] : [3.5, 6.5, 6.5, 3.5]); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.16)'; rr(c, -hl + 3, -hw + 2, L - 8, 3, 2); c.fill();
+  const tail = t.ev ? 4.5 : 2.4, nose = sleek ? 7 : 4;
+  paperBody(c, shade(color, -0.38), hl, hw, tail, nose);
+  c.save(); c.translate(-0.25, -0.45);
+  paperBody(c, color, hl - 1, hw - 0.85, tail, nose);
+  c.restore();
+  c.fillStyle = COL.white + '80'; c.fillRect(-hl + tail + 2, -hw + 1.3, L - tail - nose - 4, 1);
   const lights = () => { c.fillStyle = '#fff2b3'; c.fillRect(hl - 3, -hw + 2.5, 2.4, 4.5); c.fillRect(hl - 3, hw - 7, 2.4, 4.5); c.fillStyle = '#d8362b'; c.fillRect(-hl + 0.8, -hw + 2.5, 2, 4.5); c.fillRect(-hl + 0.8, hw - 7, 2, 4.5); };
   const cabin = (x0, x1, rear) => {
-    c.fillStyle = glass; rr(c, x0, -hw + 2.6, x1 - x0, Wd - 5.2, 3); c.fill();
-    c.fillStyle = shade(color, -0.14); rr(c, x0 + (rear ? 4.5 : 1), -hw + 4.2, x1 - x0 - (rear ? 10 : 6.5), Wd - 8.4, 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x1 - 4, -hw + 4.5, 1.2, Wd - 9);
+    paperPoly(c, glass, x0, -hw + 2.6, x1 - 1.5, -hw + 2.6, x1, hw - 2.6, x0 + 1, hw - 2.6);
+    c.fillStyle = shade(color, 0.24); c.fillRect(x0 + (rear ? 4 : 1), -hw + 4.2, Math.max(1.7, x1 - x0 - (rear ? 8.5 : 5.5)), Wd - 8.4);
   };
   if (type === 'truck') {
     c.fillStyle = '#26282e'; c.fillRect(hl * 0.36, -hw + 3, 4, Wd - 6);
@@ -587,9 +687,9 @@ function heliSprite() {
   heliCv = document.createElement('canvas'); heliCv.width = 110 * 2; heliCv.height = 50 * 2;
   const c = heliCv.getContext('2d'); c.scale(2, 2); c.translate(62, 25);
   c.fillStyle = '#141a2c'; c.fillRect(-58, -2.5, 46, 5); c.fillRect(-60, -9, 4, 18);
-  c.fillStyle = '#1f2a44'; c.beginPath(); c.ellipse(4, 0, 27, 13, 0, 0, TAU); c.fill();
-  c.fillStyle = '#eceff4'; c.beginPath(); c.ellipse(2, 0, 18, 10, 0, 0, TAU); c.fill();
-  c.fillStyle = '#1c2733'; c.beginPath(); c.ellipse(18, 0, 11, 9, 0, -1.2, 1.2); c.fill();
+  paperPoly(c, INK, -23, -5, -12, -12, 12, -13, 24, -10, 31, -3, 29, 6, 19, 12, -9, 11, -22, 6);
+  paperPoly(c, COL.white, -14, -5, -7, -9, 11, -10, 17, -8, 19, 6, 11, 8, -8, 8, -15, 4);
+  paperPoly(c, '#31608b', 14, -9, 23, -8, 28, -3, 26, 4, 17, 7);
   c.strokeStyle = '#0d1120'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-10, -15); c.lineTo(20, -15); c.moveTo(-10, 15); c.lineTo(20, 15); c.stroke();
   return heliCv;
 }
@@ -636,32 +736,33 @@ function coneTint(col) {
   coneTints.set(col, cv);
   return cv;
 }
-const treeCache = [];
+const treeCache = [], LEAF_PAPER = ['#33954c', '#48a045', '#31885b', '#299345', '#2b7c58', '#297b54', '#599d4a'];
 function treeSprite(k) {
   if (treeCache[k]) return treeCache[k];
   const cv = document.createElement('canvas'); cv.width = cv.height = 96;
-  const c = cv.getContext('2d'), R = makeRng(77 + k * 13);
+  const c = cv.getContext('2d'), R = makeRng(12043 + k * 373), col = LEAF_PAPER[k] || LEAF_PAPER[0], r = k === 6 ? 26 : 40;
+  const palm = k === 3, pine = k === 4 || k === 5;
+  const points = Array.from({ length: 14 }, (_, i) => {
+    const a = i / 14 * TAU, notch = i % 2 ? palm ? 0.46 : pine ? 0.65 : 1 : 1, d = r * notch * R.range(0.72, 1);
+    return [Math.cos(a) * d, Math.sin(a) * d];
+  });
+  const layer = (fill, s, x, y) => paperPoly(c, fill, ...points.flatMap(([px, py]) => [x + px * s, y + py * s]));
   c.translate(48, 48);
-  if (k === 3) {   // palm
-    c.strokeStyle = INK; c.lineWidth = 2.2; c.lineJoin = 'round';
-    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3; c.fillStyle = i % 2 ? '#5fb37c' : '#3f9a78'; c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, -4); c.quadraticCurveTo(26, -11, 43, 0); c.quadraticCurveTo(26, 9, 0, 4); c.closePath(); c.stroke(); c.fill(); c.restore(); }
-    c.fillStyle = '#8a6548'; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill();
-  } else if (k === 4 || k === 5) {   // pine: a dark star with lighter tiers
-    const base = k === 4 ? '#3f8f6c' : '#3a8478';
-    for (let tier = 0; tier < 3; tier++) {
-      const rad = 40 - tier * 13, n = 9;
-      c.fillStyle = shade(base, tier * 0.13 - 0.16); c.beginPath();
-      for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + tier * 0.4, r = i % 2 ? rad * 0.62 : rad; if (i) c.lineTo(Math.cos(a) * r, Math.sin(a) * r); else c.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-      c.closePath(); if (!tier) { c.strokeStyle = INK; c.lineWidth = 2.6; c.lineJoin = 'round'; c.stroke(); } c.fill();
+  layer('#31544785', 1, 4, 6);
+  layer(shade(col, -0.13), 1, 0, 0);
+  layer(shade(col, 0.21), 0.91, -1.8, -2);
+  if (pine) {
+    c.rotate(0.32); layer(col, 0.73, -2, -2);
+    c.rotate(-0.69); layer(shade(col, 0.14), 0.48, -3, -4);
+  } else if (palm) {
+    for (let i = 0; i < points.length; i += 2) {
+      const [x, y] = points[i];
+      paperPoly(c, shade(col, i % 4 ? -0.14 : 0.04), -y * 0.1, x * 0.1, x * 0.6 - y * 0.13, y * 0.6 + x * 0.13, x * 0.93, y * 0.93, x * 0.48 + y * 0.05, y * 0.48 - x * 0.05);
     }
-  } else if (k === 6) {   // scrub
-    for (let i = 0; i < 5; i++) { const a = R() * TAU, r = R() * 16; c.fillStyle = shade('#a9bb72', (R() - 0.5) * 0.24); c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, 16 + R() * 8, 0, TAU); c.fill(); }
+    c.fillStyle = '#aa8352'; c.fillRect(-3, -3, 6, 6);
   } else {
-    const base = ['#5aa567', '#73b765', '#4b9a74'][k];
-    c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 41.5, 0, TAU); c.fill();
-    c.fillStyle = shade(base, -0.2); c.beginPath(); c.arc(0, 0, 39.5, 0, TAU); c.fill();
-    for (let i = 0; i < 9; i++) { const a = R() * TAU, r = R() * 22; c.fillStyle = shade(base, (R() - 0.35) * 0.3); c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, 13 + R() * 9, 0, TAU); c.fill(); }
-    c.fillStyle = 'rgba(255,255,240,.2)'; c.beginPath(); c.arc(-10, -12, 13, 0, TAU); c.fill();
+    paperPoly(c, col, ...points.flatMap(([x, y], i) => [x * (i % 3 ? 0.72 : 0.52) - 2.3, y * 0.71 - 2]));
+    if (k !== 6) paperPoly(c, '#dfd48968', -r * 0.42, r * 0.28, -r * 0.17, r * 0.11, -r * 0.1, -r * 0.4, r * 0.02, r * 0.04, r * 0.34, -r * 0.24, r * 0.11, r * 0.09, -r * 0.33, r * 0.29);
   }
   treeCache[k] = cv;
   return cv;
@@ -699,13 +800,17 @@ const MAPS = 2;   // map pixels per tile
 function buildMap() {
   mapCv = document.createElement('canvas'); mapCv.width = W.TW * MAPS; mapCv.height = W.TH * MAPS;
   const c = mapCv.getContext('2d'), img = c.createImageData(mapCv.width, mapCv.height), d = img.data, hex = s => { const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const cols = { [T.WATER]: '#5cc4bc', [T.SAND]: '#f3e0ad', [T.GRASS]: '#bdd08c', [T.ROAD]: '#fffaf0', [T.WALK]: '#d9b6a0', [T.BLDG]: '#8a8794', [T.PLAZA]: '#eecba6', [T.PARK]: '#a2c47c', [T.XWALK]: '#fffaf0', [T.BRIDGE]: '#fffaf0', [T.DOCK]: '#bb8c5e', [T.YARD]: '#c3d691', [T.FOREST]: '#84b47c', [T.FIELD]: '#e3cd80', [T.DIRT]: '#d8ba8e', [T.ROCK]: '#a79eac', [T.TARMAC]: '#8d8a97', [T.LEDGE]: '#7f8a96' };
+  const cols = {
+    [T.WATER]: COL.water, [T.SAND]: COL.sand, [T.GRASS]: COL.grass, [T.ROAD]: '#455469', [T.WALK]: COL.walk, [T.BLDG]: '#d3ba7d',
+    [T.PLAZA]: COL.plaza, [T.PARK]: COL.park, [T.XWALK]: '#455469', [T.BRIDGE]: '#455469', [T.DOCK]: COL.dock, [T.YARD]: COL.yard,
+    [T.FOREST]: COL.forest, [T.FIELD]: CROPS[0], [T.DIRT]: COL.dirt, [T.ROCK]: COL.rock, [T.TARMAC]: COL.tarmac, [T.LEDGE]: COL.ledge,
+  };
   const rgb = {}; for (const k in cols) rgb[k] = hex(cols[k]);
-  const deep = hex('#2f9bb0');
+  const water = WATER_PAPER.map(hex), districtRgb = W.districts.map(d => hex(DTYPES[d.type].tint));
   for (let y = 0; y < W.TH; y++) for (let x = 0; x < W.TW; x++) {
     const i = y * W.TW + x, t = W.tiles[i];
-    let q = t === T.WATER && W.wdep[i] > 4 ? deep : rgb[t];
-    if (t === T.BLDG) { const b = W.dmap[i]; if (b >= 0) q = hex(DTYPES[W.districts[b].type].tint); }
+    let q = t === T.WATER ? water[waterBand(W.wdep[i])] : rgb[t];
+    if (t === T.BLDG && W.dmap[i] >= 0) q = districtRgb[W.dmap[i]];
     for (let a = 0; a < MAPS; a++) for (let b = 0; b < MAPS; b++) { const o = ((y * MAPS + a) * mapCv.width + x * MAPS + b) * 4; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; }
   }
   c.putImageData(img, 0, 0);
@@ -713,11 +818,11 @@ function buildMap() {
   c.lineJoin = 'round'; c.lineCap = 'round';
   for (const pass of [0, 1]) for (const e of W.edges) {
     if (!e.rural) continue;
-    c.strokeStyle = pass === 0 ? 'rgba(42,39,64,.7)' : e.kind === 'highway' ? '#ffc93c' : e.kind === 'road' ? '#fffaf0' : '#d4b285';
+    c.strokeStyle = pass === 0 ? e.kind === 'highway' ? COL.shoulder : INK + '68' : e.kind === 'dirt' ? COL.track : cols[T.ROAD];
     c.lineWidth = (e.kind === 'highway' ? 3.2 : e.kind === 'road' ? 2 : 1.2) + (pass === 0 ? 1.6 : 0);
     c.beginPath(); e.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke();
   }
-  for (const t of W.tracks) { c.strokeStyle = '#5b5670'; c.lineWidth = 3; c.beginPath(); t.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke(); }
+  for (const t of W.tracks) { c.strokeStyle = COL.tarmac; c.lineWidth = 3; c.beginPath(); t.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke(); }
   fogArt = null; fogCv = null;
 }
 
@@ -732,11 +837,11 @@ function buildFogArt() {
   fogArt = document.createElement('canvas'); fogArt.width = w; fogArt.height = h;
   const c = fogArt.getContext('2d');
   c.drawImage(mapCv, 0, 0);
-  c.fillStyle = 'rgba(247,236,215,.82)'; c.fillRect(0, 0, w, h);   // --paper-2
-  c.fillStyle = 'rgba(42,39,64,.4)'; c.beginPath();
+  c.fillStyle = '#e6f4f7ca'; c.fillRect(0, 0, w, h);   // a wash of the HUD's paper
+  c.fillStyle = INK + '58'; c.beginPath();
   for (let y = 1; y < W.TH - 1; y++) for (let x = 1; x < W.TW - 1; x++) { const i = y * W.TW + x; if (W.tiles[i] === T.WATER && !(wet(i - 1) && wet(i + 1) && wet(i - W.TW) && wet(i + W.TW))) c.rect(x * MAPS, y * MAPS, MAPS, MAPS); }
   c.fill();
-  c.strokeStyle = 'rgba(42,39,64,.3)'; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.strokeStyle = INK + '4d'; c.lineJoin = 'round'; c.lineCap = 'round';
   for (const e of W.edges) { if (!e.rural) continue; c.lineWidth = e.kind === 'highway' ? 1.6 : e.kind === 'road' ? 1 : 0.7; c.beginPath(); e.pts.forEach((p, i) => (i ? c.lineTo(p.x * k, p.y * k) : c.moveTo(p.x * k, p.y * k))); c.stroke(); }
 }
 // now: draw the cells cleared since the last call at once. Otherwise the fog is redrawn at most once a second.

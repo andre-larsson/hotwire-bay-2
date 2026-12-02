@@ -125,7 +125,7 @@ function drawDash(v, dt) {
   c.setTransform(dpr, 0, 0, dpr, R * dpr, R * dpr);
   if (eng) {
     const rpm = clamp(v.rpm, 0, 1);
-    c.lineCap = 'butt'; c.lineWidth = sm ? 4 : 5; c.strokeStyle = ev ? '#7fd4ff' : rpm > 0.9 ? '#ff5a4d' : '#ffc93c';
+    c.lineCap = 'butt'; c.lineWidth = sm ? 4 : 5; c.strokeStyle = ev ? '#7fd4ff' : rpm > 0.9 ? '#ff5a4d' : ROUTE;
     c.beginPath(); c.arc(0, 0, R - 7, DASH_A0, DASH_A0 + DASH_SW * rpm); c.stroke();
   }
   const a = DASH_A0 + DASH_SW * clamp(DASH.v / sc.max, 0, 1), ca = Math.cos(a), sa = Math.sin(a), tip = R - (sm ? 17 : 21);
@@ -151,30 +151,40 @@ function districtPath(c, d, X, Y) {
   if ((q = cut('bl'))) { at(q.x1, d.y1); at(q.x1, q.y0); at(d.x0, q.y0); } else at(d.x0, d.y1);
   c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
 }
+function drawMapRoute(c, X, Y, width) {
+  const pts = G.gps && G.gps.pts;
+  if (!pts || pts.length < 2) return;
+  c.save();
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+  pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y))));
+  c.strokeStyle = INK; c.lineWidth = width + 2.5; c.stroke();
+  c.strokeStyle = ROUTE; c.lineWidth = width; c.stroke();
+  c.restore();
+}
 function drawRadar() {
   const c = UI.radar, s = 300, R = s / 2, v = P.veh, mk2 = MAPS / TILE;
   UI.rz = lerp(UI.rz || 1900, v ? lerp(2100, 4200, clamp(Math.abs(v.speed) / 560, 0, 1)) : 1700, 0.05);
   const sc = s / UI.rz;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2f9bb0'; c.fillRect(0, 0, s, s);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = COL.deep; c.fillRect(0, 0, s, s);
   c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.drawImage(fogLayer(), 0, 0); c.restore();
   const X = x => R + (x - P.x) * sc, Y = y => R + (y - P.y) * sc;
-  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = 'rgba(255,201,60,.34)'; districtPath(c, d, X, Y); c.fill(); }
-  if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
+  for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = ROUTE + '57'; districtPath(c, d, X, Y); c.fill(); }
+  drawMapRoute(c, X, Y, 5);
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
   for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
-  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -4.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.restore(); }
+  for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); paperPoly(c, INK, 8, 0, -6, -7, -6, 7); paperPoly(c, RAMP_INK, 5, 0, -4, -4.5, -4, 4.5); c.restore(); }
   if (G.heat.level > 0) {
     const on = Math.floor(G.time * 5) % 2;
     for (const u of G.vehicles) if (u.npc && !u.wreck && isCop(u)) { c.fillStyle = on ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6, 0, TAU); c.fill(); }
     for (const p of G.peds) if (!p.dead && isLaw(p)) { c.fillStyle = on ? '#4d8dff' : '#ff3b30'; c.beginPath(); c.arc(X(p.x), Y(p.y), 4, 0, TAU); c.fill(); }
     if (G.heli) { const [hx, hy] = edge(G.heli.x, G.heli.y); c.strokeStyle = on ? '#ff3b30' : '#4d8dff'; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy, 8, 0, TAU); c.moveTo(hx - 11, hy); c.lineTo(hx + 11, hy); c.moveTo(hx, hy - 11); c.lineTo(hx, hy + 11); c.stroke(); }
   }
-  for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = '#2a2740'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
-  const blip = (x, y, col, r) => { const [bx, by] = edge(x, y); c.fillStyle = '#2a2740'; c.beginPath(); c.arc(bx, by, r + 3, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); };
+  for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = INK; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
+  const blip = (x, y, col, r) => { const [bx, by] = edge(x, y); c.fillStyle = INK; c.beginPath(); c.arc(bx, by, r + 3, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); };
   if (G.waypoint) blip(G.waypoint.x, G.waypoint.y, '#ffffff', 6);
-  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, m.k === 'target' ? '#e2332f' : m.k === 'pickup' ? '#f2a900' : '#e0349a', 7 + Math.sin(G.time * 6) * 1.5);
-  c.save(); c.translate(R, R); c.rotate(P.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(15, 0); c.lineTo(-11, -11); c.lineTo(-5, 0); c.lineTo(-11, 11); c.closePath(); c.fill();
+  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, jobMarkerColor(m.k), 7 + Math.sin(G.time * 6) * 1.5);
+  c.save(); c.translate(R, R); c.rotate(P.a); c.fillStyle = INK; c.beginPath(); c.moveTo(15, 0); c.lineTo(-11, -11); c.lineTo(-5, 0); c.lineTo(-11, 11); c.closePath(); c.fill();
   c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-7, -7); c.lineTo(-3, 0); c.lineTo(-7, 7); c.closePath(); c.fill(); c.restore();
 }
 
@@ -223,7 +233,7 @@ const row = (title, desc, btn) => '<div class="row"><div><h3>' + title + '</h3><
 const btn = (label, act, arg, off, cls) => '<button class="btn ' + (cls || '') + '" data-act="' + act + '" data-arg="' + (arg == null ? '' : arg) + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
 // A face in a panel: head and shoulders of a district's contact, cut from the portrait. mood follows trust.
 // Work that comes from no face (a payphone, the speedway, a landmark) shows its map sign instead.
-const FACE_BG = ['#ffc93c', '#9fd6c9', '#f5b8a6', '#b9d7f0', '#d8c6ee', '#cfe3a3'];
+const FACE_BG = [ROUTE, '#aad8c9', '#f3b298', '#b0d7ed', '#c9cee9', '#c6d99d'];
 const moodOf = d => (S.districts[d.id].owned ? 2 : Math.min(2, trust(d)));
 const face = (d, mood, cls) => '<canvas class="face' + (cls ? ' ' + cls : '') + '" data-face="' + d.id + '" data-mood="' + (mood == null ? moodOf(d) : mood) + '" style="background:' + FACE_BG[d.id % FACE_BG.length] + '" width="10" height="10" aria-hidden="true"></canvas>';
 // A setting: every choice as a button, the one in force pressed, so a click goes where it says instead of round a
@@ -238,6 +248,7 @@ function setOption(k, val) {
   else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
   else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
+  else if (k === 'grain') setPaperGrain(val);
 }
 const faceMe = () => '<canvas class="face" data-face="me" style="background:var(--sun)" width="10" height="10" aria-hidden="true"></canvas>';
 const faceSign = type => '<canvas class="face" data-face="' + type + '" style="background:var(--paper)" width="10" height="10" aria-hidden="true"></canvas>';
@@ -270,7 +281,7 @@ function renderPanel() {
   const pn = UI.panel, poi = pn.poi, d = poi ? poiDistrict(poi) : null, where = poi ? (poi.d >= 0 ? d.name : 'County') : '', el = $('panel');
   let h = '';
   $('overlay').className = pn.kind === 'brief' ? 'soft' : pn.kind === 'step' ? 'dim' : '';
-  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', step: 'brief step', motel: 'green-top', safehouse: 'green-top' }[pn.kind] || 'blue-top');
+  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', step: 'brief step', motel: 'green-top', safehouse: 'green-top', pause: 'blue-top pause-menu' }[pn.kind] || 'blue-top');
   if (pn.kind === 'jobs') {
     const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi), tk = takeoverState(d);
     if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
@@ -390,11 +401,13 @@ function renderPanel() {
     const job = G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the job', 'abandon') : v && v.type === 'taxi' ? btn('Start a cab shift', 'cab') : '';
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body pause">'
       + '<div class="acts">' + btn('Back to the street', 'close', '', false, 'primary') + job + btn('Map and status', 'status', 'map', false, 'half') + btn('Your look', 'wardrobe', '', false, 'half')
-      + '<p class="label">Help</p>' + btn('How to play', 'status', 'help') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div>'
+      + '<p class="label">Help</p><div class="help-actions">' + btn('How to play', 'status', 'help') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div></div>'
       + '<div class="sets"><p class="label">Settings</p>' + set('Sound', onOff('sound', S.sound, 'Sound')) + set('Car radio', onOff('music', S.music, 'Car radio'))
       + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
       + set('Sat-nav voice', onOff('satnav', S.satnav, 'Sat-nav voice')) + set('Camera', seg('zoom', [['close', 'Close'], ['normal', 'Normal'], ['wide', 'Wide']], cam, 'Camera'))
-      + set('Buildings', onOff('depth', S.depth, 'Buildings', 'Raised', 'Flat')) + '</div>' + btn('Save and quit', 'quit', '', false, 'quit') + '</div>'
+      + set('Buildings', onOff('depth', S.depth, 'Buildings', 'Raised', 'Flat'))
+      + set('Paper grain', seg('grain', [['off', 'Off'], ['light', 'Light'], ['full', 'Full']], S.grain, 'Paper grain'))
+      + '</div>' + btn('Save and quit', 'quit', '', false, 'quit') + '</div>'
       + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
@@ -599,24 +612,24 @@ function drawBigMap() {
   for (const d of W.districts) {
     const own = S.districts[d.id].owned;
     districtPath(c, d, X, Y);
-    c.fillStyle = own ? 'rgba(255,201,60,.22)' : 'rgba(42,39,64,.1)'; c.fill();
-    c.strokeStyle = own ? '#ffc93c' : 'rgba(42,39,64,.55)'; c.lineWidth = own ? 2.5 : 1; c.stroke();
+    c.fillStyle = own ? ROUTE + '38' : INK + '1a'; c.fill();
+    c.strokeStyle = own ? ROUTE : INK + '8c'; c.lineWidth = own ? 2.5 : 1; c.stroke();
   }
   c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
-  if (G.gps && G.gps.pts) { c.strokeStyle = '#e0349a'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); G.gps.pts.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)))); c.stroke(); }
+  drawMapRoute(c, X, Y, local ? 3 : 2);
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
   for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
-  for (const r of W.ramps) { if (S.jumps[r.id] || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fill(); c.fillStyle = '#e0349a'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(-3.5, -4); c.lineTo(-3.5, 4); c.closePath(); c.fill(); c.restore(); }
-  const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = bg; rr(c, tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5, 3); c.fill(); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };
+  for (const r of W.ramps) { if (S.jumps[r.id] || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); paperPoly(c, INK, 7, 0, -5, -6, -5, 6); paperPoly(c, RAMP_INK, 4.5, 0, -3.5, -4, -3.5, 4); c.restore(); }
+  const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = INK + '64'; c.fillRect(tx - tw / 2 + 1, ty - fs * 0.75 + 2, tw, fs * 1.5); c.fillStyle = bg; c.fillRect(tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };
   c.font = '700 ' + fs + 'px ' + FONT;
   // the whole-county view names the towns and the city; the close view names every district
-  for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? '#ffc93c' : '#2a2740', own ? '#2a2740' : '#fff8ea'); }
-  if (!local) { const o = W.towns[0]; tag(o.name.toUpperCase(), X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), '#2a2740', '#fff8ea'); }
+  for (const d of W.districts) { const own = S.districts[d.id].owned; if (local || !W.towns[d.town].metro) tag(d.name.toUpperCase(), X(d.cx), Y(d.cy), own ? ROUTE : INK, own ? INK : COL.white); }
+  if (!local) { const o = W.towns[0]; tag(o.name.toUpperCase(), X((o.X0 + o.X1) / 2 * TILE), Y((o.Y0 + o.Y1) / 2 * TILE), INK, COL.white); }
   c.font = '600 ' + (fs - 1.5) + 'px ' + FONT;
-  for (const s of W.sites) if (fogSeen(s.x, s.y) && (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind)))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), 'rgba(244,241,230,.9)', '#2a2740');
-  if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = '#2a2740'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = q.k === 'target' ? '#e2332f' : q.k === 'pickup' ? '#f2a900' : '#e0349a'; c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
-  if (G.waypoint) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(G.waypoint.x), Y(G.waypoint.y), 7, 0, TAU); c.stroke(); }
-  c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = '#2a2740'; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
+  for (const s of W.sites) if (fogSeen(s.x, s.y) && (local || (!small && ['airstrip', 'speedway', 'quarry', 'lighthouse', 'motel', 'scrapyard'].includes(s.kind)))) tag(s.name, X(s.x), Y(s.y) - (local ? 26 : 10), COL.white, INK);
+  if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = jobMarkerColor(q.k); c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
+  if (G.waypoint) { c.beginPath(); c.arc(X(G.waypoint.x), Y(G.waypoint.y), 7, 0, TAU); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = COL.white; c.lineWidth = 3; c.stroke(); }
+  c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = INK; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
   cvs.onclick = e => {
     const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / m + ox, y = (e.clientY - r.top) / m + oy;
     G.waypoint = G.waypoint && dist(G.waypoint.x, G.waypoint.y, x, y) < 14 / m ? null : { x, y, r: 40 };
