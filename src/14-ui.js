@@ -730,7 +730,27 @@ function bindUI() {
   for (const [id, kind] of [['btnNews', 'changelog'], ['btnCredits', 'credits']]) $(id).addEventListener('click', () => openInfo(kind, () => { if (G.state === 'title' && !IN.touch) $(id).focus(); }));
 }
 function randomSeed() { return (rnd.pick(NM.dPre) + '-' + rnd.pick(NM.gangB) + '-' + rnd.int(10, 99)).toLowerCase(); }
+const TITLE_POSTCARDS = [
+  'Dear Mum, took the coast road into town. The bay was pure gold in the evening sun, and the gulls had plenty to say about my parking. P.S. If Dad asks, I’ve been driving very sensibly.',
+  'Dear Elsie, you’d have painted the harbour pink this morning. I’d have told you nobody would believe it, and we’d both have sat there till the tea went cold.',
+  'Dad, the radio found our old song just as I reached town. Had to go round the block twice to hear the end. You still sing the second verse wrong.',
+  'Dear Gran, the wind caught my road map and folded it into a shape the printers never intended. By my reckoning I’m somewhere between the sea and an advert for tyres.',
+  'Hello from the coast, Frank! You owe me a penny. I said the sea would be the first thing I smelled with the window down. You said it would be my clutch.',
+  'Dear Bea, rain all afternoon. Then the sun came out and every puddle had a little blue sky of its own. I got my socks wet trying to photograph yours.',
+  'Uncle Len, I took your advice and asked a local for the scenic route. He looked out at the bay, then up at the hills. “Which way are you facing?”',
+  'Dear Kit, bought two postcards. Yours has a lovely view of the bay. Mine has a thumb over half the harbour, which is much closer to the photographs we took together.',
+  'Aunt May, you could hang your silver earrings over this bay at dusk and never pick them out from all the little lights. Bring the paste ones when you visit.',
+  'Dear Jo, meant to write you a proper letter. Then I unrolled the map across the bonnet and found a road I liked the look of. You know how small my handwriting gets near the edge of a card.'
+];
+let nextPostcard = 0;
+try {
+  const saved = Number(localStorage.getItem('hotwire-bay-2-next-postcard'));
+  if (Number.isInteger(saved) && saved >= 0 && saved < TITLE_POSTCARDS.length) nextPostcard = saved;
+} catch {}
 function showTitle() {
+  $('postcard').textContent = TITLE_POSTCARDS[nextPostcard];
+  nextPostcard = (nextPostcard + 1) % TITLE_POSTCARDS.length;
+  try { localStorage.setItem('hotwire-bay-2-next-postcard', String(nextPostcard)); } catch {}
   const s = readSave(), c = $('btnContinue');
   c.hidden = !s; $('btnNew').textContent = s ? 'Start over in this county' : 'Start in this county';
   if (s) c.querySelector('span').textContent = 'day ' + s.day + ', rank ' + s.rank + ', ' + fmtCash(s.cash);
