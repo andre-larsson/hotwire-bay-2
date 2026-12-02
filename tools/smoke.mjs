@@ -77,6 +77,8 @@ export default async ({ evaluate, sleep }) => {
       const selected = button(level);
       if (selected.getAttribute('aria-pressed') !== 'true' || document.activeElement !== selected ||
           S.grain !== level || readSave().grain !== level) throw new Error('Paper grain setting: ' + level);
+      const ui = getComputedStyle(document.getElementById('panel')).backgroundImage;   // the menus follow it: no grain, a fainter one, the full one
+      if ((level === 'off') === ui.includes('url(') || document.documentElement.classList.contains('grain-light') !== (level === 'light')) throw new Error('Paper grain in the menus: ' + level + ' ' + ui.slice(0, 40));
     }
     // Sample open water at one world pixel per canvas pixel, then pan and sample that same patch again.
     const camera = { ...G.cam }, { clock, rain, wet, shx, shy } = G;
@@ -177,6 +179,21 @@ export default async ({ evaluate, sleep }) => {
       const dx = q.x - v.x, dy = q.y - v.y, c = Math.cos(v.a), s = Math.sin(v.a); if (Math.abs(dx * c + dy * s) < v.t.len / 2 + P.r && Math.abs(-dx * s + dy * c) < v.t.wid / 2 + P.r) touched = true; }
     const o = { stopped, passed: passed >= 0 ? Math.round(passed / 60 * 10) / 10 + ' s' : 'no', touched }; clearStreets(); G.spawnT = 0;
     if (passed < 0 || o.touched) throw new Error('drive round: ' + JSON.stringify(o)); return o`));
+  // How to play and Controls, opened from the pause menu, go back to it however they close: Skip, Done, the close
+  // button or Escape. Map and status goes back to the street, as before.
+  check('back to menu', await ev(`const q = sel => document.querySelector('#panel ' + sel), esc = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    const go = (open, close) => { h.openPanel('pause'); q(open).click(); const was = UI.panel.kind; close(); const now = UI.panel ? UI.panel.kind : 'street'; if (UI.panel) closePanel(); return was + ' > ' + now; };
+    let label = '';
+    const o = {
+      skip: go('[data-act=tutorial]', () => q('.tutnav [data-act=close]').click()),
+      done: go('[data-act=tutorial]', () => { let n = 0; while (q('.go[data-act=tpage]') && n++ < 20) q('.go[data-act=tpage]').click(); label = q('.go').textContent; q('.go').click(); }),
+      esc: go('[data-act=tutorial]', esc),
+      controls: go('[data-act=status][data-arg=help]', () => q('.x').click()),
+      controlsEsc: go('[data-act=status][data-arg=help]', esc),
+      map: go('[data-act=status][data-arg=map]', () => q('.x').click()),
+    };
+    o.label = label;
+    if (o.skip !== 'tutorial > pause' || o.done !== 'tutorial > pause' || o.esc !== 'tutorial > pause' || o.controls !== 'status > pause' || o.controlsEsc !== 'status > pause' || o.map !== 'status > street' || o.label !== 'Done') throw new Error('back to menu: ' + JSON.stringify(o)); return o`));
   // behind the pause menu the street stands still, so it is not drawn again
   check('still behind', await ev(`return new Promise(res => { h.openPanel('pause'); setTimeout(() => { let n = 0; const r0 = window.render; window.render = function () { n++; return r0.apply(this, arguments); };
     setTimeout(() => { window.render = r0; closePanel(); res(n <= 2 ? { renders: n } : 'ERR drawn behind the pause menu: ' + n); }, 500); }, 200); })`));

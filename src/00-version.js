@@ -14,7 +14,7 @@ const VERSION = '0.35.0';
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
   { v: '0.35.0', date: '2026-12-02', items: [
-    'Bridges have two levels. Swim in under one and you stay in the water, out of sight of the helicopter; boats pass under, and climbing out of a boat under a bridge puts you in the water. Whatever is under the deck is hidden by it, with its shadow showing.',
+    'Bridges have two levels. Swim in under one and you stay in the water, out of sight of the helicopter; boats pass under, and climbing out of a boat under a bridge puts you in the water, and nobody climbs from the water into a car on the deck. Whatever is under the deck is hidden by it, with its shadow showing.',
     'Swimmers look wet instead of see-through: the parts of you under the water take its colour.',
     'You stay the same size when you get on a jet ski, a motorbike or a bicycle, and the camera stays closer while you ride slowly. The jet ski is a little bigger.',
     'Traffic keeps to its side of the road through junctions instead of cutting the corner, stops in time for people crossing and never shoves through them, and drives round you, a parked car or a wreck standing in its lane.',

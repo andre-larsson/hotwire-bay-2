@@ -109,7 +109,12 @@ function nearPoi(rad, phone = false) {
 const nearPayphone = () => !P.dead && !P.veh && !P.swim ? nearPoi(40, true) : null;
 function nearVehicle() {
   let best = null, bd = 1e9;
-  for (const v of G.vehicles) { if (v.gone || v.wreck || v.fire > 0 || v.z > 0) continue; const d = dist(P.x, P.y, v.x, v.y) - v.t.len / 2; if (d < (v.t.boat ? 36 : 24) && d < bd) { bd = d; best = v; } }
+  const under = P.swim && W.tileAt(P.x, P.y) === T.BRIDGE;
+  for (const v of G.vehicles) {
+    if (v.gone || v.wreck || v.fire > 0 || v.z > 0) continue;
+    if (P.swim ? !v.t.boat && (under || W.tileAt(v.x, v.y) === T.BRIDGE) : v.t.boat && W.tileAt(v.x, v.y) === T.BRIDGE) continue;   // not between a bridge deck and the water under it
+    const d = dist(P.x, P.y, v.x, v.y) - v.t.len / 2; if (d < (v.t.boat ? 36 : 24) && d < bd) { bd = d; best = v; }
+  }
   return best;
 }
 function enterVehicle(v) {

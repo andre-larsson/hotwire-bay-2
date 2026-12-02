@@ -66,6 +66,7 @@ let paperGrainPattern;
 function setPaperGrain(level) {
   const was = S.grain;
   S.grain = typeof level === 'string' && Object.hasOwn(PAPER_GRAIN, level) ? level : 'full';
+  const root = document.documentElement.classList; root.toggle('grain-light', S.grain === 'light'); root.toggle('grain-off', S.grain === 'off');   // the interface's paper (style.css)
   if (was !== S.grain && chunkCache.size) { clearChunks(); sprCache.clear(); treeCache.length = 0; G.warm = 3; }
 }
 // The grain over a cached sprite (a car, a boat, a tree), on its own pixels only, printed on it as it is on the

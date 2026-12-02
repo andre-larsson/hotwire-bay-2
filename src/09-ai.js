@@ -165,8 +165,9 @@ function passClear(v, w, off, gap) {
 // Start to pass what holds the car up: by a lane that goes the same way if the road has one, else on the left,
 // across the middle, else on the right, if there is room.
 function tryPass(v, ai, w, gap, toBox) {
-  const hw = v.t.wid / 2, half = isVeh(w) ? w.t.wid / 2 : w.r, L = gap + (isVeh(w) ? w.t.len : 16) + v.t.len + 40, wl = _sn.wl;
-  if (toBox < L + 30) return false;   // not into a junction
+  const hw = v.t.wid / 2, half = isVeh(w) ? w.t.wid / 2 : w.r, wl = _sn.wl;
+  if (ai.held < 6 && toBox < gap + (isVeh(w) ? w.t.len : 16) + v.t.len + 10) return false;   // not into a junction, unless it has waited long
+  if (W.toll && Math.abs(v.x - W.toll.x) + Math.abs(v.y - W.toll.y) < 420) return false;   // nor round the island of the toll booth: it queues
   const left = hw + half + 12 - wl, right = hw + half + 12 + wl, inner = ai.lane > 0, outer = ai.lane < ai.e.hw - 1;
   for (const off of inner || !outer && left <= right + 12 ? [left, -right] : [-right, left]) {
     if (Math.abs(off) > 56 || !passClear(v, w, off, gap)) continue;
@@ -189,7 +190,7 @@ function trafficAI(v, dt) {
   if (ai.dodgeOf) {
     const w = ai.dodgeOf, c = Math.cos(v.a), s = Math.sin(v.a), lx = (w.x - v.x) * c + (w.y - v.y) * s, ly = -(w.x - v.x) * s + (w.y - v.y) * c, half = isVeh(w) ? w.t.wid / 2 : w.r;
     ai.dodgeT -= dt;
-    if (lx < -(v.t.len / 2 + (isVeh(w) ? w.t.len / 2 : w.r) + 10) || ai.dodgeT <= 0 || w.gone || toBox < 20) { ai.dodge = 0; ai.dodgeOf = null; }
+    if (lx < -(v.t.len / 2 + (isVeh(w) ? w.t.len / 2 : w.r) + 10) || ai.dodgeT <= 0 || w.gone) { ai.dodge = 0; ai.dodgeOf = null; }   // past it, or given up
     else crawl = Math.abs(ly) < v.t.wid / 2 + half + 5;   // not yet out to the side of it: creep while the car turns out
   }
   ai.dOff = (ai.dOff || 0) + ((ai.dodge || 0) - (ai.dOff || 0)) * Math.min(1, dt * 3.5);
@@ -212,16 +213,17 @@ function trafficAI(v, dt) {
   if (cg < Math.max(14, room) || pg < Math.max(18, room)) target = 0;
   else { if (cg < Infinity) target = Math.min(target, cg * 2.4); if (pg < Infinity) target = Math.min(target, (pg - 12) * 2); }
   if (v.speed < 6 && target === 0) {
-    ai.stuck += dt;
+    ai.stuck += dt; ai.held = (ai.held || 0) + dt;
     if (who && !ai.dodgeOf && ai.stuck > 0.9 && inTheWay(who) && tryPass(v, ai, who, Math.min(cg, pg), toBox)) target = 40;
-    else if (ai.stuck > ai.patience) {
+    else if (ai.stuck > ai.patience) {   // a hoot; a jam of traffic gets a push, but nobody pushes into a person or a car that stands still
+      const still = who && (inTheWay(who) || !isVeh(who));
       ai.patience = rnd.range(2, 5);
-      if (onScreen(v.x, v.y, 0) && rnd.chance(who && !isVeh(who) ? 0.8 : 0.4)) sfxAt('horn', v.x, v.y, 0.5);
-      if (who && !isVeh(who)) { ai.stuck = 0; if (who !== P && who.kind === 'civ' && who.state === 'wander') { who.state = 'flee'; who.fleeT = rnd.range(1, 2); who.fx = v.x; who.fy = v.y; } }   // a hoot, and they step out of the road
+      if (onScreen(v.x, v.y, 0) && rnd.chance(still ? 0.8 : 0.4)) sfxAt('horn', v.x, v.y, 0.5);
+      if (still) { ai.stuck = 0; if (who !== P && who.kind === 'civ' && who.state === 'wander') { who.state = 'flee'; who.fleeT = rnd.range(1, 2); who.fx = v.x; who.fy = v.y; } }   // and they step out of the road
       else ai.push = 1.4;
     }
   }
-  else if (v.speed > 30) ai.stuck = 0;
+  else if (v.speed > 30) ai.stuck = ai.held = 0;
   if (v.speed < 12 && target > 0) { ai.jam = (ai.jam || 0) + dt; if (ai.jam > 3) { ai.stuck += dt * 4; if (ai.jam > 5) { ai.jam = 0; ai.rev = 0.8; } } } else ai.jam = 0;
   if (ai.rev > 0) { ai.rev -= dt; i.thr = -1; i.steer = -i.steer; i.hb = false; return; }
   if (ai.push > 0) target = Math.min(target, 70);

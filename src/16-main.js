@@ -241,19 +241,29 @@ function toTitle() {
 }
 
 // The street is drawn at the screen's pixel density, up to 2 (G.dpr). When the frames come slower than the
-// screen shows them, it is drawn at a lower density, down to 1, in steps (G.rs), and it goes back up after a
-// spell of frames on time, waiting longer each time it had to come down: the street gets a little softer
-// instead of the game slower. The interface is HTML and stays sharp. Judged over windows of 60 frames.
-const RS = { w: [], best: 1000 / 60, good: 0, hold: 4 };   // best: the screen's pace, 60 Hz or quicker
+// screen shows them, it is drawn at a lower density, a quarter step a window, down to 1 (G.rs), and it goes
+// back up after a spell of frames well on time, waiting longer each time it had to come down: the street gets a
+// little softer instead of the game slower. If going down all the way does not make the frames quicker (a
+// browser that holds them to 30 a second to save power, say), it goes back to where it was and does not try
+// again for a while, longer each time. The interface is HTML and stays sharp. Judged over windows of 60 frames.
+const RS = { w: [], best: 1000 / 60, good: 0, hold: 4, from: 0, top: 0, off: 0, fails: 0 };   // best: the screen's pace, 60 Hz or quicker
 function stepRes(ms) {
   if (G.state !== 'play' || G.paused || ms > 120 || G.miss) return;   // only frames of the street that ran, with all its ground drawn
   const w = RS.w; w.push(ms);
   if (w.length < 60) return;
   const mean = w.reduce((a, b) => a + b, 0) / w.length; w.sort((a, b) => a - b);
   RS.best = Math.min(RS.best, Math.max(4, w[12])); w.length = 0;   // the screen's own pace: the quicker frames
-  const full = Math.min(window.devicePixelRatio || 1, 2);
-  if (mean > Math.max(18, RS.best * 1.3) && G.dpr > 1) { G.rs = Math.max(1, G.dpr - 0.25); RS.good = 0; RS.hold = Math.min(64, RS.hold * 2); resize(); }
-  else if (mean < RS.best * 1.1 && G.dpr < full && ++RS.good >= RS.hold) { G.rs = Math.min(full, G.dpr + 0.25); RS.good = 0; resize(); }
+  const full = Math.min(window.devicePixelRatio || 1, 2), slow = Math.max(18, RS.best * 1.3);
+  if (RS.off > 0) RS.off--;
+  if (mean > slow && G.dpr > 1 && !RS.off) {   // down a step
+    if (!RS.from) { RS.from = mean; RS.top = G.dpr; RS.hold = Math.min(64, RS.hold * 2); }
+    G.rs = Math.max(1, G.dpr - 0.25); RS.good = 0; resize(); return;
+  }
+  if (RS.from) {   // the way down is over: did it help?
+    if (mean > RS.from * 0.9) { G.rs = RS.top; RS.off = Math.min(600, 30 << RS.fails++); resize(); }
+    RS.from = 0; return;
+  }
+  if (mean < slow * 0.8 && G.dpr < full && ++RS.good >= RS.hold) { G.rs = Math.min(full, G.dpr + 0.25); RS.good = 0; resize(); }
 }
 
 let _last = 0;
