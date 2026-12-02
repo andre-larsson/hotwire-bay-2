@@ -10,6 +10,8 @@ They are in the order to build them, the small ones first. None depends on anoth
 
 Four more additions, 8 to 11, have nothing to do with the songs. They come after item 7.
 
+Items 12 to 16, about missions and progress, come after those. State (2026-12-02): planned, not built.
+
 | # | Addition | Size | Makes true |
 | --- | --- | --- | --- |
 | 1 | A mullet in the wardrobe | small | Mullet in the Wind |
@@ -327,6 +329,146 @@ The change:
   middle of the two lanes, which is on the dashed lane marking.
 - Check: with `__hb`, set a waypoint across town and look at the line through a left turn, a right turn, a
   curved country road and a dirt road. `tools/smoke.mjs`.
+
+# Missions and progress
+
+The way to win is not clear in play. The first day is the only guided part: after it the player gets one card
+about the loop and is on their own. Items 12 to 16 give the game a clearer structure. The idea is not a long
+tutorial followed by free play, but free play mixed with scripted missions that appear when the player reaches
+a point where they are relevant, and meters that show how far the player has come.
+
+| # | Addition | Size |
+| --- | --- | --- |
+| 12 | Story missions between the free play | large |
+| 13 | What triggers each mission, and what it teaches | large, one mission at a time |
+| 14 | A shorter, livelier first day | medium |
+| 15 | Progress meters for the districts and the county | medium |
+| 16 | Gang standing, as in GTA2 (open question) | meter: small. With consequences: large |
+
+Suggested order: 15, 14, 12 with two or three missions of 13, the rest of 13, then 16.
+
+## 12. Story missions between the free play
+
+A third kind of work beside the generated jobs and the landmark events: written missions, each played once, that
+open when the player reaches a checkpoint.
+
+What happens today (from the code):
+
+- Jobs are generated (`QGEN`, `QRUN` in `12-jobs.js`). The only written one is `QRUN.intro`.
+- A contact has a story of sorts: three lines by trust (`DKIND[...].story`) and one big job at 100% pull.
+- One-time hints are toasts (`tip` in `14-ui.js`). They tell, and the player does not have to do anything.
+- A takeover needs pull, the big job, the safehouse and a rank. The player learns this from the checklist in the
+  contact's panel and from the last card of the first day.
+
+The change:
+
+- A list of missions, each with a trigger (a test on the save), a giver, a `QRUN` entry and a reward. Done
+  missions are kept in a new save field.
+- A mission whose trigger has fired waits until `G.quest` is empty and there is no heat. Then it announces
+  itself: a payphone near the player rings, or the contact's panel shows it above the board, and the radar marks
+  it. It is never forced on the player and it does not expire. One announcement at a time.
+- Short. Two to five minutes, one new thing each, learned by doing it. At most one card at the start. The rest
+  is said in the HUD lines (`q.obj`, `q.hud`).
+- A "Next" line in the status panel (and the pause menu, if it fits) names the mission that waits, or the
+  nearest thing to do towards a takeover.
+- A save from before has to count the missions it is already past (from `S.rank`, `S.stats`, `S.districts`) as
+  done, so that an experienced player gets no beginner missions.
+
+## 13. What triggers each mission, and what it teaches
+
+A first list. Names and stories are still to be written.
+
+| Trigger | Teaches | Mission, in short | Reward |
+| --- | --- | --- | --- |
+| First rank up | Perks, what a rank unlocks | Run an errand that uses the newly unlocked kind of job | cash |
+| First time at two lights of heat is over, or the first bust | Losing the police, trees against the helicopter, Paint & Plates | Take a hot car to the respray with the police looking for it | a free respray |
+| First knock-out or bust | Clinic, armour, retry | Collect your things and settle up with whoever put you there | armour |
+| First job paid after the first day | Safehouse, garage, keeping a car | Bring a car the contact lends you home and store it | the car |
+| First visit to a chop shop | Selling cars, the hot car of the day | Fetch the model the yard wants, undamaged | bonus on the sale |
+| First visit to a speed shop | Upgrades, nitro | Test a fitted car against a clock | one upgrade level |
+| Trust reaches Regular (34% pull) | The contact's own trade, and that it pays more | The first job of that trade, with a scene around it | pull |
+| First weapon owned | Aiming, switching weapons, cover | Clear a small crew off a contact's lot | ammo |
+| Rank 3 | Boats, swimming, bridges | A night run across the bay | cash |
+| Pull reaches 100% | Big jobs, and why the safehouse and rank matter | The contact lays out the takeover | discount on the safehouse |
+| First district taken | The morning take, the district's perk, the next district | Defend the new turf once, then meet the contact of the next district | pull next door |
+| Half the districts held | Police and gangs step up | A rival gang strikes back | perk point |
+| All districts but one held | The finale | A longer last chain before downtown, or whichever is left | the win screen |
+
+Landmark events, cab shifts, tapes and stunt jumps need no mission of their own: the first time the player comes
+near one, a mission above can end there, or a Bay Talk line can point to it (new lines in `talk/script.txt`, a
+render, and `talkMissing()` must pass). That part is optional.
+
+## 14. A shorter, livelier first day
+
+What happens today (from the code):
+
+- Six steps (`INTRO_STEPS`, `introStage`, `introCard`): walk to the car, get in, drive to the contact, talk,
+  deliver a parcel with one light of heat, go home and rest. Each step opens a card that stops the game until
+  Got it. It cannot be failed. Most steps are walking or driving to a marker.
+
+The change:
+
+- Open with something happening. For example: the contact's driver has not turned up, a parcel is already late,
+  and there is a car right there.
+- Fewer cards. One for the controls at the start, one at the end. The other steps use the HUD card and the marks
+  on the street. Walk and get in become one step.
+- Something to react to on the way: a patrol that starts a real, short chase when the player has the parcel, or a
+  rival car that tries to take it. Still no way to fail for good.
+- A reason to go on: the contact reacts, and names the next thing to do in this district.
+- Rest, the safehouse and the map can move to missions of item 13, where they have a use.
+- It stays skippable and can be played again from the pause menu.
+
+## 15. Progress meters for the districts and the county
+
+What happens today (from the code):
+
+- Pull is a percentage with a bar on the Districts tab and in the contact's panel. The other three parts of a
+  takeover (big job, safehouse, rank) are text and a checklist.
+- A "Now entering" sign names the district and its gang, or says "Your turf" (`stepHud` in `14-ui.js`).
+- The Record tab counts districts, tapes, jumps and medals one by one. There is no figure for the whole game.
+
+The change:
+
+- A district meter that counts all four parts of the takeover, so that 100% pull no longer looks like done. A
+  small version in the HUD for the district the player is in, and on the "Now entering" sign.
+- The big map colours each district by how far it has come, with the held ones in the player's colour.
+- A county figure, "Coast: 37%", on the status panel and the save's card on the title screen: mostly districts,
+  then story missions, medals, tapes and jumps. The win stays what it is today (all districts), and 100% is for
+  those who want everything.
+- A banner at the points that matter: a district a step further, a quarter, half and three quarters of the county.
+
+## 16. Gang standing, as in GTA2 (open question)
+
+In GTA2 each gang has a respect meter in the HUD. Work for one gang raises its respect and costs respect with a
+rival, and it decides who offers work and who shoots on sight.
+
+What happens today (from the code):
+
+- Each district has one gang and one contact. The contact is on the player's side of the story and the gang is
+  who the district is taken from. Pull only goes up.
+- Gang members stay calm unless the player attacks them, or they have an `aggro` range and there is a job or heat
+  (`10-people.js`).
+
+Two ways to do it:
+
+- **A meter only.** Pull and the gang's anger shown as one two-sided meter per district. No change to how the
+  game plays. Item 15 covers most of it.
+- **Standing with consequences.** Every gang has a standing from hostile to friendly. A job against a gang, or
+  fighting its members, lowers it. A job against its rival raises it. At low standing its members attack on
+  sight and send cars in its streets. At high standing it leaves the player alone and offers its own jobs, which
+  cost standing elsewhere. This needs rivals (each gang paired with a neighbour), a way back up (pay them off),
+  and rules for the starter village, which stays calm.
+
+To decide before building: which of the two, and whether a district can be taken from a gang the player is
+friendly with.
+
+## Checks for items 12 to 16
+
+- New save fields go in `newSave`.
+- A mission's `start` must be safe to run twice, for retry.
+- `tools/playthrough.mjs` plays every new mission to the payout, `tools/retry.mjs` fails and retries each,
+  `tools/intro.mjs` follows the new first day, and `tools/smoke.mjs` opens the changed panels.
+- Load an older save and check that no mission it is past is offered.
 
 ## Not planned
 
