@@ -9,10 +9,15 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.31.0';
+const VERSION = '0.32.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.32.0', date: '2026-12-02', items: [
+    'More long shows on Bay Talk: the rest of Bay Talk Theatre’s detective serial, Two Wires and a Smile (Rosa’s true crime podcast, in five parts), two more of Hal and Rosa at length, and Bay Talk Meets with six more people of the county.',
+    'Twelve new callers ring Bay Talk. On the Request Line two different callers ask for each song, each in their own words, and most of the stories on Lost and Found can come from either of two callers.',
+    'Hal knows Definitely Human is his own song, with Rosa, and is a little too pleased when somebody asks for it.',
+  ] },
   { v: '0.31.0', date: '2026-12-01', items: [
     'Patch Bay 92.1, a new station, plays all the pieces your browser synthesises as it goes: the synthwave that was on Neon, Fugue in Five Lights from Overture and the two odd-meter pieces from Odd Meter.',
     'Twenty-five new songs: four on Overture 87.7, seven on Neon 88.1, five on Curbside 99.1, seven on Odd Meter 103.3 and two on Redline 105.9. Among them Ode to Joyride, a hymn to borrowing cars, and Definitely Human, sung by Bay Talk’s own Hal and Rosa.',

@@ -19,20 +19,21 @@ The script has these kinds of entry (see the top of talk/script.txt):
 The fillers, and the lines with slots they go into, are the fallback for a browser with no English voice (the
 station computer reads names otherwise): they go into <voice>.cut.js.
   == VOICE                                    the lines of a voice follow, one `id: text` per line
-  == piece ID: SHOW                           a long-form piece: `VOICE: text` lines in the order they are spoken,
+  == piece ID: SHOW[; needs PLACE]            a long-form piece: `VOICE: text` lines in the order they are spoken,
                                               numbered ID.01, ID.02... (`comp: text` is the station computer's, read
                                               only where there is one). Whole lines only. Each piece goes into a pack of
                                               its own, radio/talk/piece.<ID>.js, with its order, and the list of them
                                               into radio/talk/pieces.js; a piece with a line that has no take yet is
                                               left out (with a note), and the voices are written all the same.
+                                              `needs bridge` (or toll, saltmere): only in a county that has it.
 A line is rendered whole, with every {slot} filled by its stand-in, and cut into the pieces between the slots.
 The game plays the pieces with the fillers it picks in between. Kokoro reports how many frames (600 samples at
 24 kHz) each phoneme lasts, which is where the cuts go. A line with {KIND*} is instead rendered whole once for
 each value of the fill KIND, as `id@key`: no cut, for names with few values (the city, the hour).
 The host also gets `song.in@<station>/<id>` and `song.out@<station>/<id>` for every piece and song of the music
 stations (src/15-scores.js, src/15-tracks.js), for the request line, and a caller asks for each one by name,
-`c.req.song@<station>/<id>`, and for each artist, `c.req.by@<artist>` (ASK_SONG, ASK_BY: the caller and the words
-are picked by a hash of the key, so a new song moves no other line): run this again after a new song comes in.
+`c.req.song@<station>/<id>`, and for each artist, `c.req.by@<artist>` (ASK_SONG, ASK_BY: two callers ask for each,
+in two wordings, picked by a hash of the key, so a new song moves no other line): run this again after a new song comes in.
 
 Directions for Drama 3 go in the text, in its own syntax: [sighs] or [annoyed] where they act, a [style] at the
 start for the whole line, <whisper>...</whisper> round words. Kokoro leaves them out.
@@ -66,6 +67,7 @@ CLICK_AT, CLICK_GAP = 0.02, 0.08
 
 
 # ---- the script ----------------------------------------------------------------
+NEEDS = {'bridge', 'toll', 'saltmere'}   # what a piece may need the county to have (PIECE_NEEDS in 15-talk.js)
 PIECES = {}   # the long-form pieces of the script, by id: {'show', 'steps': [[voice, line id] or ['comp', text]]}, filled by parse
 
 
@@ -110,9 +112,13 @@ def parse(path):
         elif s.startswith('== piece '):
             pid, _, show = s[9:].partition(':')
             pid, who = pid.strip(), None
+            show, _, opts = show.partition(';')
+            needs = re.findall(r'\bneeds (\w+)', opts)
             if not re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)+', pid) or pid in PIECES:
                 bad('== piece ID: SHOW, with a new id such as theatre.1')
-            piece = PIECES[pid] = {'show': show.strip() or 'Bay Talk', 'steps': []}
+            if any(x not in NEEDS for x in needs) or len(needs) != len(re.findall(r'\S+', opts)) // 2:
+                bad('; needs ' + ' or '.join(sorted(NEEDS)))
+            piece = PIECES[pid] = {'show': show.strip() or 'Bay Talk', 'steps': [], 'needs': needs}
         elif s.startswith('== '):
             piece = None
             who = [w.strip() for w in s[3:].split(',')]
@@ -159,26 +165,50 @@ def parse(path):
             if v not in voices:
                 sys.exit(f'fill {f["kind"]}: no voice {v}')
     for t in songs():
-        lines.append({'voice': 'host', 'id': 'song.in@' + t['key'], 'text': f"Here's {t['title']}, by {t['by']}.", 'n': 0})
-        lines.append({'voice': 'host', 'id': 'song.out@' + t['key'], 'text': f"That was {t['title']}, by {t['by']}.", 'n': 0})
-        lines.append({'voice': hashed(t['key'], CALLERS), 'id': 'c.req.song@' + t['key'], 'text': hashed('ask ' + t['key'], ASK_SONG).format(**t), 'n': 0})
+        own = OWN if t['by'] == HOSTS_BY else None
+        lines.append({'voice': 'host', 'id': 'song.in@' + t['key'], 'text': (own['in'] if own else "Here's {title}, by {by}.").format(**t), 'n': 0})
+        lines.append({'voice': 'host', 'id': 'song.out@' + t['key'], 'text': (own['out'] if own else "That was {title}, by {by}.").format(**t), 'n': 0})
+        for c, ask in zip(askers(t['key']), own['song'] if own else asks(t['key'], ASK_SONG)):
+            lines.append({'voice': c, 'id': 'c.req.song@' + t['key'], 'text': ask.format(**t), 'n': 0})
     for by in sorted({t['by'] for t in songs()}):
-        lines.append({'voice': hashed('by ' + by, CALLERS), 'id': 'c.req.by@' + slug(by), 'text': hashed('ask ' + by, ASK_BY).format(by=by), 'n': 0})
+        for c, ask in zip(askers('by ' + by), OWN['by'] if by == HOSTS_BY else asks(by, ASK_BY)):
+            lines.append({'voice': c, 'id': 'c.req.by@' + slug(by), 'text': ask.format(by=by), 'n': 0})
     return voices, slots, fills, lines
 
 
 # The request line: a caller asks for a piece or song by name, or for anything by an artist (the Brinelight songs
 # are also asked for by what they are about, in the script: c.req.brine.<id>).
-CALLERS = ['caller1', 'caller2', 'caller3']
+CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9',
+           'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15']   # another changes the hash of most request lines: add several at once
 ASK_SONG = ["Hi, Hal. Could you play {title}, by {by}?", "Hello? Oh, I'm on! Can you play {title}? It's by {by}.",
             "Hi. I'd love to hear {title}, by {by}. If that's all right."]
 ASK_BY = ["Hi, Hal. Can you play something by {by}?", "Hello! Have you got anything by {by}?",
           "Hi. Could you play me anything by {by}? Anything at all."]
+# Hal and Rosa's own song: Hal does not say "by Hal and Rosa" of himself, and the callers ask him for his own song
+# (15-talk.js answers with req.own, HOSTS_BY there)
+HOSTS_BY = 'Hal and Rosa'
+OWN = {'in': "[a little shy] Here's {title}. [proudly] That's Rosa and me.",
+       'out': "[pleased] That was {title}. Rosa and me. [modestly] She did the hard part.",
+       'song': ["Hi, Hal! Can you play {title}? The song you made with Rosa?", "Hello! Could you play {title}? You know. Yours."],
+       'by': ["Hi, Hal. Could you play one of your own songs? You and Rosa?", "Hi! Could you play the song you and Rosa sang? I'd love to hear it again."]}
 
 
 def hashed(key, options):
     """One of the options, always the same one for the same key."""
     return options[int(hashlib.sha1(key.encode()).hexdigest(), 16) % len(options)]
+
+
+def askers(key):
+    """The two callers who ask for a song or an artist, for variety: the first by a hash of the key, the second another."""
+    i = CALLERS.index(hashed(key, CALLERS))
+    j = (i + 1 + int(hashlib.sha1(('2 ' + key).encode()).hexdigest(), 16) % (len(CALLERS) - 1)) % len(CALLERS)
+    return CALLERS[i], CALLERS[j]
+
+
+def asks(key, options):
+    """The words of the two askers: two different wordings."""
+    first = hashed('ask ' + key, options)
+    return first, hashed('ask2 ' + key, [o for o in options if o != first])
 
 
 DIRECTION = re.compile(r'\[[^\]]*\](?!\()|</?[a-z]+>')   # [sighs], [annoyed], <whisper>; not misaki's [Word](/phonemes/)
@@ -499,6 +529,7 @@ def main():
                 pclips.setdefault(pieced[k], {}).setdefault(name, {}).setdefault(k, []).append([round(len(p) / SR, 3), b])
                 continue
             packs.setdefault(part.get(k), {}).setdefault(k, []).append([round(len(p) / SR, 3), b])
+        packs.setdefault(None, {})   # a voice heard only in pieces still gets its own pack, empty (the game does not load it)
         for old in OUT.glob(f'{name}.*.js'):
             old.unlink()
         for pt, pack in packs.items():
@@ -530,12 +561,12 @@ def write_pieces(pclips, unmade):
             continue
         clips = pclips.get(pid, {})
         secs = round(sum(c[0] for v in clips.values() for cs in v.values() for c in cs) + 0.4 * len(pc['steps']))
-        info = {'show': pc['show'], 'steps': pc['steps'], 'secs': secs}
+        info = {'show': pc['show'], 'steps': pc['steps'], 'secs': secs, 'needs': pc['needs']}
         body = ',\n'.join(json.dumps(v) + ': {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(c, separators=(',', ':')) for k, c in sorted(cs.items())) + '\n}' for v, cs in sorted(clips.items()))
         f = OUT / f'piece.{pid}.js'
         f.write_text(f'// Bay Talk: the piece "{pid}" (Fish Audio Drama 3), from talk/script.txt by tools/talk.py. Do not edit.\n'
                      f'TALKPIECE({json.dumps(pid)}, {json.dumps(info, separators=(",", ":"))}, {{\n{body}\n}});\n')
-        made.append({'id': pid, 'show': pc['show'], 'secs': secs})
+        made.append({'id': pid, 'show': pc['show'], 'secs': secs, 'needs': pc['needs']})
         print(f'piece {pid}: {pc["show"]}, {secs // 60}:{secs % 60:02d}, {f.stat().st_size / 1024:.0f} kB')
     (OUT / 'pieces.js').write_text('// Bay Talk: the long-form pieces, from talk/script.txt by tools/talk.py. Do not edit.\n'
                                    'TALKPIECES(' + json.dumps(made, separators=(',', ':')) + ');\n')

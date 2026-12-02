@@ -56,7 +56,7 @@ ARTICLES = {'a', 'an', 'the'}
 
 def words_of(text):
     text = re.sub(r'\([^)]*\)|\[[^\]]*\]|\*[^*]*\*', ' ', text.lower())   # what whisper writes for a sound: (laughs) [sighs]
-    text = text.replace('a.m.', 'am').replace('p.m.', 'pm').replace('’', "'").replace('-', ' ')
+    text = text.replace('a.m.', 'am').replace('p.m.', 'pm').replace('’', "'").replace('-', ' ').replace('&', ' and ')   # "Paint & Plates"
     text = re.sub(r'\bno\.\s*(?=[0-9])', 'number ', text)   # "Roadblock No. 9"
     text = re.sub(r'(?<=[0-9])(?=[a-z])|(?<=[a-z])(?=[0-9])', ' ', text)   # "1090am"
     out = []
@@ -258,10 +258,12 @@ def main():
     t0 = time.time()
     try:
         for rnd in range(args.seeds):
-            pending = [j for j in todo if state(j).get('passed') is None or not state(j)['passed']]
-            pending = [j for j in pending if str(seed_of(state(j), rnd)) not in state(j)['takes'] and len(state(j)['takes']) < args.seeds]
+            pending = [j for j in todo if (state(j).get('passed') is None or not state(j)['passed']) and len(state(j)['takes']) < args.seeds]
             if not pending:
                 break
+            pending = [j for j in pending if str(seed_of(state(j), rnd)) not in state(j)['takes']]
+            if not pending:
+                continue   # this round's seed is taken already (a second run with more --seeds)
             name = f'r{rnd}-{int(time.time())}'
             with open(queue / (name + '.jsonl'), 'w') as f:
                 for j in pending:

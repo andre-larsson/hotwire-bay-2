@@ -176,8 +176,9 @@ export default async ({ evaluate, sleep }) => {
   check('    in order', await ev(`const list = TALK.list, st = S.talk; TALK.list = [{ id: 'sx.1', show: 'A' }, { id: 'sx.2', show: 'A' }, { id: 'sx.3', show: 'A' }, { id: 'solo', show: 'B' }]; S.talk = { ep: { sx: 1 }, heard: { 'sx.1': 3 } };
     const o = { begun: [...Array(20)].map(() => pieceNext().id).filter(id => id !== 'sx.2').length };
     S.talk.ep.sx = 3; S.talk.heard = {}; o.over = new Set([...Array(40)].map(() => pieceNext().id)).size;   // over: back to part one, among the rest
+    const ob = W.oldBridge; TALK.list = [{ id: 'gated', show: 'C', needs: ['bridge'] }]; W.oldBridge = null; o.gated = pieceNext(); W.oldBridge = ob || {}; o.bridge = (pieceNext() || {}).id; W.oldBridge = ob;   // a piece that needs the old bridge
     TALK.list = list; S.talk = st;
-    if (o.begun || o.over !== 2) throw new Error('serial in order: ' + JSON.stringify(o)); return o`));
+    if (o.begun || o.over !== 2 || o.gated || o.bridge !== 'gated') throw new Error('serial in order: ' + JSON.stringify(o)); return o`));
   for (let i = 0; i < 20; i++) { await sleep(250); if (await evaluate('!!(TALK.next && TALK.pieces[TALK.next])')) break; }
   check('    news', await ev(`const f = SEGMENTS.feature(), i = f.steps.findIndex((x, k) => x.say && k > 4), now = AU.ctx.currentTime, line = f.steps[i].id;
     TALK.seg = f; TALK.i = i + 1; TALK.cur = i; TALK.lineEnd = now + 3; TALK.endT = now + 3; TALK.song = null; TALK.brkT = -1e9;

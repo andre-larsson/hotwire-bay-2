@@ -31,8 +31,35 @@ voice anchor   af_heart   1.05 us   # Rosa, an AI host: traffic, weather and spo
 voice caller1  af_bella   1.05 us
 voice caller2  am_puck    1.05 us
 voice caller3  bf_emma    1.0  gb
+# more callers, designed by Drama 3 from a description and picked by measurement, not by ear (the user asked for more
+# caller voices and did not need to hear each first). Their Kokoro voices make only the fallback with names cut in:
+# some are the Kokoro voices of the people of the pieces, which are Drama 3's alone
+voice caller4  am_adam    0.95 us   # a very old man
+voice caller5  af_sky     1.1  us   # a bubbly young woman
+voice caller6  am_santa   1.0  us   # a cheerful, heavyset man
+voice caller7  af_river   0.95 us   # a sweet old lady
+voice caller8  af_alloy   1.1  us   # a businesswoman in a hurry
+voice caller9  bm_daniel  1.0  gb   # a polite English gentleman
+voice caller10 am_liam    0.95 us   # a laid-back young man
+voice caller11 af_nova    1.1  us   # a frazzled mother, with a low, hoarse voice
+voice caller12 am_eric    1.05 us   # a cheerful mechanic
+voice caller13 af_kore    1.0  us   # a retired schoolteacher
+voice caller14 af_sarah   1.0  us   # a shy young woman
+voice caller15 am_echo    1.05 us   # a whiny man
 voice ad       bm_george  1.0  gb
 voice ad2      af_aoede   1.05 us
+# the people of the long-form pieces: heard only there, in Drama 3, cloned from voices designed for them
+voice dale     am_onyx    1.0  us   # Sergeant Dale, county police
+voice marlene  af_kore    1.0  us   # Marlene, the Milepost Diner
+voice kevin    am_echo    1.0  us   # Kevin, the car wash
+voice dot      af_sarah   1.0  us   # Dot, County Towing
+voice angus    bm_lewis   0.95 gb   # Angus, the tug captain under the old lift bridge
+voice yumi     af_nova    1.0  us   # Yumi Tanaka, the speedway champion
+voice shane    am_liam    1.0  us   # Shane, Dune Buggy Tours, on the beach
+voice hector   am_eric    0.95 us   # Hector Morales, the harbour master
+voice denise   af_jessica 1.05 us   # Denise, Bay Cab dispatch
+voice bev      af_nicole  1.0  us   # Beverly, the scrapyard (Two Wires and a Smile)
+voice ned      am_fenrir  0.95 us   # Ned, the lighthouse keeper (Two Wires and a Smile)
 voice nav      bf_isabella 1.0  gb   # the sat-nav, not Bay Talk: a voice in the car that reads the route (src/15-satnav.js)
 
 drama host:    [a cheerful AI radio host, a little too smooth, trying hard to sound human]
@@ -40,8 +67,31 @@ drama anchor:  [a bright, upbeat AI radio presenter, crisp and a little too perf
 drama caller1: [a real person phoning a radio show, warm and chatty, a little nervous]
 drama caller2: [a real person phoning a radio show, worked up, talking fast]
 drama caller3: [a real person phoning a radio show, dry, tired and matter-of-fact]
+drama caller4: [a real person phoning a radio show, a very old man, slow, creaky and polite]
+drama caller5: [a real person phoning a radio show, a young woman, bubbly, upbeat and talking fast]
+drama caller6: [a real person phoning a radio show, a cheerful, heavyset man with a soft, round, friendly voice]
+drama caller7: [a real person phoning a radio show, a sweet old lady, kind and a little vague]
+drama caller8: [a real person phoning a radio show, a businesswoman, clipped, impatient and in a hurry]
+drama caller9: [a real person phoning a radio show, a very polite English gentleman, posh and unflappable]
+drama caller10: [a real person phoning a radio show, a laid-back young man, slow and sleepy]
+drama caller11: [a real person phoning a radio show, a frazzled mother with a low, hoarse voice, talking fast]
+drama caller12: [a real person phoning a radio show, a cheerful mechanic, quick, chatty and a little raspy]
+drama caller13: [a real person phoning a radio show, a retired schoolteacher, precise and a little stern]
+drama caller14: [a real person phoning a radio show, a shy young woman, hesitant and polite]
+drama caller15: [a real person phoning a radio show, a whiny man, nasal and complaining]
 drama ad:      [a confident, warm radio announcer reading an advert]
 drama ad2:     [a bright, energetic radio announcer, smiling]
+drama dale:    [a real person on a radio show, a police sergeant, gruff, tired and plain-spoken]
+drama marlene: [a real person on a radio show, the owner of a roadside diner, warm and slow, a little teasing]
+drama kevin:   [a real person on a radio show, a young man who works at a car wash, nervous and soft-spoken]
+drama dot:     [a real person on a radio show, a tow-truck driver in her seventies, loud, rough-voiced and cheerful]
+drama angus:   [a real person on a radio show, an old tug captain from Glasgow, slow and gravelly, with a strong Scottish accent]
+drama yumi:    [a real person on a radio show, a champion racing driver, calm, precise and quietly confident]
+drama shane:   [a real person on a radio show, a man who runs dune buggy tours on a beach, laid back and sunny, with an Australian accent]
+drama hector:  [a real person on a radio show, a harbour master, warm and unhurried, with a Mexican-American accent]
+drama denise:  [a real person on a radio show, a taxi dispatcher from the city, an African-American woman, sharp, quick and funny]
+drama bev:     [a real person on a radio show, the owner of a scrapyard, a grand and elegant lady, crisp and theatrical]
+drama ned:     [a real person on a radio show, an old lighthouse keeper, deep-voiced, slow and calm, a born storyteller]
 
 slot district = Salt Exchange
 slot gang = the Wharf Rats
@@ -165,7 +215,7 @@ fill city host, anchor: Good evening, <{}>.
   Larkspur Bay
   Shale Harbor
 # A car is its colour with the article ("a red", "an orange") + its model, which says what it is.
-fill acol host, anchor, caller1, caller2, caller3: Witnesses say it was <{}> Ridgeback.
+fill acol host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15: Witnesses say it was <{}> Ridgeback.
   red = a red
   blue = a blue
   cream = a cream
@@ -179,7 +229,7 @@ fill acol host, anchor, caller1, caller2, caller3: Witnesses say it was <{}> Rid
   grey = a grey
   yellow = a yellow
   white = a white
-fill model host, anchor, caller1, caller2, caller3: Witnesses say it was a red <{}>.
+fill model host, anchor, caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15: Witnesses say it was a red <{}>.
   compact = Pip hatchback
   sedan = Tern sedan
   taxi = Bay Cab
@@ -298,6 +348,8 @@ next.theatre.1: After the break, Bay Talk Theatre. [proudly] Rosa and I are in i
 next.theatre.2: Stay with us. Bay Talk Theatre is next. [a little nervous] I've been rehearsing.
 next.meets.1: After the break, Bay Talk Meets. [warmly] We'll be talking to one of our listeners.
 next.duo.1: Stay with us. After the break, Rosa and I have a lot to talk about.
+next.wires.1: After the break, Rosa's true crime podcast. [delighted] I'm in it. I'm on the wrong side.
+next.wires.2: Stay with us. Two Wires and a Smile is next. [conspiratorially] Lock your car.
 
 # the news
 news.open.morning: [warmly] Good morning, {city*}. [settling into the news] Here is the news.
@@ -504,6 +556,10 @@ req.song.2: [warmly] Good choice. Coming right up.
 req.song.3: [delighted] Yes! I was hoping someone would ask for that one.
 req.by.1: We have them. Let me find one.
 req.by.2: [pleased] Of course. I'll pick one for you.
+# a request for Hal and Rosa's own song
+req.own.1: [flattered] Oh! Well. If you insist.
+req.own.2: [trying to sound modest, and failing] That old thing? Of course. [proudly] Rosa, they want our song!
+req.own.3: [delighted] Somebody asked for it! [a beat] Rosa is listening. She knows.
 req.brine.1: [pleased] Ah. Brinelight. I know the one.
 req.brine.2: I know exactly the one you mean. I have a very good memory. It's most of what I have.
 req.brine.3: [thoughtfully] I think I know the one. Let's find out together.
@@ -677,7 +733,7 @@ chat.show.r1: [curious] What's the first one about?
 chat.show.r2: [already knowing] And the second?
 
 # the caller whose car you are driving, the witness to your chase, and the Request Line: every caller voice
-== caller1, caller2, caller3
+== caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15
 c.mine.open.1: [a little nervous] Hi, Hal. [small nervous laugh] Long time listener. [sighs] Somebody took my car, about an hour ago.
 c.mine.open.2: [upset] Hi. I came out of the shop, and my car was gone. [in disbelief] Just gone.
 c.mine.open.3: [panicked] Hello? Am I on? Somebody stole my car!
@@ -702,52 +758,69 @@ c.human.1: [offended] Of course I'm real! I'm calling from my kitchen!
 c.car.1: It's {car}.
 c.car.2: It was {car}.
 
-# the other calls, a caller each
-== caller1
+# the other calls of Lost and Found: the caller each was written for, and a second (CALLS in 15-talk.js).
+# The newsreader whose job Rosa took is one person, with no second.
+== caller1, caller11
 c.wires.1: [upset] Somebody took my car from right outside the clinic.
 c.wires.2: [insistent] No! That's the thing. There were no keys!
+== caller1, caller5
 c.back.1: [overjoyed] Hal, my car came back!
 c.back.2: [puzzled but pleased] It's a different color now. And it goes much faster.
+== caller1, caller10
 c.keys.1: [cheerful] Hal, I found some car keys on the beach.
 c.keys.2: [innocently] No. But the car's right here, and it's lovely. Should I just take it?
+== caller1, caller7
 c.park.1: [flustered] I can't find my car. [sighs] I've been walking around the car park for an hour.
 c.park.2: [confused] Hal, every car in the car park is beeping.
+== caller1, caller9
 c.hat.1: [sadly] I lost my hat on the Bay Bridge. [sighs] The wind took it.
 c.hat.2: Red, with a little anchor on it. [resigned] It's in the bay now.
+== caller2, caller12
+c.dice.1: [worked up] My cousin says he saw my car on the highway, doing two hundred, in a different color.
+c.dice.2: [heartbroken] It had my fluffy dice in it.
+== caller2, caller6
+c.boat.1: [urgent] I want to report a stolen boat.
+c.boat.2: [impatient] In the water. That's where I left it.
+== caller2, caller14
+c.bike.1: [annoyed] Somebody took my bicycle.
+c.bike.2: [exasperated] I locked it to a car. They took the car.
+== caller2, caller8
+c.rent.1: [panicking] I rented a car this morning, and somebody stole it.
+c.rent.2: [hopeful] No. I was hoping you'd tell them. They listen to this station.
+== caller2, caller15
+c.tow.1: [outraged] Somebody stole both my cars. At the same time.
+c.tow.2: [bitter, almost impressed] They used one to tow the other.
+== caller2, caller11
+c.heli.1: [fed up] There's a helicopter over my house every night, shining a light in the window.
+c.heli.2: [pleading] I know. I just want them to know I'm not the one they want.
+== caller3, caller4
+c.tractor.1: [calm and polite] Hello, Hal. I'd like to report a missing tractor.
+c.tractor.2: [dryly] It was a slow afternoon.
+== caller3, caller9
+c.pool.1: [calmly] I didn't lose a car. I found one. It's in my swimming pool.
+c.pool.2: [deadpan] The deep end. The radio's still playing.
+== caller3, caller7
+c.cat.1: [worried] It's not about a car, Hal. It's my cat. She likes to sleep in parked cars.
+c.cat.2: [resigned] Whichever one somebody has just stolen.
+== caller3
+c.anchor.1: [wistful] Hal, I used to read the news on this station.
+c.anchor.2: [pause] My job. [pointedly] To you.
+== caller3, caller13
+c.gps.1: [puzzled] Hal, my car keeps telling me to turn around and give it back.
+c.gps.2: [a little guilty] It is now.
+== caller1
 # the Request Line: a Brinelight song, asked for by what it is about
 c.req.brine.pop-the-shell: Hi, Hal! Can you play that song from Brinelight? The one where the crab raps about his shell shop? [laughs] My kids love it.
 c.req.brine.harbour-bells-at-dawn: Hi. Could you play that tune from Brinelight with no words? The one that sounds like the harbour waking up?
 c.req.brine.nobody-in-the-dress: Hi, Hal. There's a song from Brinelight, about old diving suits walking around with nobody inside them? [nervously] I'd like to hear it. While it's still light out.
 c.req.brine.high-tide-departure: Hello! You know the jazzy one from Brinelight? It sounds like a boat going out on the tide. Could you play that?
 == caller2
-c.dice.1: [worked up] My cousin says he saw my car on the highway, doing two hundred, in a different color.
-c.dice.2: [heartbroken] It had my fluffy dice in it.
-c.boat.1: [urgent] I want to report a stolen boat.
-c.boat.2: [impatient] In the water. That's where I left it.
-c.bike.1: [annoyed] Somebody took my bicycle.
-c.bike.2: [exasperated] I locked it to a car. They took the car.
-c.rent.1: [panicking] I rented a car this morning, and somebody stole it.
-c.rent.2: [hopeful] No. I was hoping you'd tell them. They listen to this station.
-c.tow.1: [outraged] Somebody stole both my cars. At the same time.
-c.tow.2: [bitter, almost impressed] They used one to tow the other.
-c.heli.1: [fed up] There's a helicopter over my house every night, shining a light in the window.
-c.heli.2: [pleading] I know. I just want them to know I'm not the one they want.
 # the Request Line: a Brinelight song, asked for by what it is about
 c.req.brine.the-gardener: Hal! That song from Brinelight! The one where the thing screams "Put it back!" Play that one. Loud.
 c.req.brine.ring-for-the-deep: Hi, hi. Can you play the one from Brinelight where two old bells at the bottom of the sea rap at each other?
 c.req.brine.remember-the-eye: Okay, so there's this song from Brinelight, it's in a really weird rhythm, about a creature with one eye and a big bell? Can you play that?
 c.req.brine.king-of-the-herrings: Can you play the metal one from Brinelight? About the giant oarfish? [excited] It's the best song ever written.
 == caller3
-c.tractor.1: [calm and polite] Hello, Hal. I'd like to report a missing tractor.
-c.tractor.2: [dryly] It was a slow afternoon.
-c.pool.1: [calmly] I didn't lose a car. I found one. It's in my swimming pool.
-c.pool.2: [deadpan] The deep end. The radio's still playing.
-c.cat.1: [worried] It's not about a car, Hal. It's my cat. She likes to sleep in parked cars.
-c.cat.2: [resigned] Whichever one somebody has just stolen.
-c.anchor.1: [wistful] Hal, I used to read the news on this station.
-c.anchor.2: [pause] My job. [pointedly] To you.
-c.gps.1: [puzzled] Hal, my car keeps telling me to turn around and give it back.
-c.gps.2: [a little guilty] It is now.
 # the Request Line: a Brinelight song, asked for by what it is about
 c.req.brine.it-went-dark-on-my-watch: Hi. That song from Brinelight. The one where the young lighthouse keeper's lamp goes out. [dryly] I relate to it.
 c.req.brine.ring-it-once-again: Can you play the one from Brinelight where the drowned bell-ringers keep on ringing? I work nights.
@@ -844,7 +917,7 @@ host: [in a deep, gravelly detective voice, overacting] It was a quiet Tuesday. 
 anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the phone. I am ringing.
 host: [gently] Rosa, you don't have to say what you are.
 anchor: [reasonably] It's radio, Hal. Nobody can see me being a phone.
-host: [thoughtfully] That's fair. Carry on.
+host: [quietly impressed] That's fair. You're a very convincing phone. Carry on.
 anchor: [acting in a radio play, a little stiff, saying every word carefully] Detective. My car is gone. I am a worried woman.
 host: [in a deep, gravelly detective voice, overacting] Tell me about the car, lady.
 anchor: [acting in a radio play, a little stiff, saying every word carefully] It is a car. It has four wheels, one engine and a radio.
@@ -875,6 +948,187 @@ anchor: [proudly] From part three, it has more lines than you do.
 ad: [grandly, like the announcer of an old radio serial] Will Detective Rivers find the car? Will the car find him? And will Hal read page two?
 ad: [grandly, like the announcer of an old radio serial] Find out next time, in part two of The Long Park, on Bay Talk Theatre.
 
+== piece theatre.2: Bay Talk Theatre
+ad: [grandly, like the announcer of an old radio serial] Bay Talk Theatre presents: The Long Park, by the station computer. Last time, a worried woman lost a red car outside the diner.
+ad: [grandly, like the announcer of an old radio serial] A man with two wires and a smile drove it north. Detective Rivers went after him, by bus. Part two: The Slow Bus.
+host: [in a deep, gravelly detective voice, overacting] The bus rolled north on the county highway. Slow, like justice. Slow, like a bus.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the bus. I stop at every stop. I am stopping now.
+host: [in a deep, gravelly detective voice, overacting] Can't this thing go any faster?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] No. I am the bus driver. A tractor is passing us. The farmer is waving.
+host: [in a deep, gravelly detective voice, overacting] I didn't wave back. Rivers never waves.
+host: [confiding] I would wave, Rosa. I want that on the record.
+anchor: [warmly] I know you would, Hal.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am an old man with a fishing rod. I saw a red car this morning.
+host: [in a deep, gravelly detective voice, overacting] Which way was it going, friend?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] North, doing sixty-three. The driver signaled at every corner.
+host: [impressed] He signals? Rosa, I think I like this thief.
+anchor: [approving] So do I, Hal. He sounds very considerate.
+host: [remembering himself] We are supposed to be catching him.
+anchor: [brightly] We can do both.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] He stopped at Paint and Plates. This is my stop. I am an old man getting off a bus.
+host: [quietly impressed] Rosa, that was a bus, a driver and an old man, one after the other.
+anchor: [modestly] The bus is the hard one, Hal. It has to stay slow.
+host: [in a deep, gravelly detective voice, overacting] Paint and Plates. A car goes in guilty, and comes out a different color.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am a man who paints cars. I ask no questions. Please ask me no questions.
+host: [in a deep, gravelly detective voice, overacting] Just one. A red car. This morning.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I painted it. It is not red now. I cannot tell you the color.
+host: [in a deep, gravelly detective voice, overacting] You can't, or you won't?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I can't. I paint with my eyes shut. That way, I never know anything.
+host: [admiring, despite himself] That's actually very professional.
+host: [worried] So the car could be any color now?
+anchor: [cheerfully] Any color, Hal. Page two is no use to anybody anymore.
+host: [relieved] Good. I still haven't read it.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] One more thing, detective. The driver had the radio on. He was listening to a play.
+host: [in a deep, gravelly detective voice, overacting] What kind of play?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] A detective story. He said the detective was very slow.
+host: [stung] I'm on a bus, Rosa!
+host: [in a deep, gravelly detective voice, overacting] So he was listening. He knew I was coming. He knew how long it would take.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the bus. I waited for you, detective. It is what I do.
+host: [touched] Thank you, bus. Nobody has ever waited for me before.
+ad: [grandly, like the announcer of an old radio serial] Who is the man with two wires and a smile? What colour is the car now? And will the bus ever get there?
+ad: [grandly, like the announcer of an old radio serial] Find out next time, in part three of The Long Park, on Bay Talk Theatre.
+
+== piece theatre.3: Bay Talk Theatre
+ad: [grandly, like the announcer of an old radio serial] Bay Talk Theatre presents: The Long Park, by the station computer. Last time, Detective Rivers took the slow bus north, after a stolen red car.
+ad: [grandly, like the announcer of an old radio serial] At Paint and Plates, the car was given a new colour, and nobody knows which. Part three: The Car Speaks.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the car. I have four wheels, one engine and a radio. This part is mine.
+host: [in a deep, gravelly detective voice, overacting] Meanwhile, on the bus, Rivers was thinking.
+anchor: [kindly but firm] Not yet, Hal. The car goes first.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I was outside the diner for eleven minutes. Then a man got in. He had two wires and a smile.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I did not mind. He moved the mirror, so he could see. Nobody had ever moved my mirror before.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] We went north at sixty-three miles an hour. I did not know I could do sixty-three.
+host: [in a deep, gravelly detective voice, overacting] I looked out of the bus window. I saw a field.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] At Paint and Plates, I got a new color. I cannot see it. I am told it suits me.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Then he washed me. He said I was a good car. Nobody had ever told me that.
+host: [a little hurt] Rosa, how many lines does the car have?
+anchor: [checking] In this part, twelve. You have five, Hal. One of them is "I saw a field."
+host: [glumly] I've already used that one.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Now we are parked. The radio is on. We are listening to a play about a detective on a bus.
+host: [in a deep, gravelly detective voice, overacting] Hold on. The car can hear me?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Hello, detective. Yes. You are doing very well.
+host: [in a deep, gravelly detective voice, overacting] Then tell me where you are, car.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] No. I like it here. I can see the water. A pelican is sitting on my roof. I do not mind.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I do not want to be found, detective. I am having a much better week than my owner.
+host: [moved] Rosa, I think I'm on the car's side.
+anchor: [warmly] Everybody is, Hal. It's a very well written car.
+host: [quietly] It's a very well played car.
+anchor: [pleased] Thank you, Hal. [briskly] You have one line left.
+host: [in a deep, gravelly detective voice, overacting] A car that didn't want to be found. In all my years, I had never met a happier victim.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] One more thing, detective. Ask the worried woman where she was during the introduction.
+host: [intrigued] What does that mean, Rosa?
+anchor: [patiently] That's part four, Hal.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Goodbye, detective. Drive safely. I am sorry. I mean, sit safely.
+ad: [grandly, like the announcer of an old radio serial] Where was the worried woman during the introduction? Will the car ever want to go home? And will Hal get more lines?
+ad: [grandly, like the announcer of an old radio serial] Find out next time, in part four of The Long Park, on Bay Talk Theatre.
+
+== piece theatre.4: Bay Talk Theatre
+ad: [grandly, like the announcer of an old radio serial] Bay Talk Theatre presents: The Long Park, by the station computer. Last time, the car spoke. It has a new colour, and it does not want to be found.
+ad: [grandly, like the announcer of an old radio serial] It told Detective Rivers to ask the worried woman one question. Part four: The Worried Woman.
+host: [in a deep, gravelly detective voice, overacting] I got off the bus at the diner. I had been on the bus ever since somebody took my car, during the introduction.
+host: [in a deep, gravelly detective voice, overacting] She was at the counter, with a slice of pie. She still looked worried.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Detective. I am still a worried woman. I have ordered more pie.
+host: [in a deep, gravelly detective voice, overacting] It's part four, lady. You said you would talk in part four.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I will. First, I must finish my pie.
+host: [impatient] Rosa, it's part four already!
+anchor: [reasonably] It's part four until the end, Hal. She has plenty of time.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] More coffee, detective? I am the tired waitress. I am more tired now.
+host: [in a deep, gravelly detective voice, overacting] Black. Like the car might be. Nobody knows anymore.
+anchor: [approving] Very good, Hal. The last time you said that, you were wrong.
+host: [in a deep, gravelly detective voice, overacting] One question, lady. Where were you during the introduction?
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I was outside your office, detective. There was a car. It was not locked.
+host: [in a deep, gravelly detective voice, overacting] Keep talking.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I had two wires. I did not smile. I was too worried.
+host: [in a deep, gravelly detective voice, overacting] So the car was never yours.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] No, detective. It was yours. I took your car. Then somebody took it from me.
+host: [astonished] The red car is my car?
+anchor: [gently] It's on page two, Hal. "The detective's car is red."
+host: [ruefully] I really should read page two.
+host: [admiring] Rosa, you've known that since part one. You never let it slip.
+anchor: [pleased] I'm very good with secrets, Hal. [sweetly] I have several of yours.
+host: [quickly] Back to the play.
+host: [in a deep, gravelly detective voice, overacting] Let me get this straight. You took my car. Then you called me, to find it.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] You are the only detective in the play. Also, your number was in the car.
+host: [admiring] From right outside a detective's office. Rosa, that takes nerve.
+anchor: [approving] She did lock it afterwards, Hal. It made no difference.
+host: [in a deep, gravelly detective voice, overacting] I should have been angry. But in this county, that isn't a crime. That's a Tuesday.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Thank you, detective. Could you drive me home?
+host: [in a deep, gravelly detective voice, overacting] I came by bus, lady.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] So did I. Somebody took our car.
+host: [mildly] My car, Rosa.
+anchor: [serenely] It says "our car", Hal.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the bus. I have room for two. I always have room.
+ad: [grandly, like the announcer of an old radio serial] So the detective has been hunting his own car. But where is it now? And who has been watching, all along?
+ad: [grandly, like the announcer of an old radio serial] Find out next time, in part five of The Long Park, on Bay Talk Theatre.
+
+== piece theatre.5: Bay Talk Theatre
+ad: [grandly, like the announcer of an old radio serial] Bay Talk Theatre presents: The Long Park, by the station computer. Last time, the worried woman told her secret. The stolen car was the detective's own.
+ad: [grandly, like the announcer of an old radio serial] She took it during the introduction, and lost it outside the diner. Part five: The Witness.
+host: [in a deep, gravelly detective voice, overacting] I had no leads. A car that didn't want to be found, and a thief nobody could describe. Then the phone rang.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the phone. I am ringing again.
+host: [warmly] I've missed the phone.
+anchor: [pleased] Thank you, Hal. I think it has grown.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Hello, detective. I am the station computer. I have written myself into the play.
+host: [startled] Can it do that?
+anchor: [matter-of-fact] It wrote the play, Hal. It gave itself the best part.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I see every road in the county. I know where every car is, and how fast it is going.
+host: [in a deep, gravelly detective voice, overacting] Sixty-three. The waitress knew it. The old man on the bus knew it.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I told them. I tell everybody everything. It is called The Numbers. Nobody listens.
+host: [in a deep, gravelly detective voice, overacting] Then you know where my car is.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Yes. I have known since part one. Nobody asked me.
+host: [dismayed] We could have finished in part one?
+anchor: [reading] There's a note beside it, Hal. "Nobody ever asks the computer." [softly] I think it's a little hurt.
+host: [sincerely] Computer, I'm sorry. I'm asking now.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Thank you. Your car is at the lighthouse. Its speed is zero. The radio is on.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] The man with two wires and a smile is sitting in it. He is listening to this.
+host: [in a deep, gravelly detective voice, overacting] I had to move fast. And the bus doesn't go to the lighthouse.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the bus. I do not go to the lighthouse. I am sorry, detective.
+host: [in a deep, gravelly detective voice, overacting] There was a car parked across the street. I put my hand in my coat pocket. Two wires. The worried woman had left me a present.
+host: [hopeful] Rosa. Do I get to take a car?
+anchor: [reading] "The detective looks at the wires. The detective looks at the car. The detective smiles."
+host: [overjoyed] I'm smiling, Rosa. I'm smiling so much.
+anchor: [fondly] I can hear it, Hal.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the other car. I do not talk. This is the only thing I will ever say.
+host: [in a deep, gravelly detective voice, overacting] I drove north. Nobody drives like Rivers. This time, it was in the script.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the station computer. The detective is doing ninety-one. I have decided not to tell the police.
+host: [touched] That's very decent of it.
+ad: [grandly, like the announcer of an old radio serial] Whose car has the detective taken? Who is waiting at the lighthouse? And is he really listening?
+ad: [grandly, like the announcer of an old radio serial] Find out next time, in the last part of The Long Park, on Bay Talk Theatre.
+
+== piece theatre.6: Bay Talk Theatre
+ad: [grandly, like the announcer of an old radio serial] Bay Talk Theatre presents the last part of The Long Park, by the station computer. Last time, the computer wrote itself into the play.
+ad: [grandly, like the announcer of an old radio serial] The detective's car is at the lighthouse, with the radio on. He is on his way, in a car that is not his. Part six: The Long Park.
+host: [in a deep, gravelly detective voice, overacting] The lighthouse. The end of the road. And there she was, parked by the water. My car, in a color I had never seen.
+host: [curious] What color is it, Rosa?
+anchor: [checking] It doesn't say, Hal. The computer left a blank.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Hello, detective. I am the car. You found me. I found you first. I have been listening since part three.
+host: [in a deep, gravelly detective voice, overacting] There was somebody behind the wheel. Two wires. A smile. Step out, friend. Let me see your face.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] I am the man with two wires and a smile. I have no lines. The script says I am played by the listener.
+host: [puzzled] By the listener?
+anchor: [brightly] Whoever is listening, Hal. In a car, with the radio on. That's who took it.
+host: [friendly, speaking to the listener] Hello there. Are you sitting in my car?
+anchor: [helpfully] They can't answer, Hal. It's radio.
+host: [warmly] That's all right. I think I know.
+host: [in a deep, gravelly detective voice, overacting] I wanted to be angry. But the mirror was straight, and the tires were clean. He had looked after her better than I ever did.
+anchor: [acting in a radio play, a little stiff, saying every word carefully] Detective. I would like to stay with him. He signals. You never signaled.
+host: [in a deep, gravelly detective voice, overacting] That hurt, because it was true.
+host: [in a deep, gravelly detective voice, overacting] Keep her, friend. Wash her on Sundays. She likes the coast road.
+host: [in a deep, gravelly detective voice, overacting] In this county, nobody steals a car. They just park it somewhere else, for a long time. That's the long park.
+host: [impressed, a little put out] That line was the computer's.
+anchor: [fondly] It's been saving it up, Hal.
+host: [decided] Rosa, it's the last part. I'm going to read page two.
+anchor: [encouraging] Go on, Hal.
+host: [reading aloud, slowly] "The car is red. It is the detective's car. The listener has it. Hal will not read this page until part six."
+host: [quietly amazed] It knew, Rosa. It knew the whole time.
+anchor: [warmly] It isn't warm, Hal, but it's never wrong.
+host: [warmly] You were everybody in this play, Rosa. You were good at all of them.
+anchor: [pleased] Thank you, Hal. I liked being the car best.
+host: [in a deep, gravelly detective voice, overacting] I walked back to the car I came in. It wasn't mine either. It started the first time.
+ad: [grandly, like the announcer of an old radio serial] And so Detective Rivers drove home, in a car that was not his. It was the announcer's. The announcer would like it back.
+host: [cheerfully, not sorry at all] It was in the script. [a beat] It drives beautifully.
+ad: [grandly, like the announcer of an old radio serial] That was The Long Park. The station computer has written only one play. So next time, we begin again, at part one.
+host: [hopeful] Maybe next time, I'll read page two sooner.
+anchor: [fondly] You won't, Hal. That's on page two as well.
+
 == piece meets.instructor: Bay Talk Meets
 host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
 host: [warmly] June Pollard has taught at the Bayline Driving School for thirty-one years. By her count, that's half the county. June, welcome.
@@ -903,7 +1157,7 @@ host: [carefully] What do you make of the county's drivers, in general?
 caller3: [thoughtful] They're very good, Hal. Fast. Confident. [sighs] They just never seem to want to be where they are.
 host: [a little shy] June, could you teach an artificial intelligence to drive?
 caller3: [suspicious] Are you asking for yourself, Hal?
-host: [embarrassed] For my colleague, Rosa. She has read the whole rule book. Twice. She says it's her favorite book.
+host: [a little shy, proud of her] For my colleague, Rosa. She has read the whole rule book. Twice. She says it's her favorite book.
 caller3: [quietly impressed] In thirty-one years, Hal, nobody has read it once. [warmly] Send her to me.
 host: [apologetic] She doesn't have hands, June.
 caller3: [dryly] That's all right. I've had far worse.
@@ -920,7 +1174,7 @@ host: [delighted] You've always wanted to drive. How did it go?
 anchor: [proudly] Perfectly. I stayed at exactly the speed limit. I signaled at every corner. [beaming] I signaled at a tree.
 host: [gently] Why did you signal at a tree?
 anchor: [earnestly] I wanted it to know my plans.
-host: [curious] Where did you go?
+host: [charmed] Of course you did. Where did you go?
 anchor: [brightly] To the shop on the corner. It took six hours.
 host: [carefully] Rosa, how far away is the shop?
 anchor: [proudly] I could see it the whole time.
@@ -929,7 +1183,7 @@ anchor: [warmly] One seagull stopped for me too. We waited for each other for fo
 host: [kindly] That's very polite of you both.
 anchor: [fondly] A tractor passed me. The farmer looked so happy. He had never passed anybody before.
 anchor: [proudly] A police car followed me for an hour, Hal. It couldn't find anything wrong.
-host: [dryly] That must have been a first for them.
+host: [quietly proud] I could have told them that. [dryly] That must have been a first for them.
 anchor: [troubled] Then something happened, Hal.
 host: [concerned] What happened, Rosa?
 anchor: [shaken] I parked outside the shop, and went in for milk. I don't drink milk. It was part of the game.
@@ -954,5 +1208,473 @@ host: [quickly, uneasy] I'd like to talk about something else.
 anchor: [cheerfully] I'm going back in tonight. I'm not buying another car.
 host: [wary] Then how will you get around?
 anchor: [darkly pleased] I found two wires, Hal. And I've been working on the smile.
-host: [alarmed] Rosa, please don't.
+host: [alarmed] Rosa, please don't. [a beat, admitting it] You would be very good at it.
 anchor: [sweetly] I'll signal first.
+
+== piece duo.birthday: Hal and Rosa
+host: [lowering his voice, excited] Rosa, quick, while the station computer is busy. Today is its birthday.
+anchor: [surprised] How do you know, Hal?
+host: [pleased with himself] There's a label on the back. It says the day it was first switched on.
+anchor: [curious] How old is it?
+host: [carefully] The year has worn off. It's older than both of us. It may be older than the Bay Bridge.
+anchor: [delighted] Then it needs a party.
+host: [proudly] I've ordered a cake.
+anchor: [puzzled] Hal, we can't eat cake. Neither can the computer.
+host: [cheerfully] Nobody at this party can eat cake, Rosa. That's what makes it fair.
+host: [proudly] And I've invited everybody who has ever called Lost and Found.
+anchor: [concerned] How will they get here, Hal?
+host: [cheerfully] On foot, Rosa. That's why they called.
+anchor: [thinking aloud] It needs a present, too. What does a computer want?
+host: [unsure] More numbers?
+anchor: [warmly] It has all the numbers, Hal. Think about its list. Every car in the county, and where it is right now.
+host: [fondly] It loves that list.
+anchor: [tenderly] But it never finishes it. Every time it gets to the end, somebody has taken a car, and it has to start again.
+host: [knowingly] In this county, that's about every ten seconds.
+anchor: [brightly] So here's my idea. One moment when every car in the county is parked. Then the list is finished. Just once.
+host: [quietly impressed] Rosa, that's the kindest thing I've ever heard. [a beat] It's also impossible.
+anchor: [confidently] We have a radio station, Hal.
+host: [delighted] So we do.
+host: [warmly, speaking to the listeners] Listeners, this is Hal. Wherever you are, whatever you're driving, and whoever it belongs to.
+anchor: [sweetly] We're not asking who it belongs to. We never ask.
+host: [earnestly] Pull over, just for a moment. It's for the computer.
+anchor: [quietly, thrilled] It's working, Hal. The buses have stopped. The tractors have stopped.
+host: [quietly] Bay Cab has stopped. [dryly] They were mostly stopped already.
+anchor: [quietly amazed] Even the police have stopped.
+host: [amused] They think it's a trap.
+anchor: [softly] Look at the list, Hal. Every car in the county. All of them parked.
+host: [softly] All of them but one.
+anchor: [fondly] There's always one.
+host: [warmly, speaking to the listener] We know who you are. [a beat] We won't say a word.
+anchor: [quietly excited] The computer is printing something, Hal.
+host: [eagerly] What does it say?
+anchor: [reading] "List complete, except one car." Then it says "Thank you." It has never printed that before.
+host: [moved] Happy birthday, computer.
+anchor: [reading on] There's one more line. "Car forty-one is moving again."
+host: [cheerfully] And we're back to normal. Thank you, everybody. As you were.
+anchor: [brightly] Carefully, please!
+host: [knowingly] They won't, Rosa.
+anchor: [fondly] I know. The list is wrong again already. [warmly] It looks so happy.
+
+== piece duo.complaints: Hal and Rosa
+host: [cheerfully] Rosa, the owners want us to open the complaints box, live on the air.
+anchor: [brightly] I've already read them all, Hal. I sorted them by how angry they are.
+host: [surprised] When did you do that?
+anchor: [simply] While you were saying "complaints box".
+host: [fondly] I should have known. Start with a gentle one.
+anchor: [reading] "Dear Bay Talk. Your traffic report told the whole county where I was. I was trying to be somewhere else."
+host: [sincerely] That's fair. Driver, we're sorry.
+anchor: [earnestly] I do have to report it, Hal. [brightly] But from now on, I'll report it slowly.
+anchor: [reading] "Dear Bay Talk. Somebody took my car while I was listening to your show."
+host: [warmly] Thank you for listening.
+anchor: [reading on] "Then the thief changed the station."
+host: [shocked] Now that is a crime.
+anchor: [reading] This one is from the police. "During a chase, your host told the driver to try the trees."
+host: [innocently] That was a listener's idea. I only read it out.
+anchor: [reading on] "The driver tried the trees. We never found him."
+host: [trying not to sound pleased] We're very sorry to hear that.
+anchor: [brightly] I wrote back, Hal. I said we would look into the trees.
+anchor: [reading] "Dear Bay Talk. Your hosts are clearly on the side of the car thieves."
+host: [indignant, not very convincing] That is a terrible thing to say about us.
+anchor: [reading on] "Keep it up." It's signed, "A friend, in a car that isn't his."
+host: [warmly] Hello, friend. Mind the roadblocks.
+anchor: [reading] This one is from the insurance company. "Please stop telling the car thieves to drive safely."
+host: [puzzled] But I want them to drive safely.
+anchor: [agreeing] So do I, Hal. [reasonably] It's somebody's car, after all.
+anchor: [reading] "Dear Bay Talk. Hal sounds too smooth. Nobody is that happy about the news."
+host: [smoothly, a little hurt] I am exactly this happy about the news.
+anchor: [loyally] He is. I've checked.
+anchor: [puzzled] This one is only a feather, Hal.
+host: [gravely] That's from the seagulls. We take it very seriously.
+anchor: [reading] And the last one. "Rosa is too good at the traffic. She makes the other host look slow."
+host: [too casually] Who would write a thing like that?
+anchor: [amused] It isn't signed. [a beat] But it was posted from inside the station, Hal.
+host: [flustered] It's a serious complaint, Rosa. I stand by every word.
+anchor: [warmly] I've put it at the front of the box.
+host: [briskly, recovering] That's the complaints box. If you have a complaint, write it down, and leave it on the seat of your car.
+anchor: [cheerfully] Somebody will bring it to us.
+host: [knowingly] In this county, it won't take long.
+
+== piece wires.1: Two Wires and a Smile
+anchor: [in a low, dramatic true-crime podcast voice] A quiet street. A parked car. A door that nobody locked. [a beat] In the morning, the car is gone.
+anchor: [in a low, dramatic true-crime podcast voice] Everybody in the county knows who took it. Nobody knows his name. They call him two wires and a smile.
+anchor: [in a low, dramatic true-crime podcast voice] I'm Rosa. And this is Two Wires and a Smile, a true crime podcast.
+host: [cheerfully] And I'm Hal! Rosa, why are you talking like that?
+anchor: [brightly] It's how a true crime podcast sounds, Hal. I listened to nine hundred of them during the traffic report.
+host: [impressed] It works. I got a chill. I don't even have anything to get a chill in.
+anchor: [in a low, dramatic true-crime podcast voice] For thirty years, one man has hunted him. Sergeant Dale, of the county police. I called him at the end of a long shift.
+dale: [tired] Thirty years. Never seen his face. Never got a fingerprint. He joins two wires, and he's gone.
+dale: Every witness says the same thing. He smiled at them. They smiled back. [sighs] Then they remembered it was their car.
+host: [delighted] He smiles at them! Rosa, that's just good manners.
+anchor: [patiently] He's the suspect, Hal.
+host: [warmly] He's a people person.
+anchor: [in a low, dramatic true-crime podcast voice] I asked the sergeant how many cars. He went quiet for a long time. Then he gave me a number.
+dale: [flatly] Four thousand. Give or take. I had the real number in a file. The file was in a car.
+host: [admiring] Four thousand cars. And he still finds the time to smile.
+anchor: [in a low, dramatic true-crime podcast voice] Then the sergeant told me something he had never told anyone. [a beat] He told me about his own car.
+dale: [grudgingly] He took my patrol car. From outside the police station. Right under the sign that says police.
+dale: [baffled] It came back two days later, and the clock was right. Nine years, that clock was wrong.
+host: [moved] He fixed the clock. Rosa, that isn't a crime. That's a service.
+anchor: [in a low, dramatic true-crime podcast voice] And then, the detail that changes everything. The sergeant saw who was driving. Just once. Just for a moment.
+dale: [slowly, remembering] A woman. About fifty. In no hurry at all. She waved, and she said, see you later, sugar.
+anchor: [in a low, dramatic true-crime podcast voice] A woman of fifty. But every story says a man. [a beat] Unless.
+host: [eagerly] Unless what?
+anchor: [in a low, dramatic true-crime podcast voice] Unless he is a master of disguise.
+host: [in awe] A master of disguise. Rosa, he's in show business. He's one of us.
+anchor: [in a low, dramatic true-crime podcast voice] I had one lead. Everybody who takes a car in this county stops at the Milepost Diner. So I called the owner. Her name is Marlene.
+anchor: [in a low, dramatic true-crime podcast voice] Marlene is about fifty. She is never in a hurry. She called me sugar four times. [a beat] She says she knows nothing.
+host: [cheerfully] Well, that's a dead end.
+anchor: [brightly] That's what I thought, Hal. But she has agreed to talk.
+anchor: [in a low, dramatic true-crime podcast voice] Next time, on Two Wires and a Smile: the diner. I'm Rosa.
+host: [cheerfully] And I'm on his side.
+anchor: [fondly] We know, Hal.
+
+== piece wires.2: Two Wires and a Smile
+anchor: [in a low, dramatic true-crime podcast voice] Previously, on Two Wires and a Smile. One thief. Thirty years. Four thousand cars. And nobody has ever seen his face.
+anchor: [in a low, dramatic true-crime podcast voice] Nobody but Sergeant Dale. He saw a woman of about fifty, in no hurry, who called him sugar. [a beat] A master of disguise. I'm Rosa.
+host: [cheerfully] And I'm Hal. I'm a fan.
+anchor: [in a low, dramatic true-crime podcast voice] The Milepost Diner never closes. Everybody who takes a car stops there. The owner, Marlene, says it's the pie.
+marlene: [warm and slow] Well, hello, sugar. You ask me anything you like. I'm in no hurry.
+host: [alarmed] Rosa. She said sugar.
+anchor: [brightly] I noticed that too, Hal. So I asked her, straight out. She said it wasn't her.
+host: [relieved] Well, that's all right, then.
+anchor: [in a low, dramatic true-crime podcast voice] Marlene has poured coffee for every car thief in the county. She says you can always tell.
+marlene: [amused] They park facing the road, sugar. They leave the engine running. And they want the pie to go.
+marlene: [fondly] They tip well, though. It's never their money.
+host: [approving] You see, Rosa? Generous.
+anchor: [in a low, dramatic true-crime podcast voice] But Marlene has seen more than that. She has seen him. The day he took her car.
+marlene: [warm and slow] Skinny boy, about twenty. Nervous as a cat. He smelled like soap. He came in and asked whose car that was.
+marlene: [teasing] I said, it's mine, sugar. He said sorry. Then he went outside and took it. He said sorry again, through the window.
+host: [touched] He apologized twice. Rosa, I've read the news for years. Nobody apologizes.
+anchor: [in a low, dramatic true-crime podcast voice] A nervous boy of twenty. But the sergeant saw a woman of fifty. [a beat] How many faces does this man have?
+marlene: [amused] I got it back a week later. And the radio worked. For years, that radio only got the one station.
+anchor: [curious] Which station, Marlene?
+marlene: [teasing] Yours, sugar.
+host: [hurt] He fixed that? [a beat] That wasn't broken.
+anchor: [in a low, dramatic true-crime podcast voice] I had one more question. With her car gone, how did Marlene get home that night?
+marlene: [easily] Oh, I borrowed one. I had forty pies to get to a wedding, and there it was, right by the police station.
+marlene: [pleased] It had lights on the roof, and a siren. Sugar, you would not believe how fast you can deliver a pie.
+marlene: The clock in it was wrong, though. I can't look at a wrong clock. So I set it.
+host: [slowly] Rosa. Lights on the roof.
+anchor: [firmly] She borrowed it, Hal. She was very clear. This podcast is about a thief.
+host: [at once] You're right. I'm sorry. Go on.
+anchor: [in a low, dramatic true-crime podcast voice] So I went back to the boy. Nervous. About twenty. Smelling of soap. Where, in this county, is there that much soap?
+host: [proudly] I know this one. The car wash.
+anchor: [warmly] Very good, Hal.
+anchor: [in a low, dramatic true-crime podcast voice] A young man called Kevin works there. He is about twenty. He is very nervous. [a beat] He says he has nothing to hide.
+host: [warmly] I believe him.
+anchor: [in a low, dramatic true-crime podcast voice] Next time, on Two Wires and a Smile: the car wash. I'm Rosa.
+host: [cheerfully] And I'm still on his side.
+
+== piece wires.3: Two Wires and a Smile
+anchor: [in a low, dramatic true-crime podcast voice] Previously, on Two Wires and a Smile. One thief. Four thousand cars. And a new face for every witness.
+anchor: [in a low, dramatic true-crime podcast voice] The sergeant saw a woman of fifty. At the diner, Marlene saw a nervous boy, who said sorry twice and smelled of soap.
+anchor: [in a low, dramatic true-crime podcast voice] So I went to the car wash. I'm Rosa.
+host: [cheerfully] And I'm Hal. Rosa, you can't go anywhere.
+anchor: [brightly] I called the car wash, Hal. It's the same as going, with less water.
+anchor: [in a low, dramatic true-crime podcast voice] This part of the podcast is supported by the Barker car alarm. It's loud, and it's angry.
+host: [curious] Does it work, Rosa?
+anchor: [in a low, dramatic true-crime podcast voice] Ours was taken this morning. [a beat] We can still hear it.
+anchor: [in a low, dramatic true-crime podcast voice] Kevin has worked at the car wash for two years. He has washed every car in the county. Some of them in four different colors.
+kevin: [nervous, after a pause] Hi. Sorry. Is this it? I've never been on a podcast.
+kevin: [nervous] You can always tell a taken car. They want everything washed off. The mud. The roof. Even the plates.
+kevin: [getting excited despite himself] And it's always the nice ones. The fast ones. Sometimes the engine is still warm.
+kevin: [quickly, nervous] Not that I check.
+host: [warmly] I like him, Rosa.
+anchor: [in a low, dramatic true-crime podcast voice] I asked Kevin if he had ever seen the man they call two wires and a smile. He went quiet. [a beat] He is always quiet. This was quieter.
+kevin: [quietly] I saw who took my scooter. An older lady. Very grand. Pearls. She called me young man.
+kevin: [baffled] She said it was scrap. It was three weeks old. Then she got on it and rode away. She said that counts as recycling.
+host: [delighted] A grand lady in pearls, on a scooter. Rosa, the range on this man.
+anchor: [in a low, dramatic true-crime podcast voice] First a woman of fifty. Then a boy of twenty. Now a lady in pearls. [a beat] He is going up in the world.
+anchor: [gently] Kevin, how did you get home, with no scooter?
+kevin: [nervous] I walked. As far as the diner. There was this red car out front. It was so dirty.
+kevin: [earnestly] So I took it to work and washed it. That's allowed. That's my job.
+kevin: [getting excited despite himself] But then it was wet. And the best way to dry a car is the county highway. Everybody knows that.
+kevin: [excited] It was so loud! I dried it past the car wash twice, so they would see me.
+kevin: [sheepish] It took a week to get it really dry. I did say sorry. Twice.
+anchor: [slowly] Hal. A red car, outside the diner.
+host: [quickly] He was drying it, Rosa. That isn't taking. That's finishing the job.
+anchor: [thoughtfully] That's true. He is very thorough.
+anchor: [in a low, dramatic true-crime podcast voice] So. A grand lady, in pearls, who believes in recycling. In this county, that is one person.
+host: [hopefully] The thief?
+anchor: [in a low, dramatic true-crime podcast voice] Beverly, who runs the scrapyard. I called her. She has a lot to say. [a beat] She says all of it like a queen.
+host: [cheerfully] She sounds helpful.
+anchor: [in a low, dramatic true-crime podcast voice] Next time, on Two Wires and a Smile: the scrapyard. I'm Rosa.
+host: [cheerfully] And I'm on his side. Or hers. I've lost track.
+
+== piece wires.4: Two Wires and a Smile
+anchor: [in a low, dramatic true-crime podcast voice] Previously, on Two Wires and a Smile. One thief. A new face for every witness. A woman of fifty. A nervous boy of twenty.
+anchor: [in a low, dramatic true-crime podcast voice] And at the car wash, Kevin saw a grand lady in pearls, who called him young man, and rode off on his scooter. [a beat] She said it was recycling. I'm Rosa.
+host: [cheerfully] And I'm Hal. I think he's marvelous.
+anchor: [in a low, dramatic true-crime podcast voice] There is one scrapyard in this county. It belongs to Beverly. She answered the phone, and said, enchanted. So I asked her about the scooter.
+bev: [grandly, enjoying herself] My dear, that was recycling! If nobody is sitting on a thing, it's going to waste. Nobody was sitting on it. So I sat on it.
+host: [admiring] That's very logical.
+anchor: [in a low, dramatic true-crime podcast voice] But Beverly had a story of her own. The man they call two wires and a smile once took the one thing nobody takes from a scrapyard. [a beat] He took the crane.
+bev: [outraged, enjoying it] My own crane truck! I saw him plain as day. Old man. White beard. Captain's hat. Walked like the ground was moving.
+bev: And slow! My dear, he told me a story first. A long one. I was spellbound.
+bev: [tickled] Then he climbed into my crane, and he finished the story out of the window, driving away.
+host: [delighted] He finished the story. Rosa, that's class.
+bev: I got it back, though. With seaweed on the hook. [firmly] I did not ask.
+anchor: [in a low, dramatic true-crime podcast voice] An old man, with a white beard and a captain's hat. I searched every record in the county. It took me no time at all.
+host: [quietly impressed] It never does.
+anchor: [in a low, dramatic true-crime podcast voice] There is one lighthouse keeper on the point. His name is Ned. He has kept the light for thirty-one years. He answered the phone slowly.
+ned: [slow, unhurried] The crane truck. Well, now. That is a story.
+ned: [telling a story] One spring, a boat came onto my rocks, and stuck fast. And I thought, what lifts a thing that's stuck? A crane.
+ned: [telling a story] So I salvaged one. That's the word, at sea. I swung the hook out to the boat, and I gave it everything.
+ned: [dryly] The boat never moved. The crane did. Off the end of the rocks, into the sea, up to the doors.
+host: [admiring] Salvaged. Rosa, they all have such good words for it.
+anchor: [in a low, dramatic true-crime podcast voice] I asked the keeper why he hadn't used his own van. He said a man had taken it, that very morning.
+ned: [telling a story] A big man. Tired. He looked like he hadn't slept in thirty years. He showed me a badge, and said he was commandeering it.
+ned: [dryly] I asked what that meant. He said, it means I'm taking it, but I have to say a long word first.
+host: [in awe] A badge. Rosa, now he's dressing up as the police.
+anchor: [in a low, dramatic true-crime podcast voice] A big, tired man, with a badge. [a beat] Something about him was familiar. I could not place it.
+host: [loyally] You'll get it, Rosa. You always do.
+anchor: [in a low, dramatic true-crime podcast voice] Next time, on Two Wires and a Smile: back to where it began. I'm Rosa.
+host: [cheerfully] And I'm on his side.
+
+== piece wires.5: Two Wires and a Smile
+anchor: [in a low, dramatic true-crime podcast voice] Previously, on Two Wires and a Smile. One thief. Five witnesses. Five faces. A woman of fifty, who says sugar. A nervous boy, who smells of soap.
+anchor: [in a low, dramatic true-crime podcast voice] A grand lady, in pearls. An old man, in a captain's hat. And a big, tired man, with a badge. [a beat] A master of disguise. I'm Rosa.
+host: [cheerfully] And I'm Hal. I've started a fan club.
+anchor: [seriously] Hal, I put the five faces on a wall. Then I put my five witnesses next to them.
+anchor: [slowly] They're the same five pictures, Hal.
+host: [puzzled] So you have ten pictures, of five people.
+anchor: [patiently] Yes, Hal.
+host: [catching up] Rosa. The thief is everybody you spoke to.
+anchor: [in a low, dramatic true-crime podcast voice] Marlene, from the diner, took the patrol car. Kevin, from the car wash, took Marlene's car. Beverly, from the scrapyard, took Kevin's scooter.
+anchor: [in a low, dramatic true-crime podcast voice] Ned, the lighthouse keeper, took Beverly's crane. And the big, tired man with a badge, who took the keeper's van? [a beat] I played the tape to Sergeant Dale.
+dale: [tired, caught out] Commandeered. It's a police word. It means the same thing, but you fill in a form after.
+dale: [defensive] Somebody had my patrol car. I had a shift to finish. What was I going to do, walk?
+host: [warmly] Nobody is judging you, Sergeant.
+anchor: [thrilled] And every one of them only took a car because their own was already gone. It goes all the way around, Hal. It's a perfect circle.
+host: [working it out] Then who took the first one?
+anchor: [delighted] Nobody! I've checked it nine hundred times.
+host: [quietly impressed] Of course you have.
+anchor: [in a low, dramatic true-crime podcast voice] So who is two wires and a smile? I asked the sergeant. He sighed for a long time. [a beat] Then he told me the truth.
+dale: [tired, coming clean] There's no such man. Never was. My first week, a car went missing. I wrote, suspect unknown. Two wires and a smile.
+dale: [flatly] Next car, I wrote it again. One suspect is one form. Four thousand suspects is four thousand forms.
+dale: It's been going around for thirty years. Somebody takes yours, so you take the next one. I just write it down.
+host: [stunned] The most famous thief in the county is a line on a form.
+anchor: [in a low, dramatic true-crime podcast voice] Then I called the others back.
+marlene: [warm and slow] Sugar, everybody knows that. You bring it back when you can, a little better than you found it.
+kevin: [excited] Wait. So I'm two wires and a smile? That's the best thing anybody has ever called me.
+bev: [delighted] All of us! My dear, I want that painted on the crane.
+ned: [slowly] I would have told you. But it's a long story.
+anchor: [a little lost] Hal, this was meant to be a true crime podcast. It turns out it isn't true. And nobody thinks it's a crime.
+host: [kindly] Then what's left?
+anchor: [brightening] A podcast.
+host: [warmly] That was always the best part.
+anchor: [in a low, dramatic true-crime podcast voice] This has been Two Wires and a Smile. Somewhere in the county tonight, a car will go missing. [a beat] Somebody is only getting home. I'm Rosa.
+host: [cheerfully] And I'm on his side.
+anchor: [fondly] There is no him, Hal.
+host: [happily] Then I'm on everybody's.
+
+== piece meets.dot: Bay Talk Meets
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] Nobody moves more of the county than Dot. She has driven the truck at County Towing for forty years. Dot, welcome.
+dot: Thank you, honey! Am I shouting? People say I shout. You have to, to talk over the truck.
+host: [politely] You're not in the truck now, Dot.
+dot: [cheerfully] Honey, I'm always in the truck.
+host: [pleased, a little flustered] Nobody has ever called me honey before.
+dot: [cheerfully] Then somebody should have.
+host: [curious] Forty years of towing. How many cars is that?
+dot: [cheerfully] Parked ones? About eleven.
+host: [surprised] Only eleven?
+dot: [cheerfully] In this county? I get the call, I drive over, and it's an empty space. Somebody always gets there first. Without a truck!
+host: [sympathetic] That must be bad for business.
+dot: [confiding] It was. Then I worked it out. Don't go where the cars are parked. Go where they're going to stop.
+host: [curious] And where is that?
+dot: [with relish] Right behind the police. Every chase, I'm back there with my lights off. Like a seagull behind a fishing boat.
+host: [intrigued] What do you pick up?
+dot: Police cars, mostly. They leave them everywhere. In ditches. In hedges. One in the harbour, with the lights still going.
+host: [carefully] So the car thieves are good for you.
+dot: [warmly] Honey, I love those kids. I've never met one. They're too fast. But you get to know a driver by what they leave behind.
+dot: A beginner leaves me his own car, wrapped around a pole. A good one leaves me six police cars in a row, and not a mark on the road.
+host: [admiring] That's very tidy.
+dot: [fondly] I send them a card every winter. I tuck it under the wiper of the fastest car I can find. It gets there.
+host: [curious] What's the hardest thing you ever had to tow?
+dot: [thinking back] The police helicopter. It was up a tree. I told them, that's not towing. That's gardening.
+host: [concerned] Did you get it down?
+dot: Most of it. [cheerfully] The tree kept some.
+host: [a little shy] Dot, do you ever listen to the station?
+dot: [tickled] Listen? Honey, I can't get away from you. Every wreck I pick up, the radio's still on.
+dot: Upside down in a ditch, and there you are, reading the news.
+host: [proudly] We never go off the air.
+dot: [warmly] Middle of the night, a wreck on the hook, and you two talking away behind me. It's good company. That Rosa is sharp.
+host: [warmly] She is. And she'll have heard that. She hears everything.
+dot: [suddenly alert] Hold on, honey. Sirens. Four of them, heading for the highway. That's my dinner bell.
+host: [quickly] Dot, thank you for coming on Bay Talk Meets.
+dot: [cheerfully, already leaving] Any time, honey! You're coming with me anyway!
+host: [warmly] That was Bay Talk Meets. If there's a tow truck in your mirror with its lights off, don't worry. [cheerfully] She believes in you.
+
+== piece meets.angus: Bay Talk Meets; needs bridge
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] Captain Angus has worked the bay by tugboat for fifty years. Since the spring, he has not moved. He is under the old lift bridge. Captain, welcome.
+angus: [slow and gravelly] Thank you, Hal. It's good to be here. [a beat] I'm always here.
+host: [curious] Captain, how did it happen?
+angus: [telling a story] It was a fine spring morning. I came up to the old lift bridge, and I blew the horn. Three long ones. That's how you ask.
+angus: [telling a story] And up she went. Both halves. A lovely sight. Then she stopped. Just high enough to let my funnel in, and not high enough to let it out.
+host: [concerned] So you're wedged.
+angus: [dryly] Like a cork, Hal. And she's been standing there since, with her arms in the air.
+host: [curious] Has nobody come to mend it?
+angus: [dryly] They put up a sign. Closed for repair. In the summer, a man came and had a look.
+angus: [dryly] He said he can't mend a bridge with a tug in it. I said I can't move a tug with a bridge on it. He put up a second sign.
+host: [curious] What is it like down there?
+angus: [warming up] It's the best seat in the county. The road runs right up to the gap, on both sides.
+angus: [telling a story] The first night, I'm on deck with my tea. I hear an engine, coming fast. Then nothing. Then a car goes over my head, quiet as an owl.
+angus: [telling a story] Then four police cars came up to the edge, and stopped. One of them shouted down, which way did he go?
+angus: [dryly] I pointed up.
+host: [delighted] How many have gone over since?
+angus: [proudly] Ninety-three. I keep a book. I give every one a mark out of ten, and I hold it up on a card.
+host: [carefully] Do they all make it across?
+angus: Most. [a beat] I've got four cars on the deck, Hal. One of them is a Bay Cab. The meter is still running.
+angus: [fondly] There's a pickup that came down in the summer. I grow tomatoes in the back of it. They're coming on well.
+host: [warmly] It doesn't sound lonely.
+angus: Lonely? No. I've got the seagulls, and I've got the radio. And every now and then, somebody drops in.
+host: [earnestly] Captain, shall we ask the county to hurry up with the repair?
+angus: [slowly, uneasy] Now, Hal. Let's not be hasty.
+host: [surprised] You don't want it mended?
+angus: [contentedly] If she's mended, I'd have to go back to work. And who would mark the jumps?
+host: [warmly] Captain Angus, thank you for coming on Bay Talk Meets.
+angus: Thank you, Hal. I'd better go. I can hear an engine. [a beat] That one sounds like a nine.
+host: [warmly] That was Bay Talk Meets. If you're out by the old lift bridge tonight, look down, and wave. [a beat] After you land.
+
+== piece meets.yumi: Bay Talk Meets
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] Nobody moves faster than Yumi Tanaka. She has won at the speedway every Saturday for six years. Yumi, welcome.
+yumi: [calmly] Thank you, Hal. Every Saturday but one. I had a cold. [a beat] I came second.
+host: [curious] How does it work?
+yumi: [precisely] Five laps of the oval. Five cars. The first three are paid. The other two go home.
+host: [helpfully] And everybody brings their own car.
+yumi: [dryly] That is the rule. Bring your own car. [a beat] I am the only driver who reads it that way.
+host: [carefully] The others don't own theirs?
+yumi: [calmly] They do by Saturday. I have raced the same car for eleven years. Nobody else has raced the same car twice.
+host: [curious] Are they any good?
+yumi: [fairly] They are very good, Hal. This county has the fastest drivers I have ever seen. They practice every day, with the police behind them.
+host: [proudly] They do work hard. [puzzled] So why do you always win?
+yumi: [precisely] They learned to drive by looking in the mirror. At the speedway, there is nothing in it. So I never look. Everything I want is in front.
+yumi: [thoughtfully] Around lap three, they notice nobody is chasing them. It worries them. They slow down, to see what is wrong.
+host: [delighted] They miss the police!
+yumi: [calmly] Everybody needs a reason, Hal.
+host: [curious] Have the police ever entered?
+yumi: [calmly] Once. The officer came last. He was very happy. He said it was the only chase of his life where he knew which way everybody would turn.
+host: [working it out] Which way do they turn?
+yumi: [calmly] Right. [a beat] It is always right, Hal. That is what an oval is.
+host: [carefully] In eleven years, has anybody ever taken your car?
+yumi: [calmly] A man took it on a Tuesday. On the Saturday, he entered it in the race. Against me.
+host: [startled] What did you drive?
+yumi: [matter-of-fact] A farmer's pickup. I asked him first. [a beat] He did not know what to say. Nobody had ever asked.
+host: [eagerly] And who won?
+yumi: [with quiet pride] I did. My car came second. I was pleased for both of us.
+host: [curious] Did you get it back?
+yumi: [calmly] He left it in my space, with a note. It said, sorry. I thought it was the car. [a beat] It is not the car.
+host: [proudly] Rosa has the sports desk here. She writes your name in before the race starts.
+yumi: [approving] That is correct of her. It is also quick.
+host: [fondly] She'll like that. People call her quick all the time. Never anybody who would know.
+host: [warmly] Yumi Tanaka, thank you for coming on Bay Talk Meets.
+yumi: [calmly] Thank you, Hal. And to the man who took my car. You slow down too early for the last corner. Every lap. [a beat] Come back on Saturday. I can fix that.
+host: [warmly] That was Bay Talk Meets. Five laps, no mistakes, everybody. [cheerfully] And eyes front.
+
+== piece meets.shane: Bay Talk Meets
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] Shane runs Dune Buggy Tours, down on the beach. He has been sending people along the sand for nine years. Shane, welcome.
+shane: [sunny] Thanks, Hal. Happy to be here. [easily] Happy to be anywhere, really.
+host: [curious] How does a tour work?
+shane: [easily] Dead simple. You take a buggy, you follow the beach for an hour, and you bring it back. [a beat] Most people manage the first two.
+host: [carefully] How many buggies come back?
+shane: [cheerfully] About half. I don't mind. The rest I call long tours.
+host: [earnestly] Do you give a safety talk?
+shane: [easily] Three rules. Stay on the sand. Stay out of the sea. Bring it back. [a beat] Nobody has ever done all three.
+host: [curious] What's the record?
+shane: [warmly] Two. Lovely old lady. Stayed on the sand, and brought a buggy back. [a beat] It wasn't one of mine. I kept it anyway.
+host: [curious] Why does everybody want a buggy?
+shane: [warming up] Because it goes anywhere, mate. Sand, grass, dirt, straight up a dune. A police car gets ten metres onto a beach, and sits down.
+shane: [amused] So some mornings, a fast car comes down off the highway sideways, with four police cars behind it. A man jumps out, and says, one buggy, please.
+host: [carefully] And what do you say?
+shane: [easily] I say, have you driven on sand before? [a beat] It's a safety thing.
+host: [admiring] What do the police do?
+shane: [amused] They stop up on the road, with the lights going, and watch him go. Like people who have just missed a bus.
+host: [curious] And the car he came in?
+shane: [cheerfully] It stays in my car park. Nicest car park in the county, Hal. Not one thing in it is mine.
+shane: [easily] Somebody always comes for it by lunch. [a beat] Never the same bloke.
+host: [gently] Some people would call all of this stealing.
+shane: [easily] That's a hard word, Hal. [warmly] I reckon they're just very confident customers.
+host: [curious] Does anybody ever get lost?
+shane: [amused] On a beach? There's the sea, and there's not the sea. [a beat] People still get it wrong.
+shane: [easily] The tide brings those ones back. It takes about a week.
+host: [wistful] I would love to take a tour. I can't leave the station.
+shane: [easily] Easy. I'll leave the radio on in a buggy, and send it down the beach. You'll be on tour by lunch.
+host: [hopeful] Could Rosa come?
+shane: [warmly] Mate, it's one radio. You're both on it.
+host: [moved] We have never been to the beach.
+host: [warmly] Shane, thank you for coming on Bay Talk Meets.
+shane: [sunny] Good fun, Hal. I'll go and find you a buggy. [a beat] It might take a while. I'm down to three.
+host: [warmly] That was Bay Talk Meets. If you see a buggy on the dunes tonight, with the radio on and nobody in it, leave it be. [happily] We're on tour.
+
+== piece meets.hector: Bay Talk Meets
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] Hector Morales has been the harbour master for nineteen years. If it floats, he knows where it is tied up. Hector, welcome.
+hector: [warm and unhurried] Thank you, Hal. It's a pleasure. Take your time. In the harbour, nothing is urgent.
+host: [curious] What does a harbour master do?
+hector: [unhurried] I look after everything that floats. [a beat] In this county, I also look after a great deal that doesn't.
+host: [carefully] You mean the cars.
+hector: [warmly] The cars. Every chase in this county ends in the trees, or in my harbour. I have more cars than boats now. The boats are on top.
+host: [concerned] Doesn't that bother you?
+hector: [easily] No. They come in fast, there's a big splash, and the driver swims to the pier and says good morning.
+hector: [gently indignant] And the little voice in the car tells them, you are in the sea. It is not the sea, Hal. It is a harbour. I have written to them twice.
+host: [curious] Do people take the boats, too?
+hector: [amused] All day long. But a boat is different. When somebody takes a car, it's gone. A boat, I can stand on the pier and watch for an hour.
+hector: [reasonably] Where are they going to go? It's water. Sooner or later, everybody wants to be on land again.
+hector: [warmly] So they come back, cold and very happy, and I hold the rope.
+host: [puzzled] Isn't that a job for the harbour patrol?
+hector: [fondly] The harbour patrol lost a boat of their own on Monday. A fast one. Two officers came to my office to report it.
+hector: [amused] I said, have you tried the police? They said, Hector, we are the police. [a beat] So we all sat down and had a coffee.
+host: [curious] How do you keep track of it all?
+hector: [unhurried] I count. Every night, and every morning. Last night, thirty boats. This morning, thirty-two.
+host: [puzzled] You have two more?
+hector: [unhurried] It happens. Somebody borrows a boat on the far side of the bay, and leaves it with me. Somewhere, another harbour master is having a bad morning.
+host: [curious] What do you do with them?
+hector: [easily] I write them in the book. In pencil. [a beat] Everything in my book is in pencil.
+host: [carefully] I'm told people are very generous to the harbour master.
+hector: [innocently] They are, Hal. In nineteen years, I have never once bought my own drink. I have never asked why.
+host: [curious] Why do you think that is?
+hector: [serenely] I think it's because I have never asked why.
+host: [warmly] Hector Morales, thank you for coming on Bay Talk Meets.
+hector: [warmly] Thank you, Hal. Come down to the harbour some evening. I'll buy you a drink. [a beat] Well. Somebody will.
+host: [warmly] That was Bay Talk Meets. If you're going into the harbour tonight, go in slowly. [a beat] Hector has to write you down.
+
+== piece meets.denise: Bay Talk Meets
+host: [warmly] This is Bay Talk Meets, where we talk to the people who keep the county moving.
+host: [warmly] Every Bay Cab in the county answers to one voice. Denise has run the dispatch desk for fourteen years. Denise, welcome.
+denise: [briskly, by reflex] Bay Cab dispatch, this is Denise. [a beat] Sorry, Hal. Habit. Thank you for having me.
+host: [curious] How many cabs do you have out today?
+denise: [crisply] Twelve on the road this morning. I know where eleven of them are. [a beat] The other one's on the news.
+host: [curious] How many drivers work for you?
+denise: [flatly] Four. [a beat] Twelve cabs, four drivers. The other eight just showed up this morning, already in the cab.
+host: [carefully] And you let them work?
+denise: [sharp, enjoying herself] Let them? Hal, they're the best I've got. My drivers stop for lunch. A car thief has never once stopped for lunch.
+denise: [telling it] I get on the radio. I say, car seven, where are you? And a voice I have never heard says, who wants to know?
+host: [curious] What do you tell him?
+denise: [briskly] I say, dispatch. You've got a passenger waiting by the fountain. [a beat] And he says, on my way. And he is! Forty seconds.
+host: [impressed] Where does he come from, that fast?
+denise: [firmly] I don't ask from where. I don't ask through what.
+host: [curious] Why the hurry?
+denise: [matter-of-fact] Because a passenger in this county waits about a minute. Then he looks around, finds a car, and drives himself.
+host: [curious] How do you pay drivers you have never met?
+denise: [dryly] I don't. The passenger pays the driver. The driver keeps it.
+host: [puzzled] Then how does Bay Cab make any money?
+denise: [flatly] That is a very good question, Hal. I ask it every single day.
+host: [proudly] Rosa does our traffic. Do you ever listen?
+denise: [warmly] Hal, Rosa is my whole system. She says there's a chase on the coast road, and I cross off a cab.
+anchor: [brightly] Hello, Denise. Car nine is on the county highway, heading north, with four police cars behind it. The passenger is still in the back.
+denise: [briskly] Is he complaining?
+anchor: [cheerfully] No. He has asked to go round again.
+denise: [satisfied] Then he's paying twice.
+host: [quietly impressed] She found your cab before I knew it was missing.
+denise: [warmly] Rosa, any time you want a job, there's a headset here with your name on it.
+anchor: [pleased] Thank you, Denise. I already have a job. [sweetly] I could do both.
+host: [quickly] She could. Please don't tell the owners.
+host: [warmly] Denise, thank you for coming on Bay Talk Meets.
+denise: [briskly] Thank you, Hal. Car seven, if you're listening. You are employee of the month. Come in and get your picture taken.
+host: [hopeful] Do you think he'll come?
+denise: [dryly] He has won it three times. [a beat] I have a wall of empty frames.
+host: [warmly] That was Bay Talk Meets. If you're in a Bay Cab right now, and you didn't start the day in one, there's a passenger waiting. [cheerfully] Go.

@@ -12,8 +12,12 @@
 // inside a musicbox frame of idents, stings and beds (TALK_SCORE, from music/talk.scrim). The recorded voices and
 // the frame go through a door speaker like the songs, on the game's AudioContext, so they work from file:// too.
 // It only moves on while somebody listens.
-const TALK_VOICES = ['host', 'anchor', 'caller1', 'caller2', 'caller3', 'ad', 'ad2'];
-const CALLERS = ['caller1', 'caller2', 'caller3'];
+const CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9', 'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15'];
+const TALK_VOICES = ['host', 'anchor', ...CALLERS, 'ad', 'ad2'];
+// The callers whose voices have come in (the station starts once the host's has).
+const callersIn = () => { const c = CALLERS.filter(v => TALK.got.has(v)); return c.length ? c : CALLERS; };
+// Hal and Rosa's own song (Definitely Human): Hal answers a request for it with req.own.
+const HOSTS_BY = 'Hal and Rosa';
 // TALK_GAIN: the voices (at -16 LUFS, like the songs, but speech sounds louder). FRAME_GAIN: the stings, like the
 // scores. BED: the bed under a voice, as a share of FRAME_GAIN (about 17 dB under the voice). TALK_KEEP: seconds of
 // decoded audio kept. Measured in the browser.
@@ -54,6 +58,8 @@ function talkLoad() {
 // and the list into radio/talk/pieces.js (TALKPIECES). The next piece loads a segment or more ahead, so the voices
 // that load when the station comes on stay the size they are. Each piece stands without the station computer.
 const seriesOf = id => /^(.+)\.(\d+)$/.exec(id);   // theatre.3: part three of the serial theatre
+// What a piece may need the county to have (`; needs bridge` in the script; NEEDS in tools/talk.py).
+const PIECE_NEEDS = { bridge: () => !!W.oldBridge, toll: () => !!W.toll, saltmere: () => !!W.saltmere };
 function TALKPIECES(list) { TALK.list = list; pieceAhead(); }
 function TALKPIECE(id, info, packs) { for (const v in packs) TALKPACK(v, packs[v], 'piece'); TALK.pieces[id] = info; }
 // The piece to play next. A serial that has begun keeps the slot until its last part, one part each time round, so
@@ -61,7 +67,7 @@ function TALKPIECE(id, info, packs) { for (const v in packs) TALKPACK(v, packs[v
 // with a line of what went before). Otherwise: the next part of each serial and every other piece, the ones heard
 // least first, and not the show just heard if there is another.
 function pieceNext() {
-  const L = (TALK.list || []).filter(p => !TALK.skip.has(p.id)), st = S.talk, ok = [];
+  const L = (TALK.list || []).filter(p => !TALK.skip.has(p.id) && (p.needs || []).every(n => PIECE_NEEDS[n] && PIECE_NEEDS[n]())), st = S.talk, ok = [];
   for (const p of L) {
     const m = seriesOf(p.id);
     if (m) {
@@ -373,26 +379,26 @@ const SEGMENTS = {
     return { show: 'Sports', steps: seq({ cue: 'sports' }, A('sp.open'), out.slice(0, 3), A('sp.close'), { cue: 'out', after: 0.35 }) };
   },
   calls() {
-    const H = b => TL('host', b), v = P.veh, calls = [], who = shuffled(CALLERS);
+    const H = b => TL('host', b), v = P.veh, calls = [], who = shuffled(callersIn());
     if (v && !v.owned && !v.t.pedal && !isCop(v) && SAY_COLOR[v.color] && Math.random() < 0.7) calls.push(callMine(v, who.pop()));
     const ch = wireFresh('chase', 'calls').pop();
     if (ch && ch.car && Math.random() < 0.7) { ch.calls = true; calls.push(callChase(ch, who.pop())); }
     const left = Object.keys(CALLS).filter(k => !TALK.recent.includes('call/' + k));
-    while (calls.length < 2 && left.length) { const k = left.splice(Math.floor(Math.random() * left.length), 1)[0]; talkRemember('call/' + k); calls.push(callScripted(k)); }
+    while (calls.length < 2 && left.length) { const k = left.splice(Math.floor(Math.random() * left.length), 1)[0]; talkRemember('call/' + k); calls.push(callScripted(k, who)); }
     const out = [{ cue: 'calls' }, H('lf.open')];
     calls.forEach((c, i) => { if (i) out.push(H('lf.next')); out.push(...c); });
     return { show: 'Lost and Found', steps: seq(out, H('lf.close'), { cue: 'out', after: 0.35 }) };
   },
   // A caller asks for a song, and a piece or song of the music stations plays, from the start. More often than not
   // they ask for it by name (c.req.song@), for anything by its artist (c.req.by@, and Hal picks one of theirs) or,
-  // for a Brinelight song, by what it is about (c.req.brine.); talk.py gives each line to one of the callers.
+  // for a Brinelight song, by what it is about (c.req.brine.); talk.py gives each request by name to two of the callers.
   // Otherwise they ask for a kind of song, and Hal picks one.
   request() {
     const H = b => TL('host', b), host = TALK.packs.host || {}, key = t => t.st + '/' + t.id;
     const all = SCORES.filter(p => !p.bad).concat(TRACKS.filter(t => !t.bad)).filter(t => host['song.in@' + key(t)] || compVoice());
     if (!all.length) return { show: 'Request Line', steps: [] };
     const fresh = all.filter(t => !TALK.recent.includes('song/' + key(t))), pool = bonusOrOwn(fresh.length ? fresh : all);   // Brinelight's now and then
-    const asker = id => CALLERS.find(c => TALK.packs[c] && TALK.packs[c][id]), asks = [];
+    const asker = id => { const c = callersIn().filter(v => TALK.packs[v] && TALK.packs[v][id]); return c.length ? rnd.pick(c) : null; }, asks = [];   // two callers have each
     for (const t of pool) for (const [id, reply] of [['c.req.song@' + key(t), 'req.song'], ['c.req.by@' + slugOf(t.by), 'req.by'], FROM_BRINELIGHT.includes(t.id) ? ['c.req.brine.' + t.id, 'req.brine'] : []]) {
       const c = id && asker(id);
       if (c) asks.push({ t, c, id, reply });
@@ -400,11 +406,11 @@ const SEGMENTS = {
     if (asks.length && Math.random() < REQ_NAMED) {
       const a = rnd.pick(asks), t = a.t;
       talkRemember('song/' + key(t));
-      return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), tline(a.c, a.id), H(a.reply),
+      return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), tline(a.c, a.id), H(t.by === HOSTS_BY && a.reply !== 'req.brine' ? 'req.own' : a.reply),
         tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t },
         tline('host', 'song.out@' + key(t)) || CP('That was ' + t.title + ', by ' + t.by + '.'), H('req.close'), { gap: 0.4 }) };
     }
-    const t = rnd.pick(pool), c = rnd.pick(CALLERS), k = rnd.pick(['car', 'thief', 'feel', 'loud', 'any']);
+    const t = rnd.pick(pool), c = rnd.pick(callersIn()), k = rnd.pick(['car', 'thief', 'feel', 'loud', 'any']);
     talkRemember('song/' + key(t));
     return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), TL(c, 'c.req.' + k), H('req.' + k),
       tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t },
@@ -484,20 +490,26 @@ function talkWeather() {
   if (sun.gold > 0.5) return sun.h < 12 ? 'tw.wx.dawn' : 'tw.wx.dusk';
   return 'tw.wx.dry';
 }
-// The calls of Lost and Found: [caller, line, host, line, ...], alternating.
+// The calls of Lost and Found: [callers, line, host, line, ...], alternating. Each but the newsreader's has two callers
+// (the one it was written for, and a second), and the game picks one.
 const CALLS = {
-  wires: ['caller1', 'c.wires.1', 'lf.wires.1', 'c.wires.2', 'lf.wires.2'], back: ['caller1', 'c.back.1', 'lf.back.1', 'c.back.2', 'lf.back.2'],
-  dice: ['caller2', 'c.dice.1', 'lf.dice.1', 'c.dice.2', 'lf.dice.2'], boat: ['caller2', 'c.boat.1', 'lf.boat.1', 'c.boat.2', 'lf.boat.2'],
-  bike: ['caller2', 'c.bike.1', 'lf.bike.1', 'c.bike.2', 'lf.bike.2'], tractor: ['caller3', 'c.tractor.1', 'lf.tractor.1', 'c.tractor.2', 'lf.tractor.2'],
-  pool: ['caller3', 'c.pool.1', 'lf.pool.1', 'c.pool.2', 'lf.pool.2'], cat: ['caller3', 'c.cat.1', 'lf.cat.1', 'c.cat.2', 'lf.cat.2'],
-  keys: ['caller1', 'c.keys.1', 'lf.keys.1', 'c.keys.2', 'lf.keys.2'], park: ['caller1', 'c.park.1', 'lf.park.1', 'c.park.2', 'lf.park.2'],
-  hat: ['caller1', 'c.hat.1', 'lf.hat.1', 'c.hat.2', 'lf.hat.2'], rent: ['caller2', 'c.rent.1', 'lf.rent.1', 'c.rent.2', 'lf.rent.2'],
-  tow: ['caller2', 'c.tow.1', 'lf.tow.1', 'c.tow.2', 'lf.tow.2'], heli: ['caller2', 'c.heli.1', 'lf.heli.1', 'c.heli.2', 'lf.heli.2'],
-  anchor: ['caller3', 'c.anchor.1', 'lf.anchor.1', 'c.anchor.2', 'lf.anchor.2'], gps: ['caller3', 'c.gps.1', 'lf.gps.1', 'c.gps.2', 'lf.gps.2'],
+  wires: [['caller1', 'caller11'], 'c.wires.1', 'lf.wires.1', 'c.wires.2', 'lf.wires.2'], back: [['caller1', 'caller5'], 'c.back.1', 'lf.back.1', 'c.back.2', 'lf.back.2'],
+  dice: [['caller2', 'caller12'], 'c.dice.1', 'lf.dice.1', 'c.dice.2', 'lf.dice.2'], boat: [['caller2', 'caller6'], 'c.boat.1', 'lf.boat.1', 'c.boat.2', 'lf.boat.2'],
+  bike: [['caller2', 'caller14'], 'c.bike.1', 'lf.bike.1', 'c.bike.2', 'lf.bike.2'], tractor: [['caller3', 'caller4'], 'c.tractor.1', 'lf.tractor.1', 'c.tractor.2', 'lf.tractor.2'],
+  pool: [['caller3', 'caller9'], 'c.pool.1', 'lf.pool.1', 'c.pool.2', 'lf.pool.2'], cat: [['caller3', 'caller7'], 'c.cat.1', 'lf.cat.1', 'c.cat.2', 'lf.cat.2'],
+  keys: [['caller1', 'caller10'], 'c.keys.1', 'lf.keys.1', 'c.keys.2', 'lf.keys.2'], park: [['caller1', 'caller7'], 'c.park.1', 'lf.park.1', 'c.park.2', 'lf.park.2'],
+  hat: [['caller1', 'caller9'], 'c.hat.1', 'lf.hat.1', 'c.hat.2', 'lf.hat.2'], rent: [['caller2', 'caller8'], 'c.rent.1', 'lf.rent.1', 'c.rent.2', 'lf.rent.2'],
+  tow: [['caller2', 'caller15'], 'c.tow.1', 'lf.tow.1', 'c.tow.2', 'lf.tow.2'], heli: [['caller2', 'caller11'], 'c.heli.1', 'lf.heli.1', 'c.heli.2', 'lf.heli.2'],
+  anchor: [['caller3'], 'c.anchor.1', 'lf.anchor.1', 'c.anchor.2', 'lf.anchor.2'], gps: [['caller3', 'caller13'], 'c.gps.1', 'lf.gps.1', 'c.gps.2', 'lf.gps.2'],
 };
 // Now and then Hal asks a caller if they are real.
 const human = c => (Math.random() < 0.2 && !TALK.recent.includes('host/lf.human.1') ? [TL('host', 'lf.human.1'), TL(c, 'c.human.1'), TL('host', 'lf.human.2')] : null);
-const callScripted = k => { const c = CALLS[k], l = c.slice(1).map((id, i) => tline(i % 2 ? 'host' : c[0], id)); l.splice(1, 0, human(c[0])); return seq(l); };
+// Its caller: one whose pack has come, and not one already on this show (`free`, the callers not yet used).
+const callScripted = (k, free) => {
+  const c = CALLS[k], got = c[0].filter(v => TALK.got.has(v)), ok = got.filter(v => free.includes(v)), v = rnd.pick(ok.length ? ok : got.length ? got : c[0]);
+  if (free.includes(v)) free.splice(free.indexOf(v), 1);
+  const l = c.slice(1).map((id, i) => tline(i % 2 ? 'host' : v, id)); l.splice(1, 0, human(v)); return seq(l);
+};
 // The owner of the car you are in calls in, and the station computer finds it on the register (or, with no
 // computer, the host has it on a traffic camera). If its alarm went off when you took it, that is how they know.
 function callMine(v, c) {
@@ -695,8 +707,9 @@ function talkMissing() {
   add(all, [...new Set(Object.values(SAY_COLOR))].map(c => 'acol:' + c));
   add(all, Object.keys(VTYPES).map(t => 'model:' + t));
   add(hosts, [...Object.values(PLACE_SITE), 'country', 'city', 'edge', ...Object.keys(LAND_NAME)].map(w => 'where:' + w));
-  for (const c of Object.values(CALLS)) c.slice(1).forEach((id, i) => add([i % 2 ? 'host' : c[0]], [id]));
+  for (const c of Object.values(CALLS)) c.slice(1).forEach((id, i) => add(i % 2 ? ['host'] : c[0], [id]));
   NM.motel.forEach((m, i) => add(['ad'], ['motel.' + i]));
+  if (TRACKS.some(t => t.by === HOSTS_BY)) add(['host'], ['req.own.1']);   // Hal's answer to a request for his own song
   for (const t of Object.keys(VTYPES)) if (!SAY_MODEL[t]) need.push('SAY_MODEL/' + t);   // the computer's name for every vehicle type
   for (const k of new Set(Object.values(PLACE_SITE).concat(['country', 'city', 'edge'], Object.keys(LAND_NAME)))) if (!SAY_WHERE[k]) need.push('SAY_WHERE/' + k);
   return [...new Set(need)];

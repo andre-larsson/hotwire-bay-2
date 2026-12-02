@@ -346,7 +346,7 @@ function checkTalk() {
   // and a caller asks for each by name (c.req.song@), for each artist (c.req.by@), and for each Brinelight song by what
   // it is about (c.req.brine.<id>, written in the script)
   const asked = {};
-  for (const v of ['caller1', 'caller2', 'caller3']) if (existsSync(at('radio/talk', v + '.js'))) runInThisContext('(TALKPACK => {' + readFileSync(at('radio/talk', v + '.js'), 'utf8') + '})')((n, c) => Object.assign(asked, c));
+  for (const v of Object.keys(want).filter(v => /^caller\d+$/.test(v))) if (existsSync(at('radio/talk', v + '.js'))) runInThisContext('(TALKPACK => {' + readFileSync(at('radio/talk', v + '.js'), 'utf8') + '})')((n, c) => Object.assign(asked, c));
   const by = [...readFileSync(SCORES, 'utf8').matchAll(/by: "([^"]*)"/g), ...readFileSync(TRACKS, 'utf8').matchAll(/by: "([^"]*)"/g)].map(m => m[1].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
   const brine = (readFileSync(at('src/00-version.js'), 'utf8').match(/FROM_BRINELIGHT = \[([^\]]*)\]/) || ['', ''])[1].match(/[\w-]+/g) || [];
   const unasked = [...songs.filter(k => !asked['c.req.song@' + k]), ...new Set(by.filter(a => !asked['c.req.by@' + a]).map(a => 'artist ' + a)), ...brine.filter(id => !asked['c.req.brine.' + id]).map(id => 'Brinelight ' + id)];
