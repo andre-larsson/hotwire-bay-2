@@ -127,7 +127,7 @@ These songs rested on something the game lacked, and the game has it now (`PLAN.
   Thirty, Ten Dollars Each Way, The Road Will Dry, One Boat Regatta and Theme from Harbour Patrol. So Swell 94.5
   is on the dial, with `Want: 9`. Skipped there: Bell-Buoy Version (the dub), Driver, If You're Listening and Who
   Is That?. On Redline, nine: I Park, Searchlight Saga (a second take, the first was dismissed), Room for the Bins
-  (take 2), She Laughs on Four, Two Knocks Back, The Quarry Sings Flat, Fare for a Chair, Purple on the Wheel and
+  (take 2), She Laughs on Four (take 2), Two Knocks Back, The Quarry Sings Flat, Fare for a Chair, Purple on the Wheel and
   Fifth Time Past. Skipped there: One-Shoe Tide, and a second take of Closed for Repair. Redline has eleven
   songs of its own now, so its `Want:` is 11 and its other candidates (Six Seconds, Lamps in the Road, Who
   Ordered the Cake?, Gull Field Turnaround) leave the queue: raise the `Want:` to send them.
@@ -3056,8 +3056,7 @@ I could've kissed that last pickup.
 [Spoken] Both lids open, too.
 
 ### she-laughs-on-four · She Laughs on Four · Hester Vale and the Doubles
-Note: kept 2026-12-02. Two takes, both made through gemini-gen. The user named no take (and named take 2 of Room for the Bins), so take 1 is in the game: change `Take:` to 2 for the other.
-Take: 1
+Note: kept 2026-12-02: take 2, which the user chose over take 1. Both made through gemini-gen.
 Approach: a daughter recognises her mum on a hidden cassette before the band plays a note. The laugh in the count-in keeps coming round.
 Style: mid-1990s power pop, 152 BPM, E major. An electric twelve-string rings over a sawing rhythm guitar, a mobile bass and a drummer who drives from the snare. A woman's bright, ringing alto in the verses, close double-tracked harmonies on the refrain. The count-in has the grain of a home-recorded cassette.
 Hook: Three stick clicks and a woman's burst of laughter where the fourth click should be. Open with it. Bring that same scrap of tape back on the last bar of each verse and chorus, with the band landing on the one after the laugh. Sing “She laughs on four” so the word “four” lands right on it. On the last pass a second woman laughs with her.

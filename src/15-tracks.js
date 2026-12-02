@@ -67,7 +67,7 @@ const TRACKS = [
   { st: "classical", id: "the-cant-cant", title: "The Can't-Can't", by: "The Bay Opera Company", d: 177.8 },
   { st: "hiphop", id: "definitely-human", title: "Definitely Human", by: "Hal and Rosa", d: 173.8 },
   { st: "rock", id: "room-for-the-bins", title: "Room for the Bins", by: "Kerb Weight", d: 178.9 },
-  { st: "rock", id: "she-laughs-on-four", title: "She Laughs on Four", by: "Hester Vale and the Doubles", d: 161.9 },
+  { st: "rock", id: "she-laughs-on-four", title: "She Laughs on Four", by: "Hester Vale and the Doubles", d: 163.1 },
   { st: "rock", id: "two-knocks-back", title: "Two Knocks Back", by: "Vic Lyle and the Lodgers", d: 111.5 },
   { st: "rock", id: "the-quarry-sings-flat", title: "The Quarry Sings Flat", by: "The Core Samples", d: 159.4 },
   { st: "rock", id: "fare-for-a-chair", title: "Fare for a Chair", by: "Pearl Socket", d: 172.6 },
