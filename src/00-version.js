@@ -17,6 +17,7 @@ const CHANGELOG = [
     'Swell 94.5, a new station between Patch Bay and Gravel: reggae, ska and Afrobeat, with nine songs about the county. Vans, buses, scooters, skiffs and jet skis tend to have it on.',
     'Nine new songs on Redline 105.9, all of them the county’s own, so it has eleven beside the rare ones from Brinelight.',
     'Six new callers ring Bay Talk: a truck driver, a florist, the owner of a guest house, a used-car salesman, a retired bus driver and a student. On the Request Line they ask for the new songs by name, and Hal introduces each one.',
+    'A request on Bay Talk no longer plays the whole song: after about eighty seconds Hal fades it down and says what it was over the end of it. Now and then one still plays to its end.',
   ] },
   { v: '0.35.0', date: '2026-12-02', items: [
     'Bridges have two levels. Swim in under one and you stay in the water, out of sight of the helicopter; boats pass under, and climbing out of a boat under a bridge puts you in the water, and nobody climbs from the water into a car on the deck. Whatever is under the deck is hidden by it, with its shadow showing.',

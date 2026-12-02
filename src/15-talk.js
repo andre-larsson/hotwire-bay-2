@@ -25,6 +25,14 @@ const HOSTS_BY = 'Hal and Rosa';
 const TALK_GAIN = 0.25, FRAME_GAIN = MB_GAIN, BED = 0.55, TALK_KEEP = 150;
 // REQ_NAMED: the share of requests for a song by its name, its artist or (from Brinelight) what it is about.
 const REQ_NAMED = 0.65;
+// A request plays its first REQ_PLAY seconds, then Hal fades it down and says what it was over the end of it, as on
+// a real request show (the user found the Request Line long with whole songs: they run about three minutes). One
+// request in REQ_WHOLE plays to its end, and so does anything that would end within REQ_SPARE s of the cut. The
+// fade, in seconds after the cut (`reqFade`): down to REQ_UNDER in 2.5, Hal comes in at REQ_OVER, and from 4.5 it
+// goes to nothing at REQ_TAIL.
+const REQ_PLAY = 80, REQ_SPARE = 25, REQ_WHOLE = 5, REQ_OVER = 2, REQ_UNDER = 0.22, REQ_TAIL = 7.5;
+const reqCut = t => t.d > REQ_PLAY + REQ_SPARE && Math.random() * REQ_WHOLE >= 1 ? REQ_PLAY : null;
+const reqFade = u => u <= 0 ? 1 : u < 2.5 ? 1 - (1 - REQ_UNDER) * u / 2.5 : u < 4.5 ? REQ_UNDER : Math.max(0, REQ_UNDER * (REQ_TAIL - u) / (REQ_TAIL - 4.5));
 // An artist's name as the key of its request line (slug in tools/talk.py).
 const slugOf = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // The rotation: a segment each turn. The first segment after you tune in is an ident.
@@ -33,11 +41,12 @@ const TALK_ROTA = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 
 const PIECE_WAIT = 40;
 // `on`: you listen. `seg`: the segment on, `i` its next step and `cur` the one playing, until `endT` (AudioContext
 // time). `bed`: the frame cue whose bed plays. `wire`: what happened, for the news. `chase`: the police chase now.
-// `flash`: breaking news waiting to go on air, since `flashT`. `u`: the station computer's line being spoken. `song`: the request playing.
+// `flash`: breaking news waiting to go on air, since `flashT`. `u`: the station computer's line being spoken. `song`: the request playing,
+// and `tail` the end of one that Hal has faded down and talks over.
 // The long-form pieces: `list` (radio/talk/pieces.js), `pieces` those loaded, `next` the one to play next, `held` a
 // piece that breaking news cut into, and where it goes on.
 const TALK = { on: false, asked: false, dead: false, packs: {}, clips: new Map(), keep: 0, vars: {}, recent: [], seg: null, i: 0, cur: -1, endT: 0, lineEnd: 0, n: 0, show: '', bed: '', resume: false,
-  srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, songN: 0, got: new Set(), city: '', cut: false,
+  srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, tail: null, songN: 0, got: new Set(), city: '', cut: false,
   list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set() };
 // A pack of clips for a voice; `part`: the lines of one city, which come in a pack of their own (host.<city>.js).
 function TALKPACK(voice, clips, part) { TALK.packs[voice] = Object.assign(TALK.packs[voice] || {}, clips); TALK.vars = {}; if (!part) TALK.got.add(voice); }
@@ -408,13 +417,13 @@ const SEGMENTS = {
       const a = rnd.pick(asks), t = a.t;
       talkRemember('song/' + key(t));
       return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), tline(a.c, a.id), H(t.by === HOSTS_BY && a.reply !== 'req.brine' ? 'req.own' : a.reply),
-        tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t },
+        tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t, cut: reqCut(t) },
         tline('host', 'song.out@' + key(t)) || CP('That was ' + t.title + ', by ' + t.by + '.'), H('req.close'), { gap: 0.4 }) };
     }
     const t = rnd.pick(pool), c = rnd.pick(callersIn()), k = rnd.pick(['car', 'thief', 'feel', 'loud', 'any']);
     talkRemember('song/' + key(t));
     return { show: 'Request Line', steps: seq({ cue: 'ident' }, H('req.open'), TL(c, 'c.req.' + k), H('req.' + k),
-      tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t },
+      tline('host', 'song.in@' + key(t)) || CP('Now playing: ' + t.title + ', by ' + t.by + '.'), { gap: 0.3 }, { song: t, cut: reqCut(t) },
       tline('host', 'song.out@' + key(t)) || CP('That was ' + t.title + ', by ' + t.by + '.'), H('req.close'), { gap: 0.4 }) };
   },
   // The station computer's own time: The Numbers (the county's year, which is mostly yours), or the car horoscope.
@@ -594,11 +603,13 @@ function cutTalk() {
   TALK.srcs = [];
   if (TALK.u) { TALK.u = null; window.speechSynthesis.cancel(); }
 }
-// The request playing, for stepRadio, which plays it like a piece of a music station. Null while there is none,
-// or while it waits for you to tune back in.
+// The request playing, for stepRadio, which plays it like a piece of a music station, at the level `fade` (the end
+// of a shortened one goes down under Hal). Null while there is none, or while it waits for you to tune back in.
 function talkSong() {
-  const sg = TALK.song;
-  return sg && sg.hold == null ? { s: sg.s, t: sg.t, pos: radioNow() - sg.s.t0, slot: 'talk:' + sg.n } : null;
+  const sg = TALK.song || TALK.tail;
+  if (!sg || sg.hold != null) return null;
+  const pos = radioNow() - sg.s.t0;
+  return { s: sg.s, t: sg.t, pos, slot: 'talk:' + sg.n, fade: sg.cut != null ? reqFade(pos - sg.cut) : 1 };
 }
 // Each frame, with the talk station when it is on, or null.
 function stepTalk(st) {
@@ -608,6 +619,7 @@ function stepTalk(st) {
       const now = AU.ctx ? AU.ctx.currentTime : 0;
       if (TALK.song) { if (TALK.song.hold == null) TALK.song.hold = radioNow() - TALK.song.s.t0; }   // a request pauses, and goes on from there
       else if (TALK.seg && TALK.cur >= 0 && now < TALK.lineEnd) TALK.i = TALK.cur;
+      TALK.tail = null;
       cutTalk(); if (TALK.mb) TALK.mb.stop(0.25); TALK.resume = !!TALK.bed; TALK.endT = 0; TALK.waitCue = false;
     }
     return;
@@ -635,10 +647,13 @@ function stepTalk(st) {
       cutTalk(); TALK.seg = b; TALK.i = 0; TALK.endT = 0; TALK.bed = ''; TALK.resume = false; TALK.show = b.show;
     }
   }
-  if (TALK.song) {   // a request plays (stepRadio plays it): wait for its end
+  if (TALK.tail && radioNow() - TALK.tail.s.t0 > TALK.tail.cut + REQ_TAIL) TALK.tail = null;   // a faded request is gone
+  if (TALK.song) {   // a request plays (stepRadio plays it): wait for its end, or for the place where Hal fades it
     const sg = TALK.song;
     if (sg.hold != null) { sg.s.t0 = radioNow() - sg.hold; sg.hold = null; }
-    if (radioNow() - sg.s.t0 < sg.t.d + 0.4 && !sg.t.bad) return;
+    const pos = radioNow() - sg.s.t0;
+    if (sg.cut != null && pos >= sg.cut + REQ_OVER && !sg.t.bad) { TALK.tail = sg; TALK.song = null; TALK.endT = now; TALK.lineEnd = 0; return; }   // Hal comes in over the fade
+    if (pos < sg.t.d + 0.4 && !sg.t.bad) return;
     TALK.song = null; TALK.endT = now + 0.5; TALK.lineEnd = 0;
     return;
   }
@@ -685,7 +700,7 @@ function stepTalk(st) {
       TALK.endT = TALK.lineEnd = now + 3 + s.speak.length / 9;   // in case its end never reports
     } else TALK.endT = now;
   } else if (s.song) {   // a request: stepRadio plays it from talkSong
-    TALK.song = { t: s.song, s: { t0: radioNow() + 0.2 }, n: ++TALK.songN, hold: null };
+    TALK.song = { t: s.song, s: { t0: radioNow() + 0.2 }, n: ++TALK.songN, hold: null, cut: s.cut != null ? s.cut : null }; TALK.tail = null;
     if (TALK.mb) TALK.mb.stop(0.2);
     TALK.bed = ''; TALK.endT = now;
   } else if (s.done) {   // a piece heard to the end

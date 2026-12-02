@@ -165,7 +165,7 @@ const RADIO_MIX = {
 // can play the same piece twice in a row, and a new game starts every schedule again). `gen` numbers the schedules. `el`: the media element of the recorded songs, `out` its gain when it goes
 // through WebAudio. `mb`: the musicbox player of the scores, `mbSlot` the slot it plays, `mbOut` its gain.
 // `sched`: where each station is.
-const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, sched: {} };
+const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, lvl: 1, sched: {} };
 // REC_GAP: seconds of air between two pieces. REC_GAIN: the level of the songs (at -16 LUFS) and MB_GAIN that of the
 // scores, measured in the browser.
 const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;
@@ -242,6 +242,7 @@ function stepRadio(now, st) {
     if ('mediaSession' in navigator && window.MediaMetadata) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.by, album: st.name }); } catch (err) { /* no lock-screen title, then */ }
   }
   const mine = a && !gap && RADIO.slot === a.slot;
+  if (mine) radioLevel(a.fade != null ? a.fade : 1);
   stepScore(mine && t.score ? a : null);
   stepRec(mine && !t.score ? a : null);
 }
@@ -267,6 +268,13 @@ function stepScore(a) {
 // voice (radioDuck). A song played straight from its element (from file://) follows AU.duck in stepRec.
 function radioBus() { if (!AU.radio) { AU.radio = AU.ctx.createGain(); AU.radio.gain.value = AU.duck; AU.radio.connect(AU.out); } return AU.radio; }
 function radioDuck(k) { AU.duck = k; if (AU.radio) AU.radio.gain.setTargetAtTime(k, AU.ctx.currentTime, k < 1 ? 0.06 : 0.3); }
+// The level of the piece on, under REC_GAIN and MB_GAIN: 1, but Bay Talk fades the end of a request (talkSong).
+function radioLevel(k) {
+  if (RADIO.lvl === k) return;
+  RADIO.lvl = k;
+  if (RADIO.out) RADIO.out.gain.setTargetAtTime(REC_GAIN * k, AU.ctx.currentTime, 0.05);
+  if (RADIO.mbOut) RADIO.mbOut.gain.setTargetAtTime(MB_GAIN * k, AU.ctx.currentTime, 0.05);
+}
 function mbPlayer() {
   if (!AU.ctx || !window.Musicbox) return null;
   const a = AU.ctx, hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = RADIO.mbOut = a.createGain();
@@ -293,7 +301,7 @@ function recEl() {
 function stepRec(a) {
   const el = RADIO.el;
   if (!a) { if (el && !el.paused) el.pause(); return; }
-  if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck) : 0; if (el.volume !== vol) el.volume = vol; }
+  if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck * RADIO.lvl) : 0; if (el.volume !== vol) el.volume = vol; }
   if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = radioNow() - el.currentTime; return; }
   if (el.ended) return;   // over: wait for the next turn
   if (RADIO.seek < 0 && Math.abs(el.currentTime - a.pos) > 1.5) el.currentTime = a.pos;
