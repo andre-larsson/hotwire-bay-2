@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.35.0';
+const VERSION = '0.36.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.36.0', date: '2026-12-02', items: [
+    'Swell 94.5, a new station between Patch Bay and Gravel: reggae, ska and Afrobeat, with nine songs about the county. Vans, buses, scooters, skiffs and jet skis tend to have it on.',
+    'Nine new songs on Redline 105.9, all of them the county’s own, so it has eleven beside the rare ones from Brinelight.',
+  ] },
   { v: '0.35.0', date: '2026-12-02', items: [
     'Bridges have two levels. Swim in under one and you stay in the water, out of sight of the helicopter; boats pass under, and climbing out of a boat under a bridge puts you in the water, and nobody climbs from the water into a car on the deck. Whatever is under the deck is hidden by it, with its shadow showing.',
     'Swimmers look wet instead of see-through: the parts of you under the water take its colour.',
@@ -201,7 +205,7 @@ const CREDITS = [
   ] },
   { head: 'Made with', lines: [
     'Claude Code (Anthropic): the code, the drawing, the text, the musicbox scores, the Bay Talk script, and the words and prompts of the songs. The words of Remember the Eye, one of Brinelight’s songs, are the maker’s.',
-    'Google Gemini: the recorded songs, from those words and prompts. Gemini wrote the words of Take the Coast Road itself, from a loose prompt of the maker’s.',
+    'Google Gemini: the recorded songs, from those words and prompts. Gemini wrote the words of a few of them itself, from a brief, and those of Take the Coast Road from a loose prompt of the maker’s.',
   ] },
   { head: 'Music', lines: [
     'The radio plays {songs} recorded songs and {scores} pieces. Of the songs, {gemini} were made for this game and {brinelight} come from [Brinelight](https://a403.space/brinelight/), the maker’s other game.',

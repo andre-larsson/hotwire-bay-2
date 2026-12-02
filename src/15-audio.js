@@ -110,7 +110,7 @@ function stepAudio() {
 setInterval(() => { if (document.hidden && AU.ctx) stepAudio(); }, 200);
 
 // ---- car radio ---------------------------------------------------------------
-// Eight stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
+// Nine stations, in the order of the dial. A music station plays a shuffled list of pieces, musicbox scores
 // (SCORES, in 15-scores.js, from music/<key>/<id>.scrim, all of them on Patch Bay) or recorded songs (TRACKS,
 // radio/<key>/<id>.mp3, listed in 15-tracks.js), one after another on the game clock, whether anybody listens or
 // not, so you tune in partway through. Bay Talk puts a show together from recorded voices and the browser's speech instead (15-talk.js), and
@@ -119,6 +119,7 @@ const STATIONS = [
   { key: 'classical', name: 'Overture 87.7', genre: 'Classics, played for laughs' },
   { key: 'neon', name: 'Neon 88.1', genre: 'Synthwave and the eighties' },
   { key: 'synth', name: 'Patch Bay 92.1', genre: 'Synthesised instrumentals' },
+  { key: 'reggae', name: 'Swell 94.5', genre: 'Reggae, ska and Afrobeat' },
   { key: 'country', name: 'Gravel 97.3', genre: 'Country and blues' },
   { key: 'hiphop', name: 'Curbside 99.1', genre: 'Hip-hop and pop' },
   { key: 'fusion', name: 'Odd Meter 103.3', genre: 'Jazz fusion' },
@@ -131,34 +132,34 @@ for (const s of STATIONS) STATION[s.key] = s;
 // can surprise you. A vehicle picks its station the first time you get in (`v.radio`) and keeps it, also in the
 // garage.
 const RADIO_MIX = {
-  compact:   { hiphop: 3, neon: 1.5, rock: 1.5, talk: 1, country: 0.5 },
-  sedan:     { rock: 2, talk: 2, hiphop: 1.5, classical: 1, country: 1, fusion: 1, neon: 1 },
-  taxi:      { fusion: 4, talk: 2, classical: 1.5, synth: 1 },
+  compact:   { hiphop: 3, neon: 1.5, rock: 1.5, reggae: 1.5, talk: 1, country: 0.5 },
+  sedan:     { rock: 2, talk: 2, hiphop: 1.5, classical: 1, country: 1, fusion: 1, neon: 1, reggae: 1 },
+  taxi:      { fusion: 4, talk: 2, classical: 1.5, reggae: 1.5, synth: 1 },
   sports:    { neon: 3.5, hiphop: 2, rock: 2, synth: 1.5 },
   muscle:    { rock: 5, country: 1, hiphop: 1 },
   super:     { neon: 3, hiphop: 3, classical: 1.5, synth: 1 },
-  suv:       { rock: 2, country: 2, hiphop: 1.5, talk: 1 },
-  buggy:     { rock: 3, neon: 2, hiphop: 1.5 },
-  pickup:    { country: 5, rock: 1.5, talk: 1 },
-  van:       { talk: 2.5, country: 2, rock: 2, hiphop: 1 },
+  suv:       { rock: 2, country: 2, hiphop: 1.5, reggae: 1, talk: 1 },
+  buggy:     { rock: 3, neon: 2, reggae: 2, hiphop: 1.5 },
+  pickup:    { country: 5, rock: 1.5, reggae: 1, talk: 1 },
+  van:       { talk: 2.5, reggae: 2.5, country: 2, rock: 2, hiphop: 1 },
   truck:     { country: 6, talk: 2, rock: 1 },
-  bus:       { talk: 2, classical: 2, fusion: 1.5, hiphop: 1, synth: 1 },
+  bus:       { talk: 2, classical: 2, reggae: 2, fusion: 1.5, hiphop: 1, synth: 1 },
   tractor:   { country: 8, talk: 1.5, classical: 0.5 },
   police:    { talk: 2, classical: 2, rock: 1.5, country: 1 },
   pursuit:   { rock: 2, neon: 2, classical: 2, synth: 1.5 },
   swat:      { rock: 3, classical: 1.5, neon: 1 },
-  ecity:     { hiphop: 3, neon: 2, synth: 2, fusion: 1, talk: 1 },
+  ecity:     { hiphop: 3, neon: 2, synth: 2, reggae: 1.5, fusion: 1, talk: 1 },
   esedan:    { neon: 3, synth: 2.5, fusion: 2, classical: 1, hiphop: 1 },
-  epickup:   { country: 2, hiphop: 1.5, rock: 1, talk: 1 },
+  epickup:   { country: 2, reggae: 2, hiphop: 1.5, rock: 1, talk: 1 },
   bike:      { neon: 3, rock: 2, hiphop: 2, synth: 1 },
-  cruiser:   { rock: 3, country: 3 },
+  cruiser:   { rock: 3, country: 3, reggae: 1 },
   dirtbike:  { rock: 3, hiphop: 2, neon: 1 },
-  scooter:   { hiphop: 3, neon: 2 },
-  escooter:  { hiphop: 3, neon: 2, synth: 2 },
-  skiff:     { country: 3, talk: 2 },
-  speedboat: { rock: 2, hiphop: 2, neon: 2 },
-  jetski:    { hiphop: 3, neon: 1.5 },
-  pboat:     { talk: 2, classical: 2, country: 1 },
+  scooter:   { hiphop: 3, neon: 2, reggae: 2 },
+  escooter:  { hiphop: 3, neon: 2, synth: 2, reggae: 1.5 },
+  skiff:     { reggae: 3, country: 3, talk: 2 },
+  speedboat: { rock: 2, hiphop: 2, neon: 2, reggae: 2 },
+  jetski:    { hiphop: 3, reggae: 2.5, neon: 1.5 },
+  pboat:     { talk: 2, classical: 2, country: 1, reggae: 1 },
 };
 // `vid`: the vehicle the radio last played in. `slot`: the station, schedule and turn of what is playing (a station
 // can play the same piece twice in a row, and a new game starts every schedule again). `gen` numbers the schedules. `el`: the media element of the recorded songs, `out` its gain when it goes

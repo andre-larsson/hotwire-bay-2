@@ -65,11 +65,11 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   Patrols are rare until you give them a reason.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
-- **Car radio.** Eight stations, and every vehicle has its own on, picked by
+- **Car radio.** Nine stations, and every vehicle has its own on, picked by
   its kind: the cab has its favourite, a sports car another. Classics played for
   laughs on Overture 87.7, synthwave and the eighties on Neon 88.1, instrumentals
-  that your browser synthesises as they play on Patch Bay 92.1, country and blues
-  on Gravel 97.3, hip-hop and pop on Curbside 99.1, jazz fusion on Odd Meter 103.3,
+  that your browser synthesises as they play on Patch Bay 92.1, reggae, ska and
+  Afrobeat on Swell 94.5, country and blues on Gravel 97.3, hip-hop and pop on Curbside 99.1, jazz fusion on Odd Meter 103.3,
   rock and metal on Redline 105.9 (the last three with a few songs from
   [Brinelight](https://andre-larsson.github.io/brinelight/)), and Bay Talk 1090 AM, the county's first station run
   entirely by artificial intelligence: the news, traffic and weather, sports, a call-in

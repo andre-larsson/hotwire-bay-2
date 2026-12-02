@@ -122,6 +122,16 @@ These songs rested on something the game lacked, and the game has it now (`PLAN.
   and Redline, with two beside Brinelight's seven, lacks the most. Curbside, with six of its own, lacked one,
   and G.O.A.T. filled it, as the user had asked.
 
+- 2026-12-02: the user heard the 24 takes made since (Swell's twelve, and twelve of Redline's) and kept 18. On
+  Swell, nine of the twelve: Speaker in the Door, One More Job, Mended by Morning, This One Goes Out, One in
+  Thirty, Ten Dollars Each Way, The Road Will Dry, One Boat Regatta and Theme from Harbour Patrol. So Swell 94.5
+  is on the dial, with `Want: 9`. Skipped there: Bell-Buoy Version (the dub), Driver, If You're Listening and Who
+  Is That?. On Redline, nine: I Park, Searchlight Saga (a second take, the first was dismissed), Room for the Bins
+  (take 2), She Laughs on Four, Two Knocks Back, The Quarry Sings Flat, Fare for a Chair, Purple on the Wheel and
+  Fifth Time Past. Skipped there: One-Shoe Tide, and a second take of Closed for Repair. Redline has eleven
+  songs of its own now, so its `Want:` is 11 and its other candidates (Six Seconds, Lamps in the Road, Who
+  Ordered the Cake?, Gull Field Turnaround) leave the queue: raise the `Want:` to send them.
+
 - `## key · Station name` starts a station. `Genre:` is how the prompt names its music. `Want:` is how many
   songs of its own the station should have on the air (Brinelight's are bonus songs and do not count): the page
   shows what it lacks.
@@ -1093,10 +1103,11 @@ And here comes the key change, so turn the radio up loud
 
 ## reggae · Swell 94.5
 Genre: reggae and Afrobeat
-Want: 6
-Not in the game yet: these are drafts for a new station. It goes on the dial when the user has kept some of them.
+Want: 9
+On the dial since 2026-12-02 (v0.36.0), when the user kept nine of its twelve candidates.
 
 ### speaker-in-the-door · Speaker in the Door · Four Inch Cone
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: heavy roots reggae on a bass line that is the tune, sung by the little speaker in a car door that has to carry it
 Style: heavy late-1970s roots reggae in a one-drop rhythm, 76 BPM, key of A minor. The bass guitar is the lead instrument and the loudest thing in the mix: deep, round and thick, playing one rolling melody of eight notes. A drummer who lands the kick and a cracking rimshot together on the third beat, a guitar chopping the off-beats, a bubbling organ, a clavinet, and a horn section of trumpet, trombone and tenor saxophone. A grave, proud male baritone, burning with conviction, and a harmony trio who answer him.
 Hook: The bass line is the tune: the bass guitar plays one rolling melody of eight notes, deep and huge, from the first bar to the last, and it never changes; everything else is rhythm round it. In the chorus the trio sing that same melody, note for note with the bass, on the words "speaker in the door". The horns play the bass melody once, an octave up, in the middle. For one bar before the last chorus everything cuts out but the bass, and the band lands back in on the rimshot. It ends on the bass alone, playing its line one last time, and one final rimshot.
@@ -1137,6 +1148,7 @@ I'm the smallest thing in the county, with the biggest sound inside
 [Spoken] Four inches. Remember that.
 
 ### one-more-job · One More Job · The Thirteen Uncles
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: 1970s Lagos-style Afrobeat, call and response: a driver whom every contact in the county rings with one more job, and a chorus that answers every line he sings
 Style: driving 1970s Lagos-style Afrobeat, 112 BPM, key of E Dorian. Two electric guitars locked together, one picking a tight, dry two-bar figure high up and one scratching chords, a bass guitar on a busy, circling riff, a drummer on a rolling, syncopated beat with barking open hi-hats, congas, a shekere and a clave stick, an electric organ, and a big horn section of trumpets, tenor and baritone saxophones. A commanding male lead who half sings and half declaims, in plain English, and a chorus of women and men who answer him.
 Hook: Call and response from the first line to the last: after every line the leader sings, the chorus answers "One more job!" on the same three hard notes, and the horns punch a stab on the last of them. Under it the two guitars and the bass go round their interlocking figure without a break. The horn section plays one long riff between the verses. A tenor saxophone solo over the groove, then one bar of drums and shekere alone, and the last chorus with the horns riffing behind every answer. It ends on the chorus alone, "One more job!", and one horn stab.
@@ -1175,6 +1187,7 @@ And the phone on the corner rang: "It's for you" (One more job!)
 (One more job!)
 
 ### bell-buoy-version · Bell-Buoy Version · Tidewater Sound
+Note: heard 2026-12-02 and skipped (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: heavy 1970s dub, instrumental: one bell, struck and thrown into a tape echo that carries it across the bars, over drums and bass, for the bell-buoy off Saltmere light
 Style: heavy mid-1970s dub reggae instrumental, 70 BPM, key of G minor. A huge, deep bass guitar and a drummer playing a steppers beat with a cracking rimshot, both dry and up front; one clear, bright bell; a guitar chop, a bubbling organ, a melodica and a trombone that the mixing desk cuts in and out; a tape echo with long, spinning repeats, and a crashing spring reverb. Mixed live at the desk by an engineer who plays the faders like an instrument.
 Hook: The bell and its echo run from the first bar to the last: the bell is struck once on the first beat of every fourth bar, and the tape echo throws it across the next bars in spinning repeats, each one darker than the last, until the next stroke. Under it the bass plays one heavy four-bar line that never changes. The desk cuts the drums out and slams them back in with a crash of spring reverb; the melodica plays a five-note phrase that the echo catches and carries off; the trombone answers once. For four bars only the bass and the bell play, then the drums crash back in for the last round. It ends on one stroke of the bell and its echo, cut off dead.
@@ -1182,6 +1195,7 @@ Hook: The bell and its echo run from the first bar to the last: the bell is stru
 Instrumental.
 
 ### mended-by-morning · Mended by Morning · The Council Crew
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: fast early-1960s ska with a hammer that rings on every off-beat, sung by the council workman who puts back every lamp post, bench and bin before the sun is up
 Style: fast, joyful early-1960s Jamaican ska, 150 BPM, key of B-flat major. A walking upright bass, a piano and a guitar hitting every off-beat, a drummer with rimshots on two and four, a blazing horn section of trumpet, trombone, tenor and baritone saxophone, and a hammer ringing on steel. A cheerful, big-voiced male singer, proud of his work, and the band, who shout the answers.
 Hook: A hammer rings on steel on every off-beat from the first bar to the last, right with the guitar and the piano, like a workman keeping time, and it never stops. The horns play one bright eight-note riff that opens the song and comes back after every chorus. In the chorus the band shouts "Mended by morning!" back at him. A trombone solo over the hammer and the walking bass, then one held breath, and the last chorus with the horns riffing all through it. It ends on the horn riff and one last ring of the hammer.
@@ -1217,6 +1231,7 @@ Tonight they'll all go down again. Tomorrow, I will sing:
 [Chorus]
 
 ### this-one-goes-out · This One Goes Out · Coral Lane
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: late-1970s lovers rock, Gemini writes the words: a caller who rings Bay Talk's Request Line every night with a song for someone, and a guitar that rings twice like a telephone after every line
 Mix: gentle
 Style: glowing late-1970s London lovers rock, 82 BPM, key of E-flat major with rich major-seventh chords. A deep, round, melodic bass guitar, a drummer playing a one-drop with a crisp rimshot, a clean guitar on the off-beats, a bubbling organ, an electric piano, a string synthesiser. A radiant, aching young female voice with a bright, clear tone, and two women singing harmony behind her.
@@ -1224,6 +1239,7 @@ Hook: A clean guitar plays the same two-note figure twice, high and bright, like
 Brief: A sincere, glowing love song, not a joke. Every night a woman puts a coin in the payphone on the harbour wall and rings the Request Line of the local talk station, to ask for a song for someone she loves and has not told. She never gives her own name, and the host says "This one goes out to you." Tonight that someone is listening, in a parked car by the sea wall with the radio on: the lamps along the harbour, the lighthouse turning, the coin dropping, her heart going faster as the phone rings.
 
 ### one-in-thirty · One in Thirty · The Harbour Stars Dance Band
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: 1960s guitar-band highlife, a joyful praise song for the one person in thirty who wears a mullet, on two guitars that never stop weaving
 Style: radiant 1960s West African guitar-band highlife, 124 BPM, key of G major. Two clean electric guitars, bright and ringing: one picks a rolling, tumbling figure and the other answers in thirds above it. A bouncing bass guitar, a bell pattern on a cowbell, congas, a shaker, a muted trumpet and a tenor saxophone. A big-hearted male tenor, full of joy and admiration, singing in plain English, and a chorus of men and women who answer him.
 Hook: The two guitars weave one braided figure from the first bar to the last: the first picks a tumbling line, the second answers every phrase in thirds, and they never stop, under the verses and the chorus alike. In the chorus he calls "One in thirty!" and the chorus sings it back, with the trumpet and the saxophone answering together. A break where the two guitars trade the tune two bars at a time, then the last chorus with every voice and the horns. It ends on the two guitars alone, playing the figure once more, and one bright final chord.
@@ -1261,6 +1277,7 @@ So I take my hat off to him, and I sing for the one we've got
 [Chorus]
 
 ### driver-if-youre-listening · Driver, If You're Listening · The Three Callers
+Note: heard 2026-12-02 and skipped (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: late-1960s rocksteady with three voices in close harmony on every word: three callers to Bay Talk's Lost and Found, singing to whoever has their cars
 Style: glowing late-1960s Jamaican rocksteady, 84 BPM, key of C major. Three voices in close three-part harmony, one woman and two men, with no lead singer. A round, melodic bass guitar playing a rolling line, a piano and a guitar on the off-beats, a drummer with a rimshot on the third beat, a bubbling organ, and a tenor saxophone. Aching, hopeful and deadly earnest.
 Hook: The three voices sing every word together in close harmony from the first line to the last: no voice sings alone until the very end. In the chorus they hold "Bring it back" on one long, glowing chord, and the saxophone answers with a falling four-note phrase. The bass sings its own tune under them all the way. A saxophone solo on the chorus melody, then the last chorus a step higher. It ends with the band stopping, and one of the three alone, on one word.
@@ -1301,6 +1318,7 @@ Driver, if you're listening, those we would like returned
 Please.
 
 ### ten-dollars-each-way · Ten Dollars Each Way · The Bay Bridge Horns
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: 1970s Afrobeat instrumental on a riff of ten notes, one for each dollar of the toll, while the band joins in behind it one player at a time like a queue for the Bay Bridge
 Style: hot, driving 1970s Lagos-style Afrobeat instrumental, 118 BPM, key of A Dorian. A big horn section, two trumpets, two tenor saxophones and a honking baritone saxophone, over two interlocking electric guitars, a busy, circling bass guitar, an electric organ with a hard, percussive tone, a drummer on a rolling, syncopated beat with barking open hi-hats, congas, a shekere and a clave stick. A big band of virtuosos playing as one machine.
 Hook: The riff has ten notes and it runs from the first bar to the last: ten short, punched notes in two bars, the same every time. The bass guitar plays it alone to open, and the band joins behind it one player at a time, like cars joining a queue: the clave stick, the shekere and congas, the two guitars, the drums. Then the whole horn section lands on the riff in unison, and from there it never stops; the baritone saxophone answers each round with one honk. An organ solo and a tenor saxophone solo, each with the riff punching behind it. One bar of drums alone, and the riff comes back with the trumpets an octave higher. It ends on the ten notes, alone, and stops dead on the tenth.
@@ -1308,12 +1326,14 @@ Hook: The riff has ten notes and it runs from the first bar to the last: ten sho
 Instrumental.
 
 ### the-road-will-dry · The Road Will Dry · Fairweather and the Sea Wall
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: driving roots reggae in a steppers rhythm, sincere, Gemini writes the words: a shower over the coast road and the sun after it, with a melodica that answers every line
 Style: driving late-1970s roots reggae in a steppers rhythm, a marching 132 BPM, key of D minor. A kick drum on every beat, a cracking rimshot, a deep, heavy bass guitar on a rolling line, a guitar and a piano on the off-beats, a bubbling organ, hand drums, a melodica, and a trombone and a tenor saxophone playing long lines together. A commanding, big-hearted male tenor, burning with hope, and a harmony trio behind him.
 Hook: A melodica answers every sung line with the same short, rising phrase, from the first line to the last, like the sun coming through after each cloud. Under it the kick drum never leaves the beat, like rain drumming on a roof. The title is sung by the lead and the trio together on a long, climbing melody. The horns take the chorus tune once in the middle, then one held breath, and the last chorus with the melodica playing all the way through it. It ends on the melodica phrase, alone, and one final rimshot.
 Brief: A sincere, hopeful song, not a joke, about a shower of rain coming in off the sea over the coast road: the sky going dark over the bay, the first big drops on the windscreen, the road turning to a mirror with the street lamps in it, the fountain running over, people crowding under the roof of the gas station. Then the cloud passes, the sun comes back, steam rises off the road, and by noon the road is dry. Hard days pass the same way.
 
 ### one-boat-regatta · One Boat Regatta · The Voice of Lantern Point
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: mid-1980s digital dancehall, a race commentator who chats in rhythm about a regatta with one boat in it, faster with every verse while the rhythm under him stays as it is
 Style: mid-1980s digital dancehall reggae, 92 BPM, key of A minor. A two-bar computer rhythm: a fat one-finger keyboard bass line, a hard drum machine with a cracking rimshot and rattling hi-hats, a stabbing digital piano on the off-beats. A fast-talking male race commentator who chats his lines in rhythm, in plain, clear English, crisp as an auctioneer and bursting with excitement, and a crowd who shout the answers.
 Hook: The commentator chats faster with every verse while the rhythm under him never changes: verse 1 in plain, even steps, verse 2 twice as fast, verse 3 in a rapid-fire patter with no gap for a breath. After each verse he takes one huge gasp of air, alone, and the crowd shouts the chorus with him: "First place!", "Last place!" At the end the crowd shouts the three medals, one hard hit of the whole track on each. It ends on "Gold!", a dead stop, and one spoken line.
@@ -1362,12 +1382,14 @@ And the only thing ahead of him now is the clock!
 [Spoken] And in second place: nobody. What a race.
 
 ### who-is-that · Who Is That? · Dayo Bright
+Note: heard 2026-12-02 and skipped (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
 Approach: modern Afrobeats pop, Gemini writes the words: out of the door in a new look, and the whole sea front asks who that is, with a talking drum that asks it after every line
 Style: radiant modern Afrobeats pop, 104 BPM, key of F-sharp minor. A bouncing, syncopated kick and rimshot pattern, shakers, a round bass guitar, bright plucked guitar lines high on the neck, a glowing synth pad, a saxophone, and a talking drum. A bright, proud female voice with stacked harmonies, and a group of friends who shout the title.
 Hook: A talking drum answers every sung line, from the first to the last, with the same three-note phrase that bends up at the end like a question: "who is that?" In the chorus the friends shout the three words on those same three notes, with the drum, and she answers them each time. The saxophone plays a short riff between the sections. In the middle the drum and the friends trade the question back and forth over the kick alone for four bars, then one held breath, and the last chorus with everyone. It ends on the talking drum alone, asking once more, and one hit.
 Brief: A joyful, proud song about walking out of the house in a brand new look: a new jacket, a hat with a brim, the hair done a new way, all chosen in front of the wardrobe mirror that morning. All along the sea front heads turn, and nobody knows her: not the neighbours, not the cab driver, not her friends on the harbour wall, not even the patrol officer who knows every face in town. She is the same person, and somebody new. Fill it with pictures of the town in the sun: the fountain, the pier, the shop windows she checks herself in.
 
 ### theme-from-harbour-patrol · Theme from Harbour Patrol · The Port Authority
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: early reggae organ instrumental in the style of 1969, the theme tune of a cop show that was never made, with a Hammond organ that plays the lead all the way
 Style: fast, stomping early reggae instrumental in the style of 1969, 136 BPM, key of C minor. A Hammond organ with a hard, percussive, overdriven tone as the lead, a second organ shuffling choppy double-time chords, a guitar chop on the off-beats, a fat, bouncing bass guitar, a drummer with a cracking snare and fast hi-hats, a tambourine, and a trombone and a tenor saxophone. A small, fierce band in a small room.
 Hook: The Hammond organ plays the lead from the first bar to the last and never rests: a bold, heroic theme of eight bars, the kind that opens a television cop show, hammered out in short, stabbing notes, with a fast trill at the end of each phrase. The trombone and the saxophone answer every phrase of the theme with the same two rising notes. The second time round the organ plays the theme in octaves; then an organ solo of fast, tumbling runs over the shuffle, one held breath, and the theme a step higher with the horns on it too. It ends on the last phrase of the theme, the trill, and one stab.
@@ -2681,7 +2703,7 @@ Instrumental.
 
 ## rock · Redline 105.9
 Genre: rock and metal
-Want: 10
+Want: 11
 
 ### king-of-the-herrings · King of the Herrings · Saltmere
 Source: ../brinelight/music/songs/king-of-the-herrings.mp3
@@ -2712,7 +2734,7 @@ Source: ../brinelight/music/songs/the-toll-of-the-sunken-stair.mp3
 Style: Serious heavy song: a keeper calling down to a sunken bell.
 
 ### closed-for-repair · Closed for Repair · Counterweight
-Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Note: heard 2026-12-01 and dismissed, and a second take heard 2026-12-02 and skipped (both through gemini-gen, now in gemini/radio/unheard/dismissed/, the second as closed-for-repair-take-2.mp3).
 Approach: crushing doom metal, deadly serious, sung by the keeper of a lift bridge that went up for one little tug and never came down, with a warning bell on every bar
 Style: crushing doom metal in a heavy, lurching 12/8, 63 BPM, key of C-sharp minor, guitars tuned low. Two enormous fuzzed guitars, a bass like a landslide, colossal drums with long ringing cymbals, a church organ under the chorus, and a big iron warning bell. A towering, booming male baritone, the bridge keeper, grave as a judge and aching with grief, and a choir of low male voices in the chorus.
 Hook: The iron warning bell rings on the first beat of every bar from the first bar to the last, like the bell of a lift bridge about to rise, and it never stops. Over it the riff climbs through four heavy chords and hangs on the top one, never coming back down, as the bridge went up and stayed up. In the chorus the choir booms "Closed!" on one crushing chord and the baritone answers "For repair!" on the next. A guitar solo of long, crying bends, one held breath with only the bell, and the last chorus a step higher. It ends on the bell alone, ringing out.
@@ -2836,7 +2858,7 @@ With one chip less than you had. That's my tax! (My roof!)
 (My roof!)
 
 ### searchlight-saga · Searchlight Saga · Skyward Sentinel
-Note: heard 2026-12-01 and dismissed (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Note: kept 2026-12-02: a second take, made through gemini-gen on the evening of 2026-12-01 (take 1 in its folder). The first was heard 2026-12-01 and dismissed (now in gemini/radio/unheard/dismissed/).
 Approach: soaring power metal, the epic of a helicopter pilot who sweeps the oak trees with his searchlight all night and finds nobody, on a twin-guitar melody that goes round in a figure of eight
 Style: soaring European power metal, 168 BPM, key of D minor. A galloping double-kick drum, two lead guitars in harmony, a bass that gallops with the kick, a big keyboard with bright strings and a choir sound. A heroic male tenor with a huge vibrato who goes for the highest notes, and a male choir in the chorus.
 Hook: The two guitars play one looping melody in harmony from the first bar to the last, a figure of eight that climbs, turns back on itself and comes round to where it began, like a searchlight sweeping round and round; it runs under the verses and the chorus alike. In the chorus the tenor sings "Searchlight!" on a long held high note and the choir shouts it back on one huge chord. The spoken part is over the keyboard and the galloping kick. The last chorus goes up a step, and it ends on the tenor's highest note and one final crash.
@@ -2899,6 +2921,7 @@ Hook: The lead guitar tremolo-picks the theme from the first bar to the last and
 Instrumental.
 
 ### i-park · I Park · Bulwark
+Note: kept 2026-12-02, the first take, made through gemini-gen.
 Approach: stomping garage rock by a two-piece with no guitar, a fuzz bass and drums, sung by the armoured truck of the roadblock, whose whole job is to stand across the road
 Style: huge, stomping garage rock by a two-piece band with no guitar, 92 BPM, key of E minor. The bass guitar is the lead instrument, the only one with strings, and the loudest thing in the mix: it goes through a fuzz pedal and a guitar amplifier turned all the way up, and it plays the riff, the chords and the solo. A drummer who hits like a wrecking ball, with a huge kick and floor tom and a cracking snare. A big, proud, booming male voice, immovable and dead serious, and a gang of rough voices who shout the answers.
 Hook: The fuzz bass guitar plays one riff of five enormous notes from the first bar to the last, and after the fifth note it stops and stands there for two beats while the drums go on alone, like a truck that has parked. The riff never changes, under the verses and the chorus alike. In the chorus he roars "I park!" and the gang shouts "He parks!" on the two beats where the bass stands. A bass solo of screaming, bent high notes through the fuzz, one held breath, and the last chorus a step higher. It ends on the fifth note of the riff, held until it feeds back, and one hit.
@@ -2947,6 +2970,309 @@ Approach: driving 1980s post-punk where the bass guitar plays the tune high on t
 Style: driving early-1980s post-punk, 148 BPM, key of B minor. The bass guitar is the lead instrument and the loudest thing in the mix: played with a pick high on the neck, through a chorus effect, bright and ringing, it carries the melody. A guitar that only scratches and shimmers behind it, a tight, pounding drummer on the toms with a cracking snare, a string synthesiser. A deep, urgent male baritone, burning and close, with a woman's voice above him in the chorus.
 Hook: The bass guitar plays the tune from the first bar to the last: one ringing melody of eight notes, high on the neck, that goes round under the verses and the chorus alike, while the guitar only makes weather behind it. The title is sung on three long, falling notes, and the bass answers by climbing back up. A bass solo that plays the melody in chords, one held breath, and the last chorus with both voices and the drums on the crash cymbals. It ends on the eight notes of the bass, alone, and one snare hit.
 Brief: A sincere song, not a joke, about walking home across a seaside town at night in a downpour, with no car and no hurry: every street lamp shining twice, once in the air and once in the wet road; the fountain running over; a payphone ringing under its hood for nobody; a bus going by with steamed-up windows; the lighthouse beam swinging through the rain; rain running off the brim of a hat. By the time the singer is home the rain has stopped, and the road is still shining.
+
+### who-ordered-the-cake · Who Ordered the Cake? · Kit Latch and the Good China
+Approach: piano-led glam rock about the courier job with a wedding cake nobody ordered. The band builds a three-tier chord you can sing.
+Style: glitter-boot glam rock with a boogie piano, 136 BPM, A major. A pianist with a hammering left hand, a crunchy electric guitar, handclaps and a drummer leaning hard on the backbeat. A woman with a huge chest voice sings the courier's part. The other two players can belt a harmony.
+Hook: The piano stacks a chord in three tiers at the end of every four bars. Hit a low A, add C-sharp above it, then add a high E and let all three ring. The chorus puts voices on those same steps. One voice starts “Who”, a second joins on “ordered”, and all three are in by “cake”. Give the whole last turnaround to voices and handclaps so you can hear them build it.
+
+[Verse 1]
+The baker said parcel. The parcel wore pearls.
+Three storeys of sugar and peppermint curls.
+The groom had a top hat. The bride had a veil.
+My slip said DELIVER. It left out one detail.
+
+[Chorus]
+Who ordered the cake?
+I've got it right here.
+Three tiers of yes
+And no volunteers.
+Who ordered the cake?
+I need a receipt.
+You try getting buttercream
+Out of a seat.
+
+[Verse 2]
+The man at the door had a sock on one foot.
+He fetched his good glasses and took a good look.
+“Those ears on the groom, well, you've got me there.
+But the last time I married I still had hair.”
+
+[Chorus]
+
+[Piano break]
+
+[Verse 3]
+“Forty years today!” came a yell from upstairs.
+“Get this girl a pen and put out all the chairs!”
+He signed on my bonnet. She lent me a knife.
+I cut the first slice for the groom and his wife.
+
+[Chorus]
+
+[Outro]
+Who ordered the cake?
+Who cares? Cut the cake!
+
+### room-for-the-bins · Room for the Bins · Kerb Weight
+Note: kept 2026-12-02: take 2, which the user chose over take 1. Both made through gemini-gen.
+Approach: groove metal about a driver who finds a domestic use for the scrapyard derby. The battered van and the riff both come home shorter.
+Style: down-tuned 1990s groove metal, 104 BPM, drop B. A picked bass with a grinding attack leads a pair of dry, palm-muted guitars. Kick and snare hit in unison with the accents. A woman with a grainy contralto delivers the verses straight and opens into a full roar on the chorus.
+Hook: The fourth bar of the bass riff is a beat short, every time. Play three bars of four and one bar of three, then come straight down on the next low B. You feel the missing beat in your knees. Keep that shape under the entire song. On the title line, lean on “room” and bring “bins” down on that early low B.
+
+[Verse 1]
+If the van was in, the bins were in.
+That's how Thursday would begin.
+I'd find my boots and hunt my keys
+With a dressing gown flapping round my knees.
+
+[Chorus]
+Room for the bins!
+One rolls out and one rolls in.
+Same old garage, same old van.
+Room for the bins!
+
+[Verse 2]
+They welded a cage round the seat of my van.
+Six junkers lined up and the derby began.
+The first pair tucked the bonnet in flat.
+The next pair made the back end match.
+The last pair left me a folding door
+In a side that never had one before.
+
+[Chorus]
+
+[Bridge]
+The marshal read the time out.
+I took my tape and measured up.
+Two feet shorter.
+I could've kissed that last pickup.
+
+[Bass break]
+
+[Chorus]
+
+[Outro]
+[Spoken] Both lids open, too.
+
+### she-laughs-on-four · She Laughs on Four · Hester Vale and the Doubles
+Note: kept 2026-12-02. Two takes, both made through gemini-gen. The user named no take (and named take 2 of Room for the Bins), so take 1 is in the game: change `Take:` to 2 for the other.
+Take: 1
+Approach: a daughter recognises her mum on a hidden cassette before the band plays a note. The laugh in the count-in keeps coming round.
+Style: mid-1990s power pop, 152 BPM, E major. An electric twelve-string rings over a sawing rhythm guitar, a mobile bass and a drummer who drives from the snare. A woman's bright, ringing alto in the verses, close double-tracked harmonies on the refrain. The count-in has the grain of a home-recorded cassette.
+Hook: Three stick clicks and a woman's burst of laughter where the fourth click should be. Open with it. Bring that same scrap of tape back on the last bar of each verse and chorus, with the band landing on the one after the laugh. Sing “She laughs on four” so the word “four” lands right on it. On the last pass a second woman laughs with her.
+Brief: Write from the daughter's point of view. She finds a cassette in a cracked case down on the harbour pier. Side B has a rehearsal on it. She knows that laugh from the other end of the kitchen table, but she has never heard her mum front a band. At home her mum reaches across the table to wind past a fluffed guitar entrance. Her daughter puts a finger on the stop button and winds back to the laugh. Give them one line of kitchen-table conversation each. Let the listener hear that they laugh alike.
+
+### two-knocks-back · Two Knocks Back · Vic Lyle and the Lodgers
+Note: kept 2026-12-02, the first take, made through gemini-gen.
+Approach: a pub-rock waltz through the thin wall of the coast-road motel. A solo act accidentally auditions the drummer next door.
+Style: electric pub rock in a brisk 3/4, 174 quarter notes a minute, D major. A wiry male tenor, an overdriven rhythm guitar, an upright piano with a few chipped keys, electric bass and a drummer playing the wooden shell of a snare.
+Hook: Two hollow knocks answer the guitar on beats two and three of every bar. Put the guitar to the left and the knocks to the right, close enough to hear the wood. The singer can push a line across the bar and those knocks still come bang on time. For the last chorus the drummer moves from the shell to the snare head. The neighbour is in the band.
+
+[Verse 1]
+At the coast-road motel I sat on the bed
+With four aching fingers and a tune in my head.
+I ran out of words at the end of a line.
+A woman next door knocked twice, right in time.
+
+[Chorus]
+Two knocks back, two knocks back
+Right on the beat through a hairline crack.
+You take the wall, I'll take the strings.
+Two knocks back.
+
+[Verse 2]
+I played it in D. I tried it in A.
+We got to the bit where it all went astray.
+I dropped the bad line with the rhyme about rain.
+Through the wall came a voice. “That's better. Again.”
+
+[Chorus]
+
+[Piano break]
+
+[Verse 3]
+At six by the payphone you stood with your kit.
+I shifted my amp and the whole thing fit.
+You read SOLO ACT on the side of my van.
+“Those vinyl letters peel off by hand.”
+
+[Chorus]
+
+### gull-field-turnaround · Gull Field Turnaround · Hangar Teeth
+Approach: an instrumental speed-metal run down the strip at Gull Field. The organ plays the four notes home in reverse order.
+Style: organ-led speed metal instrumental, 176 BPM, D minor. An overdriven drawbar organ with a biting key click takes the lead over a downpicked electric guitar, picked bass and a double-kick drum kit. Keep the organ out in front, with enough space between its notes to sing the tune.
+Hook: The organ plays D F E A going out and A E F D coming back, one note on each beat. Strike the high A twice across the bar line. That's the far marker in the Gull Field runway dash, where a car turns and races back to its starting line. Keep that two-bar tune audible all the way through. Give it to the low guitar for one pass, let the organ take it back an octave higher, and finish the return trip on one clipped low D.
+
+Instrumental.
+
+### the-quarry-sings-flat · The Quarry Sings Flat · The Core Samples
+Note: kept 2026-12-02, the first take, made through gemini-gen.
+Approach: a quarry worker auditions the rock face for his band. It can keep time and has one serious problem with pitch.
+Style: heavy psychedelic blues trio in E, 108 BPM, swung sixteenths. Fuzz guitar doubled by a gritty tenor, springy bass, floor tom and splash cymbal. A second guitar a long way to the right plays bottleneck slide.
+Hook: The slide answers the last held note of the singer's line one beat later and a semitone down. Make that sour answer a tune you wait for. In the last chorus the singer finally bends down to meet it.
+
+[Verse 1]
+Lunch at the bottom with my boots unlaced.
+I sang into a sandwich. Something answered from the face.
+I put my sandwich down. I gave the wall an E.
+Somewhere down below an E came looking up at me.
+
+[Chorus]
+The quarry sings flat.
+Bang on time, mind, I'll give it that.
+I put my good ear up against my hat.
+Oh, the quarry sings flat.
+
+[Verse 2]
+I fetched our drummer down there. He brought a tuning fork.
+We gave it every chance before we went back in to work.
+He said, “I've played with worse. And here's the thing I like.
+It brings its own reverb and it never wants a mic.”
+
+[Chorus]
+The quarry sings flat.
+Bang on time, mind, I'll give it that.
+I put my good ear up against my hat.
+Oh, the quarry sings flat.
+
+[Bridge]
+Friday we rehearsed there. I took the lower part.
+First time in fifteen years we got it from the start.
+
+[Final chorus]
+The quarry sings flat.
+I moved down half a step and we can live with that.
+Put the name of the place on the head of the act.
+The quarry sings flat!
+
+### fare-for-a-chair · Fare for a Chair · Pearl Socket
+Note: kept 2026-12-02, the first take, made through gemini-gen.
+Approach: a cabbie picks up a woman taking a kitchen chair out for a proper night on the town.
+Style: wiry late-seventies punk-funk in A, 142 BPM. Picked bass and clipped guitar trading sixteenth notes, a drummer with a tight backbeat, a baritone sax and a woman singing in a dry alto with terrific diction.
+Hook: Four blunt baritone sax notes under “fare for a chair,” one syllable on each note. Use that four-note phrase as the bass line under the verses too. On the last chorus let the sax play its four notes under the singer's new words “this one's on me.”
+
+[Verse 1]
+She waved me down beside the square,
+A pocketbook, a kitchen chair.
+I held the door. She slid it in.
+She buckled up its wooden chin.
+
+[Chorus]
+Fare for a chair! Who's paying?
+Fare for a chair! Just saying,
+I've taken worse the whole way home.
+At least this one leaves the radio alone.
+
+[Verse 2]
+“My dad made that the year we wed.
+Now Dad's upstairs and Fred's in bed.
+I sold the house. I kept his seat.
+Go once around our old street.”
+
+[Chorus]
+Fare for a chair! Who's paying?
+Fare for a chair! Just saying,
+I've taken worse the whole way home.
+At least this one leaves the radio alone.
+
+[Bridge]
+Outside the place she wound the window down.
+Four wooden legs on a tour of the town.
+She patted the seat where the varnish was thin.
+“Come on, old thing. Let's get you in.”
+
+[Final chorus]
+This one's on me. Stop paying.
+This one's on me. I'm staying
+Till we've got those legs up all three flights.
+I've carried worse on Friday nights.
+
+### purple-on-the-wheel · Purple on the Wheel · Jo Marr and the Ten Acres
+Note: kept 2026-12-02, the first take, made through gemini-gen.
+Approach: a daughter takes over the family lavender run. Her father spends his first trip in the passenger seat trying to find a job for his hands.
+Style: coastal roots rock in open G, 126 BPM. A woman's textured chest voice, ringing electric slide, acoustic rhythm guitar and a bass drum with a big skin thump. Stack a lower harmony under the title line.
+Hook: A bottleneck climbs one string in three distinct pitches under “purple on the wheel,” then falls home in one continuous slide. Thread that same climb and fall between every pair of verse lines. Leave the fiddle holding the home note while the slide climbs.
+
+[Verse 1]
+Dad took the twine between his teeth,
+Made one more knot than we'd ever need.
+He reached for his door by force of habit,
+Then walked round the front and let me have it.
+
+[Chorus]
+Purple on the wheel where his thumbs used to go,
+Lavender shaking in the wing mirror's glow.
+He'll tell you it's the dust from the far top field.
+My hands fit the purple on the wheel.
+
+[Verse 2]
+He folded the map till the map was a square,
+Pulled at a thread on the passenger chair.
+We passed the last gate and he glanced at the load.
+For once in his life he could look off the road.
+
+[Chorus]
+Purple on the wheel where his thumbs used to go,
+Lavender shaking in the wing mirror's glow.
+He'll tell you it's the dust from the far top field.
+My hands fit the purple on the wheel.
+
+[Bridge]
+“Since when can you see the bay from here?”
+I said, “Every August. Every year.”
+He tipped his cap back to take in the blue.
+I kept us straight. He kept the view.
+
+[Final chorus]
+Purple on the wheel where his thumbs used to go,
+Lavender shaking in the wing mirror's glow.
+He rolled down the glass to smell the field.
+My hands fit the purple on the wheel.
+
+### one-shoe-tide · One-Shoe Tide · The Rubber Soles
+Note: heard 2026-12-02 and skipped (one take, through gemini-gen, now in gemini/radio/unheard/dismissed/).
+Approach: after a swim at the harbour a singer goes looking for a missing shoe. A stranger on the pier has exactly the opposite problem.
+Style: surf-punk sprint in B minor, 186 BPM. Tremolo-picked electric guitar, rattling snare, a raspy teenage lead and two mates shouting the replies. Spring reverb on the guitar with the voices right up front.
+Hook: An alternating pair of guitar notes walks left and right in stereo, with the drummer laying a huge boot-stomp on the left and a bare palm slap on the right. Keep that lopsided pair running under the whole song. Swap the stomp and slap when the other swimmer sings.
+
+[Verse 1]
+Bare right foot on the harbour stone,
+Left foot squeaks like a telephone.
+Towel on my head and salt in my eye,
+One red trainer going out with the tide.
+
+[Chorus]
+One-shoe tide! Stamp, slap!
+Half of me can run a lap.
+One-shoe tide! Slap, stamp!
+Half of me is getting cramp.
+
+[Verse 2]
+Kid on the pier with a rod and a grin,
+One green trainer where the right one's been.
+“That's my size!” we said at the same time.
+“Well, I'll give you yours if you'll give me mine.”
+
+[Bridge]
+We stood there thinking it through.
+Two kids. Two feet each. Two shoes.
+His bus pulled up. He threw me the green.
+“Wear 'em both to the beach. I'm back at three!”
+
+[Final chorus]
+One-shoe tide! Stamp, stamp!
+Red on the step and green on the ramp.
+One-shoe tide! Look at me!
+Two shoes due on the pier at three.
+
+### fifth-time-past · Fifth Time Past · Split Pin Quartet
+Note: kept 2026-12-02, the first take, made through gemini-gen.
+Approach: five laps of the county speedway played as a twin-guitar instrumental. A spectator hears the same phrase go past five times and can tell who is gaining.
+Style: melodic twin-lead heavy metal in D minor, 164 BPM, galloping fingerstyle bass, two electric guitars with distinct voices and a drummer riding an open hi-hat. One lead has a nasal midrange bite and the other a bright bridge pickup.
+Hook: The two guitars race on the same singable figure, D up to A, down through G and F to D. On lap one the bright guitar enters four beats after the nasal one. Play the figure this way throughout the first section. In each of the next four sections bring its entry a beat nearer. On the fifth lap both hit the tune in unison for the first time, then finish it together on a clipped low D. Keep the tempo fixed so the ear hears the gap closing.
+
+Instrumental.
 
 ### redline · Redline · Torque
 Approach: hard rock anthem with gang shouts
