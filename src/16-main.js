@@ -7,13 +7,13 @@ const G = {
   vehicles: [], peds: [], bullets: [], pickups: [], particles: [], decals: [], floaters: [], sprays: [], broken: [],
   cam: { x: 0, y: 0, zoom: 1 }, fast: [], solid: [], shx: 0, shy: 0, shake: 0, quest: null,
   heat: { v: 0, level: 0, seen: false, unseen: 0, evade: 0, lastX: 0, lastY: 0 }, arrest: 0, polT: 0, blockT: 0, heli: null, heliT: 0,
-  night: 0, rain: 0, wet: 0, wx: { t: 200, on: false, k: 0, lock: false }, vw: 800, vh: 600, dpr: 1, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
+  night: 0, rain: 0, wet: 0, wx: { t: 200, on: false, k: 0, lock: false }, vw: 800, vh: 600, dpr: 1, rs: 2, dirty: 0, miss: false, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
   gps: null, gpsT: 0, nav: null, waypoint: null, boards: {}, hotType: 'sports', downT: 0, god: false, titleA: rnd() * TAU,
 };
 
 function resize() {
   G.vw = cv.clientWidth || innerWidth; G.vh = cv.clientHeight || innerHeight;
-  G.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  G.dpr = Math.min(window.devicePixelRatio || 1, 2, G.rs); G.dirty = 2;
   cv.width = Math.round(G.vw * G.dpr); cv.height = Math.round(G.vh * G.dpr);
   lightCv.width = Math.ceil(G.vw / 2); lightCv.height = Math.ceil(G.vh / 2);
   const zmin = Math.min(G.vw, G.vh) / (G.vw < 720 ? 560 : 700) * 0.5;
@@ -240,14 +240,32 @@ function toTitle() {
   showTitle();
 }
 
+// The street is drawn at the screen's pixel density, up to 2 (G.dpr). When the frames come slower than the
+// screen shows them, it is drawn at a lower density, down to 1, in steps (G.rs), and it goes back up after a
+// spell of frames on time, waiting longer each time it had to come down: the street gets a little softer
+// instead of the game slower. The interface is HTML and stays sharp. Judged over windows of 60 frames.
+const RS = { w: [], best: 1000 / 60, good: 0, hold: 4 };   // best: the screen's pace, 60 Hz or quicker
+function stepRes(ms) {
+  if (G.state !== 'play' || G.paused || ms > 120 || G.miss) return;   // only frames of the street that ran, with all its ground drawn
+  const w = RS.w; w.push(ms);
+  if (w.length < 60) return;
+  const mean = w.reduce((a, b) => a + b, 0) / w.length; w.sort((a, b) => a - b);
+  RS.best = Math.min(RS.best, Math.max(4, w[12])); w.length = 0;   // the screen's own pace: the quicker frames
+  const full = Math.min(window.devicePixelRatio || 1, 2);
+  if (mean > Math.max(18, RS.best * 1.3) && G.dpr > 1) { G.rs = Math.max(1, G.dpr - 0.25); RS.good = 0; RS.hold = Math.min(64, RS.hold * 2); resize(); }
+  else if (mean < RS.best * 1.1 && G.dpr < full && ++RS.good >= RS.hold) { G.rs = Math.min(full, G.dpr + 0.25); RS.good = 0; resize(); }
+}
+
 let _last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.034, Math.max(0.001, (now - _last) / 1000 || 0.016));
+  stepRes(now - _last);
   _last = now; G.frame++;
   if (G.state === 'title') stepTitle(dt);
   else if (G.state === 'play' && !G.paused) step(dt);
-  render();
+  // Behind a panel the street stands still, so it is drawn only until it is all there, or again after a change.
+  if (G.state !== 'play' || !G.paused || G.dirty > 0 || G.miss) { render(); G.dirty--; }
   if (G.state === 'play') updateHud(dt);
   stepAudio();
   IN.hit = {};

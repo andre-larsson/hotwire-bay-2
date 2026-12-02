@@ -62,9 +62,25 @@ function makePaperGrain() {
 
 const PAPER_GRAIN = { off: 0, light: 0.45, full: 1 };
 let paperGrainPattern;
+// The grain is part of the ground chunks (getChunk), so a new setting draws them again.
 function setPaperGrain(level) {
+  const was = S.grain;
   S.grain = typeof level === 'string' && Object.hasOwn(PAPER_GRAIN, level) ? level : 'full';
+  if (was !== S.grain && chunkCache.size) { clearChunks(); sprCache.clear(); treeCache.length = 0; G.warm = 3; }
 }
+// The grain over a cached sprite (a car, a boat, a tree), on its own pixels only, printed on it as it is on the
+// ground: scale is the sprite's pixels to a pixel of the ground.
+function grainOver(cv, scale) {
+  const a = PAPER_GRAIN[S.grain];
+  if (!a) return;
+  const c = cv.getContext('2d');
+  paperGrainPattern ??= c.createPattern(makePaperGrain(), 'repeat');
+  c.save(); c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.globalCompositeOperation = 'source-atop'; c.globalAlpha = a; c.fillStyle = paperGrainPattern; c.fillRect(0, 0, cv.width / scale, cv.height / scale);
+  c.restore();
+}
+// Over (x, y, w, h) in world coordinates: the pattern is anchored at the origin, so the fibres line up from one
+// chunk to the next and stay in place as the camera moves.
 function drawPaperGrain(c, x, y, w, h) {
   const alpha = PAPER_GRAIN[S.grain];
   if (!alpha) return;
@@ -80,13 +96,15 @@ function clearChunks() { chunkCache.clear(); roofCache.clear(); roofPx = 0; }
 // Returns the chunk image, or null when it is not drawn yet and this frame's drawing budget is spent.
 function getChunk(cx, cy) {
   const key = cy * 64 + cx;
-  let c = chunkCache.get(key);
-  if (c) { c.used = G.frame; return c.cv; }
+  const e = chunkCache.get(key);
+  if (e) { e.used = G.frame; return e.cv; }
   if (G.chunkBudget <= 0) return null;
   G.chunkBudget--;
   const cv = document.createElement('canvas');
   cv.width = cv.height = CPX;
-  drawChunk(cv.getContext('2d'), cx, cy);
+  const c = cv.getContext('2d');
+  drawChunk(c, cx, cy);
+  c.setTransform(1, 0, 0, 1, -cx * CPX, -cy * CPX); drawPaperGrain(c, cx * CPX, cy * CPX, CPX, CPX);   // the paper grain, over the ground and under everything on it
   chunkCache.set(key, { cv, used: G.frame });
   if (chunkCache.size > G.maxChunks) {
     let ok = null, ou = Infinity;
@@ -384,6 +402,7 @@ function roofImage(b) {
   const c = cv.getContext('2d');
   c.translate(-b.x * TILE, -b.y * TILE);
   drawRoof(c, b);
+  c.globalCompositeOperation = 'source-atop'; drawPaperGrain(c, b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE);   // the roof is paper too
   roofCache.set(b.id, { cv, used: G.frame }); roofPx += cv.width * cv.height;
   if (roofPx > G.roofBudget) {
     const old = [...roofCache].filter(e => e[1].used < G.frame - 30).sort((p, q) => p[1].used - q[1].used);
@@ -519,14 +538,21 @@ function drawRoof(c, b) {
     }
   }
   c.restore(); c.restore();
-  if (b.poi && SIGN_TXT[b.poi] && Math.min(w, h) >= 60) {   // rooftop sign
-    const p = POI[b.poi], txt = SIGN_TXT[b.poi];
-    c.font = '700 13px ' + FONT;
-    const tw = Math.min(w - 4, c.measureText(txt).width + 14), sx = mx - tw / 2, sy = my - 10;
-    c.fillStyle = '#17384364'; c.fillRect(sx + 2, sy + 3, tw, 20);
-    c.fillStyle = p.c; c.fillRect(sx, sy, tw, 20);
-    c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, mx, sy + 10.5, tw - 8);
-  }
+}
+// The rooftop sign of a shop, a contact or your safehouse. It is drawn every frame over the cached roof, at the
+// size it is seen, so that its letters stay sharp: in the roof image they were scaled up with it and blurred.
+// (cx, cy) is the middle of the roof as drawn and k its scale.
+function drawSign(c, b, cx, cy, k) {
+  const txt = b.poi && SIGN_TXT[b.poi], w = b.w * TILE - 12;
+  if (!txt || b.style === 'light' || Math.min(w, b.h * TILE - 12) < 60) return;
+  const p = POI[b.poi];
+  c.save(); c.translate(cx, cy); c.scale(k, k);
+  c.font = '700 13px ' + FONT;
+  const tw = Math.min(w - 4, c.measureText(txt).width + 14), sx = -tw / 2, sy = -10;
+  c.fillStyle = '#17384364'; c.fillRect(sx + 2, sy + 3, tw, 20);
+  c.fillStyle = p.c; c.fillRect(sx, sy, tw, 20);
+  c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, sy + 10.5, tw - 8);
+  c.restore();
 }
 const WALL = { tower: '#b7cfd8', house: COL.white, warehouse: '#d3ba8e', shop: '#f1ddb6', oldtown: '#efd09b', barn: '#be6141', hangar: '#b8cacf' };
 
@@ -540,7 +566,11 @@ function paperBody(c, col, x, y, tail, nose) {
 function carSprite(type, color, wreck) {
   const key = type + color + (wreck ? 'w' : '');
   let cv = sprCache.get(key);
-  if (cv) return cv;
+  if (!cv) { cv = drawCarSprite(type, color, wreck, key); grainOver(cv, SPR); sprCache.set(key, cv); }
+  return cv;
+}
+function drawCarSprite(type, color, wreck, key) {
+  let cv;
   const t = VTYPES[type], L = t.len, Wd = t.wid;
   cv = document.createElement('canvas'); cv.width = (L + 12) * SPR; cv.height = (Wd + 12) * SPR;
   const c = cv.getContext('2d'); c.scale(SPR, SPR); c.translate(L / 2 + 6, Wd / 2 + 6);
@@ -764,6 +794,7 @@ function treeSprite(k) {
     paperPoly(c, col, ...points.flatMap(([x, y], i) => [x * (i % 3 ? 0.72 : 0.52) - 2.3, y * 0.71 - 2]));
     if (k !== 6) paperPoly(c, '#dfd48968', -r * 0.42, r * 0.28, -r * 0.17, r * 0.11, -r * 0.1, -r * 0.4, r * 0.02, r * 0.04, r * 0.34, -r * 0.24, r * 0.11, r * 0.09, -r * 0.33, r * 0.29);
   }
+  grainOver(cv, 2);
   treeCache[k] = cv;
   return cv;
 }

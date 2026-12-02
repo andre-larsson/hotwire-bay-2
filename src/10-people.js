@@ -127,7 +127,7 @@ function pedMove(p, tx, ty, sp, dt) {
   let mx = dx, my = dy, md = d;
   if (G.solid.length && pedSteer(p, tx, ty, d)) { mx = _st.x - p.x; my = _st.y - p.y; md = Math.hypot(mx, my) || 1; }   // round something in the way
   p.a += clamp(angDiff(p.a, Math.atan2(my, mx)), -10 * dt, 10 * dt);
-  const st = Math.min(md, sp * dt), o = pushOut(p.x + mx / md * st, p.y + my / md * st, p.r, M_PED);
+  const st = Math.min(md, sp * dt), o = pushProps(pushOut(p.x + mx / md * st, p.y + my / md * st, p.r, M_PED), p.r, true);
   p.x = o.x; p.y = o.y; p.moving = true; p.walk += sp * dt * 0.14;
   return d;
 }
@@ -197,7 +197,7 @@ function stepPed(p, dt) {
   p.cd -= dt; p.t += dt; p.punch = Math.max(0, p.punch - dt);
   if (p.diveT > 0) {   // in the air, then face down on the pavement for a moment
     p.diveT -= dt;
-    const o = pushOut(p.x + p.dvx * dt, p.y + p.dvy * dt, p.r, M_PED);
+    const o = pushProps(pushOut(p.x + p.dvx * dt, p.y + p.dvy * dt, p.r, M_PED), p.r, true);
     p.x = o.x; p.y = o.y; p.moving = false;
     if (p.diveT <= 0) { p.downT = rnd.range(0.55, 1); sfxAt('thud', p.x, p.y); }
     return;

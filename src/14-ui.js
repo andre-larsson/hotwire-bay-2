@@ -191,7 +191,7 @@ function drawRadar() {
 // ---- panels -----------------------------------------------------------------
 function openPanel(kind, poi, tab, more) {
   UI.panel = Object.assign({ kind, poi: poi || null, tab: tab || 'map' }, more);
-  G.paused = true; IN.k = {}; IN.mdown = false;
+  G.paused = true; G.dirty = 2; IN.k = {}; IN.mdown = false;
   $('overlay').hidden = false; renderPanel(); sfx('ui'); focusPanel();
 }
 // Keyboard focus goes to the button marked .go, else the first button. Not on touch: it would pop up an outline.
@@ -249,6 +249,7 @@ function setOption(k, val) {
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
   else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
   else if (k === 'grain') setPaperGrain(val);
+  G.dirty = 3;   // the street behind the pause menu shows the change
 }
 const faceMe = () => '<canvas class="face" data-face="me" style="background:var(--sun)" width="10" height="10" aria-hidden="true"></canvas>';
 const faceSign = type => '<canvas class="face" data-face="' + type + '" style="background:var(--paper)" width="10" height="10" aria-hidden="true"></canvas>';
@@ -377,7 +378,7 @@ function renderPanel() {
     if (G.quest) h += '<p class="empty">Finish or abandon the job you are on first.</p>'; else if (wrong) h += '<p class="empty">' + (ev.need === 'boat' ? 'This one is run by boat.' : 'This one needs wheels.') + '</p>';
     h += '</div>';
   } else if (pn.kind === 'status') {
-    const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['help', 'Help']];
+    const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['help', 'Controls']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''), faceMe());
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
     if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
@@ -401,7 +402,7 @@ function renderPanel() {
     const job = G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the job', 'abandon') : v && v.type === 'taxi' ? btn('Start a cab shift', 'cab') : '';
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body pause">'
       + '<div class="acts">' + btn('Back to the street', 'close', '', false, 'primary') + job + btn('Map and status', 'status', 'map', false, 'half') + btn('Your look', 'wardrobe', '', false, 'half')
-      + '<p class="label">Help</p><div class="help-actions">' + btn('How to play', 'status', 'help') + btn('Guide, page by page', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div></div>'
+      + '<p class="label">Help</p><div class="help-actions">' + btn('Controls', 'status', 'help') + btn('How to play', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div></div>'
       + '<div class="sets"><p class="label">Settings</p>' + set('Sound', onOff('sound', S.sound, 'Sound')) + set('Car radio', onOff('music', S.music, 'Car radio'))
       + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
       + set('Sat-nav voice', onOff('satnav', S.satnav, 'Sat-nav voice')) + set('Camera', seg('zoom', [['close', 'Close'], ['normal', 'Normal'], ['wide', 'Wide']], cam, 'Camera'))
@@ -471,7 +472,7 @@ function renderPanel() {
     h += head('How to play · ' + (pg + 1) + ' of ' + n, p.title, p.sub) + '<div class="body tut">' + p.body + '</div>'
       + '<footer class="tutnav">' + (pg ? btn('Back', 'tpage', pg - 1, false, 'ghost') : btn('Skip', 'close', '', false, 'ghost'))
       + '<span class="dots" aria-hidden="true">' + pages.map((_, i) => '<i' + (i === pg ? ' class="on"' : '') + '></i>').join('') + '</span>'
-      + (pg < n - 1 ? btn('Next', 'tpage', pg + 1, false, 'primary go') : btn('Hit the street', 'close', '', false, 'primary go')) + '</footer>';
+      + (pg < n - 1 ? btn('Next', 'tpage', pg + 1, false, 'primary go') : btn(pn.then ? 'Done' : 'Hit the street', 'close', '', false, 'primary go')) + '</footer>';
   } else if (pn.kind === 'changelog') {
     h += head('Hotwire Bay 2 · v' + VERSION, 'What’s new', 'Every version of the game, newest first.') + '<div class="body news">'
       + CHANGELOG.map(r => '<section><h3>v' + esc(r.v) + '<small>' + fmtDay(r.date) + '</small></h3><ul>' + r.items.map(t => '<li>' + mdLinks(t) + '</li>').join('') + '</ul></section>').join('')
@@ -506,7 +507,8 @@ function helpHtml() {
 
 // ---- the full guide: six short pages, opened from the pause menu. New games start with the first day instead
 // (the 'intro' panel here, and the mission at the end of 12-jobs.js).
-function openTutorial() { openPanel('tutorial'); UI.panel.page = 0; }
+// back: opened from the pause menu, it goes back there when it closes (Skip, Done or Escape).
+function openTutorial(back) { openPanel('tutorial', null, null, { page: 0, then: back || null }); }
 // Offered when a job fails. Closing it any other way than Retry lets the job go, and a player who is down
 // then wakes at the clinic or the precinct as usual.
 function openRetry() { openPanel('retry'); UI.panel.then = () => { G.retry = null; if (P.dead) respawn(); }; }
@@ -643,8 +645,8 @@ function panelAct(act, arg) {
     case 'close': closePanel(); return;
     case 'tab': pn.tab = arg; break;
     case 'mapmode': UI.mapMode = arg; break;
-    case 'status': openPanel('status', null, arg); return;
-    case 'tutorial': openTutorial(); return;
+    case 'status': openPanel('status', null, arg, pn.kind === 'pause' && arg === 'help' ? { then: () => openPanel('pause') } : null); return;   // Controls goes back to the pause menu
+    case 'tutorial': openTutorial(pn.kind === 'pause' ? () => openPanel('pause') : null); return;
     case 'introstart': closePanel(); startIntro(pn.car); saveGame(); return;
     case 'introskip': S.intro = 1; closePanel(); saveGame(); toast('Welcome to ' + dn(W.starter) + '. The grey Pip by your door is yours.', true); setTimeout(() => { if (G.state === 'play') toast('Yellow diamonds on the radar have work. The full guide is in the pause menu, under How to play.', true); }, 5000); return;
     case 'look': { const i = arg.indexOf(':'), y = $('panel').querySelector('.body').scrollTop; S.look[arg.slice(0, i)] = arg.slice(i + 1); sfx('ui'); renderPanel(); $('panel').querySelector('.body').scrollTop = y; return; }
@@ -692,7 +694,7 @@ function bindUI() {
   UI.radar = $('radar').getContext('2d');
   $('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) panelAct(b.dataset.act, b.dataset.arg); });
   // A stray tap outside should not throw away the win screen or the tutorial.
-  $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if (e.target === $('overlay') && UI.panel && !['win', 'tutorial', 'intro', 'step'].includes(UI.panel.kind)) closePanel(); });
+  $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if ((e.target === $('overlay') || e.target === $('sheet')) && UI.panel && !['win', 'tutorial', 'intro', 'step'].includes(UI.panel.kind)) closePanel(); });
   // The radio row in the car box. It must not keep the focus, or Space (the handbrake) would press it again.
   $('radioBtn').addEventListener('pointerdown', e => e.preventDefault());
   $('radioBtn').addEventListener('click', e => { e.currentTarget.blur(); nextStation(); });

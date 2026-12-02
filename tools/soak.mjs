@@ -8,6 +8,9 @@ export default async ({ evaluate, sleep }) => {
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await ev(`G.god = true; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+    // Traffic here does not see you: tp leaves you standing in the road, often in the middle of a junction, and
+    // traffic waits for a person in its way (or drives round), which is not what this test measures.
+    const s0 = window.sensor; window.sensor = function () { const d = P.dead; P.dead = true; try { return s0.apply(this, arguments); } finally { P.dead = d; } };
     window.tp = (x, y) => { if (P.veh) h.exitVehicle(); P.x = x; P.y = y; G.cam.x = x; G.cam.y = y; G.vehicles.length = 0; G.peds.length = 0; for (const s of W.spots) s.v = null; for (const m of W.moor) m.v = null; };
     // with a place (the toll booth): also the traffic within 300 px of it, and how much of that is standing still
     window.census = (cx, cy) => { let n = 0, slow = 0, off = 0, bad = 0, sum = 0, near = 0, still = 0; for (const v of G.vehicles) { if (!v.npc || !v.ai || v.ai.kind !== 'traffic') continue; n++; sum += Math.abs(v.speed); if (Math.abs(v.speed) < 8) slow++; if (h.surfaceAt(v.x, v.y) !== 0) off++; if (!isFinite(v.x + v.y + v.a)) bad++; if (cx != null && Math.hypot(v.x - cx, v.y - cy) < 300) { near++; if (Math.abs(v.speed) < 8) still++; } } return Object.assign({ n, slow, off, bad, avg: n ? Math.round(sum / n) : 0, peds: G.peds.length, all: G.vehicles.length, wrecks: G.vehicles.filter(v => v.wreck).length }, cx != null ? { near, still } : {}); }`);

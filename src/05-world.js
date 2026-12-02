@@ -704,6 +704,42 @@ function pushOut(cx, cy, r, mask) {
   }
   return o;
 }
+// Things that stand on the ground: fountains, for everyone, and for people on foot the tree trunks, the street
+// furniture and the lamp posts too. Cars knock the furniture and the lamps down (vehProps in 08-vehicles.js) and pass
+// under the trees, as they always have: trunks in their way would wall off the woods and the rally course. Pushes
+// the circle in _po (as pushOut leaves it) out of them, and sets hit and the normal when it does. A shrub (tree
+// kind 6) is not solid.
+const TRUNK = t => 3.5 + t.r * 0.11;                                                   // the trunk under a canopy of radius t.r
+const KNOCK_R = { hydrant: 4.2, bin: 5, box: 5, cone: 4.5 };                         // a bench is a box of its own
+function pushProps(o, r, foot) {
+  const m = r + 20, cx0 = clamp(Math.floor((o.x - m) / CPX), 0, W.CW - 1), cx1 = clamp(Math.floor((o.x + m) / CPX), 0, W.CW - 1);
+  const cy0 = clamp(Math.floor((o.y - m) / CPX), 0, W.CHH - 1), cy1 = clamp(Math.floor((o.y + m) / CPX), 0, W.CHH - 1);
+  const round = (x, y, rad) => {
+    const dx = o.x - x, dy = o.y - y, rr2 = r + rad;
+    if (Math.abs(dx) >= rr2 || Math.abs(dy) >= rr2) return;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= rr2 * rr2) return;
+    const d = Math.sqrt(d2) || 0.01, nx = d2 ? dx / d : 1, ny = d2 ? dy / d : 0;
+    o.x = x + nx * rr2; o.y = y + ny * rr2; o.nx = nx; o.ny = ny; o.hit = true;
+  };
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const ci = cy * W.CW + cx;
+    for (const f of W.cP[ci]) if (f.k === 'fountain') round(f.x, f.y, 18.5);
+    if (!foot) continue;
+    for (const t of W.cT[ci]) if (t.k !== 6) round(t.x, t.y, TRUNK(t));
+    for (const l of W.cL[ci]) if (!l.dead) round(l.x, l.y, 3);
+    for (const k of W.cK[ci]) {
+      if (k.dead) continue;
+      if (k.k !== 'bench') { round(k.x, k.y, KNOCK_R[k.k] || 5); continue; }
+      const qx = clamp(o.x, k.x - 9, k.x + 9), qy = clamp(o.y, k.y - 3.5, k.y + 3.5), dx = o.x - qx, dy = o.y - qy, d2 = dx * dx + dy * dy;
+      if (d2 >= r * r) continue;
+      if (d2 > 1e-6) { const d = Math.sqrt(d2); o.x = qx + dx / d * r; o.y = qy + dy / d * r; o.nx = dx / d; o.ny = dy / d; }
+      else { const s = o.y < k.y ? -1 : 1; o.y = k.y + s * (3.5 + r); o.nx = 0; o.ny = s; }
+      o.hit = true;
+    }
+  }
+  return o;
+}
 function losClear(x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 18);
   for (let i = 1; i < n; i++) { const t = i / n; if (M_CAR[W.tileAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)]) return false; }

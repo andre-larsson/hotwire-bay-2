@@ -39,7 +39,7 @@ const VTYPES = {
   mtb:       { name: 'Goat',          len: 24, wid: 8,  max: 200, acc: 200, grip: 9.5, hp: 28,  mass: 0.15, value: 60,   off: 1,    bike: true, pedal: true, kmh: 0.17 },
   skiff:     { name: 'Skiff',         len: 34, wid: 16, max: 215, acc: 160, grip: 2.2, hp: 60,  mass: 0.6,  value: 200,  off: 0, boat: true },
   speedboat: { name: 'Marlin',        len: 52, wid: 20, max: 440, acc: 310, grip: 2.6, hp: 110, mass: 1.1,  value: 1800, off: 0, boat: true },
-  jetski:    { name: 'Skeeter',       len: 26, wid: 11, max: 390, acc: 430, grip: 3.4, hp: 45,  mass: 0.35, value: 500,  off: 0, boat: true },
+  jetski:    { name: 'Skeeter',       len: 31, wid: 13, max: 390, acc: 430, grip: 3.4, hp: 45,  mass: 0.35, value: 500,  off: 0, boat: true },
   pboat:     { name: 'Harbor patrol', len: 54, wid: 20, max: 410, acc: 340, grip: 2.8, hp: 160, mass: 1.2,  value: 0,    off: 0, boat: true },
 };
 const TRAFFIC_MIX = {
@@ -298,6 +298,7 @@ function vehWorld(v) {
   const o = v.t.len / 2 - v.t.wid / 2, r = v.t.wid / 2, fx = Math.cos(v.a), fy = Math.sin(v.a), mask = v.t.boat ? M_BOAT : M_WHEELS;
   for (let k = -1; k <= 1; k++) {
     const res = pushOut(v.x + fx * o * k, v.y + fy * o * k, r, mask);
+    if (!v.t.boat && !(v.z > 4)) pushProps(res, r, false);   // fountains
     if (!res.hit) continue;
     v.x = res.x - fx * o * k; v.y = res.y - fy * o * k;
     const vn = v.vx * res.nx + v.vy * res.ny;

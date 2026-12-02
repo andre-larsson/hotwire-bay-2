@@ -142,6 +142,10 @@ function enterVehicle(v) {
   else if (v.t.ev) tip('ev', 'Electric. No gears: it pulls hardest from a standstill and slows itself when you lift off.');
   if (!v.t.pedal) startRadio(true);
 }
+// Two heights over the water: the deck of a bridge, and the water under it. Someone who swims in under a bridge
+// stays in the water and comes out on a bank; someone who walks onto it stays on the deck, and goes into the
+// water off its side. Boats pass under it (M_BOAT); cars drive over it.
+const wetAt = (x, y, swimming) => { const t = W.tileAt(x, y); return t === T.WATER || (swimming && t === T.BRIDGE); };
 function exitVehicle() {
   const v = P.veh;
   if (!v) return;
@@ -151,11 +155,11 @@ function exitVehicle() {
   if (v.t.boat) for (const rr2 of [30, 46, 62]) for (let a = 0; a < 8; a++) cands.push([Math.cos(a * TAU / 8) * rr2, Math.sin(a * TAU / 8) * rr2]);
   for (const o of cands) {
     const x = v.x + o[0], y = v.y + o[1];
-    if (!M_PED[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_PED).hit) { spot = { x, y }; break; }
+    if (!M_PED[W.tileAt(x, y)] && !(v.t.boat && W.tileAt(x, y) === T.BRIDGE) && !pushOut(x, y, P.r, M_PED).hit) { spot = { x, y }; break; }   // nobody climbs onto a bridge from a boat under it
   }
   if (!spot) for (const o of cands) { const x = v.x + o[0], y = v.y + o[1]; if (!M_CAR[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_CAR).hit) { spot = { x, y }; break; } }   // into the water, then
   if (!spot) spot = nearestLand(v.x, v.y);
-  P.veh = null; P.x = spot.x; P.y = spot.y; v.in.thr = 0; v.in.steer = 0; v.in.hb = true; v.in.nos = false;
+  P.veh = null; P.x = spot.x; P.y = spot.y; P.swim = wetAt(spot.x, spot.y, v.t.boat); v.in.thr = 0; v.in.steer = 0; v.in.hb = true; v.in.nos = false;
   sfx('door'); stopRadio(); styleBank();
   if (sp > 150) { hurtPlayer(6 + sp * 0.05); toast('You bailed at speed.'); }
   questEvent('exit', v);
@@ -219,7 +223,7 @@ function stepPlayer(dt) {
   } else {
     let mx = stickOn ? st.x : ax, my = stickOn ? st.y : ay;
     const m = Math.hypot(mx, my), wasSwimming = P.swim;
-    P.swim = W.tileAt(P.x, P.y) === T.WATER;
+    P.swim = wetAt(P.x, P.y, wasSwimming);
     // Backing away from where you face is slower than walking at it, and nobody sprints backwards. Sideways costs nothing.
     const back = m > 0.01 && !P.swim ? clamp(-(mx * Math.cos(P.a) + my * Math.sin(P.a)) / m, 0, 1) : 0;
     const sprint = !P.swim && m > 0.01 && back < 0.35 && (k.ShiftLeft || k.ShiftRight || (stickOn && sm > 0.93)) && P.stamina > 0.03;
@@ -231,8 +235,9 @@ function stepPlayer(dt) {
       P.spd = G.time - P.stepT > 0.2 ? sp : P.spd + (sp - P.spd) * (1 - Math.exp(-dt * (sp > P.spd ? 5 : 10)));
       P.stepT = G.time;
       const o = pushOut(clamp(P.x + mx * P.spd * dt, 90, W.PW - 90), clamp(P.y + my * P.spd * dt, 90, W.PH - 90), P.r, M_CAR);
+      if (!P.swim) pushProps(o, P.r, true);
       P.x = o.x; P.y = o.y; P.moving = true; P.walk += P.spd * dt * 0.14;
-      P.swim = W.tileAt(P.x, P.y) === T.WATER;
+      P.swim = wetAt(P.x, P.y, wasSwimming);
       if (sprint) P.stamina = Math.max(0, P.stamina - dt / (4 + S.perks.run * 1.5));
     } else P.moving = false;
     if (!sprint) P.stamina = Math.min(1, P.stamina + dt / 5);
@@ -383,7 +388,7 @@ function stepHeat(dt) {
   G.arrest = Math.max(0, G.arrest - dt * 0.6);
   if (h.v <= 0) { h.level = 0; h.seen = false; return; }
   h.level = Math.min(5, Math.ceil(h.v));
-  const hidden = !P.veh && !P.swim && W.tileAt(P.x, P.y) === T.FOREST, eye = hidden ? 150 : 430;
+  const hidden = !P.veh && W.tileAt(P.x, P.y) === (P.swim ? T.BRIDGE : T.FOREST), eye = hidden ? 150 : 430;   // under trees, or swimming under a bridge
   let seen = !!(G.heli && G.heli.sees);
   if (!seen) for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < eye && losClear(p.x, p.y, P.x, P.y)) { seen = true; break; }
   if (!seen) for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < eye - 30 && losClear(v.x, v.y, P.x, P.y)) { seen = true; break; }
@@ -447,7 +452,9 @@ function stepCamera(dt) {
   const base = Math.min(G.vw, G.vh) / (G.vw < 720 ? 560 : 700);
   // On foot the camera moves in close while things are quiet, and pulls back for a fight: a gun in the hand, heat, or a recent hit.
   const calm = !v && !G.heat.level && ['fist', 'bat'].includes(P.weapon) && G.time - P.lastHurt > 6 && !(G.quest && G.quest.gang);
-  const tz = base * (S.zoom || 1) * (v ? lerp(0.94, 0.56, clamp(sp / 620, 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : calm ? 1.5 : 1.12);
+  // On a bike or a jet ski you are still in sight, so the camera stays nearer while it is slow: the rider does not shrink.
+  const small = v && (v.t.bike || v.type === 'jetski');
+  const tz = base * (S.zoom || 1) * (v ? lerp(small ? 1.25 : 0.94, 0.56, clamp(sp / (small ? 520 : 620), 0, 1)) * (1 - Math.min(0.12, (v.z || 0) / 900)) : calm ? 1.5 : 1.12);
   cam.zoom += (tz - cam.zoom) * Math.min(1, dt * (IN.pinch.on ? 12 : 2));
   const lx = v ? clamp(v.vx * 0.36, -230, 230) : Math.cos(P.a) * 34, ly = v ? clamp(v.vy * 0.36, -230, 230) : Math.sin(P.a) * 34;
   cam.x += (P.x + lx - cam.x) * Math.min(1, dt * 4.5); cam.y += (P.y + ly - cam.y) * Math.min(1, dt * 4.5);

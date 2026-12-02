@@ -9,10 +9,21 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.34.1';
+const VERSION = '0.35.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.35.0', date: '2026-12-02', items: [
+    'Bridges have two levels. Swim in under one and you stay in the water, out of sight of the helicopter; boats pass under, and climbing out of a boat under a bridge puts you in the water. Whatever is under the deck is hidden by it, with its shadow showing.',
+    'Swimmers look wet instead of see-through: the parts of you under the water take its colour.',
+    'You stay the same size when you get on a jet ski, a motorbike or a bicycle, and the camera stays closer while you ride slowly. The jet ski is a little bigger.',
+    'Traffic keeps to its side of the road through junctions instead of cutting the corner, stops in time for people crossing and never shoves through them, and drives round you, a parked car or a wreck standing in its lane.',
+    'Fountains stop cars and people. Bins, hydrants, benches, cones, lamp posts and tree trunks stop people on foot; cars still knock the street furniture flying and pass under the trees.',
+    'Signs on rooftops are sharp at any zoom.',
+    'Menus and cards are cut from the same paper as the county, with its grain and scissor-cut edges, and cars, boats, trees and roofs have the paper grain too. The Paper grain setting covers all of it.',
+    'The game asks less of your computer: the paper grain is printed once instead of every frame, the street is not drawn again behind a menu, and on a busy high-resolution screen the street is drawn a little softer when frames come too slowly.',
+    'In the pause menu, Help has Controls and How to play. The guide goes back to the pause menu when you finish or skip it, and so do the controls.',
+  ] },
   { v: '0.34.1', date: '2026-12-02', items: [
     'Paper grain stays on the ground as the camera moves and zooms.',
   ] },

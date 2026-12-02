@@ -31,7 +31,7 @@ function planTraffic(v) {
   const nx = opts.length ? rnd.pick(opts) : B.adj.find(a => a.e === e);
   ai.ne = nx.e; ai.nfwd = nx.e === e ? !ai.fwd : nx.e.a === B.id;
   ai.nlane = nx.e.hw > 1 && rnd.chance(0.3) ? rnd.int(0, nx.e.hw - 1) : Math.min(ai.lane, nx.e.hw - 1);
-  ai.rB = Math.min(B.r, e.len * 0.45); ai.rN = Math.min(B.r, nx.e.len * 0.45); ai.node = B;
+  ai.rB = Math.min(B.r, e.len * 0.45); ai.rN = Math.min(B.r, nx.e.len * 0.45); ai.node = B; ai.cv = null;
   const t1 = lanePoint(e, ai.fwd, e.len - 1, 0), ax = t1.tx, ay = t1.ty, t2 = lanePoint(nx.e, ai.nfwd, 1, 0);
   ai.turn = ax * t2.tx + ay * t2.ty < 0.8;
   // the side of the turn, for the blinker: 1 right, -1 left (a U-turn goes left), 0 none. Nobody signals on a bicycle.
@@ -52,20 +52,43 @@ function toTraffic(v) {
   const q = edgeAt(ne.e, ne.s), fwd = q.tx * Math.cos(v.a) + q.ty * Math.sin(v.a) >= 0;
   startTraffic(v, ne.e, fwd, 0, ne.s);
 }
-function sensor(v, look) {
-  const fx = Math.cos(v.a), fy = Math.sin(v.a), hl = v.t.len / 2;
-  let gap = Infinity;
+// What is ahead: the gap to the nearest car (_sn.car) and person (_sn.ped), and the nearest of them (_sn.who, with
+// its offset to the right of the way, _sn.wl). People are looked for in a band as wide as the car and a person with
+// room to spare, where they are and where they will be in half a second, and also along the way to (tx, ty), the
+// point the car steers for, which in a turn is not straight ahead. ign: a thing being passed (trafficAI).
+const _sn = { car: Infinity, ped: Infinity, who: null, wl: 0 };
+function sensor(v, look, ign, tx, ty) {
+  const fx = Math.cos(v.a), fy = Math.sin(v.a), hl = v.t.len / 2, hw = v.t.wid / 2;
+  let best = Infinity;
+  _sn.car = _sn.ped = Infinity; _sn.who = null; _sn.wl = 0;
   for (const u of G.vehicles) {
-    if (u === v || u.gone || u.z > 14) continue;
+    if (u === v || u === ign || u.gone || u.z > 14) continue;
     const dx = u.x - v.x, dy = u.y - v.y;
     if (Math.abs(dx) + Math.abs(dy) > look + 90) continue;
     const lx = dx * fx + dy * fy, ly = -dx * fy + dy * fx, half = hl + u.t.len / 2;
-    if (lx > 0 && lx < look + half && Math.abs(ly) < 19) gap = Math.min(gap, lx - half);
+    if (lx > 0 && lx < look + half && Math.abs(ly) < 19 && lx - half < _sn.car) { _sn.car = lx - half; if (_sn.car < best) { best = _sn.car; _sn.who = u; _sn.wl = ly; } }
   }
-  const person = p => { const dx = p.x - v.x, dy = p.y - v.y; if (Math.abs(dx) + Math.abs(dy) > look + 60) return; const lx = dx * fx + dy * fy, ly = -dx * fy + dy * fx; if (lx > 0 && lx < look + hl && Math.abs(ly) < 17) gap = Math.min(gap, lx - hl); };
-  for (const p of G.peds) if (!p.dead) person(p);
-  if (!P.veh && !P.dead) person(P);
-  return gap;
+  let ux = fx, uy = fy;
+  if (tx != null) { const gx = tx - v.x, gy = ty - v.y, gl = Math.hypot(gx, gy); if (gl > 1) { ux = gx / gl; uy = gy / gl; } }
+  const two = ux * fx + uy * fy < 0.985;
+  const ahead = (dx, dy, band) => {   // the gap to a point ahead in the band, along the heading or the way, or Infinity
+    let lx = dx * fx + dy * fy, ly = -dx * fy + dy * fx;
+    if (lx > 0 && lx < look + hl && Math.abs(ly) < band) { _sn.wl = ly; return lx - hl; }
+    if (!two) return Infinity;
+    lx = dx * ux + dy * uy; ly = -dx * uy + dy * ux;
+    return lx > 0 && lx < look + hl && Math.abs(ly) < band ? lx - hl : Infinity;
+  };
+  const person = (p, sp) => {
+    const dx = p.x - v.x, dy = p.y - v.y;
+    if (Math.abs(dx) + Math.abs(dy) > look + 90 || (ign && p === ign)) return;
+    const band = hw + p.r + 6, wl = _sn.wl;
+    let g = ahead(dx, dy, band);
+    if (g === Infinity && sp > 10) g = ahead(dx + Math.cos(p.a) * sp * 0.5, dy + Math.sin(p.a) * sp * 0.5, band);   // stepping into the road
+    if (g < _sn.ped) { _sn.ped = g; if (g < best) { best = g; _sn.who = p; } else _sn.wl = wl; } else _sn.wl = wl;
+  };
+  for (const p of G.peds) if (!p.dead && !(p.z > 0)) person(p, p.moving ? p.speed * (p.state === 'flee' ? 2.7 : 1) : 0);
+  if (!P.veh && !P.dead && !P.swim) person(P, P.moving ? P.spd : 0);
+  return Math.min(_sn.car, _sn.ped);
 }
 // True when someone else is moving through the junction this car is about to enter.
 function junctionBusy(v) {
@@ -83,14 +106,94 @@ function steerTo(v, tx, ty, gain) {
   v.in.steer = clamp(d * (gain || 2.6), -1, 1);
   return d;
 }
+// The way through a junction: a curve from the end of this lane to the start of the next, with its control point
+// where the two lanes would cross. A car turns where the lanes meet and keeps to its side of both roads; aiming at
+// the next road from the lookahead, it cut the corner, across the oncoming lane. N + 1 points and their distances.
+function turnCurve(ai) {
+  const e = ai.e, a = lanePoint(e, ai.fwd, e.len - ai.rB, ai.lane), x0 = a.x, y0 = a.y, t0x = a.tx, t0y = a.ty;
+  const b = lanePoint(ai.ne, ai.nfwd, ai.rN, ai.nlane), x2 = b.x, y2 = b.y, t2x = b.tx, t2y = b.ty;
+  const dx = x2 - x0, dy = y2 - y0, D = Math.hypot(dx, dy) || 1, cr = t0x * t2y - t0y * t2x;
+  let x1 = (x0 + x2) / 2, y1 = (y0 + y2) / 2;
+  if (Math.abs(cr) > 0.2) { const s = clamp((dx * t2y - dy * t2x) / cr, 0, D * 1.2); x1 = x0 + t0x * s; y1 = y0 + t0y * s; }
+  else if (t0x * t2x + t0y * t2y < 0) { x1 += t0x * D * 0.9; y1 += t0y * D * 0.9; }   // a U-turn: a loop out ahead
+  const N = 10, pts = new Float32Array(N * 2 + 2), cum = new Float32Array(N + 1);
+  for (let k = 0; k <= N; k++) {
+    const t = k / N, m = 1 - t;
+    pts[k * 2] = m * m * x0 + 2 * m * t * x1 + t * t * x2; pts[k * 2 + 1] = m * m * y0 + 2 * m * t * y1 + t * t * y2;
+    if (k) cum[k] = cum[k - 1] + Math.hypot(pts[k * 2] - pts[k * 2 - 2], pts[k * 2 + 1] - pts[k * 2 - 1]);
+  }
+  return { pts, cum, len: cum[N], N };
+}
+function curveAt(cv, w) {   // the point w along the curve, into _lp
+  let k = 0;
+  while (k < cv.N - 1 && cv.cum[k + 1] < w) k++;
+  const p = cv.pts, l = cv.cum[k + 1] - cv.cum[k] || 1, t = clamp((w - cv.cum[k]) / l, 0, 1), dx = p[k * 2 + 2] - p[k * 2], dy = p[k * 2 + 3] - p[k * 2 + 1];
+  _lp.x = p[k * 2] + dx * t; _lp.y = p[k * 2 + 1] + dy * t; _lp.tx = dx / l; _lp.ty = dy / l;
+  return _lp;
+}
+function curveProject(cv, x, y) {   // how far along the curve the point nearest (x, y) is
+  let bd = Infinity, bs = 0;
+  for (let k = 0; k < cv.N; k++) { const p = cv.pts, d = segDist(x, y, p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]); if (d < bd) { bd = d; bs = cv.cum[k] + (cv.cum[k + 1] - cv.cum[k]) * _sd.t; } }
+  return bs;
+}
+// The point a traffic car steers for: look px on down its lane, round the curve through the junction, and on along
+// the next road.
+function trafficTarget(v, ai, u, endU, look) {
+  if (u + look <= endU) return lanePoint(ai.e, ai.fwd, u + look, ai.lane);
+  const cv = ai.cv || (ai.cv = turnCurve(ai)), s = u > endU - 4 ? curveProject(cv, v.x, v.y) : u - endU, w = s + look;
+  if (w <= cv.len) return curveAt(cv, w);
+  return lanePoint(ai.ne, ai.nfwd, Math.min(ai.ne.len, ai.rN + (w - cv.len)), ai.nlane);
+}
+// Something that stands in the lane and will not move off by itself: you, someone standing or lying in the road, a
+// car nobody drives (parked, left, wrecked, or yours, stopped). Traffic waits behind a queue of traffic instead.
+const isVeh = w => typeof w.t === 'object';   // a vehicle, not a person (a person's t is a clock)
+const inTheWay = w => w === P || (isVeh(w) ? (!w.npc || w.wreck || w === P.veh) && Math.abs(w.speed) < 12 : !w.moving || w.downT > 0);
+// Is there room to pass `w` with the car moved `off` px to its left (right if negative)? Looks along that line for
+// the length of the pass, and further for anything coming the other way, and at the ground (no wall, no water).
+function passClear(v, w, off, gap) {
+  const fx = Math.cos(v.a), fy = Math.sin(v.a), hl = v.t.len / 2, hw = v.t.wid / 2, wl = isVeh(w) ? w.t.len : 16, L = gap + wl + v.t.len + 40;
+  for (let d = 0; d <= L; d += 14) { const x = v.x + fx * d + fy * off, y = v.y + fy * d - fx * off, t = W.tileAt(x, y); if (M_WHEELS[t] || t === T.WATER) return false; }
+  const clear = (o, half, ahead) => {
+    if (o === v || o === w) return true;
+    const dx = o.x - v.x, dy = o.y - v.y, lx = dx * fx + dy * fy, ly = -dx * fy + dy * fx;
+    return !(lx > -hl && lx < L + ahead && Math.abs(ly + off) < hw + half + 5);
+  };
+  for (const u of G.vehicles) if (!u.gone && !(u.z > 14) && !clear(u, u.t.wid / 2, Math.max(0, -(u.vx * fx + u.vy * fy)) * 2.5)) return false;
+  for (const p of G.peds) if (!p.dead && !clear(p, p.r, 0)) return false;
+  return P.veh || P.dead || clear(P, P.r, 0);
+}
+// Start to pass what holds the car up: by a lane that goes the same way if the road has one, else on the left,
+// across the middle, else on the right, if there is room.
+function tryPass(v, ai, w, gap, toBox) {
+  const hw = v.t.wid / 2, half = isVeh(w) ? w.t.wid / 2 : w.r, L = gap + (isVeh(w) ? w.t.len : 16) + v.t.len + 40, wl = _sn.wl;
+  if (toBox < L + 30) return false;   // not into a junction
+  const left = hw + half + 12 - wl, right = hw + half + 12 + wl, inner = ai.lane > 0, outer = ai.lane < ai.e.hw - 1;
+  for (const off of inner || !outer && left <= right + 12 ? [left, -right] : [-right, left]) {
+    if (Math.abs(off) > 56 || !passClear(v, w, off, gap)) continue;
+    ai.dodge = off; ai.dodgeOf = w; ai.dodgeT = 7; ai.stuck = 0;
+    return true;
+  }
+  return false;
+}
 function trafficAI(v, dt) {
-  const ai = v.ai, i = v.in, e = ai.e;
+  const ai = v.ai, i = v.in, e = ai.e, sp = Math.max(0, v.speed);
   const pr = edgeProject(e, v.x, v.y, ai.si); ai.si = pr.i;
-  const u = ai.fwd ? pr.s : e.len - pr.s, endU = e.len - ai.rB, look = 46 + Math.max(0, v.speed) * 0.22, toBox = endU - u;
-  let target = e.speed * ai.cruise, p;
-  if (u + look <= endU) p = lanePoint(e, ai.fwd, u + look, ai.lane);
-  else p = lanePoint(ai.ne, ai.nfwd, Math.min(ai.ne.len, ai.rN + (u + look - endU)), ai.nlane);
-  const tx = p.x, ty = p.y;
+  const u = ai.fwd ? pr.s : e.len - pr.s, endU = e.len - ai.rB, toBox = endU - u;
+  // The lookahead is shorter round a corner, to keep to the curve, and while pulling out to pass something, to pull out sharply.
+  const look = ai.dodgeOf ? 26 + sp * 0.1 : ai.turn ? lerp(46 + sp * 0.22, 24 + sp * 0.12, smooth(110, 30, toBox)) : 46 + sp * 0.22;
+  let target = e.speed * ai.cruise;
+  const p = trafficTarget(v, ai, u, endU, look);
+  let tx = p.x, ty = p.y;
+  // passing something in the way: the line moves aside until it is behind, then back
+  let crawl = false;
+  if (ai.dodgeOf) {
+    const w = ai.dodgeOf, c = Math.cos(v.a), s = Math.sin(v.a), lx = (w.x - v.x) * c + (w.y - v.y) * s, ly = -(w.x - v.x) * s + (w.y - v.y) * c, half = isVeh(w) ? w.t.wid / 2 : w.r;
+    ai.dodgeT -= dt;
+    if (lx < -(v.t.len / 2 + (isVeh(w) ? w.t.len / 2 : w.r) + 10) || ai.dodgeT <= 0 || w.gone || toBox < 20) { ai.dodge = 0; ai.dodgeOf = null; }
+    else crawl = Math.abs(ly) < v.t.wid / 2 + half + 5;   // not yet out to the side of it: creep while the car turns out
+  }
+  ai.dOff = (ai.dOff || 0) + ((ai.dodge || 0) - (ai.dOff || 0)) * Math.min(1, dt * 3.5);
+  if (Math.abs(ai.dOff) > 0.5) { tx += p.ty * ai.dOff; ty -= p.tx * ai.dOff; target = Math.min(target, crawl ? 22 : 85); }
   if (ai.side && toBox < 100 + Math.max(0, v.speed) * 1.6) ai.blink = ai.side;   // the blinker goes on before the junction
   if (toBox < 12) {   // in the junction: move on to the next road once we are on it, and the blinker goes off
     const ne = ai.ne, pn = edgeProject(ne, v.x, v.y, ai.nfwd ? 0 : ne.pts.length - 2), u2 = ai.nfwd ? pn.s : ne.len - pn.s;
@@ -101,11 +204,23 @@ function trafficAI(v, dt) {
   if (toBox < 70 && toBox > -10 && ai.push <= 0 && ai.panic <= 0 && ai.node.adj.length > 2 && junctionBusy(v)) target = 0;
   const d = steerTo(v, tx, ty);
   target *= 1 - 0.55 * Math.min(1, Math.abs(d) / 0.9);
-  if (ai.panic > 0) { ai.panic -= dt; target *= 1.7; }
-  const gap = ai.push > 0 ? Infinity : sensor(v, 44 + Math.max(0, v.speed) * (ai.panic > 0 ? 0.3 : 0.7));
+  if (ai.panic > 0) { ai.panic -= dt; target *= 1.7; }   // scared and in a hurry, but still looking out for people
+  sensor(v, 44 + sp * 0.7, ai.dodgeOf, tx, ty);
+  const cg = ai.push > 0 ? Infinity : _sn.car, pg = _sn.ped, who = _sn.who;   // a push gets out of a jam of cars, never through people
+  const room = who && !ai.dodgeOf && inTheWay(who) ? 45 : 0;   // stop short of something that stands still, with room to go round it
   ai.push -= dt;
-  if (gap < 14) target = 0; else if (gap < Infinity) target = Math.min(target, gap * 2.4);
-  if (v.speed < 6 && target === 0) { ai.stuck += dt; if (ai.stuck > ai.patience) { ai.push = 1.4; ai.patience = rnd.range(2, 5); if (onScreen(v.x, v.y, 0) && rnd.chance(0.4)) sfxAt('horn', v.x, v.y, 0.5); } }
+  if (cg < Math.max(14, room) || pg < Math.max(18, room)) target = 0;
+  else { if (cg < Infinity) target = Math.min(target, cg * 2.4); if (pg < Infinity) target = Math.min(target, (pg - 12) * 2); }
+  if (v.speed < 6 && target === 0) {
+    ai.stuck += dt;
+    if (who && !ai.dodgeOf && ai.stuck > 0.9 && inTheWay(who) && tryPass(v, ai, who, Math.min(cg, pg), toBox)) target = 40;
+    else if (ai.stuck > ai.patience) {
+      ai.patience = rnd.range(2, 5);
+      if (onScreen(v.x, v.y, 0) && rnd.chance(who && !isVeh(who) ? 0.8 : 0.4)) sfxAt('horn', v.x, v.y, 0.5);
+      if (who && !isVeh(who)) { ai.stuck = 0; if (who !== P && who.kind === 'civ' && who.state === 'wander') { who.state = 'flee'; who.fleeT = rnd.range(1, 2); who.fx = v.x; who.fy = v.y; } }   // a hoot, and they step out of the road
+      else ai.push = 1.4;
+    }
+  }
   else if (v.speed > 30) ai.stuck = 0;
   if (v.speed < 12 && target > 0) { ai.jam = (ai.jam || 0) + dt; if (ai.jam > 3) { ai.stuck += dt * 4; if (ai.jam > 5) { ai.jam = 0; ai.rev = 0.8; } } } else ai.jam = 0;
   if (ai.rev > 0) { ai.rev -= dt; i.thr = -1; i.steer = -i.steer; i.hb = false; return; }
@@ -238,7 +353,7 @@ function boatAI(v, dt) {
   if (h.level <= 3 && d < 62 && (P.swim || (P.veh && Math.abs(P.veh.speed) < 45))) G.arrest += dt * 1.6;
 }
 
-// ---- the helicopter: it sees you unless you are under trees ------------------
+// ---- the helicopter: it sees you unless you are under trees or a bridge ------
 function stepHeli(dt) {
   const h = G.heat;
   G.heliT -= dt;
@@ -250,7 +365,7 @@ function stepHeli(dt) {
   }
   hl.t += dt;
   if (h.level < 3 || P.dead) hl.leave = true;
-  const cover = !P.veh || !P.veh.t.boat ? W.tileAt(P.x, P.y) === T.FOREST : false;
+  const tl = W.tileAt(P.x, P.y), cover = P.swim || (P.veh && P.veh.t.boat) ? tl === T.BRIDGE : tl === T.FOREST;   // trees, or the deck of a bridge over you
   const d = dist(hl.x, hl.y, P.x, P.y);
   hl.sees = !hl.leave && !cover && d < 520;
   let gx, gy;

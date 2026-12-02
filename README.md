@@ -19,8 +19,11 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   road. A Ridgeback or a Sandflea is not. Along the roads: gas stations, a
   motel, a scrapyard, farms, a quarry, an airstrip, marinas, a lighthouse.
 - **Cut-paper coast.** Cobalt water runs past golden piers, folded roofs and
-  layered trees. Slate roads carry the yellow route, and the map and dashboards
-  are printed on blue paper cards.
+  layered trees. Slate roads carry the yellow route, and the map, dashboards
+  and menus are blue paper cards with scissor-cut edges. The paper grain runs
+  over the ground, the roofs, the trees and the cars, and the pause menu sets it.
+- **Under the bridges.** Boats and swimmers pass under a bridge, out of sight of
+  the police helicopter, while the traffic crosses over it.
 - **30 vehicles**, including a dune buggy, a bus, a tractor and four kinds of
   boat. You can swim, for a while.
 - **Engines that differ.** Petrol cars and motorbikes change gear by
@@ -103,6 +106,8 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **People who jump.** Bystanders in the way of a fast car throw themselves
   clear, land flat and run. Not all of them see it coming. On foot, backing
   away from where you face is slower than walking at it.
+- **Drivers who look.** Traffic keeps to its side through junctions, stops for
+  people crossing, and drives round you or a parked car standing in its lane.
 - **A first day.** A new game opens on a card that offers a guided first job:
   walk to your car, drive to the contact, deliver a parcel with one light of
   heat on it, go home and rest. Each step waits until you have done it. It

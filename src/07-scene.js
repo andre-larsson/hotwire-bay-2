@@ -39,7 +39,7 @@ function drawBuilding(c, b, camx, camy, z) {
     c.drawImage(roofImage(b), tx - 30, ty - 30, 60, 60);
     return;
   }
-  if (k < 0.004) { c.drawImage(roofImage(b), X, Y); return; }
+  if (k < 0.004) { c.drawImage(roofImage(b), X, Y); drawSign(c, b, (X + X2) / 2, (Y + Y2) / 2, 1); return; }
   const rx = X + (X - camx) * k, ry = Y + (Y - camy) * k, rx2 = X2 + (X2 - camx) * k, ry2 = Y2 + (Y2 - camy) * k, wc = b.wc || (b.wc = wallCols(b));
   const lit = (b.style === 'tower' || b.style === 'shop' || b.style === 'oldtown' || b.style === 'house') && !b.dark;   // dark: nobody is home
   const quad = (ax, ay, bx, by, qx, qy, dx, dy, col) => {
@@ -56,6 +56,7 @@ function drawBuilding(c, b, camx, camy, z) {
   if (camy < Y) quad(X, Y, X2, Y, rx2, ry, rx, ry, wc[2]);
   if (camy > Y2) quad(X, Y2, X2, Y2, rx2, ry2, rx, ry2, wc[3]);
   c.drawImage(roofImage(b), rx, ry, rx2 - rx, ry2 - ry);
+  drawSign(c, b, (rx + rx2) / 2, (ry + ry2) / 2, (rx2 - rx) / (X2 - X));
 }
 
 // The old lift bridge (W.oldBridge, from 05-world.js): on each bank an abutment, a counterweight and a deck leaf
@@ -106,11 +107,9 @@ const oldBridgeLamp = () => { const o = W.oldBridge, b = o.banks[0], c = Math.co
 const alarmOn = v => Math.floor((ALARM_T - v.alarmT) * 4) % 2 === 0;   // on for the first quarter second
 function drawVehicle(c, v) {
   const t = v.t, z = v.z || 0, zs = 1 + z / 240, hl = t.len / 2, hw = t.wid / 2;
-  const under = t.boat && W.tileAt(v.x, v.y) === T.BRIDGE;
   c.save(); c.translate(v.x + 2 + z * 0.3, v.y + 3 + z * 0.55); c.rotate(v.a); c.fillStyle = '#152c3a59'; rr(c, -hl, -hw, t.len, t.wid, 4); c.fill(); c.restore();
   c.save(); c.translate(v.x, v.y - z * 0.3); c.rotate(v.a);
   if (zs !== 1) c.scale(zs, zs);
-  if (under) c.globalAlpha = 0.3;
   const sp = carSprite(v.type, v.color, v.wreck);
   c.drawImage(sp, -sp.width / SPR / 2, -sp.height / SPR / 2, sp.width / SPR, sp.height / SPR);
   if (!v.wreck) {
@@ -118,9 +117,9 @@ function drawVehicle(c, v) {
       const me = v === P.veh;
       const rx = t.pedal ? -2 : -3;
       if (t.pedal && Math.abs(v.speed) > 12) { const k = Math.sin(G.time * (5 + Math.abs(v.speed) * 0.04) + v.id) * 2.2; c.fillStyle = '#2b2d33'; c.fillRect(-1 + k, -5.4, 2.4, 1.8); c.fillRect(-1 - k, 3.6, 2.4, 1.8); }   // the feet go round
-      c.save(); c.translate(rx, 0); c.scale(t.pedal ? 0.8 : 0.9, t.pedal ? 0.8 : 0.9); figure(c, me ? S.look : riderLook(v), { ride: true }); c.restore();
+      c.save(); c.translate(rx, 0); c.scale(FIG, FIG); figure(c, me ? S.look : riderLook(v), { ride: true }); c.restore();   // the same size as on foot
     }
-    if (v.flash > 0) { c.globalAlpha = Math.min(0.6, v.flash * 4); c.fillStyle = '#fff'; rr(c, -hl, -hw, t.len, t.wid, 5); c.fill(); c.globalAlpha = under ? 0.3 : 1; }
+    if (v.flash > 0) { c.globalAlpha = Math.min(0.6, v.flash * 4); c.fillStyle = '#fff'; rr(c, -hl, -hw, t.len, t.wid, 5); c.fill(); c.globalAlpha = 1; }
     if (isCop(v) && v.type !== 'pboat') {
       const on = v.siren && Math.floor(G.time * 6) % 2 === 0;
       c.fillStyle = v.siren ? (on ? '#ff3b30' : '#5a1a16') : '#a32a23'; c.fillRect(-4, -hw + 3, 5, hw - 4);
@@ -142,6 +141,39 @@ function drawVehicle(c, v) {
   c.restore();
 }
 
+// ---- under a bridge ---------------------------------------------------------------
+// A boat or a swimmer under a bridge is drawn straight after the ground, and the deck is laid over it again from
+// the ground chunks, so that it passes under: the lines, marks, people and cars on the deck stay on top, and the
+// whole of it is hidden alike, head and all. A dark shape on the deck shows where it is.
+const _deck = [];
+function deckOver(x, y, r) {   // the bridge tiles within r of (x, y), into _deck
+  _deck.length = 0;
+  for (let ty = Math.floor((y - r) / TILE); ty <= Math.floor((y + r) / TILE); ty++) for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) if (W.tile(tx, ty) === T.BRIDGE) _deck.push(tx, ty);
+  return _deck.length > 0;
+}
+function deckCover(c, shape) {
+  const k = (CPX + 0.5) / CPX;   // the chunks are drawn half a pixel large, to close the seams between them
+  for (let i = 0; i < _deck.length; i += 2) {
+    const tx = _deck[i], ty = _deck[i + 1], cx = Math.floor(tx / CH), cy = Math.floor(ty / CH), e = chunkCache.get(cy * 64 + cx);
+    if (!e) { c.fillStyle = COL.bridge; c.fillRect(tx * TILE, ty * TILE, TILE, TILE); continue; }
+    const sx = (tx - cx * CH) * TILE, sy = (ty - cy * CH) * TILE;
+    c.drawImage(e.cv, sx - 0.5, sy - 0.5, TILE + 1, TILE + 1, cx * CPX + (sx - 0.5) * k, cy * CPX + (sy - 0.5) * k, (TILE + 1) * k, (TILE + 1) * k);
+  }
+  c.save(); c.beginPath();
+  for (let i = 0; i < _deck.length; i += 2) c.rect(_deck[i] * TILE, _deck[i + 1] * TILE, TILE, TILE);
+  c.clip(); c.fillStyle = 'rgba(20,32,48,.3)'; shape(); c.fill(); c.restore();
+}
+function drawUnder(c, x0, y0, x1, y1) {
+  const vis = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
+  for (const v of G.vehicles) {
+    v.under = false;
+    if (!v.t.boat || v.z > 6 || !vis(v.x, v.y, 90) || !deckOver(v.x, v.y, v.t.len / 2 + 6)) continue;
+    v.under = true; drawVehicle(c, v);
+    deckCover(c, () => { c.translate(v.x, v.y); c.rotate(v.a); rr(c, -v.t.len / 2, -v.t.wid / 2, v.t.len, v.t.wid, 5); });
+  }
+  P.under = !P.veh && P.swim && !P.dead && G.state === 'play' && deckOver(P.x, P.y, 24);
+  if (P.under) { drawPed(c, P); deckCover(c, () => { c.beginPath(); c.ellipse(P.x, P.y, 11, 11, 0, 0, TAU); }); }
+}
 function render() {
   const c = ctx, cam = G.cam, vw = G.vw, vh = G.vh, z = cam.zoom, sun = sunState();
   const dpr = G.dpr, sx = vw / 2 + (G.shx - cam.x) * z, sy = vh / 2 + (G.shy - cam.y) * z;
@@ -159,14 +191,13 @@ function render() {
     const e = chunkCache.get(cy * 64 + cx);
     if (e) { e.used = G.frame; c.drawImage(e.cv, cx * CPX, cy * CPX, CPX + 0.5, CPX + 0.5); } else miss.push([Math.hypot((cx + 0.5) * CPX - cam.x, (cy + 0.5) * CPX - cam.y), cx, cy]);
   }
-  miss.sort((a, b) => a[0] - b[0]);
+  miss.sort((a, b) => a[0] - b[0]); G.miss = miss.length > 0;
   for (const [, cx, cy] of miss) {
     const im = getChunk(cx, cy);
     if (im) c.drawImage(im, cx * CPX, cy * CPX, CPX + 0.5, CPX + 0.5);
     else c.drawImage(mapCv, cx * CH * MAPS, cy * CH * MAPS, CH * MAPS, CH * MAPS, cx * CPX, cy * CPX, CPX + 0.5, CPX + 0.5);
   }
-  // The world transform keeps the fibres in place as the camera moves, zooms and shakes.
-  drawPaperGrain(c, x0 - G.shx, y0 - G.shy, x1 - x0, y1 - y0);
+  drawUnder(c, x0, y0, x1, y1);   // boats and swimmers under a bridge
   const vis = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
   const eachChunk = (arr, fn) => { for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(W.CHH - 1, cy1 + 1); cy++) for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(W.CW - 1, cx1 + 1); cx++) for (const o of arr[cy * W.CW + cx]) fn(o); };
 
@@ -283,9 +314,9 @@ function render() {
   drawSaltmere(c, vis);
   for (const p of G.peds) if (p.dead && vis(p.x, p.y, 30)) drawPed(c, p);
   for (const p of G.peds) if (!p.dead && vis(p.x, p.y, 30)) drawPed(c, p);
-  if (!P.veh && G.state === 'play') drawPed(c, P);
+  if (!P.veh && G.state === 'play' && !P.under) drawPed(c, P);
 
-  for (const v of G.vehicles) if (!(v.z > 6) && vis(v.x, v.y, 90)) drawVehicle(c, v);
+  for (const v of G.vehicles) if (!(v.z > 6) && !v.under && vis(v.x, v.y, 90)) drawVehicle(c, v);
   drawToll(c, vis, sun);
 
   c.lineCap = 'round';
@@ -604,7 +635,11 @@ const riderLook = v => v.rider || (v.rider = Object.assign(pedLook({ id: v.id, k
 // o: { walk, moving, punch, weapon, dead, swim, ride, badge }
 function figure(c, L, o) {
   const swim = o.swim, pace = swim ? swim.pace : 0, phase = swim ? swim.phase : 0;
-  const B = BUILDS[L.build] || BUILDS.mid, bx = 4.7 * B[0], by = 7.3 * B[1], neck = 0.9, hx = neck + 5.3 * pace, ink = INK;
+  const B = BUILDS[L.build] || BUILDS.mid, bx = 4.7 * B[0], by = 7.3 * B[1], neck = 0.9, hx = neck + 5.3 * pace;
+  let ink = INK;
+  // Under water a part takes on the colour of the water round it (swim.water), k of the way, instead of going
+  // see-through: drawn with alpha, its outline showed through its fill and the water through both.
+  const wet = (col, k) => swim && k > 0 ? mixHex(col, swim.water, k) : col;
   const el = (x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
   const limb = (x0, y0, x1, y1, w, col, ex, ey) => {
     c.beginPath(); c.moveTo(x0, y0);
@@ -620,14 +655,14 @@ function figure(c, L, o) {
     el(fx + 1.7, y, 3.3, 2.4, ink); el(fx + 1.7, y, 2.7, 1.8, L.shoes);
   }
   if (swim && pace > 0.03) {   // the kick shows faintly below the surface
-    c.globalAlpha = 0.27 * pace;
-    const kick = Math.sin(phase * 2);
+    const kick = Math.sin(phase * 2), k = 1 - 0.27 * pace;
+    ink = wet(INK, k);
     for (const s of [-1, 1]) {
       const fx = -15 + s * kick * 2.6, fy = s * (2.5 + s * kick * 1.7);
-      limb(-3.2, s * 2.8, fx, fy, 3.2, L.legs, -9.6, fy * 1.1);
-      el(fx, fy, 2.5, 1.4, L.shoes);
+      limb(-3.2, s * 2.8, fx, fy, 3.2, wet(L.legs, k), -9.6, fy * 1.1);
+      el(fx, fy, 2.5, 1.4, wet(L.shoes, k));
     }
-    c.globalAlpha = 1;
+    ink = INK;
   }
   // hair that falls behind the head goes under the body's outline, so it reads as lying on the shoulders
   const hair = L.hair, hc = L.hairCol;
@@ -636,7 +671,7 @@ function figure(c, L, o) {
   const sleeve = L.top === 'vest' ? L.inner : L.topCol, bare = L.top === 'tee';
   for (const s of [-1, 1]) {
     const sy = s * (by - 1.4);
-    let ax = -s * sw * 0.7 + 1.6, ay = s * (by + 0.5), ex, ey;
+    let ax = -s * sw * 0.7 + 1.6, ay = s * (by + 0.5), ex, ey, k = 0;
     if (o.dead) { ax = 2.5 * s; ay = s * (by + 4.5); }
     else if (o.dive) { ax = 9.5; ay = s * (by - 1.6); }
     else if (o.ride) { ax = 6.2; ay = s * (by - 2.6); }
@@ -646,31 +681,35 @@ function figure(c, L, o) {
       ay = s * (by + lerp(4.5 + 2.3 * recovery, 0.4 + 3.8 * Math.abs(recovery), pace));
       ex = lerp(-1 + 1.5 * reach, ax * 0.42, pace);
       ey = s * (by + lerp(2, 1.4 + 4 * Math.max(0, recovery), pace));
-      c.globalAlpha = lerp(0.58, lerp(0.45, 1, smooth(-0.2, 0.55, recovery)), pace);
+      k = 1 - lerp(0.58, lerp(0.45, 1, smooth(-0.2, 0.55, recovery)), pace);   // an arm comes out of the water as it swings forward
     }
     else if (s > 0 && wp === 'bat') { ax = 4.6; ay = 5.2 * B[1]; }
     else if (s > 0 && wp && wp !== 'fist' && wp !== 'grenade') { ax = 5.6; ay = 3.6 * B[1]; }
     else if (s > 0 && pu) { ax = 9.5; ay = by - 3.4; }
-    if (bare) { limb(0, sy, ax, ay, 2.6, L.skin, ex, ey); limb(0, sy, (ex ?? ax) * 0.45, lerp(sy, ey ?? ay, 0.45), 3, sleeve); }
-    else limb(0, sy, ax, ay, 3, sleeve, ex, ey);
-    el(ax, ay, 2.4, 2.4, ink); el(ax, ay, 1.8, 1.8, L.skin);
-    if (swim) c.globalAlpha = 1;
+    const skin = wet(L.skin, k), cloth = wet(sleeve, k);
+    ink = wet(INK, k);
+    if (bare) { limb(0, sy, ax, ay, 2.6, skin, ex, ey); limb(0, sy, (ex ?? ax) * 0.45, lerp(sy, ey ?? ay, 0.45), 3, cloth); }
+    else limb(0, sy, ax, ay, 3, cloth, ex, ey);
+    el(ax, ay, 2.4, 2.4, ink); el(ax, ay, 1.8, 1.8, skin);
+    ink = INK;
     if (s > 0 && wp === 'bat') { c.save(); c.translate(ax, ay); c.rotate(0.5 - pu * 1.6); c.fillStyle = ink; c.fillRect(-0.6, -1.9, 16.2, 3.8); c.fillStyle = '#c79a5c'; c.fillRect(0, -1.2, 15, 2.4); c.restore(); }
     else if (s > 0 && wp === 'grenade') { el(ax + 1.4, ay + 0.4, 2.9, 2.9, ink); el(ax + 1.4, ay + 0.4, 2.1, 2.1, '#4f7a4a'); }
     else if (s > 0 && wp && wp !== 'fist') { const len = wp === 'pistol' ? 7 : 12; c.fillStyle = ink; c.fillRect(ax - 0.4, ay - 1.7, len + 0.9, 3.4); c.fillStyle = '#4a4b57'; c.fillRect(ax + 0.3, ay - 1, len - 0.5, 2); }
   }
   // the body
-  if (swim) { c.save(); c.globalAlpha = lerp(0.36, 0.62, pace); c.translate(-1.6 * pace, 0); c.scale(1 + 0.55 * pace, 0.8 + 0.1 * pace); }
-  paperPoly(c, ink, -bx - 0.7, -by * 0.63, -bx * 0.6, -by - 0.7, bx * 0.5, -by, bx + 0.7, -by * 0.54, bx + 0.7, by * 0.54, bx * 0.5, by, -bx * 0.6, by + 0.7, -bx - 0.7, by * 0.63);
-  paperPoly(c, L.topCol, -bx, -by * 0.59, -bx * 0.52, -by, bx * 0.45, -by + 0.6, bx, -by * 0.52, bx, by * 0.52, bx * 0.45, by - 0.6, -bx * 0.52, by, -bx, by * 0.59);
+  const bk = swim ? 1 - lerp(0.36, 0.62, pace) : 0;   // the body lies just under the surface
+  if (swim) { c.save(); c.translate(-1.6 * pace, 0); c.scale(1 + 0.55 * pace, 0.8 + 0.1 * pace); }
+  paperPoly(c, wet(ink, bk), -bx - 0.7, -by * 0.63, -bx * 0.6, -by - 0.7, bx * 0.5, -by, bx + 0.7, -by * 0.54, bx + 0.7, by * 0.54, bx * 0.5, by, -bx * 0.6, by + 0.7, -bx - 0.7, by * 0.63);
+  paperPoly(c, wet(L.topCol, bk), -bx, -by * 0.59, -bx * 0.52, -by, bx * 0.45, -by + 0.6, bx, -by * 0.52, bx, by * 0.52, bx * 0.45, by - 0.6, -bx * 0.52, by, -bx, by * 0.59);
   paperPoly(c, INK + '33', -bx, -by * 0.59, -bx * 0.52, -by, -bx * 0.14, -by * 0.8, -bx * 0.25, by * 0.72, -bx * 0.52, by, -bx, by * 0.59);
-  if (L.top === 'jacket') {   // open at the front, over a shirt
+  if (swim) { /* what is worn over the top is under the water */ }
+  else if (L.top === 'jacket') {   // open at the front, over a shirt
     c.fillStyle = L.inner; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.quadraticCurveTo(bx * 1.02, 0, bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.lineTo(0.5, -by * 0.34); c.closePath(); c.fill();
     c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx * 0.98, -by * 0.2); c.lineTo(0.5, -by * 0.34); c.moveTo(bx * 0.98, by * 0.2); c.lineTo(0.5, by * 0.34); c.stroke();
   } else if (L.top === 'vest') { c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(1, 0); c.lineTo(bx, 0); c.stroke(); el(bx * 0.55, -by * 0.42, 0.7, 0.7, ink); el(bx * 0.55, by * 0.42, 0.7, 0.7, ink); }
   else if (L.top === 'hoodie') { el(-2.9, 0, 3.9, 4.9, ink); el(-2.9, 0, 3.1, 4.1, L.topCol); el(-2.5, 0, 2.2, 3.1, 'rgba(42,39,64,.3)'); el(bx * 0.72, -1.3, 0.6, 0.6, '#fff8ea'); el(bx * 0.72, 1.3, 0.6, 0.6, '#fff8ea'); }
   else { c.strokeStyle = 'rgba(42,39,64,.35)'; c.lineWidth = 0.9; c.beginPath(); c.arc(neck, 0, 4.6, -0.9, 0.9); c.stroke(); }   // the neckline of a T-shirt
-  if (o.badge) el(bx * 0.62, -by * 0.42, 1.1, 1.1, '#ffd75a');
+  if (o.badge && !swim) el(bx * 0.62, -by * 0.42, 1.1, 1.1, '#ffd75a');
   if (swim) c.restore();
   c.globalAlpha = o.dead ? c.globalAlpha : 1;
   // hair behind the head, then the head
@@ -818,7 +857,8 @@ function drawSwimmer(c, p, L) {
   const bob = Math.sin(phase * 2), roll = Math.sin(phase) * pace;
   c.rotate(p.a); c.translate(bob * 0.85, roll * 0.9); c.rotate(roll * 0.08);
   const scale = FIG * (1 + bob * 0.035);
-  c.scale(scale, scale); figure(c, L, { swim: { pace, phase } });
+  const dep = W.wdep[clamp(ty, 0, W.TH - 1) * W.TW + clamp(tx, 0, W.TW - 1)];   // the colour of the water here, as drawChunk paints it
+  c.scale(scale, scale); figure(c, L, { swim: { pace, phase, water: WATER_PAPER[waterBand(dep)] } });
 }
 function drawPed(c, p) {
   const me = p === P, L = me ? S.look : p.L || (p.L = pedLook(p));

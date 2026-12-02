@@ -149,6 +149,37 @@ export default async ({ evaluate, sleep }) => {
     let pushed = 0, near = 99; for (let i = 0; i < 480; i++) { step(1 / 60); for (const p of [a, b, c]) if (p.pushed) pushed++; near = Math.min(near, Math.hypot(c.x - P.x, c.y - P.y)); }
     const o = { east: Math.round(a.x - car.x), west: Math.round(b.x - car.x), pastYou: Math.round(c.x - P.x), pushed, near: Math.round(near) }; clearStreets(); G.spawnT = 0;
     if (!(o.east > 40 && o.west < -40 && o.pastYou < -30) || pushed || near < P.r + 7) throw new Error('step round: ' + JSON.stringify(o)); return o`));
+  // two heights over the water: swimming in under a bridge keeps you in the water (and out of sight of the
+  // helicopter), walking onto it keeps you on the deck, and getting out of a boat under it puts you in the water
+  check('under bridge', await ev(`let at = null; for (let y = 2; y < W.TH - 3 && !at; y++) for (let x = 2; x < W.TW - 2; x++) if (W.tile(x, y) === T.BRIDGE && W.tile(x, y + 1) === T.WATER && W.tile(x, y + 2) === T.WATER) { at = { x, y }; break; }
+    if (!at) throw new Error('no bridge over water');
+    if (P.veh) h.exitVehicle(); clearStreets(); G.heat.v = 0; G.heat.level = 0; G.spawnT = 1e9; IN.k = {};
+    const cx = (at.x + 0.5) * TILE, top = at.y * TILE; P.x = cx; P.y = (at.y + 2.5) * TILE; P.swim = true; P.dead = false;
+    const o = { swim: true, reached: false }; IN.k.KeyW = true;
+    for (let i = 0; i < 240 && P.y > top + 10; i++) { step(1 / 60); P.x = cx; if (W.tileAt(P.x, P.y) === T.BRIDGE) { o.reached = true; o.swim = o.swim && P.swim; } }
+    IN.k = {}; render(); o.under = P.under; o.hidden = W.tileAt(P.x, P.y) === T.BRIDGE;
+    P.x = cx; P.y = top + 20; P.swim = false; for (let i = 0; i < 10; i++) step(1 / 60); o.deck = !P.swim;
+    const b = h.makeVehicle('skiff', cx, top + 20, 0, {}); h.enterVehicle(b); h.exitVehicle(); o.boatOut = P.swim || W.tileAt(P.x, P.y) !== T.BRIDGE; b.gone = true;
+    clearStreets(); G.spawnT = 0;
+    if (!o.reached || !o.swim || !o.under || !o.deck || !o.boatOut) throw new Error('under bridge: ' + JSON.stringify(o)); return o`));
+  // a fountain and a bin stand in the way of someone walking at them
+  check('solid props', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};
+    let f = null, k = null; for (const list of W.cP) for (const x of list) if (!f && x.k === 'fountain') f = x; for (const list of W.cK) for (const x of list) if (!k && x.k === 'bin' && !x.dead) k = x;
+    const walkAt = (o, rad) => { P.x = o.x - rad - P.r - 30; P.y = o.y; IN.k = { KeyD: true }; let near = 99; for (let i = 0; i < 60; i++) { step(1 / 60); near = Math.min(near, Math.hypot(P.x - o.x, P.y - o.y)); } IN.k = {}; return Math.round(near * 10) / 10; };
+    const o = { fountain: f ? walkAt(f, 18.5) : 'none', bin: k ? walkAt(k, 5) : 'none' }; G.spawnT = 0;
+    if ((f && o.fountain < 18.5 + P.r - 0.5) || (k && o.bin < 5 + P.r - 0.5) || (!f && !k)) throw new Error('solid props: ' + JSON.stringify(o)); return o`));
+  // traffic held up by you standing in its lane waits a moment and drives round you, without touching you
+  check('drive round', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.heat.v = 0; G.heat.level = 0; G.spawnT = 1e9; IN.k = {}; P.swim = false;
+    const e = W.edges.filter(e => !e.rural && e.len > 600).sort((a, b) => b.len - a.len)[0], q = Object.assign({}, lanePoint(e, true, e.len * 0.5, 0));
+    const b = lanePoint(e, true, e.len * 0.5 - 260, 0), v = h.makeVehicle('sedan', b.x, b.y, Math.atan2(b.ty, b.tx), {}); h.startTraffic(v, e, true, 0, e.len * 0.5 - 260);
+    let passed = -1, stopped = false, touched = false;
+    for (let i = 0; i < 1200 && passed < 0; i++) { P.x = q.x; P.y = q.y; step(1 / 60); if (Math.abs(v.speed) < 3) stopped = true; if ((v.x - q.x) * q.tx + (v.y - q.y) * q.ty > 50) passed = i;
+      const dx = q.x - v.x, dy = q.y - v.y, c = Math.cos(v.a), s = Math.sin(v.a); if (Math.abs(dx * c + dy * s) < v.t.len / 2 + P.r && Math.abs(-dx * s + dy * c) < v.t.wid / 2 + P.r) touched = true; }
+    const o = { stopped, passed: passed >= 0 ? Math.round(passed / 60 * 10) / 10 + ' s' : 'no', touched }; clearStreets(); G.spawnT = 0;
+    if (passed < 0 || o.touched) throw new Error('drive round: ' + JSON.stringify(o)); return o`));
+  // behind the pause menu the street stands still, so it is not drawn again
+  check('still behind', await ev(`return new Promise(res => { h.openPanel('pause'); setTimeout(() => { let n = 0; const r0 = window.render; window.render = function () { n++; return r0.apply(this, arguments); };
+    setTimeout(() => { window.render = r0; closePanel(); res(n <= 2 ? { renders: n } : 'ERR drawn behind the pause menu: ' + n); }, 500); }, 200); })`));
   // the radio, with two test songs on every music station (a tone, tools/radio-test.mp3): each kind of vehicle
   // favours its own stations, R goes round the dial, the garage keeps the station, a recorded song plays and gives
   // way to the next, a musicbox piece picks up where the station is, Bay Talk has a voice for every name in the
