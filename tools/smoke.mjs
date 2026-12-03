@@ -187,7 +187,8 @@ export default async ({ evaluate, sleep }) => {
     const o = { near: Math.round(near * 10) / 10, past: Math.round(P.x - t.x) }; G.spawnT = 0;
     if (o.near > 2 || o.past < 20) throw new Error('under trees: ' + JSON.stringify(o)); return o`));
   // the engine: X switches it off, the throttle cranks it (a moment on the starter) and it runs; it goes off by
-  // itself after ENG_OFF_T s standing still, but not during a job
+  // itself after ENG_OFF_T s standing still, but not during a job. A parked car entered with E stays off, the key
+  // out: X turns the key (the radio), X again runs the starter, and the throttle held does both in turn
   check('engine', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};
     const run = n => { for (let i = 0; i < n; i++) { step(1 / 60); IN.hit = {}; } };
     const v = h.makeVehicle('sedan', P.x, P.y, 0, {}); h.enterVehicle(v); const o = { start: v.eng };
@@ -198,8 +199,14 @@ export default async ({ evaluate, sleep }) => {
     const q0 = G.quest; G.quest = { type: 'test', markers: [] }; v.idleT = ENG_OFF_T - 0.1; stepEngine(v, 0.2); o.inJob = v.eng; G.quest = q0;
     RADIO.on = true; v.idleT = ENG_OFF_T - 0.1; run(12); o.radioAfterOff = v.eng === 0 && RADIO.on; RADIO.on = false;   // switching off by itself leaves the radio on
     const e = h.makeVehicle('esedan', P.x, P.y + 60, 0, {}); h.exitVehicle(); h.enterVehicle(e); toggleEngine(); o.evOff = e.eng; toggleEngine(); o.evOn = e.eng;
+    h.exitVehicle(); const p = h.makeVehicle('sedan', P.x, P.y + 120, 0, { parked: true }); h.enterVehicle(p, 'key'); run(30);
+    o.in = [p.eng, keyOn(p), RADIO.on]; IN.hit = { KeyX: true }; run(1); o.key = [p.eng, keyOn(p), RADIO.on]; IN.hit = { KeyX: true }; run(1); o.starter = p.eng;
+    h.exitVehicle(); run(1); const w = h.makeVehicle('sedan', P.x, P.y + 240, 0, { parked: true }); h.enterVehicle(w, 'key'); o.keyOut = keyOn(p);
+    IN.k = { KeyW: true }; run(2); o.wKey = [w.eng, keyOn(w)]; run(Math.ceil(KEY_T * 60) + 2); o.wStarter = w.eng; run(Math.ceil(w.crankDur * 60) + 40); o.wMoved = Math.round(w.speed); IN.k = {};
+    const r = h.makeVehicle('sedan', P.x, P.y + 360, 0, { parked: true }); h.exitVehicle(); h.enterVehicle(r, 'key'); nextStation(true); o.rKey = [r.eng, keyOn(r), RADIO.on];
+    const bad = JSON.stringify([o.in, o.key, o.starter, o.keyOut, o.wKey, o.wStarter, o.rKey]) !== JSON.stringify([[0, false, false], [0, true, true], 2, true, [0, true], 2, [0, true, true]]) || o.wMoved < 20;
     h.exitVehicle(); clearStreets(); G.spawnT = 0;
-    if (o.start !== 1 || o.off !== 0 || o.offStill || o.crank !== 2 || o.ran !== 1 || o.moved < 20 || o.auto !== 0 || o.again !== 1 || o.inJob !== 1 || !o.radioAfterOff || o.evOff !== 0 || o.evOn !== 1) throw new Error('engine: ' + JSON.stringify(o)); return o`));
+    if (bad || o.start !== 1 || o.off !== 0 || o.offStill || o.crank !== 2 || o.ran !== 1 || o.moved < 20 || o.auto !== 0 || o.again !== 1 || o.inJob !== 1 || !o.radioAfterOff || o.evOff !== 0 || o.evOn !== 1) throw new Error('engine: ' + JSON.stringify(o)); return o`));
   // a parked car is locked: each E works the lock a notch, it slips back if you stop, and when it gives you get in
   // and hotwire it; a car you stole earlier (owned) opens at once
   check('lock pick', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};

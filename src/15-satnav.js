@@ -21,7 +21,7 @@ const NAV = { asked: false, out: null, endT: 0, ducked: false, next: null, nextT
 function navLoad() { if (NAV.asked) return; NAV.asked = true; const s = document.createElement('script'); s.src = 'radio/talk/nav.js'; document.head.appendChild(s); }
 // The lines the game asks for that the pack lacks (empty once it has loaded and is whole). The smoke test checks it.
 function navMissing() { const p = TALK.packs.nav; return p ? NAV_LINES.filter(k => !(p[k] && p[k][0] && p[k][0][1])) : ['the pack']; }
-const navOn = () => S.satnav && P.veh && !P.veh.t.boat && !P.veh.t.pedal && G.state === 'play';
+const navOn = () => S.satnav && P.veh && !P.veh.t.boat && !P.veh.t.pedal && keyOn(P.veh) && G.state === 'play';
 
 // Asks for a line. One waits at most: a newer line takes its place, and one kept waiting more than 2 s is dropped.
 function navSay(key) {

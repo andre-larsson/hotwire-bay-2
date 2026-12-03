@@ -12,9 +12,10 @@
 // loud moment (a boom over the radio and a siren) under full scale.
 const MASTER = 2;
 // The engine of a combustion vehicle: its gain at idle, what the revs add at the red line and what the throttle adds.
-// The user found it too loud against the radio, most of all standing still: idle is 11 dB under what it was (15 or more under a
-// song, tools/levels.mjs), flat out 5 dB under what it was (about 4 under a song).
-const ENG_IDLE = 0.011, ENG_REV = 0.016, ENG_THR = 0.022;
+// The user found it too loud against the radio, most of all standing still, and then, at 0.011, a little too quiet at
+// idle: idle is 9 dB under what it was at first (about 12 under a song, tools/levels.mjs), flat out 4 dB under what
+// it was (about 3 under a song).
+const ENG_IDLE = 0.017, ENG_REV = 0.016, ENG_THR = 0.022;
 const AU = { ctx: null, out: null, lim: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
@@ -88,6 +89,7 @@ function sfx(name, vol) {
     // the engine (engineStart, engineStop in 08-vehicles.js) and the lock of a parked car (pickLock in 11-player.js)
     case 'catch': burst(0.22, 0.2, 170, 0.8, 'lowpass'); tone(52, 0.3, 'sawtooth', 0.035, 2.4); break;
     case 'engoff': burst(0.3, 0.06, 150, 0.7, 'lowpass'); tone(64, 0.45, 'triangle', 0.07, 0.45); break;
+    case 'key': burst(0.035, 0.11, 1500, 2); tone(988, 0.09, 'sine', 0.035, 1, 0.06); break;   // the key to its first position: a click and the dash chime
     case 'ready': tone(784, 0.12, 'sine', 0.05); tone(1175, 0.2, 'sine', 0.05, 1, 0.1); break;
     case 'evoff': tone(1175, 0.1, 'sine', 0.04); tone(784, 0.18, 'sine', 0.04, 1, 0.09); break;
     case 'lock': burst(0.03, 0.09 * v, 2600 + Math.random() * 1400, 3); tone(1900 + Math.random() * 900, 0.025, 'square', 0.03 * v, 0.8); break;
@@ -122,7 +124,7 @@ function stepAudio() {
   // has a sound of its own (crankSound). blip: the rev as it catches.
   const thr = v ? Math.abs(v.in.thr) : 0, on = !!v && v.eng === 1, blip = v && v.blipT > 0 ? v.blipT / ENG_BLIP : 0;
   const revs = !v ? 0 : kind === 'boat' ? clamp(Math.abs(v.speed) / v.t.max, 0, 1) : v.rpm;
-  AU.engG.gain.setTargetAtTime(!live || !on || kind === 'pedal' ? 0 : kind === 'ev' ? 0.004 + 0.022 * thr * clamp(Math.abs(v.speed) / 120, 0.3, 1) + 0.01 * clamp(Math.abs(v.speed) / 300, 0, 1)
+  AU.engG.gain.setTargetAtTime(!live || !on || kind === 'pedal' ? 0 : kind === 'ev' ? 0.006 + 0.022 * thr * clamp(Math.abs(v.speed) / 120, 0.3, 1) + 0.01 * clamp(Math.abs(v.speed) / 300, 0, 1)
     : ENG_IDLE + ENG_REV * revs + ENG_THR * thr * (v.shiftT > 0 ? 0.2 : 1) + (v.boost ? 0.02 : 0) + 0.035 * blip, t, v && v.shiftT > 0 ? 0.03 : 0.08);
   if (v) AU.eng.frequency.setTargetAtTime(kind === 'boat' ? 38 + Math.abs(v.speed) * 0.3 + blip * 30 : kind === 'ev' ? 170 + Math.abs(v.speed) * 1.25 + thr * 40
     : (kind === 'moto' ? 62 : 38) + v.rpm * (78 + v.t.acc * 0.09) + Math.max(0, v.gear) * 5 + v.slip * 0.05 + (v.boost ? 34 : 0) + blip * 70, t, 0.05);
@@ -134,7 +136,7 @@ function stepAudio() {
   AU.sir.frequency.setTargetAtTime(Math.sin(G.time * 4.2) > 0 ? 930 : 690, t, 0.05);
   talkWatch(); navUnduck();
   // The radio plays on behind the pause menu, a panel or a hidden tab, like a car radio left on: only the game waits.
-  stepRadio(t, RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal ? STATION[v.radio] || null : null);
+  stepRadio(t, RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal && keyOn(v) ? STATION[v.radio] || null : null);
 }
 // A hidden tab gets no frames, so a timer steps the sound there (a tab that plays sound is not slowed down).
 setInterval(() => { if (document.hidden && AU.ctx) stepAudio(); }, 200);
@@ -359,7 +361,7 @@ function radioUnlock() {
 // toasts already (the car box names it too).
 function startRadio(say) {
   const v = P.veh;
-  if (!AU.ctx || !S.music || !v || v.t.pedal) return;
+  if (!AU.ctx || !S.music || !v || v.t.pedal || !keyOn(v)) return;   // no key, no radio
   const st = carStation(v);
   if (!st) return;
   if (say && RADIO.vid !== v.id && $('toasts').children.length < 2) toast('♪ ' + st.name + ' · ' + onNow(st));
@@ -371,6 +373,7 @@ function stopRadio() { RADIO.on = false; }
 function nextStation(quiet) {
   const v = P.veh, plays = !!v && !v.t.pedal;
   if (!plays) return;
+  if (!keyOn(v)) { turnKey(v); return; }   // R in a car that is off turns the key
   if (!S.music) S.music = true;
   else { const air = onAir(), i = air.indexOf(carStation(v)); if (air.length) v.radio = air[(i + 1) % air.length].key; }
   startRadio();

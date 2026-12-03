@@ -117,8 +117,10 @@ function nearVehicle() {
   }
   return best;
 }
-// how: 'key' when you get in with E, 'pick' when you have just picked its lock. Either starts an engine that is off
-// (engineStart, hotwired after a pick). Without it (the tools, a job's checkpoint) the engine runs at once.
+// how: 'key' when you get in with E, 'pick' when you have just picked its lock. With E an engine that is off stays
+// off, the key out (turnKey, engineStart in 08-vehicles.js); after a pick you hotwire it at once. A job's car runs at
+// once (not the Pip of the first day, which teaches the key), and so does any car entered without `how` (the tools,
+// a job's checkpoint).
 function enterVehicle(v, how) {
   const off = v.eng === 0;
   if (v.npc) {
@@ -142,7 +144,10 @@ function enterVehicle(v, how) {
   if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }
   v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
   P.veh = v; P.swim = false; P.inT = G.time; G.pick = null; sfx('door');
-  if (how && off && !jobCar(v)) engineStart(v, how === 'pick'); else if (v.eng !== 2) v.eng = 1;
+  const job = jobCar(v) && !(G.quest && G.quest.type === 'intro');
+  if (how === 'pick' && off && !job) engineStart(v, true);
+  else if (how === 'key' && off && !job && !v.t.pedal) { v.key = false; v.keyT = 0; tip('key', IN.touch ? 'The engine is off. Push the stick to start it.' : 'The engine is off. X turns the key, and X again starts it. Holding W does both.'); }
+  else if (v.eng !== 2) v.eng = 1;
   questEvent('enter', v);
   if (v.type === G.hotType && !G.quest) toast('The chop shop pays extra for a ' + v.t.name + ' today.');
   if (v.type === 'taxi' && !G.quest) tip('cab', IN.touch ? 'This is a cab. Start a cab shift from the pause menu.' : 'This is a cab. Press T to start a cab shift.');
@@ -151,7 +156,7 @@ function enterVehicle(v, how) {
   if (v.up.nos) tip('nos', IN.touch ? 'This car has nitro. Hold BOOST.' : 'This car has nitro. Hold Shift.');
   if (v.t.pedal) tip('pedal', IN.touch ? 'A bicycle. Hold BOOST to pedal hard until your legs give out.' : 'A bicycle. Hold Shift to pedal hard until your legs give out.');
   else if (v.t.ev) tip('ev', 'Electric. No gears: it pulls hardest from a standstill and slows itself when you lift off.');
-  if (!v.t.pedal) startRadio(true);
+  if (!v.t.pedal && keyOn(v)) startRadio(true);
 }
 // Two heights over the water: the deck of a bridge, and the water under it. Someone who swims in under a bridge
 // stays in the water and comes out on a bank; someone who walks onto it stays on the deck, and goes into the
@@ -171,6 +176,7 @@ function exitVehicle() {
   if (!spot) for (const o of cands) { const x = v.x + o[0], y = v.y + o[1]; if (!M_CAR[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_CAR).hit) { spot = { x, y }; break; } }   // into the water, then
   if (!spot) spot = nearestLand(v.x, v.y);
   P.veh = null; P.x = spot.x; P.y = spot.y; P.swim = wetAt(spot.x, spot.y, v.t.boat); v.in.thr = 0; v.in.steer = 0; v.in.hb = true; v.in.nos = false;
+  if (v.eng === 0) v.key = false;   // the key comes out with you
   sfx('door'); stopRadio(); styleBank();
   if (sp > 150) { hurtPlayer(6 + sp * 0.05); toast('You bailed at speed.'); }
   questEvent('exit', v);
@@ -262,7 +268,7 @@ function promptText() {
   const key = IN.touch ? '' : 'E — ';
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
-    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.touch ? '' : 'W or X — Start the engine';
+    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';
     const toll = tollPrompt();
     if (toll) return toll;
     if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';

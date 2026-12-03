@@ -33,23 +33,31 @@ export default async ({ evaluate, sleep, shot }) => {
   check('step 2 card', await ev(`return ${stepCard}`), { s: 1, obj: 'Get in the Pip', paused: true });
   await snap('card-getin');
   check('back and on: no repeat', await ev(`${run} ${answer('stepok')} const c = G.quest.car; P.x = c.x + 400; run(0.2); const away = G.quest.stage; P.x = c.x + 40; run(0.2); return { away, back: G.quest.stage, card: !!UI.panel }`), { away: 0, back: 1, card: false });
-  check('step 3 drive', await ev(`${run} enterVehicle(G.quest.car); run(0.2); return ${card}.stage`), 2);
-  check('step 3 card', await ev(`return ${stepCard}`), { s: 2, obj: 'Drive to ' + await ev('return G.quest.data.name') + ', the yellow diamond', paused: true });
+  // the Pip stands with its engine off: getting in with E leaves it off, X turns the key (the radio), X again starts it
+  check('step 3 engine', await ev(`${run} enterVehicle(G.quest.car, 'key'); run(0.2); return { stage: ${card}.stage, eng: P.veh.eng, key: keyOn(P.veh), radio: RADIO.on }`), { stage: 2, eng: 0, key: false, radio: false });
+  check('step 3 card', await ev(`return ${stepCard}`), { s: 2, obj: 'Start the engine', paused: true });
+  await snap('card-engine');
+  check('out and in: no repeat', await ev(`${run} ${answer('stepok')} const c = G.quest.car; exitVehicle(); run(0.2); const out = G.quest.stage; enterVehicle(c, 'key'); run(0.2); return { out, back: G.quest.stage, card: !!UI.panel }`), { out: 1, back: 2, card: false });
+  check('the key', await ev(`${run} toggleEngine(); run(0.1); return { stage: G.quest.stage, eng: P.veh.eng, key: keyOn(P.veh), hud: G.quest.hud }`), { stage: 2, eng: 0, key: true, hud: 'The key is on. Press X again, or W' });
+  await snap('key');
+  check('the starter', await ev(`${run} toggleEngine(); run(0.1); return { stage: G.quest.stage, eng: P.veh.eng }`), { stage: 2, eng: 2 });
+  check('step 4 drive', await ev(`${run} run(2.5); return { stage: ${card}.stage, eng: P.veh.eng }`), { stage: 3, eng: 1 });
+  check('step 4 card', await ev(`return ${stepCard}`), { s: 3, obj: 'Drive to ' + await ev('return G.quest.data.name') + ', the yellow diamond', paused: true });
   await snap('card-drive');
   check('escape answers it', await ev(`UI.panel.t0 -= 1000; dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); return { panel: !!UI.panel, quest: !!G.quest }`), { panel: false, quest: true });
   await snap('drive');
-  check('step 4 talk', await ev(`${run} const w = G.quest.data.who, v = P.veh; v.x = w.x + 60; v.y = w.y; P.x = v.x; P.y = v.y; run(0.2); return ${card}.stage`), 3);
-  check('step 4 card', await ev(`return ${stepCard} && ${stepCard}.s`), 3);
+  check('step 5 talk', await ev(`${run} const w = G.quest.data.who, v = P.veh; v.x = w.x + 60; v.y = w.y; P.x = v.x; P.y = v.y; run(0.2); return ${card}.stage`), 4);
+  check('step 5 card', await ev(`return ${stepCard} && ${stepCard}.s`), 4);
   await snap('talk');
   check('contact shows parcel', await ev(`exitVehicle(); const w = G.quest.data.who; P.x = w.x; P.y = w.y; openPoi(w); return { go: !!document.querySelector('#panel [data-act=introgo]'), take: !!document.querySelector('#panel [data-act=take]') }`), { go: true, take: false });
   await snap('parcel');
-  check('step 5 deliver, hot', await ev(`${run} document.querySelector('#panel [data-act=introgo]').click(); run(0.2); return { stage: G.quest.stage, heat: G.heat.level, card: ${stepCard} && ${stepCard}.s }`), { stage: 4, heat: 1, card: 4 });
+  check('step 6 deliver, hot', await ev(`${run} document.querySelector('#panel [data-act=introgo]').click(); run(0.2); return { stage: G.quest.stage, heat: G.heat.level, card: ${stepCard} && ${stepCard}.s }`), { stage: 5, heat: 1, card: 5 });
   await snap('card-hot');
   await ev(`${answer('stepok')} return 1`);
   await snap('hot');
-  check('hot parcel waits', await ev(`${run} const d = G.quest.data.drop; P.x = d.x; P.y = d.y; G.heat.unseen = 0; run(0.3); return G.quest.stage`), 4);
+  check('hot parcel waits', await ev(`${run} const d = G.quest.data.drop; P.x = d.x; P.y = d.y; G.heat.unseen = 0; run(0.3); return G.quest.stage`), 5);
   check('knock-out keeps it', await ev(`${run} playerDown('ko'); run(4.5); return { dead: P.dead, quest: G.quest && G.quest.type }`), { dead: false, quest: 'intro' });   // the clinic can be the drop, so the step is not checked
-  check('step 6 home', await ev(`${run} const d = G.quest.data.drop; G.heat.v = 0; G.heat.level = 0; P.x = d.x; P.y = d.y; run(0.3); return { stage: ${card}.stage, card: ${stepCard} && ${stepCard}.obj }`), { stage: 5, card: 'Go home and rest' });
+  check('step 7 home', await ev(`${run} const d = G.quest.data.drop; G.heat.v = 0; G.heat.level = 0; P.x = d.x; P.y = d.y; run(0.3); return { stage: ${card}.stage, card: ${stepCard} && ${stepCard}.obj }`), { stage: 6, card: 'Go home and rest' });
   await snap('card-home');
   await ev(`${answer('stepok')} return 1`);
   await snap('home');
@@ -58,7 +66,7 @@ export default async ({ evaluate, sleep, shot }) => {
   check('payout', await ev(`const c0 = S.cash, x0 = S.xp; document.querySelector('#panel [data-act=rest]').click(); return { quest: !!G.quest, intro: S.intro, cash: S.cash - c0, pull: S.districts[W.starter].inf, banner: document.querySelector('#banner h2').textContent }`), { quest: false, intro: 1, cash: 150, pull: 20, banner: 'FIRST DAY DONE' });
   await snap('done');
   await sleep(3000);
-  check('last card', await ev(`return { card: ${stepCard}, end: !!(UI.panel && UI.panel.c && UI.panel.c.end) }`), { card: { s: 6, obj: 'That is the loop', paused: true }, end: true });
+  check('last card', await ev(`return { card: ${stepCard}, end: !!(UI.panel && UI.panel.c && UI.panel.c.end) }`), { card: { s: 7, obj: 'That is the loop', paused: true }, end: true });
   await snap('card-end');
   check('guide from it', await ev(`${answer('steptut')} return UI.panel && UI.panel.kind`), 'tutorial');
   await ev(`closePanel(); return 1`);

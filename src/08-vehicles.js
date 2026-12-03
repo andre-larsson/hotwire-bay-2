@@ -97,7 +97,7 @@ function makeVehicle(type, x, y, a, o) {
   const v = { id: _id++, type, t, x, y, a, vx: 0, vy: 0, z: 0, vz: 0, air: 0, jump: null, speed: 0, slip: 0, hp: t.hp, maxHp: t.hp,
     color: FIXED_COLOR[type] || rnd.pick(CAR_COLORS), up: { eng: 0, tire: 0, arm: 0, nos: 0 }, boost: 0,
     in: { thr: 0, steer: 0, hb: false, nos: false }, ai: null, npc: false, parked: false, fire: 0, wreck: false, wreckT: 0, gone: false, q: null, spot: -1, moor: -1, flash: 0, siren: false, smokeT: 0, dead: false, owned: false, gid: 0, tag: '', tagCol: '', knockT: 0,
-    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0, radio: '', eng: 1, crankT: 0, crankDur: 0, hot: false, idleT: 0, blipT: 0, dents: null };
+    gear: 1, rpm: 0.15, shiftT: 0, nitro: t.pedal ? 1 : 0, radio: '', eng: 1, key: false, keyT: 0, crankT: 0, crankDur: 0, hot: false, idleT: 0, blipT: 0, dents: null };
   Object.assign(v, o);
   if (v.parked && !(o && o.eng != null)) v.eng = 0;   // a parked car stands with its engine off (engineStart)
   if (o && o.up) { v.up = Object.assign({ eng: 0, tire: 0, arm: 0, nos: 0 }, o.up); v.maxHp = t.hp * (1 + 0.25 * v.up.arm); if (!(o.hp > 0)) v.hp = v.maxHp; v.nitro = v.up.nos || t.pedal ? 1 : 0; }
@@ -183,17 +183,27 @@ function shiftGear(v, dir) {
 }
 // ---- the engine: off, turning over on the starter, running ----------------------------------------------------
 // v.eng: 0 off, 2 turning over (crankT seconds to go), 1 running. Traffic and everything the game drives runs. A
-// parked car stands with its engine off, and getting into it with E starts it (enterVehicle with 'key'): a petrol
-// engine turns over on its starter (crankSound) for longer the more worn it is, and longer still hotwired after
-// picking its lock (hot: sparks under the dash), shaking the car (drawVehicle) until it catches with a rev and a puff
+// parked car stands with its engine off, and getting into it with E (enterVehicle with 'key') leaves it off, the key
+// out (v.key). The key has two positions. X turns it to the first (turnKey): the dial lights and the radio comes on.
+// X again runs the starter (engineStart). The throttle held does both, KEY_T s apart. A petrol engine turns over on
+// its starter (crankSound) for longer the more worn it is, and longer still hotwired after picking its lock (hot:
+// sparks under the dash, and no key to turn), shaking the car (drawVehicle) until it catches with a rev and a puff
 // of smoke; an electric motor is ready at once, with a chime. Standing still with nothing pressed for ENG_OFF_T s, or
-// at X or a click on the dial (toggleEngine), it goes off, never during a job; the throttle starts it again. The
-// radio plays on with it off. The tools get into cars with enterVehicle alone, and those run at once, so that bots
-// and the medal times see no starter.
-const ENG_OFF_T = 30, ENG_BLIP = 0.6;
+// at X or a click on the dial (toggleEngine), it goes off, never during a job, and the key stays in the first
+// position, so the radio plays on. The tools get into cars with enterVehicle alone, and those run at once, so that
+// bots and the medal times see no starter.
+const ENG_OFF_T = 30, ENG_BLIP = 0.6, KEY_T = 0.35;
 const combustion = t => !t.ev && !t.pedal;
+// The key is in its first position or beyond: the radio and the sat-nav have power.
+const keyOn = v => !!v && (v.key || v.eng !== 0 || !!v.t.pedal);
+function turnKey(v) {
+  if (keyOn(v)) return;
+  v.key = true; v.keyT = KEY_T;
+  if (v === P.veh) { sfx('key'); startRadio(true); }
+}
 function engineStart(v, hot) {
   if (v.eng !== 0 || v.t.pedal) return;
+  v.key = true;
   if (!combustion(v.t)) { v.eng = 1; if (v === P.veh) sfx('ready'); return; }
   v.eng = 2; v.hot = !!hot; v.idleT = 0;
   v.crankT = v.crankDur = (hot ? 0.95 : 0.45) + 0.6 * clamp(1 - v.hp / v.maxHp, 0, 1) + rnd() * 0.2;
@@ -201,18 +211,20 @@ function engineStart(v, hot) {
 }
 function engineStop(v) {
   if (v.eng === 0 || v.t.pedal) return;
-  v.eng = 0; v.idleT = 0; v.crankT = 0; v.blipT = 0;
+  v.eng = 0; v.key = true; v.idleT = 0; v.crankT = 0; v.blipT = 0;
   if (v === P.veh) sfx(combustion(v.t) ? 'engoff' : 'evoff');
 }
-// X, or a click on the dial: off when it runs and the car stands (or creeps), on when it is off.
+// X, or a click on the dial: off when it runs and the car stands (or creeps); when it is off, the key to its first
+// position, and from there the starter.
 function toggleEngine() {
   const v = P.veh;
   if (!v || v.t.pedal || P.dead) return;
-  if (v.eng === 0) engineStart(v, false);
+  if (v.eng === 0) { if (keyOn(v)) engineStart(v, false); else turnKey(v); }
   else if (v.eng === 1 && Math.abs(v.speed) < 25) { engineStop(v); tip('engine', IN.touch ? 'Engine off. Push the stick to start it.' : 'Engine off. Press W or X to start it. It goes off by itself if you sit still for half a minute.'); }
 }
 function stepEngine(v, dt) {
   if (v.blipT > 0) v.blipT -= dt;
+  if (v.keyT > 0) v.keyT -= dt;
   if (v.eng === 2) {
     v.crankT -= dt;
     if (v.hot && rnd() < dt * 16) { const fx = Math.cos(v.a), fy = Math.sin(v.a), lx = v.t.len * 0.12, ly = -v.t.wid * 0.18; part('spark', v.x + fx * lx - fy * ly, v.y + fy * lx + fx * ly, (rnd() - 0.5) * 60, (rnd() - 0.5) * 60, 0.12 + rnd() * 0.12, 1.3, '#ffe28a'); }
@@ -252,7 +264,7 @@ function stepVehicle(v, dt) {
 
   const t = v.t, i = v.in, mine = v === P.veh;
   if (v.eng !== 1 || v.blipT > 0 || mine) stepEngine(v, dt);
-  if (mine && v.eng === 0 && (i.thr > 0.1 || i.thr < -0.1 && v.speed < 8)) engineStart(v, false);   // the throttle (or reverse) turns the key
+  if (mine && v.eng === 0 && (i.thr > 0.1 || i.thr < -0.1 && v.speed < 8)) { if (!keyOn(v)) turnKey(v); else if (v.keyT <= 0) engineStart(v, false); }   // the throttle (or reverse) turns the key, then runs the starter
   // ---- in the air after a ramp: no grip, a little steering, then the landing
   if (v.z > 0) {
     v.vz -= 640 * dt; v.z += v.vz * dt; v.air += dt;

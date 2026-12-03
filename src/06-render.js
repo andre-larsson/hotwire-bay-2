@@ -80,6 +80,20 @@ function grainOver(cv, scale) {
   c.globalCompositeOperation = 'source-atop'; c.globalAlpha = a; c.fillStyle = paperGrainPattern; c.fillRect(0, 0, cv.width / scale, cv.height / scale);
   c.restore();
 }
+// The grain over the path that was just filled, for something drawn with the frame and not from a cached sprite (the
+// fountains, the street furniture, the lamps, the toll booth, the old bridge): call it straight after the fill. The
+// pattern lies in the transform of the moment, so it is the ground's grain for a thing that stands in the world and
+// turns with a thing drawn in a frame of its own. (dx, dy) moves the pattern and not the path: the lift of a surface
+// that stands up from the ground (upAt), so that the grain stays on it as the camera moves.
+function grainPath(c, dx, dy) {
+  const a = PAPER_GRAIN[S.grain];
+  if (!a) return;
+  paperGrainPattern ??= c.createPattern(makePaperGrain(), 'repeat');
+  const fs = c.fillStyle, ga = c.globalAlpha;
+  c.fillStyle = paperGrainPattern; c.globalAlpha = ga * a;
+  if (dx || dy) { c.translate(dx, dy); c.fill(); c.translate(-dx, -dy); } else c.fill();
+  c.fillStyle = fs; c.globalAlpha = ga;
+}
 // Over (x, y, w, h) in world coordinates: the pattern is anchored at the origin, so the fibres line up from one
 // chunk to the next and stay in place as the camera moves.
 function drawPaperGrain(c, x, y, w, h) {

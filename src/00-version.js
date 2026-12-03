@@ -9,10 +9,17 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.37.0';
+const VERSION = '0.38.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.38.0', date: '2026-12-03', items: [
+    'The key has two positions. A car you get into with E stands with its engine off. Press X once and the key turns: the dial lights up and the radio comes on. Press X again and the starter runs. Holding W does both, one after the other. R in a car that is off turns the key too.',
+    'The first day has a new step, Start the engine, and your Pip stands with its engine off until you do.',
+    'An idling engine is a little louder again.',
+    'The fountains, the street furniture, the lamps, the toll booth and the old lift bridge are paper like the ground they stand on: they have its grain now.',
+    'Panels and cards have a calmer paper: shorter fibres at about half the strength, so the long streaks no longer lie across the text of the dark cards.',
+  ] },
   { v: '0.37.0', date: '2026-12-02', items: [
     'Parked cars are locked. Press E again and again to pick the lock: it slips back if you stop, and a dearer car or a police car takes longer. Then you hotwire it, and the engine takes a moment to catch.',
     'Engines can be switched off and on with X, or with a click on the car dial, and one left standing still for half a minute goes off by itself. Press the throttle to start it again: petrol engines turn over on the starter, cough a puff of smoke and catch, and electric cars just chime.',

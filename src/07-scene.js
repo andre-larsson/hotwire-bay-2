@@ -69,7 +69,7 @@ function drawOldBridge(c) {
   c.save(); c.translate(tx, ty); c.rotate(b0.a + Math.PI / 2 + Math.sin(G.time * 0.9) * 0.04);
   c.fillStyle = 'rgba(8,50,70,.25)'; rr(c, -15, -5, 34, 15, 7); c.fill();
   paperPoly(c, INK, -17, -6.5, 10, -6.5, 16, -4, 20, 0, 16, 4, 10, 6.5, -17, 6.5);
-  paperPoly(c, '#4085bd', -16, -5.5, 10, -5.5, 15, -3.2, 18, 0, 14, 3.3, 9, 5, -16, 5);
+  paperPoly(c, '#4085bd', -16, -5.5, 10, -5.5, 15, -3.2, 18, 0, 14, 3.3, 9, 5, -16, 5); grainPath(c);
   c.fillStyle = INK; for (const fx of [-12, -4, 4]) { c.beginPath(); c.arc(fx, -7, 1.6, 0, TAU); c.arc(fx, 7, 1.6, 0, TAU); c.fill(); }
   c.fillStyle = COL.white; c.fillRect(-9, -4, 11, 8); c.fillStyle = '#9cc0ee'; c.fillRect(-1, -3, 2, 6);
   c.fillStyle = INK; c.beginPath(); c.arc(-13, 0, 2.8, 0, TAU); c.fill(); c.fillStyle = '#e54a36'; c.beginPath(); c.arc(-13, 0, 1.5, 0, TAU); c.fill();
@@ -79,11 +79,11 @@ function drawOldBridge(c) {
     c.save(); c.translate(b.x, b.y); c.rotate(b.a);
     // the shadow of the raised leaf on the water, then the abutment and the counterweight on the bank
     c.fillStyle = 'rgba(8,40,60,.28)'; c.beginPath(); c.moveTo(20, -hw + 6); c.lineTo(14 + L + 16, -hw + 12); c.lineTo(14 + L + 16, hw + 12); c.lineTo(20, hw + 6); c.closePath(); c.fill();
-    c.fillStyle = COL.white; c.fillRect(8, -hw - 6, 14, hw * 2 + 12);
-    c.fillStyle = COL.rail; c.fillRect(-6, -hw + 4, 14, hw * 2 - 8);
+    c.fillStyle = COL.white; c.beginPath(); c.rect(8, -hw - 6, 14, hw * 2 + 12); c.fill(); grainPath(c);
+    c.fillStyle = COL.rail; c.beginPath(); c.rect(-6, -hw + 4, 14, hw * 2 - 8); c.fill(); grainPath(c);
     // the leaf is two pieces of slate card with a pale edge at the raised tip
-    c.fillStyle = COL.bridge; c.fillRect(14, -hw, L, hw * 2);
-    paperPoly(c, '#6d8390', 29, -hw + 2, 14 + L, -hw + 1, 14 + L, hw - 1, 27, hw - 2);
+    c.fillStyle = COL.bridge; c.beginPath(); c.rect(14, -hw, L, hw * 2); c.fill(); grainPath(c);
+    paperPoly(c, '#6d8390', 29, -hw + 2, 14 + L, -hw + 1, 14 + L, hw - 1, 27, hw - 2); grainPath(c);
     c.strokeStyle = 'rgba(226,190,90,.7)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(16, 0); c.lineTo(14 + L - 2, 0); c.stroke(); c.setLineDash([]);
     c.strokeStyle = '#9a4e2c'; c.lineWidth = 3; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(14, s * (hw - 1.5)); c.lineTo(14 + L, s * (hw - 1.5)); c.stroke(); }
     c.fillStyle = '#6b3520'; for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) c.fillRect(14 + k * (L - 3) / 4, s * (hw - 1.5) - 2, 3, 4);
@@ -97,7 +97,7 @@ function drawOldBridge(c) {
     c.restore();
     c.save(); c.translate(-14, hw + 15); c.rotate(-b.a);   // the board faces the camera, so it reads the right way up
     c.fillStyle = '#5a4632'; c.fillRect(-18, 4, 2.5, 6); c.fillRect(15.5, 4, 2.5, 6);
-    c.fillStyle = '#f3e6c4'; c.strokeStyle = '#b8402f'; c.lineWidth = 1.5; c.fillRect(-21, -7, 42, 13); c.strokeRect(-21, -7, 42, 13);
+    c.fillStyle = '#f3e6c4'; c.strokeStyle = '#b8402f'; c.lineWidth = 1.5; c.beginPath(); c.rect(-21, -7, 42, 13); c.fill(); grainPath(c); c.stroke();
     c.fillStyle = '#b8402f'; c.font = '700 6.2px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED FOR', 0, -2.6); c.fillText('REPAIR', 0, 3.2);
     c.restore();
     c.restore();
@@ -249,9 +249,9 @@ function upAt(x, y, h) { const k = h * LEAN * G.depthK; _up.x = x + (x - G.cam.x
 // A drum from height h0 to h1 of radius r: its side as the hull of the two end circles, then its top.
 function drum(c, x, y, r, h0, h1, side, top) {
   const a = upAt(x, y, h0), ax = a.x, ay = a.y, b = upAt(x, y, h1), dx = b.x - ax, dy = b.y - ay, l = Math.hypot(dx, dy);
-  c.fillStyle = side; c.beginPath(); c.arc(ax, ay, r, 0, TAU); c.fill();
-  if (l > 0.2) { const nx = -dy / l * r, ny = dx / l * r; c.beginPath(); c.moveTo(ax + nx, ay + ny); c.lineTo(b.x + nx, b.y + ny); c.lineTo(b.x - nx, b.y - ny); c.lineTo(ax - nx, ay - ny); c.closePath(); c.fill(); }
-  if (top) { c.fillStyle = top; c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); c.fill(); }
+  c.fillStyle = side; c.beginPath(); c.arc(ax, ay, r, 0, TAU); c.fill(); grainPath(c, ax - x, ay - y);
+  if (l > 0.2) { const nx = -dy / l * r, ny = dx / l * r; c.beginPath(); c.moveTo(ax + nx, ay + ny); c.lineTo(b.x + nx, b.y + ny); c.lineTo(b.x - nx, b.y - ny); c.lineTo(ax - nx, ay - ny); c.closePath(); c.fill(); grainPath(c, ax - x, ay - y); }
+  if (top) { c.fillStyle = top; c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); c.fill(); grainPath(c, b.x - x, b.y - y); }
   return b;
 }
 // The shadow of something h px tall standing at (x, y): the shape again, moved by the sun (fill or stroke it).
@@ -267,7 +267,7 @@ function lampFoot(c, l, sun, shK, day) {
 function lampPost(c, l) {
   const t = upAt(l.x, l.y, 44), tx = t.x, ty = t.y;
   c.strokeStyle = '#2c2e36'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(tx, ty); c.stroke();
-  c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(tx, ty, 3.2, 0, TAU); c.fill();
+  c.fillStyle = '#2c2e36'; c.beginPath(); c.arc(tx, ty, 3.2, 0, TAU); c.fill(); grainPath(c, tx - l.x, ty - l.y);
   c.fillStyle = '#e9d9a0'; c.beginPath(); c.arc(tx - 0.3, ty - 0.4, 1.7, 0, TAU); c.fill();
 }
 const PROP_H = { hydrant: 7, bin: 9, box: 11, cone: 6, bench: 6 };
@@ -288,17 +288,17 @@ function drawProp(c, k, sun, shK, day) {
     c.fillStyle = '#1b2822'; c.beginPath(); c.arc(t.x, t.y, 3.1, 0, TAU); c.fill();
   } else if (k.k === 'box') {   // a post box: a box with its side showing, a slot on the lid
     const t = upAt(x, y, 11), tx = t.x, ty = t.y;
-    c.fillStyle = '#1d3f80'; rr(c, x - 4.5, y - 4.5, 9, 9, 2.5); c.fill();
-    c.beginPath(); c.moveTo(x - 4.5, y - 2); c.lineTo(tx - 4.5, ty - 2); c.lineTo(tx + 4.5, ty + 2); c.lineTo(x + 4.5, y + 2); c.closePath(); c.fill();
-    c.fillStyle = '#2a57b0'; rr(c, tx - 4.5, ty - 4.5, 9, 9, 2.5); c.fill(); c.fillStyle = '#9cc0ee'; c.fillRect(tx - 3, ty - 1, 6, 1.6);
+    c.fillStyle = '#1d3f80'; rr(c, x - 4.5, y - 4.5, 9, 9, 2.5); c.fill(); grainPath(c);
+    c.beginPath(); c.moveTo(x - 4.5, y - 2); c.lineTo(tx - 4.5, ty - 2); c.lineTo(tx + 4.5, ty + 2); c.lineTo(x + 4.5, y + 2); c.closePath(); c.fill(); grainPath(c);
+    c.fillStyle = '#2a57b0'; rr(c, tx - 4.5, ty - 4.5, 9, 9, 2.5); c.fill(); grainPath(c, tx - x, ty - y); c.fillStyle = '#9cc0ee'; c.fillRect(tx - 3, ty - 1, 6, 1.6);
   } else if (k.k === 'bench') {   // slats on legs, and the back a little higher
     const s = upAt(x, y, 4), sx = s.x, sy = s.y;
     c.fillStyle = '#3c2a1a'; c.fillRect(x - 8, y - 3, 1.6, 6); c.fillRect(x + 6.4, y - 3, 1.6, 6);
-    c.fillStyle = '#7a5a3a'; rr(c, sx - 9, sy - 3.5, 18, 7, 1.5); c.fill();
+    c.fillStyle = '#7a5a3a'; rr(c, sx - 9, sy - 3.5, 18, 7, 1.5); c.fill(); grainPath(c, sx - x, sy - y);
     c.strokeStyle = '#5c4129'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(sx - 8.5, sy - 1); c.lineTo(sx + 8.5, sy - 1); c.moveTo(sx - 8.5, sy + 1.4); c.lineTo(sx + 8.5, sy + 1.4); c.stroke();
-    const b = upAt(x, y - 3, 8); c.fillStyle = '#5c4129'; rr(c, b.x - 9, b.y - 1.6, 18, 2.6, 1); c.fill();
+    const b = upAt(x, y - 3, 8); c.fillStyle = '#5c4129'; rr(c, b.x - 9, b.y - 1.6, 18, 2.6, 1); c.fill(); grainPath(c, b.x - x, b.y - (y - 3));
   } else {   // a traffic cone
-    c.fillStyle = '#b4561c'; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill();
+    c.fillStyle = '#b4561c'; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill(); grainPath(c);
     const m = upAt(x, y, 3); c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(m.x, m.y, 3, 0, TAU); c.fill();
     const t = upAt(x, y, 6); c.fillStyle = '#e8792b'; c.beginPath(); c.arc(t.x, t.y, 1.5, 0, TAU); c.fill();
   }

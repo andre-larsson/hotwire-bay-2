@@ -199,7 +199,7 @@ function drawTollGround(c, vis, sun) {
   for (const sg of [1, -1]) for (let l = 0; (l + 0.5) * TILE < B.hw; l++) { c.save(); c.translate(sg * (TOLL_A - 150), sg * (l + 0.5) * TILE); c.rotate(sg * Math.PI / 2); c.fillText('TOLL', 0, 0); c.restore(); }
   // the island: a kerb with hazard stripes at both ends
   c.fillStyle = COL.curb; rr(c, -TOLL_IL - 1.5, -TOLL_IW - 1.5, TOLL_IL * 2 + 3, TOLL_IW * 2 + 3, 5); c.fill();
-  c.fillStyle = COL.walk; rr(c, -TOLL_IL, -TOLL_IW, TOLL_IL * 2, TOLL_IW * 2, 4); c.fill();
+  c.fillStyle = COL.walk; rr(c, -TOLL_IL, -TOLL_IW, TOLL_IL * 2, TOLL_IW * 2, 4); c.fill(); grainPath(c);
   for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { c.fillStyle = i % 2 ? INK : '#ffc93c'; c.fillRect(e > 0 ? TOLL_IL - 10 + i * 3.4 : -TOLL_IL + i * 3.4, -TOLL_IW, 3.4, TOLL_IW * 2); }
   c.restore();
   // shadows of the booth and of each arm, in the sun
@@ -243,12 +243,12 @@ function drawToll(c, vis, sun) {
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4, p = foot[i], q = foot[j], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
     if ((cam.x - mx) * (mx - B.x) + (cam.y - my) * (my - B.y) <= 0) continue;
-    c.fillStyle = '#a5cedb'; tollPoly(c, [p, q, top[j], top[i]]); c.fill(); c.strokeStyle = INK + '68'; c.lineWidth = 1.3; c.stroke();
+    c.fillStyle = '#a5cedb'; tollPoly(c, [p, q, top[j], top[i]]); c.fill(); grainPath(c); c.strokeStyle = INK + '68'; c.lineWidth = 1.3; c.stroke();
     c.strokeStyle = INK + '55'; c.lineWidth = 1; c.beginPath(); c.moveTo((p.x + top[i].x) / 2, (p.y + top[i].y) / 2); c.lineTo((q.x + top[j].x) / 2, (q.y + top[j].y) / 2); c.stroke();
   }
   const roof = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   c.fillStyle = COL.white; tollPoly(c, roof.map(([a, n]) => at(a * (TOLL_BL + 2), n * (TOLL_BW + 2), TOLL_BH))); c.fill();
-  c.fillStyle = B.roof; tollPoly(c, roof.map(([a, n], i) => at(a * TOLL_BL - (i === 0 ? 1 : 0), n * TOLL_BW + (i === 2 ? 1 : 0), TOLL_BH))); c.fill();
+  c.fillStyle = B.roof; tollPoly(c, roof.map(([a, n], i) => at(a * TOLL_BL - (i === 0 ? 1 : 0), n * TOLL_BW + (i === 2 ? 1 : 0), TOLL_BH))); c.fill(); grainPath(c, top[0].x - foot[0].x, top[0].y - foot[0].y);
   c.lineCap = 'round';
 }
 

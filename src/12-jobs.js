@@ -773,23 +773,23 @@ function startCab() {
 // the player to do the thing it names: walk, get in, drive, meet the contact, deliver a parcel with one
 // light of heat on it, go home and rest. It cannot be failed. A knock-out or an arrest leaves it running,
 // and only walking away from it ends it early. S.intro is 0 until it is finished or skipped.
-const INTRO_STEPS = 6;
+const INTRO_STEPS = 7;
 function startIntro(car) {
   if (G.quest) return;
   const d = W.districts[W.starter], who = d.pois.contact[0];
-  for (const k of ['move', 'jobs', 'drive', 'heat']) S.tips[k] = 1;   // the steps say all of this, so the one-time tips stay quiet
+  for (const k of ['move', 'jobs', 'drive', 'heat', 'key']) S.tips[k] = 1;   // the steps say all of this, so the one-time tips stay quiet
   const again = S.intro === 1;   // replayed from the pause menu: it pays once only
   startQuest({ id: _id++, type: 'intro', src: who.id, d: d.id, tier: 0, label: 'First day', title: 'First day in ' + d.name, mult: 1, cash: again ? 0 : 150, xp: again ? 0 : 45, inf: again ? 0 : 20, win: 'FIRST DAY DONE',
     car: car || null, data: { who, name: firstName(d), drop: pickFront({ d: d.id, near: who, min: 600, max: 1400 }) } });
 }
 const introCar = q => (q.car && !q.car.wreck && !q.car.gone && G.vehicles.includes(q.car) ? q.car : null);
 // The contact shows the parcel, not the usual board, until the player has taken it.
-const introMeet = poi => { const q = G.quest; return !!(q && q.type === 'intro' && q.stage < 4 && poi === q.data.who); };
-const introRest = () => !!(G.quest && G.quest.type === 'intro' && G.quest.stage === 5);
+const introMeet = poi => { const q = G.quest; return !!(q && q.type === 'intro' && q.stage < 5 && poi === q.data.who); };
+const introRest = () => !!(G.quest && G.quest.type === 'intro' && G.quest.stage === 6);
 function introStage(q, s) {
   const D = q.data, car = introCar(q), up = s > q.stage;
   q.stage = s; G.gpsT = 0;
-  q.markers = s < 2 ? (car ? [mk(car.x, car.y, 'pickup', 40, car)] : []) : s === 2 ? [mk(D.who.x, D.who.y, 'goal', 130)] : s === 3 ? [mk(D.who.x, D.who.y, 'pickup', 40)] : s === 4 ? [mk(D.drop.x, D.drop.y, 'goal', 60)] : [mk(W.home.x, W.home.y, 'goal', 40)];
+  q.markers = s < 2 ? (car ? [mk(car.x, car.y, 'pickup', 40, car)] : []) : s === 2 ? [] : s === 3 ? [mk(D.who.x, D.who.y, 'goal', 130)] : s === 4 ? [mk(D.who.x, D.who.y, 'pickup', 40)] : s === 5 ? [mk(D.drop.x, D.drop.y, 'goal', 60)] : [mk(W.home.x, W.home.y, 'goal', 40)];
   if (up && s) sfx('pick');
   introText(q);
   // Each step opens its card once, the first time the player reaches it. Stepping back and forward again does not.
@@ -804,12 +804,15 @@ function introCard(q, s) {
     why: 'The Pip is yours. Slow, but it runs.', keys: tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
   else if (s === 1) Object.assign(c, { obj: car ? 'Get in the Pip' : 'Take a car', how: car ? 'Stand next to it and ' + press + '.' : 'Walk up to any car and ' + press + '.',
     why: 'Any car on the coast can be taken this way. A parked one is quiet. Pulling a driver out is not.', keys: [[[E], 'Get in or out']] });
-  else if (s === 2) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the pink line on the road. It is the way the GPS takes.',
+  else if (s === 2) Object.assign(c, { obj: 'Start the engine', how: tc ? 'Push the stick. The key turns and the radio comes on, then the starter runs.' : 'Press X: the key turns, and the radio comes on. Press X again: the starter runs.',
+    why: 'A car you get into stands with its engine off. ' + (tc ? 'Left standing for half a minute, it goes off again by itself.' : 'Holding W does both, one after the other. X switches it off again when you stand still.'),
+    keys: tc ? [[['Stick'], 'The key, then the starter']] : [[['X'], 'The key, then the starter'], [['W'], 'Hold it: both']] });
+  else if (s === 3) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the pink line on the road. It is the way the GPS takes.',
     why: name + ' is a contact. Contacts and payphones hand out the jobs, and jobs pay for everything.',
     keys: tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
-  else if (s === 3) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
+  else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
     why: 'Contacts talk face to face, never through a car window.', keys: [[[E], v ? 'Get out, then talk' : 'Talk']] });
-  else if (s === 4) Object.assign(c, { obj: 'Take the parcel to the pink marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
+  else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the pink marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
     why: 'The drop counts only once the light is out. Keep out of their sight until it fades, then stop on the marker.', heat: 1 });
   else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the pink marker. Stop there and get out, then ' + press + ' at the door and choose Rest.' : 'Home is the pink marker. At the door, ' + press + ' and choose Rest.',
     why: 'Rest heals you, clears your heat, saves the game and sleeps until morning.', keys: [[[E], 'At the door: Rest']] });
@@ -823,8 +826,8 @@ const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end
     ['The map', (IN.touch ? 'The Map button' : 'M') + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });
 function introTake() {
   const q = G.quest;
-  if (!q || q.type !== 'intro' || q.stage >= 4) return;
-  introStage(q, 4); addHeat(1, 1);
+  if (!q || q.type !== 'intro' || q.stage >= 5) return;
+  introStage(q, 5); addHeat(1, 1);
 }
 function introDone() {
   S.intro = 1;
@@ -832,17 +835,21 @@ function introDone() {
   const end = () => { if (G.state !== 'play') return; if (UI.panel) setTimeout(end, 700); else openStep(introEnd()); };
   setTimeout(end, 2600);
 }
+const introDead = v => v.eng === 0 && !v.t.pedal;   // you sit in it and its engine is off
 QRUN.intro = {
-  start(q) { q.stage = -1; introStage(q, P.veh ? 2 : introCar(q) ? 0 : 1); },
+  start(q) { q.stage = -1; introStage(q, P.veh ? (introDead(P.veh) ? 2 : 3) : introCar(q) ? 0 : 1); },
   update(q) {
     const D = q.data, car = introCar(q), far = dist(P.x, P.y, D.who.x, D.who.y);
-    if (q.stage < 2 && P.veh) introStage(q, 2);
+    const v = P.veh;
+    if (q.stage < 3 && v && (v.eng === 1 || v.t.pedal)) introStage(q, 3);                             // it runs (a picked lock is hotwired, a driver pulled out left it running): drive
+    else if (q.stage < 2 && v && introDead(v)) introStage(q, 2);                                      // in, and the engine is off
+    else if (q.stage === 2 && !v) introStage(q, 1);                                                   // out again
     else if (q.stage < 2 && !car && q.markers.length) introStage(q, 1);                               // the Pip is gone: any car will do
     else if (q.stage === 0 && (!car || dist(P.x, P.y, car.x, car.y) < 46)) introStage(q, 1);
     else if (q.stage === 1 && car && dist(P.x, P.y, car.x, car.y) > 240) introStage(q, 0);
-    else if (q.stage === 2 && far < 130) introStage(q, 3);
-    else if (q.stage === 3 && far > 420) introStage(q, 2);
-    else if (q.stage === 4 && !G.heat.level && reach(q.markers[0])) introStage(q, 5);
+    else if (q.stage === 3 && far < 130) introStage(q, 4);
+    else if (q.stage === 4 && far > 420) introStage(q, 3);
+    else if (q.stage === 5 && !G.heat.level && reach(q.markers[0])) introStage(q, 6);
     introText(q);
   },
 };
@@ -852,8 +859,9 @@ function introText(q) {
   q.cap = 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS;
   if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = tc ? 'Drag on the left side of the screen to walk' : 'W A S D to walk'; }
   else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? (tc ? 'Tap USE' : 'Press E') : 'Walk up to any car and ' + press; }
-  else if (s === 2) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The pink line is the way' : 'W throttle · S brake · A D steer. The pink line is the way'; }
-  else if (s === 3) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
-  else if (s === 4) { q.obj = 'Take the parcel to the pink marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
+  else if (s === 2) { q.obj = 'Start the engine'; q.hud = tc ? 'Push the stick' : v && keyOn(v) ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again'; }
+  else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The pink line is the way' : 'W throttle · S brake · A D steer. The pink line is the way'; }
+  else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
+  else if (s === 5) { q.obj = 'Take the parcel to the pink marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
   else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the pink marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
 }
