@@ -10,7 +10,7 @@ They are in the order to build them, the small ones first. None depends on anoth
 
 Four more additions, 8 to 11, have nothing to do with the songs. They come after item 7.
 
-Items 12 to 16, about missions and progress, come after those. State (2026-12-02): planned, not built.
+Items 12 to 16, about missions and progress, come after those. The first playable district stories are listed under Missions and progress.
 
 | # | Addition | Size | Makes true |
 | --- | --- | --- | --- |
@@ -346,6 +346,20 @@ a point where they are relevant, and meters that show how far the player has com
 | 16 | Gang standing, as in GTA2 (open question) | meter: small. With consequences: large |
 
 Suggested order: 15, 14, 12 with two or three missions of 13, the rest of 13, then 16.
+
+### First playable district stories (0.39.0)
+
+Each county now assigns the Campus, Capital and the League to three existing districts.
+The Downtown Exchange is the final district. The other districts keep their contact jobs and gang takeovers.
+
+- The Campus offers a taxi rehearsal and a press demo. Delivering the cab or getting out for the photographers decides who runs dispatch.
+- Capital sells the district for $12,000. Its deed tracks the wallet alongside another job; buying it is optional until the finale.
+- The League offers a loaner, a practice swap and a championship on district roads. The two legs use the same course in opposite directions and both splits count.
+- Downtown offers the reserve run only once every other district is held. Bring the van to the Exchange or escort the champion driving it.
+- After the first day or a reload, a lead appears in the HUD and on the radar. Manual waypoints, active jobs and retries take priority. Districts lets the player follow a different specialty.
+- A car the player only borrowed (the demo taxi, the champion's cars, the reserve van) goes back to its owner when the job ends, however it ends. The player keeps a car they brought, the club's loaner and the cab on the fleet ending.
+- A lead draws the route line and the radar mark, but the sat-nav voice stays quiet for it.
+- Later work includes the shorter opening, additional faction takeovers and the wider milestone list below. The $12,000 price and championship pace still need player feedback. Measured on the ten seeds of the world check: a League leg is 190 to 290 m (3 to 6 gates, about 12 s), the taxi's press stop is 60 to 240 m from the cab and the depot 50 to 300 m past it, the reserve run is 160 m to 1.1 km, and the first lead (the Campus) is 0.9 to 2.1 km by road from home.
 
 ## 12. Story missions between the free play
 

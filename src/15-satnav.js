@@ -5,7 +5,7 @@
 // Recalculating on Curbside: whole sentences, rendered by tools/talk.py into a pack of their own (radio/talk/nav.js),
 // loaded by a script tag the first time it is needed, so it works from file://. It plays on its own small speaker,
 // and the radio ducks under it (radioDuck in 15-audio.js). Only in something with a radio (not a boat or a bicycle),
-// only while a job marker or a waypoint is set, and only with S.satnav on (the pause menu).
+// only while a job marker or a waypoint is set (not for a district lead), and only with S.satnav on (the pause menu).
 // NAV_GAIN: its level. NAV_DUCK: the radio under it. A turn is a change of heading of more than NAV_TURN at a
 // junction (three roads or more: where two roads meet, the road only bends, and there is nothing to choose); a
 // junction bent by more than NAV_KEEP is "keep left" or "keep right".
@@ -94,7 +94,7 @@ function navAlong(r, x, y) {
 
 function stepSatnav(dt) {
   navPlay(dt);
-  const v = P.veh, on = navOn() && G.nav, g = G.gps;
+  const v = P.veh, on = navOn() && G.nav && !G.nav.lead, g = G.gps;   // a district lead waits quietly (campaignLead)
   if (!on) { NAV.route = null; NAV.goal = null; NAV.backT = 0; NAV.offT = 0; if (!P.veh) NAV.way = null; return; }
   navLoad();
   const goal = G.nav, way = G.waypoint, sp = Math.abs(v.speed), mps = sp / 10, off = surfaceAt(v.x, v.y) !== 0;
@@ -141,4 +141,4 @@ function stepSatnav(dt) {
   }
 }
 // The car went into the water with the sat-nav on (sinkVehicle in 08-vehicles.js).
-function navSea(v) { if (S.satnav && G.nav && !v.t.boat && !v.t.pedal) navSay('sea'); }
+function navSea(v) { if (S.satnav && G.nav && !G.nav.lead && !v.t.boat && !v.t.pedal) navSay('sea'); }

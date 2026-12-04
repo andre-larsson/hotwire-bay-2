@@ -1,0 +1,160 @@
+// The district stories (12-story.js): drives the contact panels and the milestones of each story on one county, then
+// starts every story job on each seed of tools/test-world.mjs. Run with node tools/drive.mjs tools/campaign.mjs.
+export default async ({ evaluate, logs }) => {
+  function play() {
+    startGame('harbor'); closePanel(); S.intro = 1;
+    const { campus, capital, league, exchange } = W.story;
+    const reports = [];
+    function check(ok, label) { if (!ok) throw Error(label); reports.push(label); }
+    function click(act) {
+      const button = document.querySelector('#panel [data-act="' + act + '"]:not(:disabled)');
+      if (!button) throw Error('Missing button: ' + act);
+      button.click();
+    }
+    function offer(d) {
+      openPoi(d.pois.contact[0]); click('story'); closePanel();
+      return G.quest;
+    }
+    function arrive(q) {
+      const m = q.markers[0], e = m.e || m;
+      P.x = e.x; P.y = e.y;
+      if (P.veh) Object.assign(P.veh, { x: P.x, y: P.y, vx: 0, vy: 0, speed: 0 });
+      stepQuest(1 / 60);
+    }
+    function retry() { failQuest('QA checkpoint'); openRetry(); click('retry'); return G.quest; }
+    function demo(outcome) {
+      const q = offer(campus); enterVehicle(q.car); stepQuest(0.1); arrive(q);
+      if (outcome === 'press') exitVehicle(); else arrive(q);
+      check(!G.quest && S.campaign.contract === outcome && S.districts[campus.id].owned, 'Campus contract · ' + outcome);
+      if (outcome === 'press') check(!P.veh && q.car.ai?.kind === 'traffic' && !q.car.owned, 'Exposed: the cab drives itself away');
+      else check(P.veh === q.car && q.car.owned && !q.car.lent, 'Fleet keys: the cab is yours');
+    }
+    // the swap, then walking away in the champion's car: they take it back
+    function abandonLegTwo(q) {
+      enterVehicle(q.loan); arrive(q);
+      for (let i = 1; i < q.leg.length; i++) { q.t += 0.6; if (i === q.leg.length - 1) q.rival.ai.done = true; arrive(q); }
+      check(q.stage === 2 && P.veh === q.champ && q.rival.noWreck && !q.car.noWreck, 'Leg 2 in the champion’s car, theirs cannot be wrecked');
+      failQuest('You walked away from it.', true);
+      check(P.veh !== q.champ && q.champ.ai?.kind === 'traffic' && !q.champ.owned && !q.loan.noWreck, 'Walking away hands the champion’s car back');
+    }
+    function race(q, lose, own) {
+      const car = own || q.loan;
+      enterVehicle(car); arrive(q);
+      check(q.stage === 1 && q.car === car && q.rival.ai.go, q.title + ' · starts with selected car');
+      const legs = [];
+      for (let leg = 1; leg <= 2; leg++) {
+        const driver = q.car;
+        for (let i = 1; i < q.leg.length; i++) {
+          q.t += 0.6;
+          if (i === q.leg.length - 1) {
+            q.rival.ai.done = true;
+            if (lose && leg === 1) { stepQuest(0.01); q.t += 15; }
+          }
+          arrive(q);
+        }
+        legs.push(driver);
+      }
+      check(legs[1] === q.champ && q.first === legs[0], q.title + ' · cars traded');
+    }
+    check(campaignLead().d === campus && !storyOffer(exchange), 'Fresh lead and locked finale');
+    offer(campus); let q = retry();
+    enterVehicle(q.car); stepQuest(0.1); arrive(q);
+    check(S.campaign.rehearsed && !S.districts[campus.id].owned, 'Rehearsal checkpoint');
+    check(!P.veh && q.car.ai?.kind === 'traffic' && !q.car.owned, 'Rehearsal: the cab drives itself home');
+    saveGame(); const saved = JSON.stringify(readSave()); startGame(S.seed, JSON.parse(saved));
+    check(nextStoryJob(campus) === 'demo' && campaignLead().d === campus, 'Resume after rehearsal');
+    demo('press');
+    startGame(S.seed, JSON.parse(saved));
+    demo('fleet');
+    G.waypoint = { x: P.x + 500, y: P.y }; check(!campaignLead(), 'Manual waypoint wins'); G.waypoint = null;
+    // a lead gets the route line and the pointer, but the sat-nav voice only speaks for a job marker or a waypoint
+    G.leadT = 0; G.gpsT = 0; stepGps(1 / 60); stepSatnav(1 / 60);
+    check(G.nav?.lead && !NAV.goal && navOn(), 'Sat-nav stays quiet for a lead');
+    G.waypoint = { x: G.nav.x, y: G.nav.y }; G.gpsT = 0; stepGps(1 / 60); stepSatnav(1 / 60);
+    check(!G.nav.lead && !!NAV.goal, 'Sat-nav speaks for a waypoint'); G.waypoint = null; stepGps(1 / 60); stepSatnav(1 / 60);
+    q = offer(league); q = retry(); race(q, false);
+    check(S.campaign.qualified && !S.districts[capital.id].owned, 'Qualifier before purchasing Capital');
+    check(P.veh === q.loan && q.champ.ai?.kind === 'traffic' && !q.champ.owned, 'Qualifier: back in the loaner, the champion drives home');
+    abandonLegTwo(offer(league));
+    const before = S.cash;
+    openPoi(capital.pois.contact[0]); check(!document.querySelector('[data-act=deed]:not(:disabled)'), 'Insufficient funds'); closePanel();
+    q = offer(league); const prize = q.cash;
+    race(q, true);
+    check(!!G.retry && !S.districts[league.id].owned, 'First-leg deficit loses championship');
+    check(P.veh === q.first && q.champ.ai?.kind === 'traffic', 'After a loss the champion takes their car home');
+    openRetry(); click('retry'); q = G.quest;
+    const own = makeVehicle('pickup', P.x, P.y, 0, { owned: true }); race(q, false, own);
+    check(S.districts[league.id].owned && P.veh === own && S.cash === before + prize, 'Won league, kept own car and purse');
+    const ordinary = W.districts[W.starter], job = genOffer('courier', ordinary.pois.contact[0]); startQuest(job);
+    S.cash = DEED_PRICE + 17; openPoi(capital.pois.contact[0]); click('deed');
+    check(S.cash === DEED_PRICE + 17 && !S.districts[capital.id].owned, 'Deed review leaves wallet alone');
+    click('signdeed');
+    check(S.cash === 17 && G.quest.id === job.id && S.districts[capital.id].owned && !buyDistrict(capital), 'Cash debited once during another job');
+    failQuest('', true);
+    for (const d of W.districts) if (d !== exchange && d !== ordinary && !S.districts[d.id].owned) claimDistrict(d);
+    check(!storyOffer(exchange), 'One ordinary district still locks Downtown'); claimDistrict(ordinary);
+    check(campaignLead().d === exchange, 'Last capture immediately points to Downtown');
+    q = offer(exchange); q = retry(); enterVehicle(q.cover); stepQuest(0.1);
+    check(q.car.ai?.go && P.veh === q.cover, 'Champion drives reserve van when player takes escort car');
+    q.car.x = q.exchange.rx; q.car.y = q.exchange.ry; arrive(q);
+    check(S.won && !G.quest && S.districts[exchange.id].owned && readSave().won, 'Reserve delivered and county win saved');
+    const old = readSave(); delete old.campaign; startGame(old.seed, old);
+    check(S.won && !campaignLead() && !storyOffer(campus), 'Old completed save keeps every district');
+    return reports;
+  }
+  // Every story job starts on a county: the taxi's stops are a drive apart, the league has a course, and the reserve
+  // van has a road to the Exchange. Prints how far each is (metres), with the road from home to the first lead.
+  function county(seed) {
+    try {
+      startGame(seed); closePanel(); S.intro = 1; G.god = true;
+      const { campus, league, exchange } = W.story, out = { seed }, bad = [];
+      const need = (ok, what) => { if (!ok) bad.push(what); };
+      const m10 = v => Math.round(v / 10);
+      const lead = routePts(W.home.x, W.home.y, campus.pois.contact[0].x, campus.pois.contact[0].y);
+      out.lead = lead ? m10(lead.len) : -1; need(lead, 'no road to the Campus');
+      const start = d => { startQuest(storyOffer(d)); return G.quest; };
+      const place = (x, y) => { P.x = x; P.y = y; if (P.veh) Object.assign(P.veh, { x, y, vx: 0, vy: 0, speed: 0 }); };
+      const leave = () => { if (G.quest) failQuest('', true); if (P.veh) exitVehicle(); };
+      for (const type of ['rehearsal', 'demo']) {
+        S.campaign.rehearsed = type === 'demo';
+        const q = start(campus); enterVehicle(q.car); place(q.car.x, q.car.y); stepQuest(0.1);
+        const m = q.markers[0]; out.press = m10(dist(P.x, P.y, m.x, m.y));
+        need(q.type === type && q.stage === 1 && dist(P.x, P.y, m.x, m.y) > m.r + 40, type + ': the press stop is in reach of the cab');
+        place(m.x, m.y); stepQuest(0.1);
+        if (type === 'demo') { const n = q.markers[0]; out.depot = m10(dist(m.x, m.y, n.x, n.y)); need(q.stage === 2 && dist(m.x, m.y, n.x, n.y) > n.r + 40, 'demo: the depot is in reach of the press'); }
+        else need(!G.quest, 'rehearsal: no finish at the press');
+        leave();
+      }
+      for (const type of ['qualifier', 'switchback']) {
+        S.campaign.qualified = type === 'switchback';
+        const q = start(league); let len = 0;
+        for (let i = 1; i < q.course.length; i++) len += dist(q.course[i - 1].x, q.course[i - 1].y, q.course[i].x, q.course[i].y);
+        out.course = m10(len); out.gates = q.course.length - 1;
+        need(q.type === type && q.course.length >= 3 && len > 1200 && len < 20000, type + ': course of ' + (q.course.length - 1) + ' gates, ' + m10(len) + ' m');
+        need(G.vehicles.filter(v => !v.gone && !v.npc && dist(v.x, v.y, q.loan.x, q.loan.y) < 30).length === 1, type + ': another car parked on the loaner');
+        // the qualifier in a car of your own: the loaner nobody drove leaves with the job, your car stays
+        const own = type === 'qualifier' && makeVehicle('pickup', q.course[0].x, q.course[0].y, 0, { owned: true }), car = own || q.loan;
+        enterVehicle(car); place(q.course[0].x, q.course[0].y); stepQuest(0.1);
+        need(q.stage === 1 && q.rival && q.rival.ai.go && q.first === car, type + ': does not start');
+        leave();
+        need(!car.gone && !car.npc && car.owned, type + ': your car went with the job');
+        if (own) need(q.loan.ai?.kind === 'traffic' || q.loan.gone, 'qualifier: the unused loaner stays parked');
+      }
+      for (const d of W.districts) if (d !== exchange) S.districts[d.id].owned = true;
+      const q = start(exchange), r = q && routePts(q.car.x, q.car.y, q.exchange.rx, q.exchange.ry);
+      out.reserve = r ? m10(r.len) : -1; need(r && r.len > 600, 'reserve: no road to the Exchange');
+      leave();
+      out.bad = bad; return out;
+    } catch (e) { return { seed, bad: ['ERR ' + e.stack] }; }
+  }
+  const results = await evaluate('(' + play.toString() + ')()');
+  console.log(results.join('\n'));
+  const bad = [];
+  for (const seed of ['harbor', 'alpha', '12345', 'zzz', 'brine', 'k9', 'tuesday', 'x', 'salt-rats-41', 'mainland']) {
+    const r = await evaluate('(' + county.toString() + ')(' + JSON.stringify(seed) + ')');
+    console.log((r.bad.length ? 'FAIL ' : 'ok   ') + JSON.stringify(r));
+    bad.push(...r.bad.map(b => seed + ': ' + b));
+  }
+  if (bad.length) throw Error(bad.join('\n'));
+  if (logs.some(l => l.startsWith('[EXCEPTION]'))) throw Error(logs.join('\n'));
+}

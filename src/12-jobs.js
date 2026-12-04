@@ -222,6 +222,7 @@ function bigOffer(poi) {
   return b.big;
 }
 function takeoverOffer(d) {
+  if (d.campaign) return storyOffer(d);
   return { id: _id++, type: 'takeover', src: -1, d: d.id, tier: d.tier, label: 'Takeover', title: 'Take ' + d.name, mult: 1,
     text: 'Storm the HQ of ' + d.gang.name + ', break their crew and put down whoever is in charge. ' + d.name + ' pays you every morning after that.',
     cash: 2000 + 1500 * d.tier, xp: 300, inf: 0, data: { hq: d.pois.hq[0] } };
@@ -234,6 +235,7 @@ function takeoverState(d) {
 // ---- running a job ----------------------------------------------------------
 // `card` shows the job's opening card (the panels pass it). Without it a line of text says the job is on.
 function startQuest(o, card) {
+  if (!o || G.quest || (o.story && !storyAvailable(o)) || (o.type === 'takeover' && W.districts[o.d].campaign)) return;
   const q = Object.assign({}, o, { stage: 0, timer: 0, timed: false, markers: [], ents: [], obj: '', hud: '', t: 0, over: false });
   G.quest = q;
   const b = G.boards[o.src];
@@ -244,6 +246,7 @@ function startQuest(o, card) {
   if (card) openBrief(q); else if (q.type !== 'intro') toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);   // the first day opens on its own card
 }
 function cleanupQuest(q) {
+  if (q.story) releaseStoryCars(q);
   for (const e of q.ents) {
     if (e.q === q) e.q = null;
     if (e.kind === 'vip' || e.kind === 'crew') { e.state = 'leave'; e.t = 0; pickWander(e); }
@@ -261,22 +264,22 @@ function finishQuest(mult) {
   addCash(cash); S.stats.jobs++;
   if (q.type === 'intro') introDone();
   let extra = '';
-  if (q.type === 'takeover') {
-    ds.owned = true; ds.inf = 100; S.perkPts++; countHolds();
+  if (q.story) storyCompleted(q);
+  if (q.type === 'takeover' || q.captures) {
+    claimDistrict(d);
     extra = d.name + ' is yours. +1 perk point';
-    for (const p of G.peds) if (p.kind === 'gang') p.hostile = false;
     setTimeout(() => toast(K.perk + ': ' + K.perkText, true), 3500);
   } else if (q.big) {
-    ds.big = true; extra = firstName(d) + ' is in. ' + d.name + ' is there to be taken';
+    ds.big = true; extra = d.campaign ? 'The contact’s big job is done' : firstName(d) + ' is in. ' + d.name + ' is there to be taken';
   } else if (!ds.owned && q.inf) {
     ds.inf = Math.min(100, ds.inf + q.inf);
     if (ds.inf > before) extra = '+' + (ds.inf - before) + '% pull in ' + d.name;
     if (ds.inf >= 100 && before < 100) setTimeout(() => toast(firstName(d) + ' has one big job for you: ' + K.bigTitle + '.', true), 3500);
     else if (trust(d) > t0) setTimeout(() => toast(firstName(d) + ' ' + K.story[trust(d)], true), 3500);
   }
-  banner(q.type === 'takeover' ? 'DISTRICT TAKEN' : q.win || (q.big ? 'BIG JOB DONE' : 'JOB DONE'), q.type === 'intro' && !cash ? 'You know your way around' : fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' ? 'sign' : 'caution');
+  banner(q.type === 'takeover' || q.captures ? 'DISTRICT TAKEN' : q.win || (q.big ? 'BIG JOB DONE' : 'JOB DONE'), q.type === 'intro' && !cash ? 'You know your way around' : fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' || q.captures ? 'sign' : 'caution');
   sfx('win'); addXp(q.xp);
-  if (q.type === 'takeover' && S.districts.every(x => x.owned) && !S.won) { S.won = true; setTimeout(() => openPanel('win'), 4200); }
+  checkCountyWin();
   saveGame();
 }
 // `final` is for a job the player walked away from: no retry is offered.
@@ -822,7 +825,7 @@ function introCard(q, s) {
 // It asks whether to keep the sat-nav voice, which the player has just heard all day (S.satnav, on in a new save).
 const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end: true, ask: true, s: INTRO_STEPS, n: INTRO_STEPS,
   rows: [['Jobs', 'Yellow diamonds on the radar are contacts and payphones. Every job pays cash and reputation, and builds pull in its district.'],
-    ['Districts', 'With 100% pull, the contact’s big job, the safehouse and the rank it asks for, you can take a district from its gang. Hold them all to win.'],
+    ['Districts', 'The Campus needs a driver. Follow the lead on your radar, or pick another district on the map. Any money you earn can go toward buying Capital. Downtown opens last.'],
     ['The map', (IN.touch ? 'The Map button' : 'M') + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });
 function introTake() {
   const q = G.quest;

@@ -52,6 +52,10 @@ for (const s of seeds) {
   for (const t of ['hardware', 'garage', 'clinic', 'precinct', 'chop', 'modshop', 'dealer']) if (!w.pois.some(p => p.type === t)) problems.push('no ' + t);
   // every POI must be on ground a person can stand on, and reachable by road from home
   for (const p of w.pois) { const tl = w.tileAt(p.x, p.y); if (tl === api.T.BLDG || tl === api.T.WATER || tl === api.T.ROCK) problems.push('POI ' + p.type + ' on tile ' + tl); }
+  for (const role of ['campus', 'capital', 'league', 'exchange']) {
+    const matches = w.districts.filter(d => d.campaign === role);
+    if (matches.length !== 1 || matches[0].id === w.starter) problems.push('campaign placement: ' + role);
+  }
   const far = w.pois.filter(p => p.type === 'contact').map(p => api.routePts(w.home.x, w.home.y, p.x, p.y));
   if (far.some(r => !r)) problems.push('contact unreachable');
   // landmark events: every point of a course on ground its vehicle can use, and medal times in order

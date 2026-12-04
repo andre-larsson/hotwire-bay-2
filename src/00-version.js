@@ -9,10 +9,16 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.38.0';
+const VERSION = '0.39.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.39.0', date: '2026-12-04', items: [
+    'Drive a supposedly driverless cab for the Innovation Campus. On press day you can step out in front of the cameras or let the founder sell the demo.',
+    'Buy the Free Enterprise Zone outright for $12,000. Your savings follow you from job to job. The Switchback League lends you a car or lets you bring your own. Swap with the champion at halfway and win on combined time.',
+    'The radar offers a district lead after the first day and picks it up after a detour. The Downtown Exchange opens once every other district is yours. Bring the county reserve home to win.',
+    'These four districts have no gang takeover any more. A save that was working towards one of them carries on with its story instead, and every other district is taken as before.'
+  ] },
   { v: '0.38.0', date: '2026-12-03', items: [
     'The key has two positions. A car you get into with E stands with its engine off. Press X once and the key turns: the dial lights up and the radio comes on. Press X again and the starter runs. Holding W does both, one after the other. R in a car that is off turns the key too.',
     'The first day has a new step, Start the engine, and your Pip stands with its engine off until you do.',

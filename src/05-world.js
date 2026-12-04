@@ -209,6 +209,13 @@ function genDetail(g) {
   if (down !== startD) byTier.push(down);
   byTier.forEach((d, k) => { d.tier = k; });
   g.starter = startD.id;
+  // Roles use the existing geography without drawing a random number or moving an old save's districts.
+  down.campaign = 'exchange';
+  const candidates = byTier.filter(d => d !== down && d !== startD);
+  for (const [role, preferred] of [['capital', 'commercial'], ['league', 'resort'], ['campus', 'industrial']]) {
+    const d = candidates.find(d => !d.campaign && d.key === preferred) || candidates.find(d => !d.campaign);
+    d.campaign = role;
+  }
 
   // ---- points of interest
   const pois = g.pois = [];

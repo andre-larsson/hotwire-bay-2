@@ -110,6 +110,7 @@ function damageVehicle(v, amt, team, px, py) {
   if (v.wreck || v.gone) return;
   if (px != null && amt > 1) dentAt(v, px, py, amt);
   if (v === P.veh) { amt *= (1 - 0.15 * S.perks.gear) * (G.quest && G.quest.cage || 1); questEvent('impact', amt); if (v.t.bike && amt > 5 && team !== 'player') hurtPlayer(amt * 0.5); if (amt > 6) styleBreak(); }
+  if (v.noWreck) amt = Math.min(amt, Math.max(0, v.hp - 1));   // a story job's AI racer (leagueLeg in 12-story.js)
   v.hp -= amt; if (amt > 2) v.flash = 0.12;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'traffic') v.ai.panic = 7;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'chaser') v.ai.angry = true;

@@ -51,6 +51,12 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   vault downtown) and pays extra for it, more as trust grows from stranger to
   regular to trusted. At 100% pull they offer one big job. Pull it off and the
   takeover opens.
+- **Four districts with stories of their own.** Drive a "driverless" taxi
+  for the Innovation Campus and choose, in front of the press, whether to
+  keep up the act. Buy the Free Enterprise Zone outright with whatever you
+  have saved. Race the Switchback League's champion over two legs, swapping
+  cars at the turn. Downtown opens last, once the rest of the coast is yours.
+  After the first day a lead on the radar always says where to go next.
 - **Districts worth holding.** Each kind of district gives a standing
   advantage on top of the morning take: four more garage bays, half-price
   explosives, a chop shop that buys six cars a day, a harbour patrol that
