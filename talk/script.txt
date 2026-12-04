@@ -28,6 +28,7 @@
 
 voice host     am_michael 1.0  us   # Hal, an AI host: the news, breaking news, Lost and Found, the Request Line
 voice anchor   af_heart   1.05 us   # Rosa, an AI host: traffic, weather and sports
+voice kai      am_puck    1.0  us   # Kai, an AI host trained on podcasts: the new segments (Hal keeps his own)
 voice caller1  af_bella   1.05 us
 voice caller2  am_puck    1.05 us
 voice caller3  bf_emma    1.0  gb
@@ -71,6 +72,7 @@ voice nav      bf_isabella 1.0  gb   # the sat-nav, not Bay Talk: a voice in the
 
 drama host:    [a cheerful AI radio host, a little too smooth, trying hard to sound human]
 drama anchor:  [a bright, upbeat AI radio presenter, crisp and a little too perfect]
+drama kai:     [an AI radio host trained on podcasts, a young man with a warm, earnest, upbeat voice, very sincere and careful with every word, with a little vocal fry]
 drama caller1: [a real person phoning a radio show, warm and chatty, a little nervous]
 drama caller2: [a real person phoning a radio show, worked up, talking fast]
 drama caller3: [a real person phoning a radio show, dry, tired and matter-of-fact]
