@@ -28,7 +28,7 @@
 
 voice host     am_michael 1.0  us   # Hal, an AI host: the news, breaking news, Lost and Found, the Request Line
 voice anchor   af_heart   1.05 us   # Rosa, an AI host: traffic, weather and sports
-voice kai      am_puck    1.0  us   # Kai, an AI host trained on podcasts: the new segments (Hal keeps his own)
+voice kai      am_puck    1.0  us   # Kai Miles, an AI host trained on podcasts: the new segments (Hal keeps his own)
 voice caller1  af_bella   1.05 us
 voice caller2  am_puck    1.05 us
 voice caller3  bf_emma    1.0  gb
