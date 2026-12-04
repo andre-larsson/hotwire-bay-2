@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.39.1';
+const VERSION = '0.40.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.40.0', date: '2026-12-04', items: [
+    'Bay Talk mixes up its show. The segments come in a different order every time round, and so do the stories in the news, the reports in traffic and sports, and the calls on Lost and Found. Hal and Rosa\'s chats, each call, the requests and the serials still play in order, and an ad break still tells you what comes after it.'
+  ] },
   { v: '0.39.1', date: '2026-12-04', items: [
     'Every song on Bay Talk\'s Request Line is played short now: after about eighty seconds Hal fades it down and talks over the end. One request in five used to play to the end.',
     'Recalculating on Curbside comes in straight after the sat-nav says "Please follow my instructions", with no pause between them.'

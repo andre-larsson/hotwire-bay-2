@@ -308,7 +308,7 @@ export default async ({ evaluate, sleep }) => {
   await ev(`window.__said = []; window.__cancels = 0; window.__voices = [];   // a browser with no English voice first: the hosts read the names, cut in
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: function (text) { this.text = text; } });
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => __voices, speak: u => { __said.push(u.text); setTimeout(() => u.onend && u.onend(), 60); }, cancel: () => { __cancels++; } } });
-    TALK.voice = null; P.veh.radio = 'talk'; TALK.seg = null; TALK.n = 1; TALK.i = 0; TALK.endT = 0; return 1`);
+    TALK.voice = null; P.veh.radio = 'talk'; TALK.seg = null; TALK.n = 1; TALK.plan = ['news']; TALK.i = 0; TALK.endT = 0; return 1`);
   let said = null;
   for (let i = 0; i < 40 && !said; i++) { await sleep(250); said = await evaluate(`(() => { const s = TALK.seg && TALK.seg.steps[TALK.cur]; return s && s.say && TALK.srcs.length ? 1 : null; })()`); }
   check('  talk', await ev(`const s = TALK.seg && TALK.seg.steps[TALK.cur], o = { show: onNow(STATION.talk), line: s && s.say + '/' + s.id, voice: TALK.srcs.length, missing: talkMissing(), music: RADIO.el.paused && !RADIO.mb.state.playing };
@@ -344,8 +344,46 @@ export default async ({ evaluate, sleep }) => {
     const o = { cut: TALK.show, held: TALK.held && TALK.held.i === i };
     TALK.i = TALK.seg.steps.length; TALK.endT = 0; TALK.flash = []; TALK.chase = null; stepTalk(STATION.talk);
     const s = TALK.seg.steps; o.back = TALK.seg === f && s[i].say === 'host' && /^back\./.test(s[i].id) && s[i + 1].say === 'host' && /^resume\./.test(s[i + 1].id) && s[i + 2].id === line;
-    cutTalk(); TALK.seg = null; TALK.held = null; TALK.n = 1; TALK.i = 0; TALK.endT = 0;
+    cutTalk(); TALK.seg = null; TALK.held = null; TALK.n = 1; TALK.plan = []; TALK.i = 0; TALK.endT = 0;
     if (o.cut !== 'Breaking news' || !o.held || !o.back) throw new Error('piece and news: ' + JSON.stringify(o)); return o`));
+  // the show's order, shuffled each round: every segment once (the adverts twice), a long-form piece straight after an
+  // ad break, nothing again too soon (across rounds too), traffic and sports never side by side, nor the Request Line
+  // then Lost and Found; the ad break names what really comes next, and leaves out a piece that has not loaded
+  check('  round', await ev(`const all = ['ident'], gap = { ads: 4, feature: 6 }, apart = ['traffic>sports', 'sports>traffic', 'request>calls'], want = TALK_ROUND.filter(k => k !== 'numbers' || compVoice()).sort().join();
+    const o = { rounds: 2000, contents: 0, feature: 0, soon: 0, apart: 0, orders: 0, teaser: [], gone: null }, seen = new Set();
+    for (let r = 0; r < o.rounds; r++) { const p = planRound(all.slice(-8)); if (p.slice().sort().join() !== want) o.contents++; seen.add(p.join()); all.push(...p); }
+    for (let i = 1; i < all.length; i++) {
+      const k = all[i]; if (k === 'feature' && all[i - 1] !== 'ads') o.feature++;
+      for (let j = Math.max(0, i - (gap[k] || 3) + 1); j < i; j++) if (all[j] === k) o.soon++;
+      if (apart.includes(all[i - 1] + '>' + k)) o.apart++;
+    }
+    o.orders = seen.size;
+    const keep = { plan: TALK.plan, after: TALK.after, next: TALK.next }, first = a => { const s = a.steps.find(x => x.say); return s && s.id; };
+    for (const k of ['news', 'traffic', 'calls', 'sports', 'request']) { TALK.plan = [k, 'chat']; const id = first(SEGMENTS.ads()); if (!id.startsWith('next.' + k + '.') || TALK.after !== k) o.teaser.push(k + ': ' + id); }
+    if (TALK.next && TALK.pieces[TALK.next]) { TALK.plan = ['feature', 'chat']; const id = first(SEGMENTS.ads()); if (!id.startsWith('next.' + TALK.next.split('.')[0] + '.')) o.teaser.push('feature: ' + id); }
+    TALK.plan = ['feature', 'news']; TALK.next = 'nothing.loaded'; const id = first(SEGMENTS.ads()); o.gone = id.startsWith('next.news.') && TALK.plan[0] === 'news';
+    Object.assign(TALK, keep);
+    if (o.contents || o.feature || o.soon || o.apart || o.orders < 1500 || o.teaser.length || !o.gone) throw new Error('round: ' + JSON.stringify(o)); return o`));
+  // inside a segment, what stands alone is shuffled: tier by tier, and an item that starts "And now" opens it only
+  // when nothing else of its tier can; the news opens on the chase, and Lost and Found takes its calls in any order
+  check('    in tiers', await ev(`const o = { firsts: {}, tiers: 0, later: 0, chaseFirst: 0, newsOrders: new Set() };
+    for (let i = 0; i < 300; i++) {
+      const r = inTiers([{ t: 2, l: 'c' }, { t: 1, l: 'a' }, { t: 2, l: 'd', later: true }, { t: 1, l: 'b' }, { t: 3, l: 'z' }]);
+      if (r.slice(0, 2).sort().join() !== 'a,b' || r[4] !== 'z') o.tiers++;
+      o.firsts[r[0]] = (o.firsts[r[0]] || 0) + 1;
+      const s = inTiers([{ t: 2, l: 'd', later: true }, { t: 2, l: 'c' }]); if (s[0] === 'd') o.later++;
+    }
+    const keep = { chase: TALK.chase, wire: TALK.wire.slice(), recent: TALK.recent.slice() }, st = S.stats, fares = TALK.seen.news.fares;
+    for (let i = 0; i < 40; i++) {
+      TALK.chase = { t: G.time, car: carOf(P.veh), pl: talkPlace(P.x, P.y), lv: 2, told: true };
+      TALK.wire = [{ k: 'heist', t: G.time }, { k: 'won', t: G.time }]; TALK.seen.news.fares = st.fares - 3;
+      const n = SEGMENTS.news(), ids = n.steps.filter(x => x.say).map(x => x.id);
+      if (/^news\.chase\./.test(ids[1])) o.chaseFirst++;
+      o.newsOrders.add(ids.slice(1).filter(id => /^news\.(heist|won|cab)/.test(id)).map(id => id.split('.')[1]).join());
+    }
+    Object.assign(TALK, { chase: keep.chase, wire: keep.wire }); TALK.recent.length = 0; TALK.recent.push(...keep.recent); TALK.seen.news.fares = fares;
+    o.newsOrders = [...o.newsOrders];
+    if (o.tiers || o.later || Object.keys(o.firsts).length !== 2 || o.chaseFirst !== 40 || o.newsOrders.length < 2) throw new Error('in tiers: ' + JSON.stringify(o)); return o`));
   // the sat-nav: its pack loads, and has every line the game asks for (navMissing)
   await ev(`navLoad(); return 1`); await sleep(800);
   check('sat-nav', await ev(`const m = navMissing(); if (m.length) throw new Error('sat-nav lines missing: ' + m.join(' ')); return { lines: NAV_LINES.length, on: S.satnav }`));

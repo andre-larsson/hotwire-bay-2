@@ -35,8 +35,15 @@ const reqCut = t => (t.d > REQ_PLAY + REQ_TAIL ? REQ_PLAY : null);
 const reqFade = u => u <= 0 ? 1 : u < 2.5 ? 1 - (1 - REQ_UNDER) * u / 2.5 : u < 4.5 ? REQ_UNDER : Math.max(0, REQ_UNDER * (REQ_TAIL - u) / (REQ_TAIL - 4.5));
 // An artist's name as the key of its request line (slug in tools/talk.py).
 const slugOf = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-// The rotation: a segment each turn. The first segment after you tune in is an ident.
-const TALK_ROTA = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'feature', 'sports', 'numbers', 'ident'];
+// The show goes round in rounds: every segment of TALK_ROUND once (the adverts twice), in an order shuffled afresh
+// for each round (`planRound`), which the user asked for. The first segment after you tune in is an ident. The rules
+// that keep it making sense (`roundOk`): a long-form piece comes straight after an ad break, whose host says it is
+// next; the same segment never comes back within ROUND_GAP segments (ad breaks within 4, long-form pieces within 6,
+// so a serial has the show between its parts), across the end of a round too; and the pairs in ROUND_APART never
+// follow each other: traffic and sports both end on Rosa's "Back to you, Hal", and the Request Line closes on "The
+// lines open again later", so Lost and Found does not come straight after it. Too many tries: TALK_ROUND as it is.
+const TALK_ROUND = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'feature', 'sports', 'numbers', 'ident'];
+const ROUND_GAP = { ads: 4, feature: 6 }, ROUND_APART = ['traffic>sports', 'sports>traffic', 'request>calls'];
 // PIECE_WAIT: seconds breaking news waits for a piece to end before it cuts in between two lines (the piece goes on after).
 const PIECE_WAIT = 40;
 // `on`: you listen. `seg`: the segment on, `i` its next step and `cur` the one playing, until `endT` (AudioContext
@@ -47,7 +54,7 @@ const PIECE_WAIT = 40;
 // piece that breaking news cut into, and where it goes on.
 const TALK = { on: false, asked: false, dead: false, packs: {}, clips: new Map(), keep: 0, vars: {}, recent: [], seg: null, i: 0, cur: -1, endT: 0, lineEnd: 0, n: 0, show: '', bed: '', resume: false,
   kind: '', after: '', srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, tail: null, songN: 0, got: new Set(), city: '', cut: false,
-  list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set() };
+  list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set(), plan: [], hist: [] };
 // A pack of clips for a voice; `part`: the lines of one city, which come in a pack of their own (host.<city>.js).
 function TALKPACK(voice, clips, part) { TALK.packs[voice] = Object.assign(TALK.packs[voice] || {}, clips); TALK.vars = {}; if (!part) TALK.got.add(voice); }
 const talkSlug = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -285,6 +292,14 @@ const pickOf = a => a[Math.floor(Math.random() * a.length)];
 
 // ---- the show ----------------------------------------------------------------------
 const seq = (...s) => s.flat(Infinity).filter(Boolean);
+// The items of a segment, { t, l, later }, chosen first (what makes it in stays as it was), then put in order: tier
+// by tier, the items within a tier shuffled. `later`: an item that should not open the segment (it starts "And now")
+// while another of its tier can.
+function inTiers(items) {
+  const out = [...new Set(items.map(x => x.t))].sort((a, b) => a - b).flatMap(t => shuffled(items.filter(x => x.t === t)));
+  if (out.length > 1 && out[0].later) { const i = out.findIndex(x => x.t === out[0].t && !x.later); if (i > 0) [out[0], out[i]] = [out[i], out[0]]; }
+  return out.map(x => x.l);
+}
 // The stings between segments. The user found a full jingle at every turn a lot, and asked for muted ones between
 // similar segments. SEG_KIN: the desk (a full sting in, a bed under it) and the talk (the hosts and the callers).
 // A segment that hands over to one of its own kind closes on `softout` (`outCue`), and the short host bits among
@@ -292,13 +307,37 @@ const seq = (...s) => s.flat(Infinity).filter(Boolean);
 // `softstar`): all are the call on a glockenspiel, vibes, a chime or a celesta, short, with no brass and no drums. The ident, a long-form piece, the desk and the adverts keep their full stings.
 const SEG_KIN = { news: 'desk', traffic: 'desk', sports: 'desk', chat: 'talk', calls: 'talk', request: 'talk', numbers: 'talk', feature: 'talk', ident: 'talk' };
 const outCue = () => ({ cue: SEG_KIN[TALK.kind] && SEG_KIN[TALK.kind] === SEG_KIN[TALK.after] ? 'softout' : 'out', after: 0.35 });
+// Whether `round` may follow `hist`, the segments just played (oldest first).
+function roundOk(round, hist) {
+  const all = hist.concat(round), f = round.indexOf('feature');
+  if (f >= 0 && round[f - 1] !== 'ads') return false;
+  for (let i = hist.length; i < all.length; i++) {
+    const k = all[i], gap = ROUND_GAP[k] || 3;
+    for (let j = Math.max(0, i - gap + 1); j < i; j++) if (all[j] === k) return false;
+    if (i && ROUND_APART.includes(all[i - 1] + '>' + k)) return false;
+  }
+  return true;
+}
+// The next round: The Numbers only with the station computer to read them.
+function planRound(hist) {
+  const kinds = TALK_ROUND.filter(k => k !== 'numbers' || compVoice());
+  for (let i = 0; i < 2000; i++) { const r = shuffled(kinds); if (roundOk(r, hist)) return r; }   // about one shuffle in fifty passes
+  return kinds;
+}
+const planNext = () => { if (!TALK.plan.length) TALK.plan = planRound(TALK.hist); return TALK.plan[0]; };
+// Whether a segment has something to say: The Numbers needs the computer, a long-form piece its pack.
+const segReady = k => (k === 'numbers' ? !!compVoice() : k === 'feature' ? !!(TALK.next && TALK.pieces[TALK.next]) : true);
 function nextSegment() {
   talkLoad();   // the fallback, if the browser has lost its voice since
-  const kind = TALK.n === 0 ? 'ident' : TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length];
-  TALK.n++;
-  TALK.kind = kind; TALK.after = TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length];   // this segment, and the one after it
-  const seg = SEGMENTS[kind]();
-  return seg.steps.some(s => s.say || s.speak) ? seg : SEGMENTS.ident();
+  for (let tries = 0; tries < 4; tries++) {   // one with nothing to say gives way to the next
+    const kind = TALK.n === 0 ? 'ident' : (planNext(), TALK.plan.shift());
+    TALK.n++;
+    TALK.hist.push(kind); if (TALK.hist.length > 8) TALK.hist.shift();
+    TALK.kind = kind; TALK.after = planNext();   // this segment, and the one after it
+    const seg = SEGMENTS[kind]();
+    if (seg.steps.some(s => s.say || s.speak)) return seg;
+  }
+  return SEGMENTS.ident();
 }
 const dayPart = () => { const h = (G.clock / 60) % 24; return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 22 ? 'evening' : 'night'; };
 // The fallback for a chase: the host says where and what, the names cut in.
@@ -320,35 +359,36 @@ const SEGMENTS = {
   news() {
     const s = TALK.seen.news, st = S.stats, items = [], H = (b, ...sl) => TL('host', b, ...sl), comp = !!compVoice();
     const ch = TALK.chase;
-    if (ch && ch.lv >= 2) items.push(comp && ch.car ? seq(H('news.chase.in'), CP('Police are chasing ' + carSay(ch.car) + ' ' + inSay(ch.pl) + ', right now.'), H('news.chase.on')) : seq(chaseLines(ch, 'host', 'news'), H('news.chase.on')));
+    const add = (t, l, later) => items.push({ t, l, later });   // tiers: the chase (the top story), the hard news, the county's goings-on, the odd stories
+    if (ch && ch.lv >= 2) add(0, comp && ch.car ? seq(H('news.chase.in'), CP('Police are chasing ' + carSay(ch.car) + ' ' + inSay(ch.pl) + ', right now.'), H('news.chase.on')) : seq(chaseLines(ch, 'host', 'news'), H('news.chase.on')));
     for (const w of wireFresh('chase', 'news').slice(-1)) {
       w.news = true;
       const res = { lost: 'the car got away', caught: 'the driver was caught', ko: 'the driver went to the clinic' }[w.out];
-      items.push(comp && w.car ? seq(H('news.chase.in'), CP('Police chased ' + carSay(w.car) + ' ' + inSay(w.pl) + '. Chase length: ' + lasted(w.end - w.t) + '. Result: ' + res + '.'), H('news.chase.' + w.out))
+      add(0, comp && w.car ? seq(H('news.chase.in'), CP('Police chased ' + carSay(w.car) + ' ' + inSay(w.pl) + '. Chase length: ' + lasted(w.end - w.t) + '. Result: ' + res + '.'), H('news.chase.' + w.out))
         : seq(chaseLines(w, 'host', 'news'), H('news.chase.' + w.out)));
     }
     for (const w of wireFresh('take', 'news').slice(-1)) {
       w.news = true;
-      items.push(comp ? seq(H('news.take.in'), CP(W.districts[w.d].name + ' has new management. The previous management, ' + W.districts[w.d].gang.name + ', could not be reached for comment.'), thanks())
+      add(1, comp ? seq(H('news.take.in'), CP(W.districts[w.d].name + ' has new management. The previous management, ' + W.districts[w.d].gang.name + ', could not be reached for comment.'), thanks())
         : seq(H('news.take', fD(w.d)), H('news.take.gang', fGang(w.d))));
     }
-    for (const w of wireFresh('big', 'news').slice(-1)) { w.news = true; items.push(comp ? CP('Police report something big in ' + W.districts[w.d].name + ' last night. They do not know what it was. Neither do I.') : H('news.big', fD(w.d))); }
-    for (const k of ['heist', 'helidown', 'won']) for (const w of wireFresh(k, 'news').slice(-1)) { w.news = true; items.push(H('news.' + k)); }
-    for (const w of wireFresh('heli', 'news').slice(-1)) { w.news = true; if (!items.length) items.push(H('news.heli')); }
-    if (st.fares - s.fares >= 3) { s.fares = st.fares; items.push(H('news.cab')); }
-    if (st.sold > s.sold && Math.random() < 0.6) { s.sold = st.sold; items.push(H('news.chop')); }
+    for (const w of wireFresh('big', 'news').slice(-1)) { w.news = true; add(1, comp ? CP('Police report something big in ' + W.districts[w.d].name + ' last night. They do not know what it was. Neither do I.') : H('news.big', fD(w.d))); }
+    for (const k of ['heist', 'helidown', 'won']) for (const w of wireFresh(k, 'news').slice(-1)) { w.news = true; add(1, H('news.' + k)); }
+    for (const w of wireFresh('heli', 'news').slice(-1)) { w.news = true; if (!items.length) add(1, H('news.heli')); }
+    if (st.fares - s.fares >= 3) { s.fares = st.fares; add(2, H('news.cab')); }
+    if (st.sold > s.sold && Math.random() < 0.6) { s.sold = st.sold; add(2, H('news.chop')); }
     if (st.stolen + st.jacked - s.stolen >= 2) {
       s.stolen = st.stolen + st.jacked;
-      items.push(comp ? seq(H('news.stolen.in'), CP('Cars taken without asking in the county this year: ' + Math.max(3, s.stolen) + '. Cars given back: zero.'), H('news.stolen.after')) : H('news.stolen'));
+      add(2, comp ? seq(H('news.stolen.in'), CP('Cars taken without asking in the county this year: ' + Math.max(3, s.stolen) + '. Cars given back: zero.'), H('news.stolen.after')) : H('news.stolen'), comp);   // news.stolen.in: And now, ...
     }
     const D = W.districts, held = D.filter(d => S.districts[d.id].owned), free = D.filter(d => !S.districts[d.id].owned);
     if (items.length < 3 && held.length && Math.random() < 0.4) {
       const d = rnd.pick(held);
-      items.push(comp ? seq(H('news.held.in'), CP(d.name + '. Protection payments collected on time: one hundred percent. Complaints: none. Complaints allowed: none.')) : H('news.held', fD(d.id)));
+      add(2, comp ? seq(H('news.held.in'), CP(d.name + '. Protection payments collected on time: one hundred percent. Complaints: none. Complaints allowed: none.')) : H('news.held', fD(d.id)));
     }
     if (items.length < 3 && free.length) {
       const d = rnd.pick(free), n = 3 + Math.floor(Math.random() * 60), g = gangSay(d.id);
-      items.push(comp ? seq(H('news.gang.in'), CP(pickOf([
+      add(2, comp ? seq(H('news.gang.in'), CP(pickOf([
         d.name + '. ' + g + ' say it belongs to them. Graffiti reported this week: ' + n + ' square metres.',
         'Complaints about loud cars at night, in ' + d.name + ': ' + n + '. Complaints answered: zero. ' + g + ' deny everything.',
         g + ' still run ' + d.name + ', and they would like everyone to know it.',
@@ -359,42 +399,42 @@ const SEGMENTS = {
         g + ' have asked the council for a new name for ' + d.name + '. They suggested: ' + g + ' Town. The council is thinking about it.',
       ])), thanks()) : seq(H('news.gang', fD(d.id)), H('news.gang.who', fGang(d.id))));
     }
-    while (items.length < 3) items.push(H('news.odd'));
-    return { show: 'The news', steps: seq({ cue: 'news' }, TW('host', 'news.open.' + dayPart(), W.towns[0].name), items.slice(0, 4), H('news.close'), outCue()) };
+    while (items.length < 3) add(3, H('news.odd'));
+    return { show: 'The news', steps: seq({ cue: 'news' }, TW('host', 'news.open.' + dayPart(), W.towns[0].name), inTiers(items.slice(0, 4)), H('news.close'), outCue()) };
   },
   traffic() {
-    const A = (b, ...sl) => TL('anchor', b, ...sl), v = P.veh, pl = talkPlace(P.x, P.y), out = [], comp = !!compVoice();
-    if (TALK.chase) out.push(comp ? seq(A('tw.chase.in'), CP(placeSay(pl) + '. Police cars: ' + Math.max(1, copsNear()) + '.')) : tPlace('anchor', 'tw.chase', pl));
-    if (G.heat.level >= 3) out.push(A('tw.blocks'));
-    if (G.heli) out.push(A('tw.heli'));
+    const A = (b, ...sl) => TL('anchor', b, ...sl), v = P.veh, pl = talkPlace(P.x, P.y), out = [], comp = !!compVoice(), add = (t, l) => out.push({ t, l });   // tiers: the chase, the police, the roads
+    if (TALK.chase) add(0, comp ? seq(A('tw.chase.in'), CP(placeSay(pl) + '. Police cars: ' + Math.max(1, copsNear()) + '.')) : tPlace('anchor', 'tw.chase', pl));
+    if (G.heat.level >= 3) add(1, A('tw.blocks'));
+    if (G.heli) add(1, A('tw.heli'));
     const fast = !TALK.chase && v && !v.t.boat && Math.abs(v.speed) > Math.max(180, v.t.max * 0.6);
     if (comp && v && !v.t.boat && (fast || Math.random() < 0.4)) {   // the traffic camera has you
       const limit = pl.d != null ? 50 : pl.w === 'highway' ? 90 : 70, k = kmh(v);
-      out.push(seq(A('tw.cam'), CP('Camera ' + (2 + Math.floor(Math.random() * 30)) + '. ' + placeSay(pl) + '. ' + cap(carSay(carOf(v))) + (k < 5 ? ', not moving.' : ', at ' + k + ' kilometres an hour, heading ' + heading(v) + '.') + (k > limit ? ' The limit is ' + limit + '.' : '')), k > limit ? A('tw.cam.after') : null));
-    } else if (fast) out.push(seq(tPlace('anchor', 'tw.fast', pl), A('tw.fast.car', fCar(carOf(v)))));
+      add(2, seq(A('tw.cam'), CP('Camera ' + (2 + Math.floor(Math.random() * 30)) + '. ' + placeSay(pl) + '. ' + cap(carSay(carOf(v))) + (k < 5 ? ', not moving.' : ', at ' + k + ' kilometres an hour, heading ' + heading(v) + '.') + (k > limit ? ' The limit is ' + limit + '.' : '')), k > limit ? A('tw.cam.after') : null));
+    } else if (fast) add(2, seq(tPlace('anchor', 'tw.fast', pl), A('tw.fast.car', fCar(carOf(v)))));
     const s = TALK.seen.news;
-    if (S.stats.smashed - s.smashed >= 6) { s.smashed = S.stats.smashed; out.push(A('tw.smash')); }
-    if (W.oldBridge && out.length < 2 && !TALK.recent.includes('anchor/tw.bridge.1') && Math.random() < 0.35) out.push(A('tw.bridge'));   // a standing item: the old lift bridge is still up
-    while (out.length < 2) out.push(A('tw.road'));
+    if (S.stats.smashed - s.smashed >= 6) { s.smashed = S.stats.smashed; add(2, A('tw.smash')); }
+    if (W.oldBridge && out.length < 2 && !TALK.recent.includes('anchor/tw.bridge.1') && Math.random() < 0.35) add(2, A('tw.bridge'));   // a standing item: the old lift bridge is still up
+    while (out.length < 2) add(2, A('tw.road'));
     const w = G.wx, h = (G.clock / 60) % 24, temp = Math.round(16 + 9 * Math.sin((h - 9) / 24 * Math.PI * 2) + (G.rain > 0.3 ? -4 : 0));
     const wx = comp && Math.random() < 0.6 ? seq(A('tw.wx.in'), CP('Temperature: ' + temp + ' degrees. Rain: ' + (G.rain > 0.3 ? 'yes' : 'no') + '. Chance of rain in the next hour: ' + (G.rain > 0.3 ? 100 : !w.on && w.t < 120 ? 80 : 10 + Math.floor(Math.random() * 15)) + ' percent. Road surface: ' + (G.wet > 0.3 ? 'wet' : 'dry') + '.')) : null;
-    return { show: 'Traffic and weather', steps: seq({ cue: 'traffic' }, A('tw.open'), out, A(talkWeather()), wx, A('tw.close'), outCue()) };
+    return { show: 'Traffic and weather', steps: seq({ cue: 'traffic' }, A('tw.open'), inTiers(out), A(talkWeather()), wx, A('tw.close'), outCue()) };
   },
   sports() {
-    const A = (b, ...sl) => TL('anchor', b, ...sl), out = [], comp = !!compVoice();
+    const A = (b, ...sl) => TL('anchor', b, ...sl), out = [], comp = !!compVoice(), add = (t, l) => out.push({ t, l });   // tiers: the results, the odd items
     for (const w of wireFresh('race', 'sports').slice(-2)) {
       w.sports = true;
-      if (comp && w.car) out.push(seq(w.circuit ? A('sp.circuit.in') : A('sp.race.in'), CP((w.circuit ? 'Hotwire Speedway, five laps. ' : 'Street race, ' + placeSay(w.pl) + '. ') + (w.n ? ['First', 'Second', 'Third'][w.n - 1] + ' place: ' : 'Out of the top three: ') + carSay(w.car) + '.'),
+      if (comp && w.car) add(0, seq(w.circuit ? A('sp.circuit.in') : A('sp.race.in'), CP((w.circuit ? 'Hotwire Speedway, five laps. ' : 'Street race, ' + placeSay(w.pl) + '. ') + (w.n ? ['First', 'Second', 'Third'][w.n - 1] + ' place: ' : 'Out of the top three: ') + carSay(w.car) + '.'),
         w.n === 1 ? A('sp.race.after') : !w.n ? A('sp.race.after.lost') : null));
-      else out.push(seq(w.circuit ? A('sp.circuit') : w.pl.d != null ? A('sp.race.d', fD(w.pl.d)) : A('sp.race.county'), w.n ? A('sp.race.p' + w.n, fCar(w.car)) : A('sp.race.lost', fCar(w.car))));
+      else add(0, seq(w.circuit ? A('sp.circuit') : w.pl.d != null ? A('sp.race.d', fD(w.pl.d)) : A('sp.race.county'), w.n ? A('sp.race.p' + w.n, fCar(w.car)) : A('sp.race.lost', fCar(w.car))));
     }
     for (const w of wireFresh('medal', 'sports').slice(-2)) {
       w.sports = true;
-      out.push(seq(A('sp.ev.' + w.kind + '.m' + w.medal), comp && w.secs ? [A('sp.ev.time'), CP('Time: ' + w.secs + ' seconds.' + (w.pb ? ' A personal best.' : ''))] : w.pb && w.medal ? A('sp.pb') : null));
+      add(0, seq(A('sp.ev.' + w.kind + '.m' + w.medal), comp && w.secs ? [A('sp.ev.time'), CP('Time: ' + w.secs + ' seconds.' + (w.pb ? ' A personal best.' : ''))] : w.pb && w.medal ? A('sp.pb') : null));
     }
-    for (const w of wireFresh('champ', 'sports')) { w.sports = true; out.push(A('sp.champ')); }
-    while (out.length < 2) out.push(A('sp.odd'));
-    return { show: 'Sports', steps: seq({ cue: 'sports' }, A('sp.open'), out.slice(0, 3), A('sp.close'), outCue()) };
+    for (const w of wireFresh('champ', 'sports')) { w.sports = true; add(0, A('sp.champ')); }
+    while (out.length < 2) add(1, A('sp.odd'));
+    return { show: 'Sports', steps: seq({ cue: 'sports' }, A('sp.open'), inTiers(out.slice(0, 3)), A('sp.close'), outCue()) };
   },
   calls() {
     const H = b => TL('host', b), v = P.veh, calls = [], who = shuffled(callersIn());
@@ -404,7 +444,7 @@ const SEGMENTS = {
     const left = Object.keys(CALLS).filter(k => !TALK.recent.includes('call/' + k));
     while (calls.length < 2 && left.length) { const k = left.splice(Math.floor(Math.random() * left.length), 1)[0]; talkRemember('call/' + k); calls.push(callScripted(k, who)); }
     const out = [{ cue: 'calls' }, H('lf.open')];
-    calls.forEach((c, i) => { if (i) out.push(H('lf.next')); out.push(...c); });
+    shuffled(calls).forEach((c, i) => { if (i) out.push(H('lf.next')); out.push(...c); });   // the calls in any order, each as it was written
     return { show: 'Lost and Found', steps: seq(out, H('lf.close'), outCue()) };
   },
   // A caller asks for a song, and a piece or song of the music stations plays, from the start. More often than not
@@ -489,7 +529,8 @@ const SEGMENTS = {
       if (best) pool.push(() => (comp ? seq(TL('host', 'live.' + type + '.in'), CP('Nearest: ' + best.name.replace('&', 'and') + ', in ' + W.districts[best.d].name + '. ' + Math.max(10, Math.round(bd / 100) * 10) + ' metres from your car. We know where your car is.'))
         : TL('host', 'live.' + type, fD(best.d))));
     }
-    const next = TALK_ROTA[(TALK.n - 1) % TALK_ROTA.length], piece = next === 'feature' && TALK.pieces[TALK.next] ? 'next.' + TALK.next.split('.')[0] : null;   // next.theatre: the piece after the break
+    while (TALK.plan.length && !segReady(TALK.plan[0])) TALK.plan.shift();   // the host names what really comes next: a piece not yet loaded waits for another round
+    const next = TALK.after = planNext(), piece = next === 'feature' ? 'next.' + TALK.next.split('.')[0] : null;   // next.theatre: the piece after the break
     const up = piece && tvar('host', piece) ? piece : { news: 'next.news', traffic: 'next.traffic', calls: 'next.calls', sports: 'next.sports', request: 'next.request', numbers: 'next.numbers' }[next];
     const two = [];
     for (let i = 0; i < 12 && two.length < 2 && pool.length; i++) {
@@ -637,7 +678,7 @@ function stepTalk(st) {
   const now = AU.ctx.currentTime;
   if (!TALK.on) { TALK.on = true; TALK.endT = 0; if (TALK.chase && !TALK.chase.told && G.heat.level >= 2) talkFlash('chase'); }
   if (!TALK.got.has('host')) {   // the voices are on their way: the ident meanwhile
-    if (!TALK.waitCue) { TALK.waitCue = true; const d = talkCue('ident'); if (d) { TALK.n = Math.max(TALK.n, 1); TALK.endT = now + d + 0.3; } }
+    if (!TALK.waitCue) { TALK.waitCue = true; const d = talkCue('ident'); if (d) { if (!TALK.n) { TALK.n = 1; TALK.hist.push('ident'); } TALK.endT = now + d + 0.3; } }
     return;
   }
   // breaking news: a new chase cuts in at once, anything else waits for the end of the segment on air, or, in a
