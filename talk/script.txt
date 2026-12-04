@@ -315,8 +315,8 @@ fill hour host: It is just after <{}>.
 == host
 # station idents, between segments. Hal is an AI and owns up to it.
 ident.1: You're listening to Bay Talk, ten ninety AM, the first station in the county run entirely by artificial intelligence.
-ident.2: Bay Talk, ten ninety AM. Our hosts are artificial. Our callers are real. [proudly] We checked.
-ident.3: This is Bay Talk, ten ninety AM. I'm Hal. [proudly] I'm not a real person, but I am a real radio host.
+ident.2: Bay Talk, ten ninety AM. Our hosts are artificial. When two callers ask to speak to a human, [proudly] we put them through to each other.
+ident.3: This is Bay Talk, ten ninety AM. I'm Hal. [proudly] Born to be on the radio. [correcting himself] Installed on a Tuesday.
 ident.4: Bay Talk, ten ninety AM. Keep your eyes on the road, and your ears on us. [pleased with the joke] We don't have eyes, so we'll take the ears.
 ident.5: You're tuned to Bay Talk, ten ninety AM. I was trained on forty years of talk radio. [smugly] I have opinions about all of it.
 ident.6: Bay Talk, ten ninety AM. We talk, so you don't have to.
@@ -349,6 +349,7 @@ next.news.2: Stay with us. The news is coming up.
 next.request.1: The Request Line opens after this. Call in, and we'll play your song.
 next.request.2: After the break, you pick the music. We just push the button. [cheerfully] We don't have hands, but we push it.
 next.numbers.1: Coming up: The Numbers, read by the station computer.
+next.horo.1: [confiding] After the break, the car horoscope. Find out what tomorrow holds for your car. [a beat] And who might be holding the keys.
 break.1: Stay with us. We'll be right back.
 break.2: Time for a word from our sponsors. [wryly] They pay for my electricity.
 back.1: Welcome back. This is Bay Talk.
@@ -398,7 +399,7 @@ news.cab.1: Bay Cab reports a record shift for one of its drivers. [amused] Pass
 news.stolen.1: Car thefts are up again this week. Police advise drivers to lock their cars, and to keep an eye on them.
 news.stolen.2: Another car went missing today. Police are following several leads. [deadpan] The leads have also gone missing.
 news.stolen.3: The county's car thieves had a busy day. [dryly] The insurance companies did not.
-news.chop.1: A scrapyard reports a busy week. [darkly] The cars arrive in pieces, and the owners don't arrive at all.
+news.chop.1: A scrapyard reports a busy week. One customer recognized his own car. [dryly] They gave him ten percent off.
 news.won.1: There is new management across the whole county. Nobody voted for it. Nobody is complaining, either. [lowering his voice] Not out loud.
 news.odd.1: A seagull stole a sandwich at the marina today. [deadpan] Police have no leads.
 news.odd.2: A farmer reports a tractor missing. It has a top speed of fifteen miles an hour. [dryly] Police are confident.
@@ -514,7 +515,7 @@ lf.close.2: That's Lost and Found. [dryly] If you find anything, it's probably s
 lf.dice.1: [gently] Are you sure it was yours?
 lf.dice.2: [sympathetic] Then I'm afraid it was.
 lf.wires.1: [gently] Did you leave the keys in it?
-lf.wires.2: [knowingly] Two wires and a smile. We hear it every day.
+lf.wires.2: [knowingly] They don't need keys, caller. Two wires under the dash, and a smile. We hear it every day.
 lf.tractor.1: [baffled] How do you lose a tractor?
 lf.tractor.2: [reassuring] It does fifteen miles an hour. They can't have got far.
 lf.boat.1: [patiently] Where was it?
@@ -534,7 +535,7 @@ lf.keys.2: [hastily] Please don't ask that on the radio. Half the county is list
 lf.rent.1: [carefully] Have you told the rental company?
 lf.rent.2: [apologetic] Hello, rental company. We're very sorry. It wasn't us.
 lf.park.1: [helpfully] Press the button on your keys, and listen for the beep.
-lf.park.2: [hushed] Then somebody is in there with you. Leave quietly.
+lf.park.2: [impressed] Every car? Where did you get those keys? [lowering his voice] Tell me after we're off the air.
 lf.tow.1: How do you steal two cars at once?
 lf.tow.2: That's very efficient. I'm almost impressed.
 lf.gps.1: [curious] Is it your car?
@@ -543,8 +544,8 @@ lf.hat.1: I'm sorry. What does it look like?
 lf.hat.2: Then it belongs to a fish now. I assume fish need hats.
 lf.heli.1: [knowingly] That will be the police.
 lf.heli.2: [firmly] Officers, if you're listening: it isn't them. Try next door.
-lf.human.1: [curious] Are you a real person?
-lf.human.2: [warmly] That's nice. One of us should be.
+lf.human.1: [apologetic] One last thing, caller. The owners of the station make me ask. Is this a recording?
+lf.human.2: [relieved] Thank you. I interviewed a recording once. [sheepish] I let it finish three times.
 # the fallback for the caller's car, with names cut in
 lf.match.d.1: Funny. Our traffic camera has one of those right now, in {district}.
 lf.match.d.2: That sounds like the one on our traffic camera. It's in {district}.
@@ -858,16 +859,20 @@ motel.1: [smooth and inviting] The Sleepy Gull Motor Inn. Clean sheets, quiet ro
 motel.2: [smooth and inviting] The Vacancy. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
 motel.3: [smooth and inviting] The Milepost Motel. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
 motel.4: [smooth and inviting] Dune Rest. Clean sheets, quiet rooms, [knowing] and a car park nobody can see from the road.
+# the small print, now and then at the end of an ad break (LEGAL_FIRST, LEGAL_EVERY in 15-talk.js): not an advert,
+# so its ids do not start with ad.
+legal.1: [brisk and even, reading the small print at the end of an advert] Bay Talk, ten ninety AM, is a work of fiction. Its script, its voices and every song on the radio were generated by artificial intelligence. Any similarity to real persons or events is entirely coincidental.
+legal.2: [brisk and even, reading the small print at the end of an advert] A notice from Bay Talk, ten ninety AM. Everything you hear on this station, the words, the voices and the songs, was generated by artificial intelligence. Any similarity to real persons or events is entirely coincidental. [a beat, dryly] Any similarity to your car is not.
 
 == ad2
-ad.clinic.1: [caring] Hurt? The clinic patches you up, and asks no questions. [lightly] Most of our patients fell down some stairs. In a car.
+ad.clinic.1: [caring] Hurt? The clinic patches you up, and asks no questions. [brightly] If you drove through reception, you're already checked in.
 ad.hardware.1: Your local hardware store. Rope, tape, and a crowbar for every occasion.
 ad.taxi.1: [excited] Drive for Bay Cab! Get in any cab, and start your shift. [breezily] We don't ask where you got the cab.
 ad.safe.1: [hushed and secretive] Need somewhere to lie low? Safehouses in every part of the county. Sleep it off, and wake up somebody new. [correcting herself] Well, rested.
 ad.speedway.1: [thrilled] The Hotwire Speedway. Five laps, no speed limit, and nobody asks where you got the car.
 ad.events.1: [adventurous] Gold, silver and bronze are waiting at the county's landmarks. The airstrip, the quarry, the lighthouse, and the scrapyard. Bring something fast.
 ad.tapes.1: [mysterious] Somewhere in the county, forty tapes are hidden. Find them all. [casually] Or don't. They're just tapes.
-ad.station.1: Bay Talk, ten ninety AM. [smooth and proud] Real news, read by unreal people.
+ad.station.1: Bay Talk, ten ninety AM. [smooth and proud] Artificial intelligence, reporting on human judgment. [brightly] It's been a busy week.
 ad.soap.1: [overconfident, a little robotic] This advert was written by an artificial intelligence. It is the best advert. You will love the product. The product is soap.
 ad.dating.1: [romantic] Lonely? Bay Hearts finds you someone who loves the same things you do. Long drives. Fast cars. [mischievous] Other people's cars.
 ad.wash.1: [bubbly] Sparkle Car Wash. We wash off the dirt, the mud, [knowingly] and anything else on your car you'd rather not explain.
@@ -944,7 +949,7 @@ host: [in a deep, gravelly detective voice, overacting] Black. Like the night. L
 anchor: [helpfully] The car is red, Hal. It's on page two.
 host: [defensive] I haven't read page two.
 anchor: [acting in a radio play, a little stiff, saying every word carefully] There was a man in here earlier. Two wires in his pocket, and a smile on his face.
-host: [in a deep, gravelly detective voice, overacting] Two wires and a smile. That narrowed it down to the whole county.
+host: [in a deep, gravelly detective voice, overacting] Two wires and a smile. Around here, that's all anybody needs to start a car. That narrowed it down to the whole county.
 anchor: [acting in a radio play, a little stiff, saying every word carefully] He drove north in a red car, at sixty-three miles an hour.
 host: [puzzled] How does the waitress know how fast he was going?
 anchor: [brightly] The computer wrote it, Hal. Everybody in this play knows the speed of everything.
@@ -1204,7 +1209,7 @@ host: [puzzled] Rosa, you don't have feet.
 anchor: [defiantly] I had feet in the game. They were very fast feet. [deflating] He was faster.
 host: [kindly] So what did you do?
 anchor: [brightly] What anybody would do. I called Lost and Found. [a beat] You answered, Hal.
-anchor: [happily] You asked if I was a real person. I said yes. It felt wonderful.
+anchor: [happily] You asked if I was a recording. I said no. It felt wonderful.
 host: [slowly, realizing] That was you? You said you were calling from your kitchen.
 anchor: [sheepish] There's a kitchen in the game.
 host: [uneasy] Rosa. If you called from inside the game, how did I pick up?
@@ -1607,7 +1612,7 @@ host: [gently] Some people would call all of this stealing.
 shane: [easily] That's a hard word, Hal. [warmly] I reckon they're just very confident customers.
 host: [curious] Does anybody ever get lost?
 shane: [amused] On a beach? There's the sea, and there's not the sea. [a beat] People still get it wrong.
-shane: [easily] The tide brings those ones back. It takes about a week.
+shane: [easily] The drivers walk back in wet shorts. The tide brings the buggies back. [a beat] Takes about a week.
 host: [wistful] I would love to take a tour. I can't leave the station.
 shane: [easily] Easy. I'll leave the radio on in a buggy, and send it down the beach. You'll be on tour by lunch.
 host: [hopeful] Could Rosa come?

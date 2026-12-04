@@ -15,6 +15,10 @@
 const CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9', 'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15',
   'caller16', 'caller17', 'caller18', 'caller19', 'caller20', 'caller21'];   // the last six came with the songs of 2026-12-02, and ask for those
 const TALK_VOICES = ['host', 'anchor', ...CALLERS, 'ad', 'ad2'];
+// The small print: the advert announcer says the station is made with AI, at the end of the third ad break a save
+// hears, then of every 24th (about every two and a half hours of listening), never during a chase.
+const LEGAL_FIRST = 3, LEGAL_EVERY = 24;
+const legalDue = n => n === LEGAL_FIRST || (n > LEGAL_FIRST && (n - LEGAL_FIRST) % LEGAL_EVERY === 0);
 // The callers whose voices have come in (the station starts once the host's has).
 const callersIn = () => { const c = CALLERS.filter(v => TALK.got.has(v)); return c.length ? c : CALLERS; };
 // Hal and Rosa's own song (Definitely Human): Hal answers a request for it with req.own.
@@ -54,7 +58,7 @@ const PIECE_WAIT = 40;
 // piece that breaking news cut into, and where it goes on.
 const TALK = { on: false, asked: false, dead: false, packs: {}, clips: new Map(), keep: 0, vars: {}, recent: [], seg: null, i: 0, cur: -1, endT: 0, lineEnd: 0, n: 0, show: '', bed: '', resume: false,
   kind: '', after: '', srcs: [], out: null, door: null, mb: null, mbG: null, wire: [], chase: null, flash: [], flashT: 0, brkT: -1e9, lastT: 0, seen: null, voice: null, u: null, song: null, tail: null, songN: 0, got: new Set(), city: '', cut: false,
-  list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set(), plan: [], hist: [] };
+  list: null, pieces: {}, next: null, held: null, lastShow: '', skip: new Set(), plan: [], hist: [], horo: null };
 // A pack of clips for a voice; `part`: the lines of one city, which come in a pack of their own (host.<city>.js).
 function TALKPACK(voice, clips, part) { TALK.packs[voice] = Object.assign(TALK.packs[voice] || {}, clips); TALK.vars = {}; if (!part) TALK.got.add(voice); }
 const talkSlug = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -479,11 +483,13 @@ const SEGMENTS = {
   },
   // The station computer's own time: The Numbers (the county's year, which is mostly yours), or the car horoscope.
   numbers() {
-    const H = b => TL('host', b), v = P.veh;
+    const H = b => TL('host', b), pre = TALK.horo;
+    TALK.horo = null;
     if (!compVoice()) return { show: 'Bay Talk', steps: [] };
-    if (v && SAY_COLOR[v.color] && Math.random() < 0.4) {
-      const c = carOf(v), d = rnd.pick(W.districts).name;
-      return { show: 'The car horoscope', steps: seq({ cue: 'softstar' }, H('horo.open'), CP('Horoscope for ' + SAY_COLOR[c.color] + ' ' + (SAY_MODEL[c.type] || v.t.name) + 's. ' + pickOf([
+    const c = pre && pre.n === TALK.n - 1 ? pre.car : horoCar();   // what the ad break before it promised, else a roll now
+    if (c) {
+      const d = rnd.pick(W.districts).name;
+      return { show: 'The car horoscope', steps: seq({ cue: 'softstar' }, H('horo.open'), CP('Horoscope for ' + SAY_COLOR[c.color] + ' ' + (SAY_MODEL[c.type] || VTYPES[c.type].name) + 's. ' + pickOf([
         'You will travel far today, though perhaps not with your owner.', 'A stranger will open your door. Do not let them. You cannot stop them.', 'Avoid ' + d + '. You know why.',
         'Your lucky colour is the colour you will be painted next.', 'Your lucky number is ' + (2 + Math.floor(Math.random() * 97)) + '. Your unlucky number is the police.',
         'Someone will love you for your engine. It will not last.', 'Today is a good day to be parked somewhere quiet. You will not be.', 'Romance is in the air. So is your back bumper.',
@@ -534,15 +540,22 @@ const SEGMENTS = {
     }
     while (TALK.plan.length && !segReady(TALK.plan[0])) TALK.plan.shift();   // the host names what really comes next: a piece not yet loaded waits for another round
     const next = TALK.after = planNext(), piece = next === 'feature' ? 'next.' + TALK.next.split('.')[0] : null;   // next.theatre: the piece after the break
-    const up = piece && tvar('host', piece) ? piece : { news: 'next.news', traffic: 'next.traffic', calls: 'next.calls', sports: 'next.sports', request: 'next.request', numbers: 'next.numbers' }[next];
+    if (next === 'numbers') TALK.horo = { car: horoCar(), n: TALK.n };   // The Numbers or the car horoscope: decided now, so the tease names the one that comes
+    const up = piece && tvar('host', piece) ? piece : next === 'numbers' && TALK.horo.car ? 'next.horo' : { news: 'next.news', traffic: 'next.traffic', calls: 'next.calls', sports: 'next.sports', request: 'next.request', numbers: 'next.numbers' }[next];
     const two = [];
     for (let i = 0; i < 12 && two.length < 2 && pool.length; i++) {
       const l = pool.splice(Math.floor(Math.random() * pool.length), 1)[0](), id = l && (Array.isArray(l) ? l[0].say + '/' + l[0].id : l.say + '/' + l.id);
       if (l && !TALK.recent.includes(id)) { two.push(l); talkRemember(id); }
     }
-    return { show: 'Adverts', steps: seq(up ? H(up) : H('break'), { cue: 'ads' }, two[0], { gap: 0.5 }, two[1], outCue()) };
+    const st = S.talk, n = st.breaks = (st.breaks || 0) + 1;   // the small print, owed until it can be read
+    if (legalDue(n)) st.owe = true;
+    const legal = st.owe && G.heat.level < 2 ? TL('ad', 'legal') : null;
+    if (legal) st.owe = false;
+    return { show: 'Adverts', steps: seq(up ? H(up) : H('break'), { cue: 'ads' }, two[0], { gap: 0.5 }, two[1], legal ? [{ gap: 0.7 }, legal] : null, outCue()) };
   },
 };
+// The car horoscope instead of The Numbers, two times in five, for the car you are in if the computer can say its colour.
+const horoCar = () => { const v = P.veh; return v && SAY_COLOR[v.color] && Math.random() < 0.4 ? carOf(v) : null; };
 function talkWeather() {
   const w = G.wx, sun = sunState();
   if (G.rain > 0.3) return w.on && w.t < 45 ? 'tw.wx.easing' : 'tw.wx.rain';

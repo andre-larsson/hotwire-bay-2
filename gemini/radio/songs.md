@@ -1466,7 +1466,7 @@ They're lookin' for a red car, and this one's lilac, so they won't
 
 [Chorus]
 
-### flat-tire-blues · Flat Tire Blues · Sleepy Joe Lugnut
+### flat-tire-blues · Flat Tire Blues · Bottlejack Barlow
 Note: kept 2026-11-30, the first take, made through gemini-gen.
 Approach: Delta blues, one man, a slide guitar and a stomping foot
 Mix: gentle

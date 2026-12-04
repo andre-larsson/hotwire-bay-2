@@ -438,6 +438,27 @@ export default async ({ evaluate, sleep }) => {
       o.calls = Object.keys(CALLS).length;
     } finally { Math.random = r0; Object.assign(v, { taken: keep.taken, called: keep.called, speed: keep.speed, t: keep.t, color: keep.color }); TALK.recent = keep.recent; }
     if (o.notTaken || !o.once || bad.length) throw new Error('owner calls: ' + JSON.stringify(o) + ' ' + bad.slice(0, 6).join('; ')); return o`));
+  // the advert announcer reads the small print at the end of the third ad break, then of every 24th
+  check('  small print', await ev(`const keep = { breaks: S.talk.breaks, owe: S.talk.owe, recent: TALK.recent.slice(), plan: TALK.plan.slice(), after: TALK.after, heat: G.heat.level }, o = { legal: [] };
+    try {
+      const legal = () => SEGMENTS.ads().steps.some(x => x.say === 'ad' && x.id.startsWith('legal.'));
+      S.talk.owe = false; G.heat.level = 0; for (const n of [1, 2, 3, 4, 26, 27, 28, 51]) { S.talk.breaks = n - 1; if (legal()) o.legal.push(n); }
+      S.talk.breaks = 26; S.talk.owe = false; G.heat.level = 2; o.chase = legal(); G.heat.level = 0; o.after = legal();   // one due in a chase waits for the next break
+    } finally { Object.assign(TALK, { recent: keep.recent, plan: keep.plan, after: keep.after }); S.talk.breaks = keep.breaks; S.talk.owe = keep.owe; G.heat.level = keep.heat; }
+    if (o.legal.join() !== '3,27,51' || o.chase || !o.after) throw new Error('small print: ' + JSON.stringify(o)); return o`));
+  // the ad break decides between The Numbers and the car horoscope, and the segment after it plays the one it teased,
+  // whichever way its own roll would go
+  check('  numbers tease', await ev(`const v = P.veh, keep = { plan: TALK.plan.slice(), after: TALK.after, recent: TALK.recent.slice(), n: TALK.n, horo: TALK.horo, color: v.color, breaks: S.talk.breaks, owe: S.talk.owe }, r0 = Math.random, o = {};
+    try {
+      v.color = Object.keys(SAY_COLOR)[0]; S.talk.owe = false; S.talk.breaks = 10;
+      for (const [r, tease, show] of [[0.1, 'next.horo.1', 'The car horoscope'], [0.9, 'next.numbers.1', 'The Numbers']]) {
+        Math.random = () => r; TALK.plan = ['numbers']; const a = SEGMENTS.ads(); TALK.plan.shift(); TALK.n++;
+        Math.random = () => 1 - r; const b = SEGMENTS.numbers(); Math.random = r0;
+        const t = a.steps.find(x => x.say === 'host' && x.id.startsWith('next.')); o[r] = [t && t.id, b.show];
+        if (o[r][0] !== tease || o[r][1] !== show) throw new Error('numbers tease: ' + JSON.stringify(o));
+      }
+    } finally { Math.random = r0; Object.assign(TALK, { plan: keep.plan, after: keep.after, recent: keep.recent, n: keep.n, horo: keep.horo }); v.color = keep.color; S.talk.breaks = keep.breaks; S.talk.owe = keep.owe; }
+    return o`));
   check('  request', await ev(`const r = SEGMENTS.request(), t = TRACKS.find(x => x.st === 'hiphop' && x.by === 'Test'), o = { song: !!r.steps.find(x => x.song), intro: r.steps.some(x => (x.say && x.id.startsWith('song.in@')) || (x.speak && x.speak.startsWith('Now playing'))) };
     TALK.seg = { show: 'Request Line', steps: [{ song: t }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0;
     if (!o.song || !o.intro) throw new Error('request: ' + JSON.stringify(o)); return o`));

@@ -9,10 +9,16 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.40.1';
+const VERSION = '0.41.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.41.0', date: '2026-12-04', items: [
+    'Once in a long while, at the end of an ad break, the announcer reads the small print: the station\'s script, its voices and its songs are made by AI.',
+    'Hal explains "two wires and a smile" when it comes up: no keys, two wires under the dash, and a smile.',
+    'Some of Bay Talk is rewritten: two station idents, the clinic and station adverts, a scrapyard story, the car-park call, a line of Shane\'s from Dune Buggy Tours, and the check Hal makes at the end of a call. The singer of Flat Tire Blues is called Bottlejack Barlow now.',
+    'Before The Numbers or the car horoscope, Hal names the one that is really coming.'
+  ] },
   { v: '0.40.1', date: '2026-12-04', items: [
     'The owner of a car you take may phone Bay Talk\'s Lost and Found about it, once, while you are still driving it. The call never came through before.',
     'Hal asks a caller whether they are a real person at the end of the call, not in the middle of it, and never a caller who is out of the house.',

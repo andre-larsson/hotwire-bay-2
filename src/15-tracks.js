@@ -18,7 +18,7 @@ const TRACKS = [
   { st: "rock", id: "ring-it-once-again", title: "Ring It Once Again", by: "Saltmere", d: 177.8 },
   { st: "classical", id: "catch-the-gnat", title: "Catch the Gnat", by: "The Overture Players", d: 177.7 },
   { st: "neon", id: "eight-car-garage", title: "Eight Car Garage", by: "Chaz Deluxe", d: 171.5 },
-  { st: "country", id: "flat-tire-blues", title: "Flat Tire Blues", by: "Sleepy Joe Lugnut", d: 179.7 },
+  { st: "country", id: "flat-tire-blues", title: "Flat Tire Blues", by: "Bottlejack Barlow", d: 179.7 },
   { st: "hiphop", id: "ring-for-the-deep", title: "Ring for the Deep", by: "Two Old Bells", d: 173 },
   { st: "fusion", id: "take-the-coast-road", title: "Take the Coast Road", by: "The Shoreline Set", d: 156.6 },
   { st: "rock", id: "the-gardener", title: "The Gardener", by: "Stiltwalker", d: 177.6 },
