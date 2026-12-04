@@ -318,10 +318,12 @@ function roundOk(round, hist) {
   }
   return true;
 }
-// The next round: The Numbers only with the station computer to read them.
+// The next round: The Numbers only with the station computer to read them. While the next long-form piece is still
+// loading (just after you tune in, on a slow line), it comes fifth or later, or its ad break would leave it out of
+// the round.
 function planRound(hist) {
-  const kinds = TALK_ROUND.filter(k => k !== 'numbers' || compVoice());
-  for (let i = 0; i < 2000; i++) { const r = shuffled(kinds); if (roundOk(r, hist)) return r; }   // about one shuffle in fifty passes
+  const kinds = TALK_ROUND.filter(k => k !== 'numbers' || compVoice()), early = segReady('feature') ? 0 : 4;
+  for (let i = 0; i < 2000; i++) { const r = shuffled(kinds); if (roundOk(r, hist) && r.indexOf('feature') >= early) return r; }   // about one shuffle in fifty passes
   return kinds;
 }
 const planNext = () => { if (!TALK.plan.length) TALK.plan = planRound(TALK.hist); return TALK.plan[0]; };
