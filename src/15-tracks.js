@@ -33,7 +33,7 @@ const TRACKS = [
   { st: "neon", id: "midnight-bay-cab", title: "Midnight Bay Cab", by: "Harbour Lights", d: 175.6 },
   { st: "reggae", id: "this-one-goes-out", title: "This One Goes Out", by: "Coral Lane", d: 167.3 },
   { st: "country", id: "chop-shop-boogie", title: "Chop Shop Boogie", by: "Sister Sprocket and the Lug Nuts", d: 164.3 },
-  { st: "hiphop", id: "recalculating", title: "Recalculating", by: "Nav and the Satellites", d: 177.2 },
+  { st: "hiphop", id: "recalculating", title: "Recalculating", by: "Nav and the Satellites", d: 177.3 },
   { st: "fusion", id: "double-parked", title: "Double Parked", by: "The Slap Committee", d: 178.1 },
   { st: "rock", id: "remember-the-eye", title: "Remember the Eye", by: "The Yearlings", d: 174.5 },
   { st: "neon", id: "tail-lights", title: "Tail Lights", by: "Night Shift", d: 175.9 },
