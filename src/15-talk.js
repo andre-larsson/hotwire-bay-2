@@ -26,12 +26,12 @@ const TALK_GAIN = 0.25, FRAME_GAIN = MB_GAIN, BED = 0.55, TALK_KEEP = 150;
 // REQ_NAMED: the share of requests for a song by its name, its artist or (from Brinelight) what it is about.
 const REQ_NAMED = 0.65;
 // A request plays its first REQ_PLAY seconds, then Hal fades it down and says what it was over the end of it, as on
-// a real request show (the user found the Request Line long with whole songs: they run about three minutes). One
-// request in REQ_WHOLE plays to its end, and so does anything that would end within REQ_SPARE s of the cut. The
-// fade, in seconds after the cut (`reqFade`): down to REQ_UNDER in 2.5, Hal comes in at REQ_OVER, and from 4.5 it
-// goes to nothing at REQ_TAIL.
-const REQ_PLAY = 80, REQ_SPARE = 25, REQ_WHOLE = 5, REQ_OVER = 2, REQ_UNDER = 0.22, REQ_TAIL = 7.5;
-const reqCut = t => t.d > REQ_PLAY + REQ_SPARE && Math.random() * REQ_WHOLE >= 1 ? REQ_PLAY : null;
+// a real request show (the user found the Request Line long with whole songs: they run about three minutes). Every
+// request is cut, which the user asked for (one in five used to play whole): only a piece that would end before the
+// fade does plays to its end, and none is that short. The fade, in seconds after the cut (`reqFade`): down to
+// REQ_UNDER in 2.5, Hal comes in at REQ_OVER, and from 4.5 it goes to nothing at REQ_TAIL.
+const REQ_PLAY = 80, REQ_OVER = 2, REQ_UNDER = 0.22, REQ_TAIL = 7.5;
+const reqCut = t => (t.d > REQ_PLAY + REQ_TAIL ? REQ_PLAY : null);
 const reqFade = u => u <= 0 ? 1 : u < 2.5 ? 1 - (1 - REQ_UNDER) * u / 2.5 : u < 4.5 ? REQ_UNDER : Math.max(0, REQ_UNDER * (REQ_TAIL - u) / (REQ_TAIL - 4.5));
 // An artist's name as the key of its request line (slug in tools/talk.py).
 const slugOf = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

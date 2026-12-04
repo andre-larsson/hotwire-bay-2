@@ -400,10 +400,10 @@ export default async ({ evaluate, sleep }) => {
   await ev(`const t = TRACKS.find(x => x.st === 'hiphop' && x.by === 'Test'); TALK.seg = { show: 'Request Line', steps: [{ song: t, cut: 0.3 }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0; return 1`);
   for (let i = 0; i < 40; i++) { await sleep(150); if (await evaluate('!!TALK.tail')) break; }
   await sleep(150);
-  check('    fades', await ev(`let whole = 0; for (let i = 0; i < 400; i++) if (reqCut({ d: 175 }) == null) whole++;
-    const o = { tail: !!TALK.tail, song: !!TALK.song, cur: TALK.cur, level: +RADIO.lvl.toFixed(2), short: reqCut({ d: REQ_PLAY + REQ_SPARE - 1 }), cut: reqCut({ d: 175 }) || REQ_PLAY, whole, ends: [reqFade(-1), reqFade(REQ_TAIL)] };
+  check('    fades', await ev(`let whole = 0; for (const t of SCORES.concat(TRACKS)) if (t.by !== 'Test' && reqCut(t) == null) whole++;   // every request is cut short (the test tones are 3 s)
+    const o = { tail: !!TALK.tail, song: !!TALK.song, cur: TALK.cur, level: +RADIO.lvl.toFixed(2), short: reqCut({ d: REQ_PLAY + REQ_TAIL - 1 }), cut: reqCut({ d: 175 }), whole, ends: [reqFade(-1), reqFade(REQ_TAIL)] };
     TALK.tail = null;
-    if (!o.tail || o.song || o.cur !== 1 || !(o.level < 0.7) || o.short != null || o.cut !== REQ_PLAY || !(whole > 40 && whole < 130) || o.ends[0] !== 1 || o.ends[1] !== 0) throw new Error('request fades: ' + JSON.stringify(o)); return o`));
+    if (!o.tail || o.song || o.cur !== 1 || !(o.level < 0.7) || o.short != null || o.cut !== REQ_PLAY || whole || o.ends[0] !== 1 || o.ends[1] !== 0) throw new Error('request fades: ' + JSON.stringify(o)); return o`));
   check('  stops', await ev(`if (!P.veh) throw new Error('out of the car: ' + JSON.stringify({ dead: P.dead && P.deadKind, hp: Math.round(P.hp), heat: G.heat.level, quest: G.quest && G.quest.type, swim: P.swim }));
     TALK.seg = { show: 'Test', steps: [{ speak: 'A long line, cut short.' }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0; stepAudio();
     const e = RADIO.el, v = P.veh, c0 = __cancels; G.paused = true; stepAudio(); const paused = { talk: TALK.on, speaking: !!TALK.u, cancels: __cancels - c0 }; G.paused = false;

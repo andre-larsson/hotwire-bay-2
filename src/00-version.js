@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.39.0';
+const VERSION = '0.39.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.39.1', date: '2026-12-04', items: [
+    'Every song on Bay Talk\'s Request Line is played short now: after about eighty seconds Hal fades it down and talks over the end. One request in five used to play to the end.'
+  ] },
   { v: '0.39.0', date: '2026-12-04', items: [
     'Drive a supposedly driverless cab for the Innovation Campus. On press day you can step out in front of the cameras or let the founder sell the demo.',
     'Buy the Free Enterprise Zone outright for $12,000. Your savings follow you from job to job. The Switchback League lends you a car or lets you bring your own. Swap with the champion at halfway and win on combined time.',
