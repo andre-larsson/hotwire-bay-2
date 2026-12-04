@@ -79,7 +79,7 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   rock and metal on Redline 105.9 (the last three with a few songs from
   [Brinelight](https://andre-larsson.github.io/brinelight/)), and Bay Talk 1090 AM, the county's first station run
   entirely by artificial intelligence: the news, traffic and weather, sports, a call-in
-  about stolen cars, a request line that plays the other stations' songs, and adverts,
+  about stolen cars, a request line that plays the other stations' songs, a guided meditation for drivers, and adverts,
   with jingles and stings. The hosts and callers are voices made with
   [Fish Audio](https://fish.audio/) Drama 3 (Built with Fish Audio), and the station computer reads the
   details in your browser's own voice. It talks about what you do: a police chase breaks

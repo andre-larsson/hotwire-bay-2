@@ -350,6 +350,7 @@ export default async ({ evaluate, sleep }) => {
   // the show's order, shuffled each round: every segment once (the adverts twice), a long-form piece straight after an
   // ad break, nothing again too soon (across rounds too), traffic and sports never side by side, nor the Request Line
   // then Lost and Found; the ad break names what really comes next, and leaves out a piece that has not loaded
+  for (let i = 0; i < 20; i++) { if (await evaluate("TALK.got.has('kai')")) break; await sleep(250); }   // Kai's lines, for his tease and Mindful Miles
   check('  round', await ev(`const all = ['ident'], gap = { ads: 4, feature: 6 }, apart = ['traffic>sports', 'sports>traffic', 'request>calls'], want = TALK_ROUND.filter(k => k !== 'numbers' || compVoice()).sort().join();
     const o = { rounds: 2000, contents: 0, feature: 0, soon: 0, apart: 0, orders: 0, teaser: [], gone: null }, seen = new Set();
     for (let r = 0; r < o.rounds; r++) { const p = planRound(all.slice(-8)); if (p.slice().sort().join() !== want) o.contents++; seen.add(p.join()); all.push(...p); }
@@ -360,7 +361,7 @@ export default async ({ evaluate, sleep }) => {
     }
     o.orders = seen.size;
     const keep = { plan: TALK.plan, after: TALK.after, next: TALK.next }, first = a => { const s = a.steps.find(x => x.say); return s && s.id; };
-    for (const k of ['news', 'traffic', 'calls', 'sports', 'request']) { TALK.plan = [k, 'chat']; const id = first(SEGMENTS.ads()); if (!id.startsWith('next.' + k + '.') || TALK.after !== k) o.teaser.push(k + ': ' + id); }
+    for (const k of ['news', 'traffic', 'calls', 'sports', 'request', 'mindful']) { TALK.plan = [k, 'chat']; const id = first(SEGMENTS.ads()); if (!id.startsWith('next.' + k + '.') || TALK.after !== k) o.teaser.push(k + ': ' + id); }
     if (TALK.next && TALK.pieces[TALK.next]) { TALK.plan = ['feature', 'chat']; const id = first(SEGMENTS.ads()); if (!id.startsWith('next.' + TALK.next.split('.')[0] + '.')) o.teaser.push('feature: ' + id); }
     TALK.plan = ['feature', 'news']; TALK.next = 'nothing.loaded'; const id = first(SEGMENTS.ads()); o.gone = id.startsWith('next.news.') && TALK.plan[0] === 'news';
     Object.assign(TALK, keep);
@@ -446,6 +447,44 @@ export default async ({ evaluate, sleep }) => {
       S.talk.breaks = 26; S.talk.owe = false; G.heat.level = 2; o.chase = legal(); G.heat.level = 0; o.after = legal();   // one due in a chase waits for the next break
     } finally { Object.assign(TALK, { recent: keep.recent, plan: keep.plan, after: keep.after }); S.talk.breaks = keep.breaks; S.talk.owe = keep.owe; G.heat.level = keep.heat; }
     if (o.legal.join() !== '3,27,51' || o.chase || !o.after) throw new Error('small print: ' + JSON.stringify(o)); return o`));
+  // Mindful Miles: Kai's pack has every line it asks for, its parts are made when they come on air, and a line that
+  // only holds in some cases (a car, a boat, a car taken from somebody, a bumper hanging off) is said only then
+  check('  mindful', await ev(`const v = P.veh, keep = { t: v.t, speed: v.speed, taken: v.taken, hp: v.hp, eng: v.eng, alarmed: v.alarmed, mmAlarm: v.mmAlarm, heat: G.heat.level, heli: G.heli, rain: G.rain, recent: TALK.recent.slice(), voices: __voices.slice() };
+    const o = { missing: mindfulMissing(), runs: 0 }, bad = [], has = (l, p) => l.some(i => i.startsWith(p));
+    const made = l => seq(l).flatMap(x => x.later ? made(x.later()) : [x]), run = () => { const seg = SEGMENTS.mindful(), st = made(seg.steps); o.runs++; return { show: seg.show, ids: st.filter(x => x.say).map(x => x.id), read: st.filter(x => x.speak).map(x => x.speak) }; };
+    const set = (type, kph, k) => { v.t = VTYPES[type]; v.speed = kph / 0.36; v.hp = v.maxHp * (1 - (k || 0)); };
+    const comp = on => { __voices.length = 0; if (on) __voices.push(...keep.voices); TALK.voice = null; };
+    const never = (l, re, what) => { const x = l.find(i => re.test(i)); if (x) bad.push(what + ': ' + x); };
+    const whole = (r, what) => { for (const p of ['mm.open.', 'mm.breath.', 'mm.close.']) if (!has(r.ids, p)) bad.push(what + ': no ' + p + ' in ' + r.ids.join(' ')); };
+    try {
+      G.heli = null; G.rain = 0; v.alarmed = false;
+      comp(true); set('sedan', 150, 0.2); v.taken = true; v.eng = 1; G.heat.level = 3;   // a car taken from somebody, in a chase
+      for (let i = 0; i < 20; i++) { const r = run(), at = r.ids.findIndex(x => /^mm\\.(vfast)\\./.test(x)); whole(r, 'chase');
+        if (r.show !== 'Mindful Miles' || at < 0 || !/^mm\\.chase\\./.test(r.ids[at + 1] || '') || !has(r.ids, 'mm.breath.fast.') || !has(r.ids, 'mm.close.chase.') || !has(r.ids, 'mm.cp.in.') || !has(r.ids, 'mm.affirm.in.')) bad.push('chase: ' + r.ids.join(' '));
+        if (!/Speed: 150 kilometres an hour/.test(r.read[0]) || !/Registered owner: not you/.test(r.read[0])) bad.push('reading: ' + r.read[0]);
+        if (has(r.ids, 'mm.in.taken.') && has(r.ids, 'mm.taken.')) bad.push('taken twice: ' + r.ids.join(' ')); }
+      comp(false); set('speedboat', 20); v.taken = false; G.heat.level = 0;   // a boat, no computer
+      for (let i = 0; i < 20; i++) { const r = run(); whole(r, 'boat'); never(r.ids, /^mm\\.(open\\.(car|land)|breath\\.out\\.land|affirm\\.land|close\\.land|in\\.(car|taken|off|bike)|still\\.car|slow\\.land|vfast\\.car|chase\\.land|heli\\.land|rain\\.car|taken|hurt|alarm|cp\\.in|affirm\\.(in|after))\\./, 'boat');
+        if (!has(r.ids, 'mm.in.boat.') || !has(r.ids, 'mm.notice.') || !r.ids.some(x => /^mm\\.affirm\\.\\d+$/.test(x)) || r.read.length) bad.push('boat: ' + r.ids.join(' ')); }
+      comp(true); set('bike', 60); G.rain = 1;   // a motorbike in the rain
+      for (let i = 0; i < 20; i++) { const r = run(); whole(r, 'bike'); never(r.ids, /^mm\\.(open\\.car|in\\.(car|taken|off|boat)|still\\.car|vfast\\.(car|boat)|rain\\.car|taken|hurt|alarm)\\./, 'bike'); if (!has(r.ids, 'mm.in.bike.') || !has(r.ids, 'mm.fast.')) bad.push('bike: ' + r.ids.join(' ')); }
+      G.rain = 0; set('sedan', 0, 0.55); v.eng = 0;   // a car standing with the key turned, a headlight out
+      const seen = new Set(); for (let i = 0; i < 30; i++) { const r = run(); whole(r, 'still'); r.ids.forEach(x => seen.add(x.replace(/\\.\\d+$/, ''))); never(r.ids, /^mm\\.hurt\\.bumper\\./, 'no bumper hanging'); if (!r.ids.some(x => /^mm\\.still\\./.test(x))) bad.push('still: ' + r.ids.join(' ')); }
+      if (!seen.has('mm.in.off') || !seen.has('mm.hurt')) bad.push('still, seen: ' + [...seen].join(' '));
+      set('sedan', 30, 0.7); v.eng = 1; v.alarmed = true; v.mmAlarm = false; let alarms = 0, bumper = 0;   // a bumper hanging, its alarm gone off
+      for (let i = 0; i < 30; i++) { const r = run(); alarms += r.ids.filter(x => x.startsWith('mm.alarm.')).length; if (has(r.ids, 'mm.hurt.bumper.')) bumper++; }
+      o.alarms = alarms; o.bumper = bumper; if (alarms !== 1 || !bumper) bad.push('alarm ' + alarms + ', bumper ' + bumper);
+      v.alarmed = false; set('sedan', 20); const seg = SEGMENTS.mindful(), parts = seg.steps.filter(x => x.later);   // the reading is made after the arriving, at the speed of then
+      parts[0].later(); const lead = seq(parts[1].later()); set('sedan', 130); const n = made(lead); o.read = (n.find(x => x.speak) || {}).speak;
+      if (!/^Speed: 130 /.test(o.read || '') || !n.some(x => x.say && x.id.startsWith('mm.vfast'))) bad.push('read late: ' + o.read + ' ' + n.filter(x => x.say).map(x => x.id).join(' '));
+    } finally { comp(true); Object.assign(v, { t: keep.t, speed: keep.speed, taken: keep.taken, hp: keep.hp, eng: keep.eng, alarmed: keep.alarmed, mmAlarm: keep.mmAlarm }); Object.assign(G, { heli: keep.heli, rain: keep.rain }); G.heat.level = keep.heat; TALK.recent = keep.recent; }
+    if (o.missing.length || bad.length) throw new Error('mindful: ' + JSON.stringify(o) + ' ' + bad.slice(0, 6).join('; ')); return o`));
+  // and it plays: each part is made when it comes on air, and the computer reads the speed of that moment
+  await ev(`cutTalk(); TALK.song = null; TALK.flash = []; TALK.held = null; window.__mm = SEGMENTS.mindful(); TALK.seg = __mm; TALK.i = 0; TALK.cur = -1; TALK.endT = 0; window.__said0 = __said.length; return 1`);
+  for (let i = 0; i < 100; i++) { if (await evaluate('TALK.seg !== __mm || TALK.i >= __mm.steps.length')) break; await evaluate('TALK.endT = 0, TALK.lineEnd = 0, stepTalk(STATION.talk), 1'); await sleep(100); }
+  check('    plays', await ev(`const s = __mm.steps, o = { steps: s.length, later: s.filter(x => x.later).length, lines: s.filter(x => x.say).length, done: TALK.i >= s.length, read: __said.slice(__said0) };
+    cutTalk(); TALK.seg = null; TALK.i = 0; TALK.endT = 0;
+    if (o.later || o.lines < 6 || !o.done || !o.read.some(t => /^Speed: /.test(t))) throw new Error('mindful plays: ' + JSON.stringify(o)); return o`));
   // the ad break decides between The Numbers and the car horoscope, and the segment after it plays the one it teased,
   // whichever way its own roll would go
   check('  numbers tease', await ev(`const v = P.veh, keep = { plan: TALK.plan.slice(), after: TALK.after, recent: TALK.recent.slice(), n: TALK.n, horo: TALK.horo, color: v.color, breaks: S.talk.breaks, owe: S.talk.owe }, r0 = Math.random, o = {};

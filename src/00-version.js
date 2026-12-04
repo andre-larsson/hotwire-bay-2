@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.41.0';
+const VERSION = '0.42.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.42.0', date: '2026-12-04', items: [
+    'Bay Talk has a new host. Kai Miles, an AI trained on podcasts, presents Mindful Miles, a guided meditation for drivers made from how you are driving right now. He notices your speed, the sirens, the rain, your dents and whose car it is, and you breathe together. Hal keeps his own segments.'
+  ] },
   { v: '0.41.0', date: '2026-12-04', items: [
     'Once in a long while, at the end of an ad break, the announcer reads the small print: the station\'s script, its voices and its songs are made by AI.',
     'Hal explains "two wires and a smile" when it comes up: no keys, two wires under the dash, and a smile.',

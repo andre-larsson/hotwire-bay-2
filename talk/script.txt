@@ -746,6 +746,90 @@ chat.laugh.r2: [flatly and proudly, saying each word on its own, like reading it
 chat.show.r1: [curious] What's the first one about?
 chat.show.r2: [already knowing] And the second?
 
+== kai
+# Mindful Miles (SEGMENTS.mindful in 15-talk.js): Kai Miles's guided meditation for drivers, made from how you are
+# driving right now. Open, arriving (what you are in), noticing (the station computer reads speed and place, or Kai
+# alone), how fast, one or two things that are true now (a chase first), a breath, an affirmation, the close. A
+# line that only holds in some cases has an id of its own: .car (a car, not a motorbike or a boat), .taken (a car
+# taken from somebody), .land (not a boat: roads and brakes; nor in a chase for mm.slow.land), .boat, .bumper (a bumper hangs off, past
+# HANG_K; mm.hurt itself needs a headlight out). Kai reads his own tease before the ad break.
+next.mindful.1: [warmly] After the break, it's Mindful Miles, with me, Kai Miles. [gently] Stay where you are. Or keep going. Either is valid.
+next.mindful.2: [earnestly] Coming up, Mindful Miles. [softly] Use the break to find somewhere quiet. [thoughtfully] Or somewhere loud. I'm not here to tell you how to feel.
+mm.open.1: [warm and earnest] Hey, welcome to Mindful Miles. This is a space for you, and for your car, to just arrive. [gently] Whatever you're driving, and whoever it belongs to, you're welcome here.
+mm.open.2: [warm and earnest] This is Mindful Miles. [gently] Hal says this part of the show is a bit much. [sincerely] And I hear that. I'm holding space for Hal, too.
+mm.open.3: [warmly] Hi, I'm Kai Miles, and this is Mindful Miles. [gently] Wherever you are right now, let's just be there, together.
+mm.open.car.1: [warmly] Hi, everyone. It's Mindful Miles, the part of the show where we slow down. [thoughtfully] Not the car. Please keep the car going. I mean on the inside.
+mm.open.land.1: [sincerely] Welcome to Mindful Miles. I'm Kai Miles. [earnestly] Before we begin, I want to invite you to let go of where you're going. [quickly] Not literally. Please keep looking at the road.
+# arriving
+mm.in.car.1: [softly] Rest your hands on the wheel. [warmly] So many hands have held this wheel. [earnestly] Some of them very recently. Some of them very quickly.
+mm.in.car.2: [gently] Let's start by arriving. Feel the seat under you, and the wheel in your hands. [warmly] Notice the car holding you. [sincerely] It's been through a lot today. So have you.
+mm.in.taken.1: [gently] Let's start by arriving. Feel the seat under you. [thoughtfully] Notice how it's set up for somebody else's legs. [warmly] That's okay. You're here now.
+mm.in.taken.2: [gently] Notice the little things in your car. The mirror. The cup holder. [thoughtfully] The photo on the dashboard of a family you've never met. [sincerely] Send them some love.
+mm.in.boat.1: [softly amazed] Some of you are out on the water right now. Notice the waves. Notice the spray. [thoughtfully] Notice whose name is painted on the side.
+mm.in.boat.2: [warmly] If you're in a boat, I want to honour that. You left the roads behind. [earnestly] And the police cars. Mostly.
+mm.in.bike.1: [warmly] If you're on two wheels, I see you. No roof. No doors. [earnestly] Just you, and the wind, and whatever's behind you.
+mm.in.bike.2: [gently] Riders, lean into this moment. [quickly] Not too far. Just into the moment.
+# a car standing, the key turned and the engine not started (the radio plays)
+mm.in.off.1: [softly] Your car is off, but your radio is on. [moved] So you chose to be here with us. Thank you.
+mm.in.off.2: [gently] Everything is quiet. Listen to that. [warmly] When you're ready, and only when you're ready, you can start the car.
+# noticing: the computer reads speed, heading and place, and in a chase the police near you
+mm.cp.in.1: [gently] Let's begin by noticing where we are. Computer, could you share that with us? [softly] Gently.
+mm.cp.in.2: [warmly] Let's check in with our speed, without judgement. Computer?
+mm.cp.in.3: [earnestly] Computer, I'd love it if you could tell everyone where they are right now. [a beat] In your own words.
+# noticing, with no computer
+mm.notice.1: [gently] Let's begin by noticing our speed. [warmly] Don't look at the dial. Just feel it.
+mm.notice.2: [softly] Now, without judgement, notice how fast you're going. [thoughtfully] Just notice. [sincerely] I'm noticing it with you.
+# how fast: standing, under 40 km/h (people dive out of the way from about 41), under 120, 120 and up
+mm.still.1: [softly] Not moving at all. [warmly] Wow. In this county, that's so brave.
+mm.still.car.1: [gently] Stillness. I love that for you. [thoughtfully] Your car probably doesn't know what's happening. Let it wonder.
+mm.slow.1: [approvingly] A gentle pace. Nice and easy. [warmly] You're giving the road room to breathe.
+mm.slow.land.1: [warmly] Unhurried. Notice the people on the pavement. [sincerely] Notice that none of them are diving out of the way. That's growth.
+mm.fast.1: [a little breathless] Okay. That's quick. [gently] Let's just sit with that. [earnestly] No judgement. Speed is a feeling, and feelings are valid.
+mm.fast.2: [carefully] That's a lot of kilometres an hour. [warmly] I'm not going to tell you to slow down. I just want to invite you to notice that you could.
+mm.vfast.1: [breathless] Wow. Okay. [earnestly] I want to name what I'm feeling, and what I'm feeling is the wind. Through the radio.
+mm.vfast.car.1: [a little alarmed, gently] That's very fast. Notice your hands on the wheel. Notice the trees going by. [quickly] Notice the next bend. Notice it now.
+mm.vfast.boat.1: [breathless] Wow. You're really flying over the water. [earnestly] Notice the bounce. Notice the spray. [quickly] Notice the rocks.
+# what is true now: one or two of these, a chase first
+mm.chase.1: [gently] Some of you can hear sirens right now. That's okay. Acknowledge them. [warmly] You don't have to stop for them. [firmly] That's a boundary.
+mm.chase.2: [sincerely] To whoever the police are chasing right now: I see you. You are more than this moment. [quickly] And you're doing great.
+mm.chase.land.1: [softly] If there are blue lights in your mirror, I want you to know: they're just lights. They don't define you. [carefully] They are getting closer, though.
+mm.blocks.1: [thoughtfully] There are roadblocks out there. A roadblock is just the county asking you to find another path. [warmly] So find one. [a beat] Maybe through a field.
+mm.blocks.2: [gently] If you meet a roadblock, don't fight it. [earnestly] Go around it. That's not running away. That's mindfulness.
+mm.heli.1: [gently] Notice the sound of the helicopter. The steady beat of it. [softly] Let it be your drum. [earnestly] Let it guide your breath.
+mm.heli.land.1: [softly amazed] There's a helicopter up there with a searchlight. [warmly] Someone is watching over you. [thoughtfully] Literally. [quickly] The trees help.
+mm.alarm.1: [softly] Earlier, your car's alarm went off. That was your car asking for help. [warmly] It's okay. It stopped. [thoughtfully] Most things do.
+mm.rain.1: [warmly] Rain. The sky is letting go. [earnestly] Maybe you can let go too. [quickly] Not of the steering.
+mm.rain.car.1: [gently] It's raining. Notice the sound on the roof. Notice how the road shines. [carefully] Notice how much longer it takes to stop.
+mm.night.1: [softly] It's dark out, and the county is mostly asleep. [warmly] This is a beautiful time to be out. <whisper>Nobody can see you.</whisper> [sincerely] That's not why it's beautiful. But it helps.
+mm.night.2: [gently] Look at the lights out there. The lamps, the windows, the headlights. [warmly] Every one of them is someone's story. [thoughtfully] Some of them are blue.
+mm.gold.1: [warmly] The sun is low, and everything is gold. [sincerely] Take a moment to be grateful. For the light. For your ride. [thoughtfully] For the road ahead, and everything parked along it.
+mm.taken.1: [gently] If the car you're in belonged to someone else this morning, I want to invite you to thank them. [sincerely] Silently. [carefully] Please don't call them.
+mm.taken.2: [thoughtfully] This car has a history. Maybe a family. A favourite parking space. [warmly] You're part of its story now. [earnestly] Be a good chapter.
+mm.hurt.1: [gently] Your car is carrying some hurt. The dents. The scratches. The light that doesn't work anymore. [warmly] That's okay. You're carrying some too.
+mm.hurt.bumper.1: [softly] Notice the rattle. Notice the noise the bumper makes. [sincerely] Your car is telling you something. [thoughtfully] I think it's telling you about the lamp post.
+# the breath: in, three seconds of quiet, out; in a chase, the quick one
+mm.breath.in.1: [softly] Now let's breathe together. In through the nose.
+mm.breath.in.2: [gently] Let's take one slow breath. In.
+mm.breath.out.land.1: [softly] And out, through the mouth. [warmly] Let the road take it.
+mm.breath.out.1: [gently] And let it go. All of it. [warmly] The day. The noise. The sirens.
+mm.breath.fast.1: [quickly] Let's breathe. Quickly. In, and out. [urgently] Good. Eyes ahead.
+mm.breath.fast.2: [quickly, still gentle] Short breaths, this time. In. Out. [urgently] Great. Now, the next corner.
+# the affirmation: the computer reads one, and Kai thanks it (or Kai says one, with no computer)
+mm.affirm.in.1: [warmly] Let's close with an affirmation. Computer, would you lead us?
+mm.affirm.in.2: [sincerely] Now, our affirmation for today. [gently] Computer?
+mm.affirm.after.1: [moved] Thank you, computer. That was really beautiful.
+mm.affirm.after.2: [softly] Thank you. [thoughtfully] I don't know if the computer feels things. But I think it wants to.
+mm.affirm.after.3: [carefully] Okay. [warmly] I'm going to sit with that one for a while.
+mm.affirm.1: [gently] Repeat after me, out loud. [warmly] I am exactly where I need to be. [thoughtfully] Even if I'm not supposed to be here.
+mm.affirm.2: [sincerely] Say it with me. [warmly] I am more than what I'm driving. [thoughtfully] And soon, I'll be driving something else.
+mm.affirm.land.1: [softly] Repeat after me. [warmly] I let go of what I can't control. [carefully] The police. The weather. The brakes.
+mm.close.land.1: [warmly] That was Mindful Miles. Be gentle with yourselves out there. [thoughtfully] And with your brakes.
+mm.close.1: [softly] Thank you for breathing with me. [sincerely] Wherever the road takes you, and whatever you take on it, I'm holding space for you.
+mm.close.2: [warm and earnest] That's our time. Remember, it isn't about the destination. [thoughtfully] It's about not getting caught on the way.
+mm.close.3: [warmly] I'm Kai Miles, and these have been your Mindful Miles. [gently] Every one of them counts. [thoughtfully] Even the ones in reverse.
+mm.close.chase.1: [quickly, warmly] That's all from Mindful Miles. Stay present. Stay safe. [urgently] Stay ahead of them.
+mm.close.chase.2: [warmly, a little fast] We'll leave it there. You've got somewhere to be. [earnestly] Breathe. Steer. Believe.
+
 # the caller whose car you are driving, the witness to your chase, and the Request Line: every caller voice
 == caller1, caller2, caller3, caller4, caller5, caller6, caller7, caller8, caller9, caller10, caller11, caller12, caller13, caller14, caller15, caller16, caller17, caller18, caller19, caller20, caller21
 c.mine.open.1: [a little nervous] Hi, Hal. [small nervous laugh] Long time listener. [sighs] Somebody took my car, about an hour ago.

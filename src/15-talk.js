@@ -1,8 +1,9 @@
 'use strict';
 // ---- Bay Talk 1090 AM -------------------------------------------------------------
 // The talk station, run by AI and open about it: the news, breaking news, traffic and weather, sports, the Lost and
-// Found call-in, the Request Line (a song from the music stations), The Numbers, adverts, Hal and Rosa talking, and
-// a long-form piece each time round (`feature`: Bay Talk Theatre, Bay Talk Meets, Hal and Rosa at length).
+// Found call-in, the Request Line (a song from the music stations), The Numbers, adverts, Hal and Rosa talking, Kai
+// Miles's Mindful Miles, and a long-form piece each time round (`feature`: Bay Talk Theatre, Bay Talk Meets, Hal and
+// Rosa at length). Kai Miles, a third AI host, trained on podcasts, has the new segments; Hal keeps his own.
 // Seven voices: tools/talk.py renders talk/script.txt with Kokoro into radio/talk/<voice>.js, which call TALKPACK
 // when the station first comes on (7 MB in all). The hosts say whole sentences; everything that changes (names,
 // cars, places, numbers) is read by the station computer in the browser's own voice (`compVoice`). With no English
@@ -15,6 +16,8 @@
 const CALLERS = ['caller1', 'caller2', 'caller3', 'caller4', 'caller5', 'caller6', 'caller7', 'caller8', 'caller9', 'caller10', 'caller11', 'caller12', 'caller13', 'caller14', 'caller15',
   'caller16', 'caller17', 'caller18', 'caller19', 'caller20', 'caller21'];   // the last six came with the songs of 2026-12-02, and ask for those
 const TALK_VOICES = ['host', 'anchor', ...CALLERS, 'ad', 'ad2'];
+// Kai Miles's lines load with these, but are not vital: without them the show goes on, with no Mindful Miles.
+const KAI_VOICES = ['kai'];
 // The small print: the advert announcer says the station is made with AI, at the end of the third ad break a save
 // hears, then of every 24th (about every two and a half hours of listening), never during a chase.
 const LEGAL_FIRST = 3, LEGAL_EVERY = 24;
@@ -46,7 +49,7 @@ const slugOf = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 // so a serial has the show between its parts), across the end of a round too; and the pairs in ROUND_APART never
 // follow each other: traffic and sports both end on Rosa's "Back to you, Hal", and the Request Line closes on "The
 // lines open again later", so Lost and Found does not come straight after it. Too many tries: TALK_ROUND as it is.
-const TALK_ROUND = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'feature', 'sports', 'numbers', 'ident'];
+const TALK_ROUND = ['news', 'ads', 'traffic', 'chat', 'calls', 'request', 'ads', 'feature', 'sports', 'mindful', 'numbers', 'ident'];
 const ROUND_GAP = { ads: 4, feature: 6 }, ROUND_APART = ['traffic>sports', 'sports>traffic', 'request>calls'];
 // PIECE_WAIT: seconds breaking news waits for a piece to end before it cuts in between two lines (the piece goes on after).
 const PIECE_WAIT = 40;
@@ -66,7 +69,7 @@ const talkSlug = k => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$
 // speak English (no station computer), the fallback with names cut in (<voice>.cut.js).
 function talkLoad() {
   const add = (src, vital) => { const s = document.createElement('script'); s.src = src; if (vital) s.onerror = () => { TALK.dead = true; }; document.head.appendChild(s); };
-  if (!TALK.asked) { TALK.asked = true; for (const v of TALK_VOICES) add('radio/talk/' + v + '.js', true); add('radio/talk/pieces.js'); }
+  if (!TALK.asked) { TALK.asked = true; for (const v of TALK_VOICES) add('radio/talk/' + v + '.js', true); for (const v of KAI_VOICES) add('radio/talk/' + v + '.js'); add('radio/talk/pieces.js'); }
   if (!TALK.cut && !compVoice()) { TALK.cut = true; for (const v of ['host', 'anchor', ...CALLERS]) add('radio/talk/' + v + '.cut.js'); }
   const city = W && W.towns[0].name;   // the city's own lines, again for a new county
   if (city && TALK.city !== city) { TALK.city = city; add('radio/talk/host.' + talkSlug(city) + '.js'); }
@@ -307,9 +310,9 @@ function inTiers(items) {
 // The stings between segments. The user found a full jingle at every turn a lot, and asked for muted ones between
 // similar segments. SEG_KIN: the desk (a full sting in, a bed under it) and the talk (the hosts and the callers).
 // A segment that hands over to one of its own kind closes on `softout` (`outCue`), and the short host bits among
-// the talk open on a soft sting of their own (the Request Line on `soft`, The Numbers on `softnum`, the horoscope on
-// `softstar`): all are the call on a glockenspiel, vibes, a chime or a celesta, short, with no brass and no drums. The ident, a long-form piece, the desk and the adverts keep their full stings.
-const SEG_KIN = { news: 'desk', traffic: 'desk', sports: 'desk', chat: 'talk', calls: 'talk', request: 'talk', numbers: 'talk', feature: 'talk', ident: 'talk' };
+// the talk open on a soft sting of their own (the Request Line and Mindful Miles on `soft`, The Numbers on `softnum`,
+// the horoscope on `softstar`): all are the call on a glockenspiel, vibes, a chime or a celesta, short, with no brass and no drums. The ident, a long-form piece, the desk and the adverts keep their full stings.
+const SEG_KIN = { news: 'desk', traffic: 'desk', sports: 'desk', chat: 'talk', calls: 'talk', request: 'talk', numbers: 'talk', mindful: 'talk', feature: 'talk', ident: 'talk' };
 const outCue = () => ({ cue: SEG_KIN[TALK.kind] && SEG_KIN[TALK.kind] === SEG_KIN[TALK.after] ? 'softout' : 'out', after: 0.35 });
 // Whether `round` may follow `hist`, the segments just played (oldest first).
 function roundOk(round, hist) {
@@ -331,8 +334,8 @@ function planRound(hist) {
   return kinds;
 }
 const planNext = () => { if (!TALK.plan.length) TALK.plan = planRound(TALK.hist); return TALK.plan[0]; };
-// Whether a segment has something to say: The Numbers needs the computer, a long-form piece its pack.
-const segReady = k => (k === 'numbers' ? !!compVoice() : k === 'feature' ? !!(TALK.next && TALK.pieces[TALK.next]) : true);
+// Whether a segment has something to say: The Numbers needs the computer, a long-form piece its pack, Mindful Miles Kai's.
+const segReady = k => (k === 'numbers' ? !!compVoice() : k === 'feature' ? !!(TALK.next && TALK.pieces[TALK.next]) : k === 'mindful' ? TALK.got.has('kai') : true);
 function nextSegment() {
   talkLoad();   // the fallback, if the browser has lost its voice since
   for (let tries = 0; tries < 4; tries++) {   // one with nothing to say gives way to the next
@@ -514,6 +517,13 @@ const SEGMENTS = {
     const shown = shuffled(facts).slice(0, 4);
     return { show: 'The Numbers', steps: seq({ cue: 'softnum' }, H('num.open'), CP(shown.join(' ') + ' ' + pickOf(['Seagulls: many.', 'Hosts who are human: zero.', 'Number of numbers: ' + (shown.length + 1) + '.'])), H('num.close'), { gap: 0.5 }) };
   },
+  // Mindful Miles: Kai Miles's guided meditation for drivers, from how you drive right now. Its parts are made as they
+  // come on air (`later`, in stepTalk), so the computer reads your speed of that moment, not of the open.
+  mindful() {
+    if (!TALK.got.has('kai')) return { show: 'Mindful Miles', steps: [] };
+    const said = new Set(), m = mmVeh();   // said: what one part has said that another should not say again (the car taken)
+    return { show: 'Mindful Miles', steps: seq({ cue: 'soft' }, TLof('kai', ['mm.open', m.car && 'mm.open.car', !m.boat && 'mm.open.land']), { later: () => mmArrive(said) }, { later: mmNotice }, { later: () => mmTrue(said) }, { later: mmEnd }, outCue()) };
+  },
   // A long-form piece, if the next one has loaded (else an ident, and it plays next time round).
   feature() {
     const id = TALK.next, p = id && TALK.pieces[id];
@@ -542,6 +552,7 @@ const SEGMENTS = {
     const next = TALK.after = planNext(), piece = next === 'feature' ? 'next.' + TALK.next.split('.')[0] : null;   // next.theatre: the piece after the break
     if (next === 'numbers') TALK.horo = { car: horoCar(), n: TALK.n };   // The Numbers or the car horoscope: decided now, so the tease names the one that comes
     const up = piece && tvar('host', piece) ? piece : next === 'numbers' && TALK.horo.car ? 'next.horo' : { news: 'next.news', traffic: 'next.traffic', calls: 'next.calls', sports: 'next.sports', request: 'next.request', numbers: 'next.numbers' }[next];
+    const kai = next === 'mindful' ? TL('kai', 'next.mindful') : null;   // Kai reads his own tease, so Hal never has to name him
     const two = [];
     for (let i = 0; i < 12 && two.length < 2 && pool.length; i++) {
       const l = pool.splice(Math.floor(Math.random() * pool.length), 1)[0](), id = l && (Array.isArray(l) ? l[0].say + '/' + l[0].id : l.say + '/' + l.id);
@@ -551,9 +562,93 @@ const SEGMENTS = {
     if (legalDue(n)) st.owe = true;
     const legal = st.owe && G.heat.level < 2 ? TL('ad', 'legal') : null;
     if (legal) st.owe = false;
-    return { show: 'Adverts', steps: seq(up ? H(up) : H('break'), { cue: 'ads' }, two[0], { gap: 0.5 }, two[1], legal ? [{ gap: 0.7 }, legal] : null, outCue()) };
+    return { show: 'Adverts', steps: seq(kai || (up ? H(up) : H('break')), { cue: 'ads' }, two[0], { gap: 0.5 }, two[1], legal ? [{ gap: 0.7 }, legal] : null, outCue()) };
   },
 };
+// ---- Mindful Miles --------------------------------------------------------------------
+// What you are in, for Kai's lines that only hold in some cases: a car (not a motorbike or a boat), a boat, a
+// motorbike; the speed in km/h, the wear (as drawDamage has it: a headlight out past 0.5, a bumper hanging past HANG_K).
+function mmVeh() {
+  const v = P.veh, t = v && v.t;
+  return { v, boat: !!(t && t.boat), bike: !!(t && t.bike), car: !!(t && !t.boat && !t.bike && !t.pedal), k: v ? kmh(v) : 0,
+    wear: v && !t.boat && !t.bike ? clamp(1 - v.hp / v.maxHp, 0, 1) : 0, chase: G.heat.level >= 2 };
+}
+// A variant of any of `bases` (false ones left out), the ones said lately last, marked as said.
+function TLof(voice, bases) {
+  const p = TALK.packs[voice], said = i => voice + '/' + i;
+  if (!p) return null;
+  const ids = bases.filter(Boolean).flatMap(b => Object.keys(p).filter(k => k.startsWith(b + '.') && /^\d+$/.test(k.slice(b.length + 1))));
+  if (!ids.length) return null;
+  const fresh = ids.filter(i => !TALK.recent.includes(said(i)));
+  const id = fresh.length ? rnd.pick(fresh) : ids.reduce((a, b) => (TALK.recent.indexOf(said(a)) < TALK.recent.indexOf(said(b)) ? a : b));
+  const l = tline(voice, id);
+  if (l) talkRemember(said(id));
+  return l;
+}
+// Arriving: what you are in.
+function mmArrive(said) {
+  const m = mmVeh(), v = m.v, K = (...b) => TLof('kai', b);
+  if (!v) return [];
+  const off = m.car && v.eng === 0 && m.k < 5;   // the key turned, not started: the radio plays
+  const l = m.boat ? K('mm.in.boat') : m.bike ? K('mm.in.bike') : off && Math.random() < 0.6 ? K('mm.in.off') : m.car ? K('mm.in.car', v.taken && 'mm.in.taken') : null;
+  if (l && l.id.startsWith('mm.in.taken.')) said.add('taken');
+  return [l];
+}
+// Noticing: Kai's lead-in, then (made after it, so the reading is the speed of now) the computer's reading of the
+// speed, the heading and the place, and how fast. With no computer, Kai alone.
+function mmNotice() {
+  return [TLof('kai', [compVoice() ? 'mm.cp.in' : 'mm.notice']), { later: mmRead }];
+}
+function mmRead() {
+  const m = mmVeh(), v = m.v, K = (...b) => TLof('kai', b), out = [];
+  if (compVoice()) {
+    const cops = m.chase ? copsNear() : 0;
+    out.push(CP((m.k < 5 ? 'Speed: zero.' : 'Speed: ' + m.k + ' kilometres an hour. Heading: ' + heading(v) + '.') + ' You are ' + inSay(talkPlace(P.x, P.y)) + '.'
+      + (m.car && v.taken ? ' Vehicle: ' + carSay(carOf(v)) + '. Registered owner: not you.' : '') + (cops ? ' Police near you: ' + cops + '.' : '')));
+  }
+  out.push(m.k < 5 ? K('mm.still', m.car && 'mm.still.car') : m.k < 40 ? K('mm.slow', !m.boat && !m.chase && 'mm.slow.land')
+    : m.k < 120 ? K('mm.fast') : K('mm.vfast', m.car && 'mm.vfast.car', m.boat && 'mm.vfast.boat'));
+  return out;
+}
+// One or two things that are true now (a chase first, then the police, then the rest, each tier shuffled), and a breath.
+function mmTrue(said) {
+  const m = mmVeh(), v = m.v, K = (...b) => TLof('kai', b), sun = sunState(), cops = [], rest = [];
+  if (G.heat.level >= 3 && !m.boat) cops.push(['mm.blocks']);
+  if (G.heli) cops.push(['mm.heli', !m.boat && 'mm.heli.land']);
+  if (m.car && v.alarmed && !v.mmAlarm) rest.push(['mm.alarm']);   // its alarm went off: once per car
+  if (G.rain > 0.3) rest.push(['mm.rain', m.car && 'mm.rain.car']);
+  if (sun.night > 0.6) rest.push(['mm.night']); else if (sun.gold > 0.5) rest.push(['mm.gold']);
+  if (m.car && v.taken && !said.has('taken')) rest.push(['mm.taken']);
+  if (m.car && m.wear > 0.5) rest.push(['mm.hurt', m.wear > HANG_K && 'mm.hurt.bumper']);
+  const pick = (m.chase ? [['mm.chase', !m.boat && 'mm.chase.land']] : []).concat(shuffled(cops), shuffled(rest)).slice(0, 2), out = [];
+  for (const b of pick) { if (b[0] === 'mm.alarm') v.mmAlarm = true; out.push(K(...b)); }
+  if (m.chase) out.push(K('mm.breath.fast'));
+  else out.push(K('mm.breath.in'), { gap: 3 }, K('mm.breath.out', !m.boat && 'mm.breath.out.land'));
+  return out;
+}
+// The computer's affirmations (with no computer, Kai says one of his own).
+// `land`: not in a boat; `car`: in a car.
+const MM_AFFIRM = [{ t: 'I am exactly where I need to be. The police disagree.' }, { t: 'I deserve nice things. I know where they are parked.' },
+  { t: 'I let go of what I cannot control. For example, the brakes.', land: 1 }, { t: 'Every road is the right road. Except the one with the roadblock.', land: 1 },
+  { t: 'I forgive the lamp post. The lamp post does not forgive me.', land: 1 }, { t: 'Repeat after me. I am not my car. My car is not my car either.', car: 1 },
+  { t: 'Today I am kind to my car. Tomorrow I will have a different car.', car: 1 }];
+// The affirmation, and the close.
+function mmEnd() {
+  const m = mmVeh(), v = m.v, K = (...b) => TLof('kai', b), out = [];
+  if (compVoice()) {
+    const own = m.car ? 'I am the driver of my own life. I am also the driver of ' + carSay(carOf(v)) + '.' : null;
+    const say = m.chase && Math.random() < 0.5 ? 'I am calm. My heat level is ' + G.heat.level + '.' : own && Math.random() < 0.2 ? own : pickOf(MM_AFFIRM.filter(a => (!a.land || !m.boat) && (!a.car || m.car))).t;
+    out.push(K('mm.affirm.in'), CP(say), Math.random() < 0.7 ? K('mm.affirm.after') : null);
+  } else out.push(K('mm.affirm', !m.boat && 'mm.affirm.land'));
+  out.push(m.chase ? K('mm.close.chase') : K('mm.close', !m.boat && 'mm.close.land'));
+  return out;
+}
+// Every line Mindful Miles might ask for that Kai's pack lacks: for the tests.
+const MM_LINES = ['next.mindful', 'mm.open', 'mm.open.car', 'mm.open.land', 'mm.in.car', 'mm.in.taken', 'mm.in.boat', 'mm.in.bike', 'mm.in.off', 'mm.cp.in', 'mm.notice', 'mm.still', 'mm.still.car',
+  'mm.slow', 'mm.slow.land', 'mm.fast', 'mm.vfast', 'mm.vfast.car', 'mm.vfast.boat', 'mm.chase', 'mm.chase.land', 'mm.blocks', 'mm.heli', 'mm.heli.land', 'mm.alarm',
+  'mm.rain', 'mm.rain.car', 'mm.night', 'mm.gold', 'mm.taken', 'mm.hurt', 'mm.hurt.bumper', 'mm.breath.in', 'mm.breath.out', 'mm.breath.out.land', 'mm.breath.fast', 'mm.affirm.in',
+  'mm.affirm.after', 'mm.affirm', 'mm.affirm.land', 'mm.close', 'mm.close.land', 'mm.close.chase'];
+const mindfulMissing = () => MM_LINES.filter(b => !(TALK.packs.kai || {})[b + '.1']);
 // The car horoscope instead of The Numbers, two times in five, for the car you are in if the computer can say its colour.
 const horoCar = () => { const v = P.veh; return v && SAY_COLOR[v.color] && Math.random() < 0.4 ? carOf(v) : null; };
 function talkWeather() {
@@ -740,6 +835,12 @@ function stepTalk(st) {
     TALK.show = TALK.seg.show; TALK.resume = false;
     for (const s of TALK.seg.steps.slice(TALK.i, TALK.i + 8)) if (s.say) for (const p of s.parts) clipOf(...p);   // decode ahead (a piece, a few lines at a time)
     if ('mediaSession' in navigator && window.MediaMetadata) try { navigator.mediaSession.metadata = new MediaMetadata({ title: TALK.show, artist: st.name }); } catch (err) { /* no lock-screen title, then */ }
+  }
+  if (TALK.seg.steps[TALK.i].later) {   // a part made as it comes on air (Mindful Miles reads the speed of now)
+    const st = TALK.seg.steps, made = seq(st[TALK.i].later());
+    st.splice(TALK.i, 1, ...made);
+    for (const n of made) if (n.say) for (const p of n.parts) clipOf(...p);
+    if (TALK.i >= st.length) { TALK.endT = now; return; }
   }
   const s = TALK.seg.steps[TALK.i];
   if (s.say) {
