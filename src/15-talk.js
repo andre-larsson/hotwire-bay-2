@@ -440,7 +440,8 @@ const SEGMENTS = {
   },
   calls() {
     const H = b => TL('host', b), v = P.veh, calls = [], who = shuffled(callersIn());
-    if (v && !v.owned && !v.t.pedal && !isCop(v) && SAY_COLOR[v.color] && Math.random() < 0.7) calls.push(callMine(v, who.pop()));
+    // the owner of the car you are in, once per car: a car taken from somebody (v.taken, in enterVehicle), not a boat or a bike ("my car")
+    if (v && v.taken && !v.called && !v.t.pedal && !v.t.boat && !v.t.bike && !isCop(v) && SAY_COLOR[v.color] && Math.random() < 0.7) { v.called = true; calls.push(callMine(v, who.pop())); }
     const ch = wireFresh('chase', 'calls').pop();
     if (ch && ch.car && Math.random() < 0.7) { ch.calls = true; calls.push(callChase(ch, who.pop())); }
     const left = Object.keys(CALLS).filter(k => !TALK.recent.includes('call/' + k));
@@ -551,8 +552,8 @@ function talkWeather() {
   if (sun.gold > 0.5) return sun.h < 12 ? 'tw.wx.dawn' : 'tw.wx.dusk';
   return 'tw.wx.dry';
 }
-// The calls of Lost and Found: [callers, line, host, line, ...], alternating. Each but the newsreader's has two callers
-// (the one it was written for, and a second), and the game picks one.
+// The calls of Lost and Found: [callers, line, host, line, ...], alternating. Each has two callers (the one it was
+// written for, and a second), and the game picks one.
 const CALLS = {
   wires: [['caller1', 'caller11'], 'c.wires.1', 'lf.wires.1', 'c.wires.2', 'lf.wires.2'], back: [['caller1', 'caller5'], 'c.back.1', 'lf.back.1', 'c.back.2', 'lf.back.2'],
   dice: [['caller2', 'caller12'], 'c.dice.1', 'lf.dice.1', 'c.dice.2', 'lf.dice.2'], boat: [['caller2', 'caller6'], 'c.boat.1', 'lf.boat.1', 'c.boat.2', 'lf.boat.2'],
@@ -561,24 +562,30 @@ const CALLS = {
   keys: [['caller1', 'caller10'], 'c.keys.1', 'lf.keys.1', 'c.keys.2', 'lf.keys.2'], park: [['caller1', 'caller7'], 'c.park.1', 'lf.park.1', 'c.park.2', 'lf.park.2'],
   hat: [['caller1', 'caller9'], 'c.hat.1', 'lf.hat.1', 'c.hat.2', 'lf.hat.2'], rent: [['caller2', 'caller8'], 'c.rent.1', 'lf.rent.1', 'c.rent.2', 'lf.rent.2'],
   tow: [['caller2', 'caller15'], 'c.tow.1', 'lf.tow.1', 'c.tow.2', 'lf.tow.2'], heli: [['caller2', 'caller11'], 'c.heli.1', 'lf.heli.1', 'c.heli.2', 'lf.heli.2'],
-  anchor: [['caller3'], 'c.anchor.1', 'lf.anchor.1', 'c.anchor.2', 'lf.anchor.2'], gps: [['caller3', 'caller13'], 'c.gps.1', 'lf.gps.1', 'c.gps.2', 'lf.gps.2'],
+  gps: [['caller3', 'caller13'], 'c.gps.1', 'lf.gps.1', 'c.gps.2', 'lf.gps.2'],
 };
-// Now and then Hal asks a caller if they are real.
+// Now and then, at the end of a call, Hal asks the caller if they are real ("I'm calling from my kitchen!"): not a
+// caller who has said they are out (in a car park, on the beach, in the car).
 const human = c => (Math.random() < 0.2 && !TALK.recent.includes('host/lf.human.1') ? [TL('host', 'lf.human.1'), TL(c, 'c.human.1'), TL('host', 'lf.human.2')] : null);
+const OUT_CALLS = ['park', 'keys', 'gps'];
 // Its caller: one whose pack has come, and not one already on this show (`free`, the callers not yet used).
 const callScripted = (k, free) => {
   const c = CALLS[k], got = c[0].filter(v => TALK.got.has(v)), ok = got.filter(v => free.includes(v)), v = rnd.pick(ok.length ? ok : got.length ? got : c[0]);
   if (free.includes(v)) free.splice(free.indexOf(v), 1);
-  const l = c.slice(1).map((id, i) => tline(i % 2 ? 'host' : v, id)); l.splice(1, 0, human(v)); return seq(l);
+  const l = c.slice(1).map((id, i) => tline(i % 2 ? 'host' : v, id)); if (!OUT_CALLS.includes(k)) l.push(human(v)); return seq(l);
 };
 // The owner of the car you are in calls in, and the station computer finds it on the register (or, with no
 // computer, the host has it on a traffic camera). If its alarm went off when you took it, that is how they know.
+// The caller's answer to the register fits the speed: "Where is it going?" only for a car on the move (40 km/h and
+// up), "It doesn't even go that fast!" over 80. Nobody fills up an electric car, and only an owner who has not said
+// where they were ("I came out of the shop") is asked.
 function callMine(v, c) {
-  const end = rnd.pick(['piece', 'fill', 'glasses']), H = b => TL('host', b), k = kmh(v), pl = talkPlace(P.x, P.y);
+  const end = rnd.pick(v.t.ev ? ['piece', 'glasses'] : ['piece', 'fill', 'glasses']), H = b => TL('host', b), k = kmh(v), pl = talkPlace(P.x, P.y);
+  const open = TL(c, v.alarmed ? 'c.mine.alarm' : 'c.mine.open');
   const found = compVoice()
-    ? (() => { const m = k > 80 ? 'fast' : rnd.pick(['where', 'radio']); return [H('lf.reg'), CP('Registered to the caller: ' + carSay(carOf(v)) + '. Where it is now: ' + placeSay(pl) + '. Speed now: ' + (k < 5 ? 'zero. It is parked.' : k + ' kilometres an hour.')), TL(c, 'c.mine.moving.' + m), H('lf.reg.after.' + m)]; })()
-    : [H('lf.ask.car'), TL(c, 'c.car', fCar(carOf(v))), Math.random() < 0.5 ? [H('lf.ask.where'), TL(c, 'c.mine.where')] : null, tPlace('host', 'lf.match', pl)];
-  return seq(TL(c, v.alarmed ? 'c.mine.alarm' : 'c.mine.open'), human(c), found, TL(c, 'c.mine.end.' + end), H('lf.reply.' + end), H('lf.match.end'));
+    ? (() => { const m = k > 80 ? 'fast' : k >= 40 ? rnd.pick(['where', 'radio']) : 'radio'; return [H('lf.reg'), CP('Registered to the caller: ' + carSay(carOf(v)) + '. Where it is now: ' + placeSay(pl) + '. Speed now: ' + (k < 5 ? 'zero. It is parked.' : k + ' kilometres an hour.')), TL(c, 'c.mine.moving.' + m), H('lf.reg.after.' + m)]; })()
+    : [H('lf.ask.car'), TL(c, 'c.car', fCar(carOf(v))), open && open.id !== 'c.mine.open.2' && Math.random() < 0.5 ? [H('lf.ask.where'), TL(c, 'c.mine.where')] : null, tPlace('host', 'lf.match', pl)];
+  return seq(open, found, TL(c, 'c.mine.end.' + end), H('lf.reply.' + end), H(v.t.ev ? 'lf.match.end.2' : 'lf.match.end'));
 }
 // Somebody saw your last chase.
 function callChase(ch, c) {
@@ -597,7 +604,7 @@ const CHATS = [
   [['anchor', 'chat.holiday.r1'], ['host', 'chat.holiday.1'], ['anchor', 'chat.holiday.r2'], ['host', 'chat.holiday.2']],
   [['host', 'chat.feel.1'], ['anchor', 'chat.feel.r1'], ['host', 'chat.feel.2'], ['anchor', 'chat.feel.r2']],
   [['anchor', 'chat.steal.r1'], ['host', 'chat.steal.1'], ['anchor', 'chat.steal.r2'], ['host', 'chat.steal.2']],
-  [['anchor', 'chat.laugh.r1'], ['host', 'chat.laugh.1'], ['anchor', 'chat.laugh.r2'], ['host', 'chat.laugh.2'], ['comp', 'Laughter detected. Filing it under: weather.']],
+  [['anchor', 'chat.laugh.r1'], ['host', 'chat.laugh.1'], ['anchor', 'chat.laugh.r2'], ['host', 'chat.laugh.2'], ['comp', 'Laughter detected. Human likeness: four percent. That is a station record.']],
   [['host', 'chat.show.1'], ['anchor', 'chat.show.r1'], ['host', 'chat.show.2'], ['anchor', 'chat.show.r2'], ['comp', 'More numbers.']],
 ];
 // Breaking news: the chase, when it starts with you listening (or when you tune in during it), then what changes.

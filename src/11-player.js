@@ -129,8 +129,11 @@ function enterVehicle(v, how) {
       if (v.ai && !v.ai.deployed && !v.t.boat) { const s = sidePos(v, 1); makePed('cop', s.x, s.y, { home: v, state: 'chase' }); }
     } else if (!v.vip && !v.t.boat) {
       const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, {});
-      // only a driver of the traffic comes back for their car: a racer's, a chaser's or a job's car is nobody's to fetch
-      if (!v.t.pedal && v.ai && v.ai.kind === 'traffic' && !jobCar(v) && ownersAllowed(v.x, v.y) && rnd.chance(JACK_CHASE)) { ownerOf(d, v, rnd.pick(['Hey! Give it back!', 'That\'s my car!', 'Oi! Get out!'])); d.downT = rnd.range(0.9, 1.4); }   // up off the road, then after it
+      // only a driver of the traffic comes back for their car: a racer's, a chaser's or a job's car is nobody's to fetch.
+      // The car is somebody's (v.taken), so its owner may call Bay Talk about it.
+      const theirs = !v.t.pedal && v.ai && v.ai.kind === 'traffic' && !jobCar(v);
+      if (theirs) v.taken = true;
+      if (theirs && ownersAllowed(v.x, v.y) && rnd.chance(JACK_CHASE)) { ownerOf(d, v, rnd.pick(['Hey! Give it back!', 'That\'s my car!', 'Oi! Get out!'])); d.downT = rnd.range(0.9, 1.4); }   // up off the road, then after it
       else if (rnd.chance(0.2)) { d.state = 'brawl'; d.fleeT = 8; } else { d.state = 'flee'; d.fleeT = 8; d.fx = v.x; d.fy = v.y; }
       crime(0.5, 0.3);
     } else if (!v.vip) crime(0.4, 0.2);
@@ -138,7 +141,7 @@ function enterVehicle(v, how) {
   } else if (!v.owned) {
     S.stats.stolen++;
     if (isCop(v)) crime(1, 1);
-    else { crime(0.3, 0.06); if (hasAlarm(v) && !calmAt(v.x, v.y, W.districtAt(v.x, v.y))) carAlarm(v); }
+    else { crime(0.3, 0.06); if (hasAlarm(v) && !calmAt(v.x, v.y, W.districtAt(v.x, v.y))) carAlarm(v); if (!jobCar(v)) v.taken = true; }
   }
   if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }
   if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }

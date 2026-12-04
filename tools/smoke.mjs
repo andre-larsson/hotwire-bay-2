@@ -218,9 +218,10 @@ export default async ({ evaluate, sleep }) => {
     o.unlocked = !free.some(Boolean);   // no spot, yours, a job's
     IN.hit = { KeyE: true }; run(1); o.first = G.pick ? +G.pick.k.toFixed(2) : 'none'; run(Math.ceil(PICK_HOLD * 60) + 60); o.slipped = G.pick ? +G.pick.k.toFixed(2) : 'none';
     let n = 0; while (!P.veh && n < 40) { IN.hit = { KeyE: true }; run(8); n++; } o.presses = n; o.inside = P.veh === v; o.crank = v.eng;
-    run(150); o.ran = v.eng; h.exitVehicle(); o.owned = v.owned; o.again = locked(v);
+    run(150); o.ran = v.eng; h.exitVehicle(); o.owned = v.owned; o.again = locked(v); o.taken = !!v.taken;   // somebody's car: its owner may call Bay Talk
+    const b = h.makeVehicle('sedan', s.x, s.y + 400, 0, { parked: true, owned: true }); h.enterVehicle(b); o.mine = !b.taken; h.exitVehicle(); b.gone = true;   // your own car is not
     clearStreets(); G.spawnT = 0;
-    if (!o.locked || !o.unlocked || o.eng !== 0 || !(o.first > 0) || !(o.slipped < o.first) || !o.inside || o.presses < o.need || o.presses > o.need + 3 || o.crank !== 2 || o.ran !== 1 || o.again) throw new Error('lock pick: ' + JSON.stringify(o)); return o`));
+    if (!o.locked || !o.unlocked || o.eng !== 0 || !(o.first > 0) || !(o.slipped < o.first) || !o.inside || o.presses < o.need || o.presses > o.need + 3 || o.crank !== 2 || o.ran !== 1 || o.again || !o.taken || !o.mine) throw new Error('lock pick: ' + JSON.stringify(o)); return o`));
   // a driver you throw out of their car gets up and comes after it: pulls you out if you sit still, or drives off
   // in it; the owner of a parked car may come running while you pick its lock
   check('owners', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {}; G.heat.v = 0; G.heat.level = 0;
@@ -414,6 +415,29 @@ export default async ({ evaluate, sleep }) => {
   await sleep(500);
   check('    speaks', await ev(`const o = { said: __said.slice(-1)[0], done: !TALK.u, cur: TALK.cur };
     if (o.said !== 'Testing, one, two.' || !o.done) throw new Error('speaks: ' + JSON.stringify(o)); return o`));
+  // the owner of the car you are in calls Lost and Found, once, with an answer that fits the speed; Hal asks a caller
+  // if they are real at the end of a call, and never one who is out of the house
+  check('  owner calls', await ev(`const v = P.veh, keep = { taken: v.taken, called: v.called, speed: v.speed, t: v.t, color: v.color, recent: TALK.recent.slice() }, r0 = Math.random;
+    const ids = seg => (seg.steps || seg).filter(x => x.say).map(x => x.id), has = (l, p) => l.some(i => i.startsWith(p)), o = { bands: {} }, bad = [];
+    try {
+      Math.random = () => 0.1; v.color = Object.keys(SAY_COLOR)[0]; v.t = VTYPES.sedan;
+      v.taken = false; v.called = false; o.notTaken = has(ids(SEGMENTS.calls()), 'c.mine.');
+      v.taken = true; v.speed = 0; const first = ids(SEGMENTS.calls()); o.once = !has(ids(SEGMENTS.calls()), 'c.mine.');
+      if (!has(first, 'c.mine.')) bad.push('no owner call: ' + first.join(' '));
+      for (const [kph, want] of [[0, ['radio']], [20, ['radio']], [60, ['where', 'radio']], [100, ['fast']]]) {
+        const seen = new Set(); v.speed = kph / 0.36;
+        for (let i = 0; i < 8; i++) { Math.random = r0; const l = ids(callMine(v, 'caller1')), m = l.find(x => x.startsWith('c.mine.moving.'));
+          for (const p of ['c.mine.', 'lf.reg.', 'c.mine.moving.', 'lf.reg.after.', 'c.mine.end.', 'lf.reply.', 'lf.match.end.']) if (!has(l, p)) bad.push(kph + ' km/h: no ' + p);
+          if (m) seen.add(m.split('.').pop()); }
+        o.bands[kph] = [...seen]; if ([...seen].some(m => !want.includes(m))) bad.push(kph + ' km/h: ' + [...seen]);
+      }
+      v.t = VTYPES.ecity; v.speed = 0; for (let i = 0; i < 30; i++) { const l = ids(callMine(v, 'caller1')); if (l.includes('c.mine.end.fill') || l.includes('lf.match.end.1')) bad.push('electric: ' + l.join(' ')); }
+      v.t = keep.t; Math.random = () => 0.1;
+      for (const k of Object.keys(CALLS)) { TALK.recent = TALK.recent.filter(x => x !== 'host/lf.human.1'); const l = ids(callScripted(k, CALLERS.slice())), at = l.indexOf('lf.human.1');
+        if (OUT_CALLS.includes(k) ? at >= 0 : at !== l.length - 3 || !l[at + 1].startsWith('c.human.') || l[at + 2] !== 'lf.human.2') bad.push('real person, ' + k + ': ' + l.join(' ')); }
+      o.calls = Object.keys(CALLS).length;
+    } finally { Math.random = r0; Object.assign(v, { taken: keep.taken, called: keep.called, speed: keep.speed, t: keep.t, color: keep.color }); TALK.recent = keep.recent; }
+    if (o.notTaken || !o.once || bad.length) throw new Error('owner calls: ' + JSON.stringify(o) + ' ' + bad.slice(0, 6).join('; ')); return o`));
   check('  request', await ev(`const r = SEGMENTS.request(), t = TRACKS.find(x => x.st === 'hiphop' && x.by === 'Test'), o = { song: !!r.steps.find(x => x.song), intro: r.steps.some(x => (x.say && x.id.startsWith('song.in@')) || (x.speak && x.speak.startsWith('Now playing'))) };
     TALK.seg = { show: 'Request Line', steps: [{ song: t }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0;
     if (!o.song || !o.intro) throw new Error('request: ' + JSON.stringify(o)); return o`));

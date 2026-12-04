@@ -533,8 +533,6 @@ lf.keys.1: [curious] Do you know whose they are?
 lf.keys.2: [hastily] Please don't ask that on the radio. Half the county is listening.
 lf.rent.1: [carefully] Have you told the rental company?
 lf.rent.2: [apologetic] Hello, rental company. We're very sorry. It wasn't us.
-lf.anchor.1: [brightly] Welcome back. What have you lost?
-lf.anchor.2: [awkward] I'm sorry. [trying to be kind] I'm told you were very good. I learned from your tapes.
 lf.park.1: [helpfully] Press the button on your keys, and listen for the beep.
 lf.park.2: [hushed] Then somebody is in there with you. Leave quietly.
 lf.tow.1: How do you steal two cars at once?
@@ -772,7 +770,6 @@ c.car.1: It's {car}.
 c.car.2: It was {car}.
 
 # the other calls of Lost and Found: the caller each was written for, and a second (CALLS in 15-talk.js).
-# The newsreader whose job Rosa took is one person, with no second.
 == caller1, caller11
 c.wires.1: [upset] Somebody took my car from right outside the clinic.
 c.wires.2: [insistent] No! That's the thing. There were no keys!
@@ -815,9 +812,6 @@ c.pool.2: [deadpan] The deep end. The radio's still playing.
 == caller3, caller7
 c.cat.1: [worried] It's not about a car, Hal. It's my cat. She likes to sleep in parked cars.
 c.cat.2: [resigned] Whichever one somebody has just stolen.
-== caller3
-c.anchor.1: [wistful] Hal, I used to read the news on this station.
-c.anchor.2: [pause] My job. [pointedly] To you.
 == caller3, caller13
 c.gps.1: [puzzled] Hal, my car keeps telling me to turn around and give it back.
 c.gps.2: [a little guilty] It is now.
