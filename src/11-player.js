@@ -109,10 +109,10 @@ function nearPoi(rad, phone = false) {
 const nearPayphone = () => !P.dead && !P.veh && !P.swim ? nearPoi(40, true) : null;
 function nearVehicle() {
   let best = null, bd = 1e9;
-  const under = P.swim && W.tileAt(P.x, P.y) === T.BRIDGE;
+  const under = P.swim && deckAt(P.x, P.y);
   for (const v of G.vehicles) {
     if (v.gone || v.wreck || v.fire > 0 || v.z > 0) continue;
-    if (P.swim ? !v.t.boat && (under || W.tileAt(v.x, v.y) === T.BRIDGE) : v.t.boat && W.tileAt(v.x, v.y) === T.BRIDGE) continue;   // not between a bridge deck and the water under it
+    if (P.swim ? !v.t.boat && (under || deckAt(v.x, v.y)) : v.t.boat && deckAt(v.x, v.y)) continue;   // not between a bridge deck and the water under it
     const d = dist(P.x, P.y, v.x, v.y) - v.t.len / 2; if (d < (v.t.boat ? 36 : 24) && d < bd) { bd = d; best = v; }
   }
   return best;
@@ -164,7 +164,7 @@ function enterVehicle(v, how) {
 // Two heights over the water: the deck of a bridge, and the water under it. Someone who swims in under a bridge
 // stays in the water and comes out on a bank; someone who walks onto it stays on the deck, and goes into the
 // water off its side. Boats pass under it (M_BOAT); cars drive over it.
-const wetAt = (x, y, swimming) => { const t = W.tileAt(x, y); return t === T.WATER || (swimming && t === T.BRIDGE); };
+const wetAt = (x, y, swimming) => { const t = W.tileAt(x, y); return t === T.WATER || (t === T.BRIDGE && (swimming || !deckAt(x, y))); };   // off the side of a country road's deck is water
 function exitVehicle() {
   const v = P.veh;
   if (!v) return;
@@ -174,7 +174,8 @@ function exitVehicle() {
   if (v.t.boat) for (const rr2 of [30, 46, 62]) for (let a = 0; a < 8; a++) cands.push([Math.cos(a * TAU / 8) * rr2, Math.sin(a * TAU / 8) * rr2]);
   for (const o of cands) {
     const x = v.x + o[0], y = v.y + o[1];
-    if (!M_PED[W.tileAt(x, y)] && !(v.t.boat && W.tileAt(x, y) === T.BRIDGE) && !pushOut(x, y, P.r, M_PED).hit) { spot = { x, y }; break; }   // nobody climbs onto a bridge from a boat under it
+    const t = W.tileAt(x, y);
+    if (!M_PED[t] && !(t === T.BRIDGE && (v.t.boat || !deckAt(x, y))) && !pushOut(x, y, P.r, M_PED).hit) { spot = { x, y }; break; }   // nobody climbs onto a bridge from a boat under it, nor steps off its side
   }
   if (!spot) for (const o of cands) { const x = v.x + o[0], y = v.y + o[1]; if (!M_CAR[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_CAR).hit) { spot = { x, y }; break; } }   // into the water, then
   if (!spot) spot = nearestLand(v.x, v.y);
@@ -481,7 +482,7 @@ function stepHeat(dt) {
   G.arrest = Math.max(0, G.arrest - dt * 0.6);
   if (h.v <= 0) { h.level = 0; h.seen = false; return; }
   h.level = Math.min(5, Math.ceil(h.v));
-  const hidden = !P.veh && W.tileAt(P.x, P.y) === (P.swim ? T.BRIDGE : T.FOREST), eye = hidden ? 150 : 430;   // under trees, or swimming under a bridge
+  const hidden = !P.veh && (P.swim ? deckAt(P.x, P.y) : W.tileAt(P.x, P.y) === T.FOREST), eye = hidden ? 150 : 430;   // under trees, or swimming under a bridge
   let seen = !!(G.heli && G.heli.sees);
   if (!seen) for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < eye && losClear(p.x, p.y, P.x, P.y)) { seen = true; break; }
   if (!seen) for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < eye - 30 && losClear(v.x, v.y, P.x, P.y)) { seen = true; break; }

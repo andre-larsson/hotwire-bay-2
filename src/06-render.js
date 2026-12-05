@@ -154,7 +154,7 @@ function drawWaterTile(c, tx, ty, x, y, h, depth) {
   const band = waterBand(depth);
   c.fillStyle = WATER_PAPER[band]; c.fillRect(x, y, TILE, TILE);
   for (const [dx, dy, ox, oy, a, flip] of WATER_SIDES) {
-    const nx = tx + dx, ny = ty + dy, t = W.tile(nx, ny);
+    const nx = tx + dx, ny = ty + dy, t0 = W.tile(nx, ny), t = t0 === T.BRIDGE && bridgeKind(nx, ny) === 1 ? T.WATER : t0;   // round a country road's deck is water
     if (t === T.BRIDGE || t === T.DOCK) continue;
     const shore = t !== T.WATER, near = waterBand(nx < 0 || nx >= W.TW ? 9 : W.wdep[ny * W.TW + nx] || 9);
     if (!shore && near >= band) continue;
@@ -207,16 +207,11 @@ function drawChunk(c, cx, cy) {
       }
       case T.ROCK: {
         if (a === 1) { c.fillStyle = COL.water; c.fillRect(px, py, TILE, TILE); break; }   // the rim of Saltmere light's islet: shallows, with boulders on them (drawSaltGround)
-        c.fillStyle = COL.rock; c.fillRect(px, py, TILE, TILE);
-        c.fillStyle = shade(COL.rock, 0.14); c.beginPath(); c.moveTo(px + (h % 14), py + 4); c.lineTo(px + 26 + (h >>> 5) % 10, py + 2 + (h >>> 9) % 8); c.lineTo(px + 12 + (h >>> 13) % 12, py + 22 + (h >>> 3) % 10); c.closePath(); c.fill();
-        c.fillStyle = shade(COL.rock, -0.2); c.beginPath(); c.moveTo(px + 38 - (h % 9), py + 36); c.lineTo(px + 14 + (h >>> 7) % 10, py + 38 - (h >>> 11) % 6); c.lineTo(px + 28, py + 18 + (h >>> 15) % 8); c.closePath(); c.fill();
-        c.fillStyle = shade(COL.rock, -0.42);
-        const flat = q => q !== T.ROCK;
-        if (flat(W.tile(tx - 1, ty))) c.fillRect(px, py, 5, TILE); if (flat(W.tile(tx + 1, ty))) c.fillRect(px + TILE - 5, py, 5, TILE);
-        if (flat(W.tile(tx, ty - 1))) c.fillRect(px, py, TILE, 5); if (flat(W.tile(tx, ty + 1))) c.fillRect(px, py + TILE - 7, TILE, 7);
+        drawRockTile(c, tx, ty, px, py, h);
         break;
       }
       case T.ROAD: case T.XWALK: case T.BRIDGE: {
+        if (t === T.BRIDGE && bridgeKind(tx, ty) === 1) { drawWaterTile(c, tx, ty, px, py, h, deckWaterDepth(tx, ty)); break; }   // the deck of a country road is drawn with the road
         c.fillStyle = t === T.BRIDGE ? COL.bridge : t === T.XWALK ? COL.zebra : COL.road; c.fillRect(px, py, TILE, TILE);
         if (t === T.XWALK) { c.fillStyle = COL.white; c.globalAlpha = 0.95; for (let i = 0; i < 4; i++) { if (a === 0) c.fillRect(px + 7, py + 3 + i * 10, TILE - 14, 5); else c.fillRect(px + 3 + i * 10, py + 7, 5, TILE - 14); } c.globalAlpha = 1; }
         if (t === T.BRIDGE && !(inb && W.rmap[ty * W.TW + tx])) {
@@ -278,14 +273,12 @@ function drawChunk(c, cx, cy) {
   // ---- country roads, drawn as curves on top of the terrain
   const roads = W.cE[ci];
   c.lineJoin = 'round'; c.lineCap = 'round';
-  for (const e of roads) {   // bridge decks with a shadow on the water
-    if (!e.br) continue;
-    for (const [s0, s1] of e.br) {
-      const pts = spanPts(e, s0, s1), w = e.hw * 2 * TILE;
-      c.strokeStyle = 'rgba(8,20,40,.28)'; c.lineWidth = w + 14; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p.x + 7, p.y + 12) : c.moveTo(p.x + 7, p.y + 12))); c.stroke();
-      c.strokeStyle = COL.rail; c.lineWidth = w + 16; c.lineCap = 'butt'; pathPts(c, pts); c.stroke(); c.lineCap = 'round';
-    }
-  }
+  // bridge decks, standing over the water: the shadow, the piers and the side of the deck under each, then the railings.
+  // A deck whose edge lies in the chunk above or to the left still drops its shadow into this one.
+  const decks = new Set();
+  for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const x = cx + dx, y = cy + dy; if (x >= 0 && y >= 0) for (const e of W.cE[y * W.CW + x]) if (deckSpans(e).length) decks.add(e); }
+  drawDecksUnder(c, decks);
+  for (const e of decks) for (const d of deckSpans(e)) for (const pts of deckRuns(d.pts)) { c.strokeStyle = COL.rail; c.lineWidth = 2 * deckWidth(e); c.lineCap = 'butt'; pathPts(c, pts); c.stroke(); c.lineCap = 'round'; }
   c.lineCap = 'butt';
   const junc = [];   // junctions out of town get a round patch that joins the roads
   for (const e of roads) if (e.kind !== 'track') { e.dp = e.dp || spanPts(e, e.d0, e.d1); for (const id of [e.a, e.b]) { const n = W.nodes[id]; if (n.rural && !junc.includes(n)) junc.push(n); } } else e.dp = e.pts;
@@ -299,7 +292,7 @@ function drawChunk(c, cx, cy) {
   for (const e of roads) { c.strokeStyle = e.kind === 'dirt' ? COL.track : e.kind === 'track' ? COL.tarmac : COL.road; c.lineWidth = e.kind === 'dirt' ? 1.4 * TILE : e.hw * 2 * TILE; pathPts(c, e.dp); c.stroke(); }
   for (const n of junc) { c.fillStyle = n.jd ? COL.track : COL.road; c.beginPath(); c.arc(n.x, n.y, n.jr, 0, TAU); c.fill(); }
   for (const e of roads) {
-    if (e.br) for (const [s0, s1] of e.br) { c.strokeStyle = COL.bridge; c.lineWidth = e.hw * 2 * TILE; c.lineCap = 'butt'; pathPts(c, spanPts(e, s0, s1)); c.stroke(); c.lineCap = 'round'; }
+    for (const d of deckSpans(e)) for (const pts of deckRuns(d.pts)) { c.strokeStyle = COL.bridge; c.lineWidth = 2 * (deckWidth(e) - DECK_RAIL); c.lineCap = 'butt'; pathPts(c, pts); c.stroke(); c.lineCap = 'round'; }
   }
   c.lineCap = 'butt';
   for (const e of roads) {
@@ -349,8 +342,201 @@ function drawChunk(c, cx, cy) {
     c.fillStyle = COL.curb; c.fillRect(19, -29, 3, 58);
     c.restore();
   }
+  drawRockShadows(c, x0, y0);   // after the roads, so that a cutting lies in the shadow of its rock
+  drawTownDecksUnder(c, x0, y0);
   const sm = W.saltmere;
   if (sm && Math.abs(sm.x - (cx + 0.5) * CPX) < CPX / 2 + 8 * TILE && Math.abs(sm.y - (cy + 0.5) * CPX) < CPX / 2 + 8 * TILE) drawSaltGround(c, sm);
+}
+// ---- bridges with height --------------------------------------------------------
+// A deck stands over the water: the water and what stands in it are lower, so they are drawn down and to the right of
+// the deck (DROP, the other way from LIFT in 07-scene.js), and under it lie its shadow on the water, its piers and the
+// side of the deck (the girder). All of it is baked into the ground chunks and drawn before the deck, which covers what
+// lies under it. A country road's deck rises from its banks over DECK_RAMP; the user found the bridges flat.
+const DECK_H = 120, DECK_TOWN_H = 70, DECK_G = 30, DECK_RAMP = 170, PIER_GAP = 150;
+const DROP_X = 0.1, DROP_Y = 0.2, SUN_X = 1.4 / 6, SUN_Y = 2.2 / 6;   // the drop per px of height, and the shadow at noon (sunState, shadowAt)
+const DECK_SHADOW = 'rgba(10,32,58,.34)', DECK_SIDE = '#2a3943', DECK_SIDE_LIT = '#5d6f7b', PIER = '#a59d8c', PIER_DARK = '#776f62';
+// The spans of a country road's bridges as drawn, each { s0, s1, pts }: found every 20 px along the road, where the
+// road or either side of it is over the water, and run 40 px onto the banks (e.br, which the toll booth's placement
+// reads, is found at the corners of the road's line only and misses water that falls between two), with the normal
+// and the height over the water at every point, which rises from where the middle of the road is on land.
+function deckSpans(e) {
+  if (e.dsp) return e.dsp;
+  e.dsp = [];
+  if (!e.cum || !e.rural) return e.dsp;   // a race track, or a town street
+  const wetAt = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), t = W.tile(tx, ty); return t === T.WATER || bridgeKind(tx, ty) === 1; };
+  const lo = e.d0 || 0, hi = e.d1 == null ? e.len : e.d1, n = Math.max(2, Math.ceil(e.len / 20)), runs = [];
+  const w = deckWidth(e);
+  for (let i = 0; i <= n; i++) {   // where the road or either side of it is over the water (a road that meets the shore at a slant, or runs along it)
+    const s = e.len * i / n, q = edgeAt(e, s), x = q.x, y = q.y, nx = -q.ty * w, ny = q.tx * w;
+    if (!wetAt(x, y) && !wetAt(x + nx, y + ny) && !wetAt(x - nx, y - ny)) continue;
+    const r = runs[runs.length - 1];
+    if (r && s - r[1] <= 100) r[1] = s; else runs.push([s, s]);
+  }
+  for (const [a, b] of runs) {
+    const s0 = Math.max(lo, a - 40), s1 = Math.min(hi, b + 40), m = Math.max(1, Math.ceil((s1 - s0) / 20)), pts = [];
+    if (s1 - s0 < 1) continue;
+    for (let i = 0; i <= m; i++) { const s = s0 + (s1 - s0) * i / m, q = edgeAt(e, s); pts.push({ x: q.x, y: q.y, s, nx: -q.ty, ny: q.tx, wet: wetAt(q.x, q.y) }); }
+    for (const p of pts) { let d = Infinity; for (const q of pts) if (!q.wet) d = Math.min(d, Math.abs(q.s - p.s)); p.h = DECK_H * smooth(0, DECK_RAMP, d); }
+    e.dsp.push({ s0, s1, pts });
+  }
+  return e.dsp;
+}
+// The stretches of a span that are bridge to look at: where the middle of the road is over the water. A road that
+// only runs along the shore with one side over it is drawn as a road; the deck is still as wide as its railing.
+function deckRuns(pts) {
+  if (pts.runs) return pts.runs;
+  pts.runs = [];
+  let run = null;
+  pts.forEach((p, i) => {
+    const on = p.wet || p.h > 0.5 || (pts[i - 1] && (pts[i - 1].wet || pts[i - 1].h > 0.5)) || (pts[i + 1] && (pts[i + 1].wet || pts[i + 1].h > 0.5));
+    if (on) { if (!run) pts.runs.push(run = []); run.push(p); } else run = null;
+  });
+  pts.runs = pts.runs.filter(r => r.length > 1);
+  return pts.runs;
+}
+// The line of a span moved down to height h under the deck (and along the sun, for the shadow), sideways by off.
+function dropPath(c, pts, hk, sun, off) {
+  c.beginPath();
+  pts.forEach((p, i) => { const h = Math.min(p.h, hk), x = p.x + p.nx * off + h * (DROP_X + sun * SUN_X), y = p.y + p.ny * off + h * (DROP_Y + sun * SUN_Y); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+}
+function drawDecksUnder(c, decks) {
+  c.lineCap = 'butt'; c.lineJoin = 'round';
+  for (const e of decks) for (const d of deckSpans(e)) for (const pts of deckRuns(d.pts)) { c.strokeStyle = DECK_SHADOW; c.lineWidth = 2 * deckWidth(e); dropPath(c, pts, Infinity, 1, 0); c.stroke(); }
+  for (const e of decks) {   // the piers, a column under each side of the deck, standing in a ring of foam
+    const off = deckWidth(e) - 7;
+    for (const { pts } of deckSpans(e)) for (let i = 1; i < pts.length; i++) {
+      const p = pts[i];
+      if (p.h < DECK_H * 0.75 || Math.floor(p.s / PIER_GAP) === Math.floor(pts[i - 1].s / PIER_GAP)) continue;
+      for (const o of [-off, off]) {
+        const x = p.x + p.nx * o, y = p.y + p.ny * o, fx = x + p.h * DROP_X, fy = y + p.h * DROP_Y, tx = x + DECK_G * DROP_X, ty = y + DECK_G * DROP_Y;
+        c.fillStyle = COL.foam + 'a0'; c.beginPath(); c.ellipse(fx, fy, 10, 5.5, 0, 0, TAU); c.fill();
+        c.strokeStyle = PIER; c.lineWidth = 10; c.beginPath(); c.moveTo(fx, fy); c.lineTo(tx, ty); c.stroke();
+        c.strokeStyle = PIER_DARK; c.lineWidth = 4; c.beginPath(); c.moveTo(fx + 3, fy); c.lineTo(tx + 3, ty); c.stroke();
+      }
+    }
+  }
+  for (const e of decks) for (const d of deckSpans(e)) for (const pts of deckRuns(d.pts)) {   // the side of the deck, with a pale edge where it meets the railing
+    c.strokeStyle = DECK_SIDE; c.lineWidth = 2 * deckWidth(e); dropPath(c, pts, DECK_G, 0, 0); c.stroke();
+    c.strokeStyle = DECK_SIDE_LIT; c.lineWidth = 2 * deckWidth(e); dropPath(c, pts, 4, 0, 0); c.stroke();
+  }
+}
+// Under a town street's bridge, which is bridge tiles from edge to edge: on each water tile below or to the right of
+// it, cut to that tile, the shadow, the side and a pier every other tile.
+function drawTownDecksUnder(c, x0, y0) {
+  const H = DECK_TOWN_H, wet = (x, y) => W.tile(x, y) === T.WATER || bridgeKind(x, y) === 1;
+  for (let ty = y0; ty < y0 + CH; ty++) for (let tx = x0; tx < x0 + CH; tx++) {
+    if (!wet(tx, ty)) continue;
+    const from = [[0, -1], [-1, 0], [-1, -1]].filter(([dx, dy]) => bridgeKind(tx + dx, ty + dy) === 2);
+    if (!from.length) continue;
+    const px = tx * TILE, py = ty * TILE;
+    c.save(); c.beginPath(); c.rect(px, py, TILE, TILE); c.clip();
+    const sweep = (ox, oy) => { c.beginPath(); for (const [dx, dy] of from) { const X = px + dx * TILE, Y = py + dy * TILE, X2 = X + TILE, Y2 = Y + TILE; c.moveTo(X, Y); c.lineTo(X2, Y); c.lineTo(X2 + ox, Y + oy); c.lineTo(X2 + ox, Y2 + oy); c.lineTo(X + ox, Y2 + oy); c.lineTo(X, Y2); c.closePath(); } };
+    sweep(H * (DROP_X + SUN_X), H * (DROP_Y + SUN_Y)); c.fillStyle = DECK_SHADOW; c.fill();
+    if (bridgeKind(tx, ty - 1) === 2 && tx % 2 === 0) {   // a pier, under the side that faces you
+      const x = px + 20, fy = py + H * DROP_Y, gx = x + DECK_G * DROP_X, gy = py + DECK_G * DROP_Y, fx = x + H * DROP_X;
+      c.fillStyle = COL.foam + 'a0'; c.beginPath(); c.ellipse(fx, fy, 10, 5.5, 0, 0, TAU); c.fill();
+      c.strokeStyle = PIER; c.lineWidth = 10; c.lineCap = 'butt'; c.beginPath(); c.moveTo(fx, fy); c.lineTo(gx, gy); c.stroke();
+      c.strokeStyle = PIER_DARK; c.lineWidth = 4; c.beginPath(); c.moveTo(fx + 3, fy); c.lineTo(gx + 3, gy); c.stroke();
+    }
+    sweep(DECK_G * DROP_X, DECK_G * DROP_Y); c.fillStyle = DECK_SIDE; c.fill();
+    sweep(4 * DROP_X, 4 * DROP_Y); c.fillStyle = DECK_SIDE_LIT; c.fill();
+    c.restore();
+  }
+}
+// The water under a country road's deck is as deep as the water round it would make it: the depth of the nearest
+// water or bank in the 5 x 5 tiles round it, plus the way to it (as the depth itself is measured, W.wdep).
+function deckWaterDepth(tx, ty) {
+  let d = 9;
+  for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++) {
+    const t = W.tile(x, y), k = Math.max(Math.abs(x - tx), Math.abs(y - ty));
+    if (t === T.WATER) d = Math.min(d, (W.wdep[y * W.TW + x] || 1) + k);
+    else if (t !== T.BRIDGE) d = Math.min(d, k);
+  }
+  return Math.max(1, d);
+}
+
+// ---- rock with height --------------------------------------------------------
+// A rock mass is stacked paper: a layer for each band of distance from its edge (rockBand), each lighter than the one
+// under it. A layer shows its side as a dark face along its south and east edges, inside its own tiles so that it
+// stands where cars stop against it, a lit rim along its north and west edges, and a hard shadow down and to the
+// right on the ground or the layer under it (drawRockShadows, in the sun's ratio, as shadowAt). The user found the
+// rock flat. Everything is a hash of the tile, so it is baked into the ground chunks and costs nothing per frame.
+const ROCK_H = [0, 60, 90, 112];   // the height in px of each band: 1 is the edge of a rock mass, 3 its core
+const ROCK_TOP = [COL.rock, shade(COL.rock, -0.1), shade(COL.rock, 0.03), shade(COL.rock, 0.13)];
+const ROCK_FACET = [COL.rock, shade(COL.rock, -0.03), shade(COL.rock, 0.1), shade(COL.rock, 0.2)];
+const ROCK_FACE = shade(COL.rock, -0.36), ROCK_FACE_LO = shade(COL.rock, -0.48), ROCK_SIDE = shade(COL.rock, -0.55), ROCK_RIM = shade(COL.rock, 0.34);
+const ROCK_CRACK = shade(COL.rock, -0.62), ROCK_SHADOW = 'rgba(23,56,67,.32)';
+let rockBands = null, rockOf = null;
+function rockBand(tx, ty) {
+  if (rockOf !== W) { rockOf = W; rockBands = rockBandsOf(W); }
+  return tx < 0 || ty < 0 || tx >= W.TW || ty >= W.TH ? 0 : rockBands[ty * W.TW + tx];
+}
+// 0 off the rock (and on the rim of Saltmere light's islet, which is boulders in the shallows), 1 on rock next to
+// anything else, diagonals included, and so on up to the last band.
+function rockBandsOf(w) {
+  const TW = w.TW, TH = w.TH, b = new Uint8Array(TW * TH), top = ROCK_H.length - 1;
+  for (let i = 0; i < b.length; i++) if (w.tiles[i] === T.ROCK && !w.aux[i]) b[i] = 255;
+  for (let k = 1; k < top; k++) {
+    const edge = [];
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (b[ty * TW + tx] !== 255) continue;
+      let low = false;
+      for (let dy = -1; dy <= 1 && !low; dy++) for (let dx = -1; dx <= 1; dx++) { const x = tx + dx, y = ty + dy; if (x < 0 || y < 0 || x >= TW || y >= TH || b[y * TW + x] === k - 1) { low = true; break; } }
+      if (low) edge.push(ty * TW + tx);
+    }
+    for (const i of edge) b[i] = k;
+  }
+  for (let i = 0; i < b.length; i++) if (b[i] === 255) b[i] = top;
+  return b;
+}
+const rockJit = (x, y) => ((thash(x, y) >>> 9) % 5) - 2;   // the lip of a face is broken, the same wherever two tiles meet
+function drawRockTile(c, tx, ty, px, py, h) {
+  const b = rockBand(tx, ty), X1 = px + TILE, Y1 = py + TILE;
+  const bN = rockBand(tx, ty - 1), bS = rockBand(tx, ty + 1), bE = rockBand(tx + 1, ty), bW = rockBand(tx - 1, ty);
+  c.fillStyle = ROCK_TOP[b]; c.fillRect(px, py, TILE, TILE);
+  if (h % 3 !== 1) {   // a facet of the top, so that the layer is not flat card
+    const u = px + 4 + h % 14, v = py + 4 + (h >>> 5) % 14, w = 14 + (h >>> 10) % 12, d = 10 + (h >>> 14) % 10;
+    paperPoly(c, ROCK_FACET[b], u, v + 3, u + w * 0.6, v, u + w, v + d * 0.4, u + w * 0.7, v + d, u + 2, v + d * 0.8);
+  }
+  if (h % 5 === 0) { c.strokeStyle = ROCK_FACE; c.lineWidth = 1.2; c.beginPath(); const u = px + 8 + (h >>> 6) % 20, v = py + 8 + (h >>> 11) % 18; c.moveTo(u, v); c.lineTo(u + 5, v + 4); c.lineTo(u + 7, v + 10); c.stroke(); }   // a crack
+  if (b >= 2 && h % 7 === 3) { c.fillStyle = '#7f9157'; const u = px + 10 + (h >>> 4) % 18, v = py + 10 + (h >>> 9) % 18; c.beginPath(); c.arc(u, v, 2.6, 0, TAU); c.arc(u + 4, v + 1.5, 2, 0, TAU); c.arc(u + 1, v + 4, 1.8, 0, TAU); c.fill(); }   // a tuft of scrub
+  // the lit rims, where the layer drops away to the north or west
+  c.fillStyle = ROCK_RIM;
+  if (bN < b) c.fillRect(px, py, TILE, bN ? 2 : 3);
+  if (bW < b) c.fillRect(px, py, bW ? 2 : 3, TILE);
+  c.fillStyle = INK + '5c';
+  if (!bN) c.fillRect(px, py, TILE, 1.2);
+  if (!bW) c.fillRect(px, py, 1.2, TILE);
+  // the faces, where it drops away to the south or east: as tall as the drop, half as wide on the east side
+  const fs = bS < b ? (ROCK_H[b] - ROCK_H[bS]) * 0.2 : 0, fe = bE < b ? (ROCK_H[b] - ROCK_H[bE]) * 0.1 : 0;
+  if (fs) {
+    const lip = x => Y1 - fs + rockJit(x, Y1), right = fe ? [X1 - fe, Y1 - fs] : [X1, lip(X1)];
+    paperPoly(c, ROCK_FACE, px, Y1, X1, Y1, right[0], right[1], px + 27, lip(px + 27), px + 13, lip(px + 13), px, lip(px));
+    if (fs > 8) {   // the foot of a tall face is darker, and it is cracked from top to bottom
+      c.fillStyle = ROCK_FACE_LO; c.fillRect(px, Y1 - fs * 0.42, TILE, fs * 0.42);
+      if (h & 2) { c.strokeStyle = ROCK_CRACK; c.lineWidth = 1.1; const u = px + 6 + (h >>> 3) % 26; c.beginPath(); c.moveTo(u, lip(px + 13) + 1); c.lineTo(u + 1.5, Y1 - fs * 0.5); c.lineTo(u, Y1); c.stroke(); }
+    }
+  }
+  if (fe) {
+    const lip = y => X1 - fe + rockJit(X1, y), bottom = fs ? [X1 - fe, Y1 - fs] : [lip(Y1), Y1];
+    paperPoly(c, ROCK_SIDE, X1, py, X1, Y1, bottom[0], bottom[1], lip(py + 27), py + 27, lip(py + 13), py + 13, lip(py), py);
+  }
+}
+// The shadows of the layers, each tile in the shadows of its neighbours to the north, west and north-west that stand
+// higher than it, cut to the tile, after the roads of the chunk.
+function drawRockShadows(c, x0, y0) {
+  for (let ty = y0; ty < y0 + CH; ty++) for (let tx = x0; tx < x0 + CH; tx++) {
+    const b = rockBand(tx, ty), bN = rockBand(tx, ty - 1), bW = rockBand(tx - 1, ty), bNW = rockBand(tx - 1, ty - 1);
+    if (bN <= b && bW <= b && bNW <= b) continue;
+    const px = tx * TILE, py = ty * TILE;
+    c.save(); c.beginPath(); c.rect(px, py, TILE, TILE); c.clip(); c.beginPath();
+    for (const [dx, dy, cb] of [[0, -1, bN], [-1, 0, bW], [-1, -1, bNW]]) {
+      if (cb <= b) continue;
+      const dh = ROCK_H[cb] - ROCK_H[b], ox = dh * 1.4 / 6, oy = dh * 2.2 / 6, X = px + dx * TILE, Y = py + dy * TILE, X2 = X + TILE, Y2 = Y + TILE;
+      c.moveTo(X, Y); c.lineTo(X2, Y); c.lineTo(X2 + ox, Y + oy); c.lineTo(X2 + ox, Y2 + oy); c.lineTo(X + ox, Y2 + oy); c.lineTo(X, Y2); c.closePath();
+    }
+    c.fillStyle = ROCK_SHADOW; c.fill(); c.restore();
+  }
 }
 // The ground of Saltmere light, over its tiles: boulders round the rim with foam on the water side, a ridge of wet
 // rock for the spit, a worn path from the spit to the stair, and the keepers' stair, cut into the rock and going on
@@ -853,7 +1039,7 @@ function buildMap() {
   const water = WATER_PAPER.map(hex), districtRgb = W.districts.map(d => hex(DTYPES[d.type].tint));
   for (let y = 0; y < W.TH; y++) for (let x = 0; x < W.TW; x++) {
     const i = y * W.TW + x, t = W.tiles[i];
-    let q = t === T.WATER ? water[waterBand(W.wdep[i])] : rgb[t];
+    let q = t === T.WATER ? water[waterBand(W.wdep[i])] : t === T.BRIDGE && bridgeKind(x, y) === 1 ? water[waterBand(deckWaterDepth(x, y))] : rgb[t];   // a country road's bridge is its line, drawn below
     if (t === T.BLDG && W.dmap[i] >= 0) q = districtRgb[W.dmap[i]];
     for (let a = 0; a < MAPS; a++) for (let b = 0; b < MAPS; b++) { const o = ((y * MAPS + a) * mapCv.width + x * MAPS + b) * 4; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; }
   }

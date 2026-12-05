@@ -59,14 +59,24 @@ function drawBuilding(c, b, camx, camy, z) {
   drawSign(c, b, (rx + rx2) / 2, (ry + ry2) / 2, (rx2 - rx) / (X2 - X));
 }
 
-// The old lift bridge (W.oldBridge, from 05-world.js): on each bank an abutment, a counterweight and a deck leaf
-// tilted up over the water, rusty railings, a barrier pushed aside and a "Closed for repair" board; in the gap,
-// the little blue tug it went up for. Its first leaf has a red lamp that still blinks at night (oldBridgeLamp).
-function drawOldBridge(c) {
-  const o = W.oldBridge, L = 58, hw = 30;
-  const b0 = o.banks[0], tx = o.tug.x, ty = o.tug.y;
-  // the tug, moored in the gap, beside the leaves: hull, fenders, wheelhouse, funnel
-  c.save(); c.translate(tx, ty); c.rotate(b0.a + Math.PI / 2 + Math.sin(G.time * 0.9) * 0.04);
+// The old lift bridge (W.oldBridge, from 05-world.js): a bascule bridge whose two leaves went up for a tug and
+// stuck a third of the way, drawn with height like the other things that stand up off the street (upAt), the water
+// OLD_WATER under the street. Each leaf is a slab hinged at its bank and raised OLD_TILT: slate on top with the lane
+// line and rusty railings, lit by the sun or not by the way it faces, its girder and its pale tip where they face us,
+// and its shadow on the water along the sun. On the bank, over the jump (the leaf is its kick): the approach slab,
+// the pit the leaf's heel went down into, a barrier pushed aside and a "Closed for repair" board. In the gap, at
+// the water, the little blue tug it went up for. The first leaf's tip has a red lamp that still blinks at night
+// (oldBridgeLamp). The user found the flat leaves of 0.42 weird (2026-12-05).
+const OLD_L = 64, OLD_TILT = 0.8, OLD_HW = 30, OLD_HINGE = 18, OLD_WATER = 40, OLD_T = 5, OLD_GIRDER = 13;
+const OLD_U1 = OLD_HINGE + OLD_L * Math.cos(OLD_TILT), OLD_H1 = OLD_L * Math.sin(OLD_TILT);
+function oldPt(b, u, v, h) { const cs = Math.cos(b.a), sn = Math.sin(b.a), p = upAt(b.x + cs * u - sn * v, b.y + sn * u + cs * v, h); return [p.x, p.y]; }
+const leafPt = (b, f, v, dh) => oldPt(b, OLD_HINGE + (OLD_U1 - OLD_HINGE) * f, v, OLD_H1 * f + (dh || 0));   // f of the way from the hinge to the tip
+function oldQuad(c, col, a, b, d, e) { c.fillStyle = col; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); grainPath(c); }
+function drawOldBridge(c, sun, shK, day) {
+  const o = W.oldBridge, hw = OLD_HW, b0 = o.banks[0], b1 = o.banks[1];
+  // the tug, down at the water in the gap: hull, fenders, wheelhouse, funnel
+  const tp = upAt(o.tug.x, o.tug.y, -OLD_WATER);
+  c.save(); c.translate(tp.x, tp.y); c.rotate(b0.a + Math.PI / 2 + Math.sin(G.time * 0.9) * 0.04);
   c.fillStyle = 'rgba(8,50,70,.25)'; rr(c, -15, -5, 34, 15, 7); c.fill();
   paperPoly(c, INK, -17, -6.5, 10, -6.5, 16, -4, 20, 0, 16, 4, 10, 6.5, -17, 6.5);
   paperPoly(c, '#4085bd', -16, -5.5, 10, -5.5, 15, -3.2, 18, 0, 14, 3.3, 9, 5, -16, 5); grainPath(c);
@@ -74,22 +84,27 @@ function drawOldBridge(c) {
   c.fillStyle = COL.white; c.fillRect(-9, -4, 11, 8); c.fillStyle = '#9cc0ee'; c.fillRect(-1, -3, 2, 6);
   c.fillStyle = INK; c.beginPath(); c.arc(-13, 0, 2.8, 0, TAU); c.fill(); c.fillStyle = '#e54a36'; c.beginPath(); c.arc(-13, 0, 1.5, 0, TAU); c.fill();
   c.restore();
-  if (o.tug.side) { const s = o.tug.side, cs = Math.cos(b0.a), sn = Math.sin(b0.a); c.strokeStyle = 'rgba(42,39,64,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(tx - cs * 14, ty - sn * 14); c.lineTo(b0.x + cs * 22 - sn * 40 * s, b0.y + sn * 22 + cs * 40 * s); c.stroke(); }   // its line, to the abutment
+  // the shadows of the leaves on the water, kept to the water
+  if (day > 0.05) {
+    const x0 = Math.floor(Math.min(b0.x, b1.x) / TILE) - 4, x1 = Math.floor(Math.max(b0.x, b1.x) / TILE) + 4, y0 = Math.floor(Math.min(b0.y, b1.y) / TILE) - 4, y1 = Math.floor(Math.max(b0.y, b1.y) / TILE) + 4;
+    c.save(); c.beginPath(); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (W.tile(x, y) === T.WATER) c.rect(x * TILE, y * TILE, TILE, TILE); c.clip();
+    c.fillStyle = shK;
+    for (const b of o.banks) {
+      const bc = Math.cos(b.a), bs = Math.sin(b.a), sh = (f, v) => { const u = OLD_HINGE + (OLD_U1 - OLD_HINGE) * f, h = OLD_H1 * f, d = shadowAt(sun, h + OLD_WATER), x = b.x + bc * u - bs * v + d.x, y = b.y + bs * u + bc * v + d.y, p = upAt(x, y, -OLD_WATER); return [p.x, p.y]; };
+      const p = [sh(0, -hw), sh(1, -hw), sh(1, hw), sh(0, hw)];
+      c.beginPath(); for (const q of p) c.lineTo(q[0], q[1]); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
   o.banks.forEach((b, i) => {
+    const cs = Math.cos(b.a), sn = Math.sin(b.a);
+    // on the bank: the approach slab over the jump, the pit the heel went into, the barrier pushed aside and the board
     c.save(); c.translate(b.x, b.y); c.rotate(b.a);
-    // the shadow of the raised leaf on the water, then the abutment and the counterweight on the bank
-    c.fillStyle = 'rgba(8,40,60,.28)'; c.beginPath(); c.moveTo(20, -hw + 6); c.lineTo(14 + L + 16, -hw + 12); c.lineTo(14 + L + 16, hw + 12); c.lineTo(20, hw + 6); c.closePath(); c.fill();
-    c.fillStyle = COL.white; c.beginPath(); c.rect(8, -hw - 6, 14, hw * 2 + 12); c.fill(); grainPath(c);
-    c.fillStyle = COL.rail; c.beginPath(); c.rect(-6, -hw + 4, 14, hw * 2 - 8); c.fill(); grainPath(c);
-    // the leaf is two pieces of slate card with a pale edge at the raised tip
-    c.fillStyle = COL.bridge; c.beginPath(); c.rect(14, -hw, L, hw * 2); c.fill(); grainPath(c);
-    paperPoly(c, '#6d8390', 29, -hw + 2, 14 + L, -hw + 1, 14 + L, hw - 1, 27, hw - 2); grainPath(c);
-    c.strokeStyle = 'rgba(226,190,90,.7)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(16, 0); c.lineTo(14 + L - 2, 0); c.stroke(); c.setLineDash([]);
-    c.strokeStyle = '#9a4e2c'; c.lineWidth = 3; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(14, s * (hw - 1.5)); c.lineTo(14 + L, s * (hw - 1.5)); c.stroke(); }
-    c.fillStyle = '#6b3520'; for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) c.fillRect(14 + k * (L - 3) / 4, s * (hw - 1.5) - 2, 3, 4);
-    c.fillStyle = COL.white; c.fillRect(14 + L - 2, -hw, 2, hw * 2);
-    if (i === 0) { c.fillStyle = '#7a1d18'; c.beginPath(); c.arc(14 + L - 4, -hw + 4, 2.6, 0, TAU); c.fill(); }
-    // the barrier, pushed aside, and the board
+    paperPoly(c, '#cfc5ae', -24, -hw - 4, OLD_HINGE + 1, -hw - 4, OLD_HINGE + 1, hw + 4, -24, hw + 4); grainPath(c);
+    c.fillStyle = COL.bridge; c.fillRect(-22, -hw + 2, OLD_HINGE - 10 + 22, hw * 2 - 4); grainPath(c);
+    c.fillStyle = '#1d2530'; c.fillRect(OLD_HINGE - 9, -hw, 8, hw * 2);
+    c.fillStyle = '#e8b931'; for (let k = 0; k < 6; k++) c.fillRect(-22, -hw + 2 + k * (hw * 2 - 4) / 6, 4, (hw * 2 - 4) / 12);
+    c.strokeStyle = 'rgba(226,190,90,.7)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(-16, 0); c.lineTo(OLD_HINGE - 11, 0); c.stroke(); c.setLineDash([]);
     c.save(); c.translate(-4, -hw - 2); c.rotate(-2.6);
     c.fillStyle = '#2a2740'; c.beginPath(); c.arc(0, 0, 3, 0, TAU); c.fill();
     c.fillStyle = '#fff8ea'; c.strokeStyle = INK; c.lineWidth = 1; c.fillRect(0, -2.5, 50, 5); c.strokeRect(0, -2.5, 50, 5);
@@ -101,9 +116,29 @@ function drawOldBridge(c) {
     c.fillStyle = '#b8402f'; c.font = '700 6.2px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED FOR', 0, -2.6); c.fillText('REPAIR', 0, 3.2);
     c.restore();
     c.restore();
+    // the leaf: its edge where it faces us, its tip, its top, then the lane line, the railings and the lamp
+    for (const sg of [-1, 1]) if (sg * (-sn * 0.1 + cs * 0.2) > 0) oldQuad(c, DECK_SIDE, leafPt(b, 0, sg * hw), leafPt(b, 1, sg * hw), leafPt(b, 1, sg * hw, -OLD_T), leafPt(b, 0, sg * hw, -OLD_GIRDER));   // a girder, deepest at the hinge
+    oldQuad(c, COL.white, leafPt(b, 1, -hw), leafPt(b, 1, hw), leafPt(b, 1, hw, -OLD_T), leafPt(b, 1, -hw, -OLD_T));
+    const lit = -(cs * sun.sx + sn * sun.sy) / Math.hypot(sun.sx, sun.sy);   // the top faces back over the hinge: towards the sun or away
+    oldQuad(c, shade(COL.bridge, 0.16 * lit), leafPt(b, 0, -hw), leafPt(b, 1, -hw), leafPt(b, 1, hw), leafPt(b, 0, hw));
+    let p = leafPt(b, 0.04, 0), q = leafPt(b, 0.97, 0);
+    c.strokeStyle = 'rgba(226,190,90,.7)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]);
+    c.lineCap = 'round';
+    for (const sg of [-1, 1]) {
+      const v = sg * (hw - 2);
+      c.strokeStyle = '#6b3520'; c.lineWidth = 2;
+      for (let k = 0; k <= 4; k++) { p = leafPt(b, k / 4, v); q = leafPt(b, k / 4, v, 7); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
+      p = leafPt(b, 0, v, 7); q = leafPt(b, 1, v, 7); c.strokeStyle = '#9a4e2c'; c.lineWidth = 3; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+    }
+    if (i === 0) {
+      p = leafPt(b, 0.97, -hw + 4); q = leafPt(b, 0.97, -hw + 4, 9);
+      c.strokeStyle = INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+      c.fillStyle = '#7a1d18'; c.beginPath(); c.arc(q[0], q[1], 2.6, 0, TAU); c.fill();
+    }
+    c.lineCap = 'butt';
   });
 }
-const oldBridgeLamp = () => { const o = W.oldBridge, b = o.banks[0], c = Math.cos(b.a), s = Math.sin(b.a), u = 68, v = -26; return { x: b.x + c * u - s * v, y: b.y + s * u + c * v, on: Math.floor(G.time * 1.1) % 2 === 0 }; };
+const oldBridgeLamp = () => { const q = leafPt(W.oldBridge.banks[0], 0.97, -OLD_HW + 4, 9); return { x: q[0], y: q[1], on: Math.floor(G.time * 1.1) % 2 === 0 }; };
 const alarmOn = v => Math.floor((ALARM_T - v.alarmT) * 4) % 2 === 0;   // on for the first quarter second
 function drawVehicle(c, v) {
   const t = v.t, z = v.z || 0, zs = 1 + z / 240, hl = t.len / 2, hw = t.wid / 2;
@@ -347,29 +382,42 @@ function drawFountain(c, f, sun) {
 // A boat or a swimmer under a bridge is drawn straight after the ground, and the deck is laid over it again from
 // the ground chunks, so that it passes under: the lines, marks, people and cars on the deck stay on top, and the
 // whole of it is hidden alike, head and all. A dark shape on the deck shows where it is.
-const _deck = [];
-function deckOver(x, y, r) {   // the bridge tiles within r of (x, y), into _deck
-  _deck.length = 0;
+const _deck = [], _deckQ = { x: 0, y: 0, r: 0 };
+function deckOver(x, y, r, a) {   // the bridge tiles within r of (x, y), into _deck; a: the way a boat points
+  _deck.length = 0; _deckQ.x = x; _deckQ.y = y; _deckQ.r = r;
   for (let ty = Math.floor((y - r) / TILE); ty <= Math.floor((y + r) / TILE); ty++) for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) if (W.tile(tx, ty) === T.BRIDGE) _deck.push(tx, ty);
-  return _deck.length > 0;
+  if (!_deck.length) return false;
+  const k = r * 0.75, cx = Math.cos(a || 0) * k, cy = Math.sin(a || 0) * k;   // round a country road's deck the bridge tiles are water: under it only if a part of it is
+  return deckAt(x, y) || deckAt(x + cx, y + cy) || deckAt(x - cx, y - cy) || deckAt(x - cy, y + cx) || deckAt(x + cy, y - cx);
 }
+// The ground chunks again over what is under a deck, cut to the decks there as they are drawn, with the side that
+// hangs under them: a town street's bridge tiles, a country road's deck (deckSpans).
 function deckCover(c, shape) {
-  const k = (CPX + 0.5) / CPX;   // the chunks are drawn half a pixel large, to close the seams between them
-  for (let i = 0; i < _deck.length; i += 2) {
-    const tx = _deck[i], ty = _deck[i + 1], cx = Math.floor(tx / CH), cy = Math.floor(ty / CH), e = chunkCache.get(cy * 64 + cx);
-    if (!e) { c.fillStyle = COL.bridge; c.fillRect(tx * TILE, ty * TILE, TILE, TILE); continue; }
-    const sx = (tx - cx * CH) * TILE, sy = (ty - cy * CH) * TILE;
-    c.drawImage(e.cv, sx - 0.5, sy - 0.5, TILE + 1, TILE + 1, cx * CPX + (sx - 0.5) * k, cy * CPX + (sy - 0.5) * k, (TILE + 1) * k, (TILE + 1) * k);
-  }
+  const { x, y, r } = _deckQ, m = r + 2 * TILE;
   c.save(); c.beginPath();
-  for (let i = 0; i < _deck.length; i += 2) c.rect(_deck[i] * TILE, _deck[i + 1] * TILE, TILE, TILE);
-  c.clip(); c.fillStyle = 'rgba(20,32,48,.3)'; shape(); c.fill(); c.restore();
+  for (let i = 0; i < _deck.length; i += 2) if (bridgeKind(_deck[i], _deck[i + 1]) === 2) c.rect(_deck[i] * TILE, _deck[i + 1] * TILE, TILE + DECK_G * DROP_X, TILE + DECK_G * DROP_Y);
+  const ci = Math.floor(y / CPX) * W.CW + Math.floor(x / CPX);
+  for (const e of W.cE[ci] || []) for (const { pts } of deckSpans(e)) {
+    if (!pts.some(p => Math.abs(p.x - x) < m && Math.abs(p.y - y) < m)) continue;
+    const w = deckWidth(e);
+    for (const g of [0, DECK_G]) {
+      pts.forEach((p, i) => { const d = Math.min(p.h, g); if (i) c.lineTo(p.x + p.nx * w + d * DROP_X, p.y + p.ny * w + d * DROP_Y); else c.moveTo(p.x + p.nx * w + d * DROP_X, p.y + p.ny * w + d * DROP_Y); });
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i], d = Math.min(p.h, g); c.lineTo(p.x - p.nx * w + d * DROP_X, p.y - p.ny * w + d * DROP_Y); }
+      c.closePath();
+    }
+  }
+  c.clip();
+  for (let cy = Math.floor((y - r) / CPX); cy <= Math.floor((y + r) / CPX); cy++) for (let cx = Math.floor((x - r) / CPX); cx <= Math.floor((x + r) / CPX); cx++) {
+    const e = chunkCache.get(cy * 64 + cx);
+    if (e) c.drawImage(e.cv, cx * CPX, cy * CPX, CPX + 0.5, CPX + 0.5); else { c.fillStyle = COL.bridge; c.fillRect(cx * CPX, cy * CPX, CPX, CPX); }
+  }
+  c.fillStyle = 'rgba(20,32,48,.3)'; shape(); c.fill(); c.restore();
 }
 function drawUnder(c, x0, y0, x1, y1) {
   const vis = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
   for (const v of G.vehicles) {
     v.under = false;
-    if (!v.t.boat || v.z > 6 || !vis(v.x, v.y, 90) || !deckOver(v.x, v.y, v.t.len / 2 + 6)) continue;
+    if (!v.t.boat || v.z > 6 || !vis(v.x, v.y, 90) || !deckOver(v.x, v.y, v.t.len / 2 + 6, v.a)) continue;
     v.under = true; drawVehicle(c, v);
     deckCover(c, () => { c.translate(v.x, v.y); c.rotate(v.a); rr(c, -v.t.len / 2, -v.t.wid / 2, v.t.len, v.t.wid, 5); });
   }
@@ -462,7 +510,7 @@ function render() {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   drawGps(c);
-  if (W.oldBridge && vis(W.oldBridge.x, W.oldBridge.y, 260)) drawOldBridge(c);
+  if (W.oldBridge && vis(W.oldBridge.x, W.oldBridge.y, 260)) drawOldBridge(c, sun, castShadow(sun), 1 - sun.night);
   // street lamps and furniture, standing up off the ground (drawProp)
   const shK = castShadow(sun);
   eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 30)) lampFoot(c, l, sun, shK, day); });

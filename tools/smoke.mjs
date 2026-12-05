@@ -153,17 +153,39 @@ export default async ({ evaluate, sleep }) => {
     if (!(o.east > 40 && o.west < -40 && o.pastYou < -30) || pushed || near < P.r + 7) throw new Error('step round: ' + JSON.stringify(o)); return o`));
   // two heights over the water: swimming in under a bridge keeps you in the water (and out of sight of the
   // helicopter), walking onto it keeps you on the deck, and getting out of a boat under it puts you in the water
-  check('under bridge', await ev(`let at = null; for (let y = 2; y < W.TH - 3 && !at; y++) for (let x = 2; x < W.TW - 2; x++) if (W.tile(x, y) === T.BRIDGE && W.tile(x, y + 1) === T.WATER && W.tile(x, y + 2) === T.WATER) { at = { x, y }; break; }
+  check('under bridge', await ev(`const mid = (x, y) => deckAt((x + 0.5) * TILE, (y + 0.5) * TILE), open = (x, y) => (W.tile(x, y) === T.WATER || W.tile(x, y) === T.BRIDGE) && !mid(x, y);
+    let at = null; for (let y = 2; y < W.TH - 3 && !at; y++) for (let x = 2; x < W.TW - 2; x++) if (W.tile(x, y) === T.BRIDGE && mid(x, y) && open(x, y + 1) && open(x, y + 2)) { at = { x, y }; break; }
     if (!at) throw new Error('no bridge over water');
     if (P.veh) h.exitVehicle(); clearStreets(); G.heat.v = 0; G.heat.level = 0; G.spawnT = 1e9; IN.k = {};
     const cx = (at.x + 0.5) * TILE, top = at.y * TILE; P.x = cx; P.y = (at.y + 2.5) * TILE; P.swim = true; P.dead = false;
     const o = { swim: true, reached: false }; IN.k.KeyW = true;
-    for (let i = 0; i < 240 && P.y > top + 10; i++) { step(1 / 60); P.x = cx; if (W.tileAt(P.x, P.y) === T.BRIDGE) { o.reached = true; o.swim = o.swim && P.swim; } }
-    IN.k = {}; render(); o.under = P.under; o.hidden = W.tileAt(P.x, P.y) === T.BRIDGE;
+    for (let i = 0; i < 240 && P.y > top + 10; i++) { step(1 / 60); P.x = cx; if (deckAt(P.x, P.y)) { o.reached = true; o.swim = o.swim && P.swim; } }
+    IN.k = {}; render(); o.under = P.under; o.hidden = deckAt(P.x, P.y);
     P.x = cx; P.y = top + 20; P.swim = false; for (let i = 0; i < 10; i++) step(1 / 60); o.deck = !P.swim;
-    const b = h.makeVehicle('skiff', cx, top + 20, 0, {}); h.enterVehicle(b); h.exitVehicle(); o.boatOut = P.swim || W.tileAt(P.x, P.y) !== T.BRIDGE; b.gone = true;
+    const b = h.makeVehicle('skiff', cx, top + 20, 0, {}); h.enterVehicle(b); h.exitVehicle(); o.boatOut = P.swim || !deckAt(P.x, P.y); b.gone = true;
     clearStreets(); G.spawnT = 0;
     if (!o.reached || !o.swim || !o.under || !o.deck || !o.boatOut) throw new Error('under bridge: ' + JSON.stringify(o)); return o`));
+  // the old lift bridge is a jump where a street is cut by the water, never beside another bridge: a car at speed
+  // up its leaf lands on the far bank and counts as a jump
+  check('bridge jump', await ev(`const o = W.oldBridge; if (!o) return 'no old bridge in this county';
+    const r = W.ramps[o.a], ux = Math.cos(r.a), uy = Math.sin(r.a), mx = Math.floor(o.x / TILE), my = Math.floor(o.y / TILE);
+    let near = 99; for (let y = my - 8; y <= my + 8; y++) for (let x = mx - 8; x <= mx + 8; x++) if (W.tile(x, y) === T.BRIDGE) near = Math.min(near, Math.max(Math.abs(x - mx), Math.abs(y - my)));
+    if (P.veh) h.exitVehicle(); clearStreets(); G.heat.v = 0; G.heat.level = 0; G.spawnT = 1e9; IN.k = {};
+    const was = S.jumps[r.id]; S.jumps[r.id] = 0;
+    const v = h.makeVehicle('sedan', r.x - ux * 90, r.y - uy * 90, r.a, {}); h.enterVehicle(v); v.vx = ux * 330; v.vy = uy * 330;
+    const out = { tier: o.tier, near, air: false }; IN.k.KeyW = true;
+    for (let i = 0; i < 240; i++) { step(1 / 60); if (v.z > 0) out.air = true; if (out.air && !v.z) break; }
+    IN.k = {}; out.landed = S.jumps[r.id] === 1; out.sunk = !!v.gone; out.across = Math.round(((v.x - r.x) * ux + (v.y - r.y) * uy) / TILE);
+    S.jumps[r.id] = was; if (P.veh) h.exitVehicle(); v.gone = true; clearStreets(); G.spawnT = 0;
+    if (near <= 8 || !out.air || !out.landed || out.sunk) throw new Error('bridge jump: ' + JSON.stringify(out)); return out`));
+  // a country road's bridge is its deck as drawn: off the side of the railing is water, to a car and to a walker,
+  // though the road marked the tiles there as bridge
+  check('deck edge', await ev(`let e = null, p = null, side = null; const at = (q, k) => ({ x: q.x + q.nx * k, y: q.y + q.ny * k });
+    for (const x of W.edges) { for (const d of deckSpans(x)) for (const q of d.pts) { if (q.h < DECK_H - 1) continue; const w = deckWidth(x), s = [w + 14, -w - 14].map(k => at(q, k)).find(r => W.tileAt(r.x, r.y) === T.BRIDGE); if (s) { e = x; p = q; side = s; break; } if (e) break; } if (e) break; }
+    if (!e) return 'no country bridge';
+    const w = deckWidth(e);
+    const o = { middle: surfaceAt(p.x, p.y), rail: surfaceAt(at(p, w - 3).x, at(p, w - 3).y), side: surfaceAt(side.x, side.y), sideTile: W.tileAt(side.x, side.y) === T.BRIDGE, walkerWet: wetAt(side.x, side.y, false), walkerDry: !wetAt(p.x, p.y, false) };
+    if (o.middle || o.rail || o.side !== 3 || !o.walkerWet || !o.walkerDry) throw new Error('deck edge: ' + JSON.stringify(o)); return o`));
   // a fountain and a bin stand in the way of someone walking at them
   check('solid props', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {};
     let f = null, k = null; for (const list of W.cP) for (const x of list) if (!f && x.k === 'fountain') f = x; for (const list of W.cK) for (const x of list) if (!k && x.k === 'bin' && !x.dead) k = x;

@@ -732,7 +732,7 @@ Object.assign(QRUN, {
       const E = q.ev, types = ['compact', 'sedan', 'pickup', 'compact', 'van', 'sedan'];
       for (let tries = 0; q.junk.length < E.cars && tries < 80; tries++) {
         const k = q.junk.length, a = k / E.cars * TAU + 0.6 + tries * 0.41, r = 300 + (tries % 4) * 45, x = E.x + Math.cos(a) * r, y = E.y + Math.sin(a) * r, tl = W.tileAt(x, y);
-        if (M_WHEELS[tl] || tl === T.WATER || pushOut(x, y, 30, M_WHEELS).hit || dist(x, y, P.x, P.y) < 160 || q.junk.some(j => dist(j.x, j.y, x, y) < 90)) continue;
+        if (M_WHEELS[tl] || surfaceAt(x, y) === 3 || pushOut(x, y, 30, M_WHEELS).hit || dist(x, y, P.x, P.y) < 160 || q.junk.some(j => dist(j.x, j.y, x, y) < 90)) continue;
         const type = types[k % types.length], v = makeVehicle(type, x, y, Math.atan2(E.y - y, E.x - x), { q, parked: true, color: rnd.pick(['#8a5a3a', '#6b6e5a', '#7a4a3a', '#5c5f52']), tag: 'Junker', hp: VTYPES[type].hp * 0.4 });
         v.maxHp = v.hp; q.junk.push(v); q.ents.push(v);
       }

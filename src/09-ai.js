@@ -152,7 +152,7 @@ const inTheWay = w => w === P || (isVeh(w) ? (!w.npc || w.wreck || w === P.veh) 
 // the length of the pass, and further for anything coming the other way, and at the ground (no wall, no water).
 function passClear(v, w, off, gap) {
   const fx = Math.cos(v.a), fy = Math.sin(v.a), hl = v.t.len / 2, hw = v.t.wid / 2, wl = isVeh(w) ? w.t.len : 16, L = gap + wl + v.t.len + 40;
-  for (let d = 0; d <= L; d += 14) { const x = v.x + fx * d + fy * off, y = v.y + fy * d - fx * off, t = W.tileAt(x, y); if (M_WHEELS[t] || t === T.WATER) return false; }
+  for (let d = 0; d <= L; d += 14) { const x = v.x + fx * d + fy * off, y = v.y + fy * d - fx * off, t = W.tileAt(x, y); if (M_WHEELS[t] || t === T.WATER || (t === T.BRIDGE && !deckAt(x, y))) return false; }   // not off the side of a bridge
   const clear = (o, half, ahead) => {
     if (o === v || o === w) return true;
     const dx = o.x - v.x, dy = o.y - v.y, lx = dx * fx + dy * fy, ly = -dx * fy + dy * fx;
@@ -367,7 +367,7 @@ function stepHeli(dt) {
   }
   hl.t += dt;
   if (h.level < 3 || P.dead) hl.leave = true;
-  const tl = W.tileAt(P.x, P.y), cover = P.swim || (P.veh && P.veh.t.boat) ? tl === T.BRIDGE : tl === T.FOREST;   // trees, or the deck of a bridge over you
+  const tl = W.tileAt(P.x, P.y), cover = P.swim || (P.veh && P.veh.t.boat) ? deckAt(P.x, P.y) : tl === T.FOREST;   // trees, or the deck of a bridge over you
   const d = dist(hl.x, hl.y, P.x, P.y);
   hl.sees = !hl.leave && !cover && d < 520;
   let gx, gy;

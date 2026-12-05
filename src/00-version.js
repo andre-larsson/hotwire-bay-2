@@ -9,10 +9,16 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.42.0';
+const VERSION = '0.43.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.43.0', date: '2026-12-05', items: [
+    'Rock stands up off the ground now: cliffs rise in layers of paper, with dark faces, lit edges and shadows at their feet, and the quarry is a pit with walls.',
+    'Bridges stand over the water on piers, with the side of the deck showing and its shadow on the water below.',
+    'A country bridge is as wide as its railings: the squares of deck round its curves are gone, and over the railing is the water.',
+    'The old lift bridge has moved to a street the water cuts in two, away from the other bridges, and its leaves stand up off the water now, with their shadows below and the tug still stuck between them.'
+  ] },
   { v: '0.42.0', date: '2026-12-04', items: [
     'Bay Talk has a new host. Kai Miles, an AI trained on podcasts, presents Mindful Miles, a guided meditation for drivers made from how you are driving right now. He notices your speed, the sirens, the rain, your dents and whose car it is, and you breathe together. Hal keeps his own segments.'
   ] },

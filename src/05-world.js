@@ -289,31 +289,56 @@ function genDetail(g) {
     if (ramps.every(r => dist(r.x, r.y, c.x, c.y) > (c.hardN >= 5 && r.hardN >= 5 ? 44 : 22) * TILE || (dist(r.x, r.y, c.x, c.y) < 9 * TILE && Math.abs(angDiff(r.a, c.a)) > 3))) ramps.push(c);
   }
   ramps.forEach((r, i) => { r.id = i; });
-  // The old lift bridge: two ramps straight across the water from each other, with road up to both, dressed as
-  // a lift bridge that went up for a tug and never came down (drawOldBridge in 07-scene.js). About one county in
-  // three has such a pair; the others take the widest jump with road up to it and road on the far bank (every
-  // county of 50 tried has one), and that bank gets the other leaf. Picked by a fixed rule, with no random number,
-  // so the county and its ramps stay as they are. The jump is a ramp like any other. The tug is moored beside
-  // the leaves where there is water, or else in the gap.
+  // The old lift bridge: one jump dressed as a lift bridge that went up for a tug and never came down
+  // (drawOldBridge in 07-scene.js), with the tug still in the gap. It has to look like a way across that was cut,
+  // which the user asked for (2026-12-05: it stood beside a street's bridge over the same canal, on the pavement):
+  // best where a street runs to the water on both banks (4 of the 6 tiles on each side are street), then on one,
+  // then any jump with a run-up on hard ground, never within 8 tiles of another bridge; about one county in twenty
+  // has none. The jump moves up to three tiles across, onto the middle of the street it serves, where it is still
+  // a jump (a run-up of 9 tiles, 3 to 7 of water, 4 to land on). In a tier, a ramp with another facing it across
+  // the water comes first (both leaves are jumps), then the one that moves least, then the widest, then the lowest
+  // id. A fixed rule with no random number, and the jump moves only after everything else is placed (generateWorld),
+  // so the rest of the county stays as it was; it keeps its id, so a saved jump stays landed.
+  const street = (x, y) => { const t = get(x, y); return t === T.ROAD || t === T.XWALK || rmap[y * TW + x] > 0; };
+  const across = (r, s) => {   // the jump r moved s tiles across (along (dy, -dx)): null if it is no jump there
+    const dx = Math.round(Math.cos(r.a)), dy = Math.round(Math.sin(r.a)), x = Math.floor(r.x / TILE) + dy * s, y = Math.floor(r.y / TILE) - dx * s, t0 = get(x, y);
+    if (!drv(t0) || t0 === T.DOCK || t0 === T.YARD) return null;
+    let w = 1; while (w < 9 && get(x + dx * (w + 1), y + dy * (w + 1)) === T.WATER) w++;
+    if (get(x + dx, y + dy) !== T.WATER || w < 3 || w > 7) return null;
+    for (let j = 1; j <= 9; j++) if (!drv(get(x - dx * j, y - dy * j))) return null;
+    for (let j = 1; j <= 4; j++) if (!drv(get(x + dx * (w + j), y + dy * (w + j)))) return null;
+    const mx = x + Math.round(dx * (w + 1) / 2), my = y + Math.round(dy * (w + 1) / 2);
+    for (let v = my - 8; v <= my + 8; v++) for (let u = mx - 8; u <= mx + 8; u++) if (get(u, v) === T.BRIDGE) return null;
+    let near = 0, far = 0;
+    for (let j = 1; j <= 6; j++) { near += street(x - dx * j, y - dy * j); far += street(x + dx * (w + j), y + dy * (w + j)); }
+    return { t: near >= 4 && far >= 4 ? 3 : near >= 4 || far >= 4 ? 2 : r.hardN >= 5 ? 1 : 0, need: (w + 1) * TILE };
+  };
+  const facing = a => { const ux = Math.cos(a.a), uy = Math.sin(a.a); return ramps.find(b => b !== a && b.hardN >= 5 && Math.abs(angDiff(a.a, b.a)) >= 3 && Math.abs((b.x - a.x) * ux + (b.y - a.y) * uy - a.need) < 0.6 * TILE && Math.abs((b.x - a.x) * uy - (b.y - a.y) * ux) < 0.6 * TILE); };
   let old = null;
-  for (const a of ramps) for (const b of ramps) {
-    if (a.id >= b.id || !(a.hardN >= 5 && b.hardN >= 5) || Math.abs(angDiff(a.a, b.a)) < 3) continue;
-    const ux = Math.cos(a.a), uy = Math.sin(a.a), dx = b.x - a.x, dy = b.y - a.y;
-    if (Math.abs(dx * ux + dy * uy - a.need) < 0.6 * TILE && Math.abs(dx * uy - dy * ux) < 0.6 * TILE && (!old || a.need > old[0].need)) old = [a, b];
-  }
-  if (!old) {
-    const far = r => { const tx = Math.floor(r.x / TILE), ty = Math.floor(r.y / TILE), dx = Math.round(Math.cos(r.a)), dy = Math.round(Math.sin(r.a)), k = Math.round(r.need / TILE); let n = 0; for (let j = 0; j < 4; j++) if (hard(tx + dx * (k + j), ty + dy * (k + j))) n++; return n; };
-    const w = ramps.filter(r => r.hardN != null).map(r => ({ r, k: (r.hardN >= 5) + (r.hardN >= 5 && far(r) >= 2) })).sort((p, q) => q.k - p.k || q.r.need - p.r.need || p.r.id - q.r.id)[0];
-    if (w) old = [w.r];
+  for (const r of ramps) {
+    if (r.hardN == null) continue;
+    const rows = []; for (let s = -3; s <= 3; s++) rows.push(across(r, s));
+    const t = Math.max(0, ...rows.map(o => o ? o.t : 0));
+    if (!t) continue;
+    let spot = null;   // the run of rows of that tier nearest the jump (one row for a jump with no street), and its middle
+    for (let i = 0; i < 7; i++) {
+      if (!rows[i] || rows[i].t !== t) continue;
+      let j = i; if (t > 1) while (j < 6 && rows[j + 1] && rows[j + 1].t === t) j++;
+      const d = i > 3 ? i - 3 : j < 3 ? 3 - j : 0;
+      if (!spot || d < spot.d) spot = { d, s: (i + j) / 2 - 3, need: Math.max(...rows.slice(i, j + 1).map(o => o.need)), i, j };
+      i = j;
+    }
+    const b = facing(r), pair = !!b && rows.slice(spot.i, spot.j + 1).every((o, k) => across(b, 3 - spot.i - k) !== null);
+    const key = [t, pair ? 1 : 0, -spot.d, spot.need, -r.id];
+    if (!old || key.some((v, i) => v > old.key[i] && key.slice(0, i).every((u, k) => u === old.key[k]))) old = { key, r, b: pair ? b : null, ...spot };
   }
   if (old) {
-    const a = old[0], b = old[1], ux = Math.cos(a.a), uy = Math.sin(a.a), mx = a.x + ux * a.need / 2, my = a.y + uy * a.need / 2;
-    const wet = (x, y) => get(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER;
-    let tug = { x: mx, y: my, side: 0 };
-    for (const s of [1, -1]) { const x = mx - uy * 52 * s, y = my + ux * 52 * s; if (wet(x, y) && wet(x - uy * 20 * s, y + ux * 20 * s) && wet(x + ux * 22, y + uy * 22) && wet(x - ux * 22, y - uy * 22)) { tug = { x, y, side: s }; break; } }
-    old.forEach(r => { r.bridge = true; });
-    g.oldBridge = { a: a.id, b: b ? b.id : -1, banks: [{ x: a.x, y: a.y, a: a.a }, b ? { x: b.x, y: b.y, a: b.a } : { x: a.x + ux * a.need, y: a.y + uy * a.need, a: a.a + Math.PI }],
-      x: mx, y: my, tug };
+    const a = old.r, b = old.b, ux = Math.round(Math.cos(a.a)), uy = Math.round(Math.sin(a.a)), ox = uy * old.s * TILE, oy = -ux * old.s * TILE;
+    const ax = a.x + ox, ay = a.y + oy, need = old.need;
+    a.bridge = true; if (b) b.bridge = true;
+    g.oldBridge = { a: a.id, b: b ? b.id : -1, tier: old.key[0], banks: [{ x: ax, y: ay, a: a.a }, b ? { x: b.x + ox, y: b.y + oy, a: b.a } : { x: ax + ux * need, y: ay + uy * need, a: a.a + Math.PI }],
+      x: ax + ux * need / 2, y: ay + uy * need / 2, tug: { x: ax + ux * need / 2, y: ay + uy * need / 2 },
+      moves: [{ id: a.id, x: ax, y: ay, need }].concat(b ? [{ id: b.id, x: b.x + ox, y: b.y + oy, need: b.need }] : []) };
   }
 
   // ---- hidden tapes: one in each part of the map, in a corner worth finding
@@ -647,6 +672,7 @@ function generateWorld(seedText) {
   genTerrain(g);
   for (const o of g.towns) genTown(g, o);
   genGraph(g); genRural(g); genSites(g); finishGraph(g); genDetail(g); genEvents(g); genToll(g); genSaltmere(g);
+  if (g.oldBridge) { for (const m of g.oldBridge.moves) Object.assign(g.ramps[m.id], { x: m.x, y: m.y, need: m.need }); delete g.oldBridge.moves; }   // the old lift bridge's jump onto its street, last (genDetail)
 
   // ---- chunk lookup tables
   const CW = Math.ceil(TW / CH), CHH = Math.ceil(TH / CH);
@@ -750,12 +776,39 @@ function losClear(x0, y0, x1, y1) {
   for (let i = 1; i < n; i++) { const t = i / n; if (M_CAR[W.tileAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)]) return false; }
   return true;
 }
+// Bridges. A town street over water is bridge tiles from edge to edge. A country road marks as bridge every tile
+// within most of a tile of it (04-roads.js), a staircase round its curve, but its bridge is its deck as drawn: the
+// road's width and the railing (DECK_RAIL), and the tiles round it are water, to drive, walk and swim in, as they
+// are drawn. The user asked for the physics to match the drawing when the bridges were given height.
+const DECK_RAIL = 8;
+let bridgeKinds = null, bridgeOf = null;
+function bridgeKind(tx, ty) {   // 0 not a bridge, 1 a country road's bridge tile, 2 a town street's
+  if (bridgeOf !== W) {
+    bridgeOf = W; bridgeKinds = new Uint8Array(W.TW * W.TH);
+    for (let y = 0; y < W.TH; y++) for (let x = 0; x < W.TW; x++) if (W.tiles[y * W.TW + x] === T.BRIDGE) bridgeKinds[y * W.TW + x] = W.towns.some(o => x >= o.X0 - 2 && x <= o.X1 + 2 && y >= o.Y0 - 2 && y <= o.Y1 + 2) ? 2 : 1;   // the roads stamp nothing so near a town
+  }
+  return tx < 0 || ty < 0 || tx >= W.TW || ty >= W.TH ? 0 : bridgeKinds[ty * W.TW + tx];
+}
+const deckWidth = e => (e.kind === 'dirt' ? 0.7 : e.hw) * TILE + DECK_RAIL;   // from the middle of the road to the outside of the railing
+// Whether (x, y) is on (or under) a bridge deck.
+function deckAt(x, y) {
+  const k = bridgeKind(Math.floor(x / TILE), Math.floor(y / TILE));
+  if (k !== 1) return k === 2;
+  const ne = nearestEdge(x, y, 160);
+  if (ne && ne.d <= deckWidth(ne.e)) return true;
+  const n = nearestNode(x, y);   // the round patch where country roads meet
+  return !!n && n.rural && n.jr > 0 && Math.hypot(n.x - x, n.y - y) <= n.jr + DECK_RAIL;
+}
+// Off the side of a country road's deck, over tiles the road marked as bridge: water, which people on foot that the
+// game moves (pedMove) do not walk into.
+const offDeck = (x, y) => W.tileAt(x, y) === T.BRIDGE && !deckAt(x, y);
 // 0 = paved, 1 = soft ground, 2 = rough (forest floor), 3 = water
 function surfaceAt(x, y) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   if (tx < 0 || ty < 0 || tx >= W.TW || ty >= W.TH) return 3;
   const i = ty * W.TW + tx, t = W.tiles[i];
   if (t === T.WATER) return 3;
+  if (t === T.BRIDGE) return deckAt(x, y) ? 0 : 3;
   if (W.rmap[i] > 0 || t === T.ROAD || t === T.XWALK || t === T.BRIDGE || t === T.WALK || t === T.PLAZA || t === T.DOCK || t === T.TARMAC) return 0;
   if (W.redge[i]) { const ne = nearestEdge(x, y, 70); if (ne && ne.d <= (ne.e.kind === 'dirt' ? 0.7 : ne.e.hw) * TILE + 3) return 0; }
   return t === T.FOREST ? 2 : 1;
@@ -764,7 +817,7 @@ function surfaceAt(x, y) {
 function freeSpotNear(x, y, rad) {
   for (let i = 0; i < 40; i++) {
     const a = rnd() * TAU, r = rnd() * rad * (0.4 + i / 40), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
-    if (!M_PED[W.tileAt(px, py)] && !pushOut(px, py, 9, M_PED).hit) return { x: px, y: py };
+    if (!M_PED[W.tileAt(px, py)] && !offDeck(px, py) && !pushOut(px, py, 9, M_PED).hit) return { x: px, y: py };
   }
   return { x, y };
 }
@@ -772,7 +825,8 @@ function nearestLand(x, y) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   for (let r = 1; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-    if (!M_PED[W.tile(tx + dx, ty + dy)]) return { x: (tx + dx + 0.5) * TILE, y: (ty + dy + 0.5) * TILE };
+    const px = (tx + dx + 0.5) * TILE, py = (ty + dy + 0.5) * TILE;
+    if (!M_PED[W.tile(tx + dx, ty + dy)] && !offDeck(px, py)) return { x: px, y: py };
   }
   return { x: W.home.x, y: W.home.y };
 }
