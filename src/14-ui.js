@@ -255,10 +255,12 @@ const face = (d, mood, cls) => '<canvas class="face' + (cls ? ' ' + cls : '') + 
 const seg = (key, opts, cur, label) => '<div class="seg" role="group"' + (label ? ' aria-label="' + label + '"' : '') + '>' + opts.map(([v, t]) => '<button class="pick' + (v === cur ? ' on' : '') + '" data-act="set" data-arg="' + key + ':' + v + '" aria-pressed="' + (v === cur) + '">' + t + '</button>').join('') + '</div>';
 const onOff = (key, on, label, yes, no) => seg(key, [['1', yes || 'On'], ['0', no || 'Off']], on ? '1' : '0', label);
 const ZOOMS = { close: 1.3, normal: 1, wide: 0.75 };
+const levels = () => VOL_NAMES.map((t, i) => [String(i), t]);   // a volume: Off and four steps (VOL in 15-audio.js, which loads after this file)
 function setOption(k, val) {
   const on = val === '1';
   if (k === 'sound') { S.sound = on; auMute(); }
-  else if (k === 'music') { S.music = on; if (on && P.veh) startRadio(); else stopRadio(); }
+  else if (k === 'music') { const n = +val; S.music = n > 0; if (n > 0) S.radioVol = n; auMute(); if (S.music && P.veh) startRadio(); else stopRadio(); }   // Off, or a level, which switches it on
+  else if (k === 'fx') { S.fxVol = +val; auMute(); }
   else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
   else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
@@ -434,7 +436,8 @@ function renderPanel() {
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body pause">'
       + '<div class="acts">' + btn('Back to the street', 'close', '', false, 'primary') + job + btn('Map and status', 'status', 'map', false, 'half') + btn('Your look', 'wardrobe', '', false, 'half')
       + '<p class="label">Help</p><div class="help-actions">' + btn('Controls', 'status', 'help') + btn('How to play', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div></div>'
-      + '<div class="sets"><p class="label">Settings</p>' + set('Sound', onOff('sound', S.sound, 'Sound')) + set('Car radio', onOff('music', S.music, 'Car radio'))
+      + '<div class="sets"><p class="label">Settings</p>' + set('Sound', onOff('sound', S.sound, 'Sound')) + set('Effects', seg('fx', levels(), String(S.fxVol), 'Sound effects volume'))
+      + set('Radio', seg('music', levels(), String(S.music ? S.radioVol : 0), 'Car radio volume'))
       + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
       + set('Sat-nav voice', onOff('satnav', S.satnav, 'Sat-nav voice')) + set('Camera', seg('zoom', [['close', 'Close'], ['normal', 'Normal'], ['wide', 'Wide']], cam, 'Camera'))
       + set('Buildings', onOff('depth', S.depth, 'Buildings', 'Raised', 'Flat'))

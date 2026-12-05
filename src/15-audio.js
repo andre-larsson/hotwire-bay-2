@@ -11,12 +11,20 @@
 // the station computer of Bay Talk speaks in outside WebAudio. `lim`: a limiter on the end, which keeps the peaks of a
 // loud moment (a boom over the radio and a siren) under full scale.
 const MASTER = 2;
+// The player's two levels, set in the pause menu: the car radio (S.radioVol, 1 to 4, with S.music its switch) and
+// the sound effects (S.fxVol, 0 to 4), each a step of VOL, about 5 dB apart. Full, the default, is the mix as
+// measured above, so a step only turns its side down. The radio's level is AU.rv, under the radio bus (radioBus),
+// and the effects' is AU.fx, which the engine, the rain, the siren and every sfx go through. The sat-nav goes past
+// both: it has its own switch. Two radio paths are outside WebAudio and take radioVol() themselves: a song played
+// from its element (stepRec) and the station computer, the browser's speech (15-talk.js).
+const VOL = [0, 0.18, 0.33, 0.56, 1], VOL_NAMES = ['Off', 'Low', 'Mid', 'High', 'Full'];
+const radioVol = () => VOL[S.radioVol] != null ? VOL[S.radioVol] : 1, fxVol = () => VOL[S.fxVol] != null ? VOL[S.fxVol] : 1;
 // The engine of a combustion vehicle: its gain at idle, what the revs add at the red line and what the throttle adds.
 // The user found it too loud against the radio, most of all standing still, and then, at 0.011, a little too quiet at
 // idle: idle is 9 dB under what it was at first (about 12 under a song, tools/levels.mjs), flat out 4 dB under what
 // it was (about 3 under a song).
 const ENG_IDLE = 0.017, ENG_REV = 0.016, ENG_THR = 0.022;
-const AU = { ctx: null, out: null, lim: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
+const AU = { ctx: null, out: null, lim: null, fx: null, rv: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   try {
@@ -24,34 +32,42 @@ function auInit() {
     const lim = AU.lim = a.createDynamicsCompressor();
     lim.threshold.value = -1.5; lim.knee.value = 1; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15; lim.connect(a.destination);
     AU.out = a.createGain(); AU.out.gain.value = S.sound ? MASTER : 0; AU.out.connect(lim);
+    AU.fx = a.createGain(); AU.fx.gain.value = fxVol(); AU.fx.connect(AU.out);
+    AU.rv = a.createGain(); AU.rv.gain.value = radioVol(); AU.rv.connect(AU.out);
     const buf = a.createBuffer(1, a.sampleRate, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     AU.noise = buf;
     const lp = AU.engLp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
     AU.eng = a.createOscillator(); AU.eng.type = 'sawtooth'; AU.eng.frequency.value = 50;
-    AU.engG = a.createGain(); AU.engG.gain.value = 0; AU.eng.connect(lp); lp.connect(AU.engG); AU.engG.connect(AU.out); AU.eng.start();
+    AU.engG = a.createGain(); AU.engG.gain.value = 0; AU.eng.connect(lp); lp.connect(AU.engG); AU.engG.connect(AU.fx); AU.eng.start();
     const mf = a.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 3400;      // the radio is a small speaker in a door
-    AU.music = a.createGain(); AU.music.gain.value = 0.26; AU.music.connect(mf); mf.connect(AU.out);
+    AU.music = a.createGain(); AU.music.gain.value = 0.26; AU.music.connect(mf); mf.connect(AU.fx);
     // rain: the noise buffer on a loop, through a filter that closes when you are under a roof
     const rn = a.createBufferSource(), rh = a.createBiquadFilter(); rn.buffer = buf; rn.loop = true; rh.type = 'highpass'; rh.frequency.value = 500;
     AU.rainLp = a.createBiquadFilter(); AU.rainLp.type = 'lowpass'; AU.rainLp.frequency.value = 5200;
-    AU.rainG = a.createGain(); AU.rainG.gain.value = 0; rn.connect(rh); rh.connect(AU.rainLp); AU.rainLp.connect(AU.rainG); AU.rainG.connect(AU.out); rn.start();
-    AU.sir = a.createOscillator(); AU.sir.type = 'triangle'; AU.sirG = a.createGain(); AU.sirG.gain.value = 0; AU.sir.connect(AU.sirG); AU.sirG.connect(AU.out); AU.sir.start();
+    AU.rainG = a.createGain(); AU.rainG.gain.value = 0; rn.connect(rh); rh.connect(AU.rainLp); AU.rainLp.connect(AU.rainG); AU.rainG.connect(AU.fx); rn.start();
+    AU.sir = a.createOscillator(); AU.sir.type = 'triangle'; AU.sirG = a.createGain(); AU.sirG.gain.value = 0; AU.sir.connect(AU.sirG); AU.sirG.connect(AU.fx); AU.sir.start();
   } catch (e) { AU.ctx = null; }
   radioUnlock();
 }
-function auMute() { if (AU.out) AU.out.gain.value = S.sound ? MASTER : 0; }
+// The sound switch and the two levels, from S: on a change in the pause menu and when a game starts or loads.
+function auMute() {
+  if (!AU.out) return;
+  const t = AU.ctx.currentTime;
+  AU.out.gain.value = S.sound ? MASTER : 0;
+  AU.fx.gain.setTargetAtTime(fxVol(), t, 0.03); AU.rv.gain.setTargetAtTime(radioVol(), t, 0.03);
+}
 function tone(freq, dur, type, vol, slide, delay) {
   const a = AU.ctx, t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
   o.type = type || 'square'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(AU.out); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g); g.connect(AU.fx); o.start(t); o.stop(t + dur + 0.02);
 }
 function burst(dur, vol, freq, q, type) {
   const a = AU.ctx, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = AU.noise; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f); f.connect(g); g.connect(AU.out); s.start(t, Math.random() * 0.5, dur + 0.05);
+  s.connect(f); f.connect(g); g.connect(AU.fx); s.start(t, Math.random() * 0.5, dur + 0.05);
 }
 function sfx(name, vol) {
   if (!AU.ctx || !S.sound || G.state !== 'play') return;
@@ -108,7 +124,7 @@ function crankSound(dur) {
     t += 1 / (8.5 + 3 * t / dur);
   }
   g.gain.setTargetAtTime(0, t0 + dur, 0.02);
-  o.connect(f); f.connect(g); g.connect(AU.out); o.start(t0); o.stop(t0 + dur + 0.15);
+  o.connect(f); f.connect(g); g.connect(AU.fx); o.start(t0); o.stop(t0 + dur + 0.15);
 }
 // reach: how far it is heard, in px. A bell over the water carries further than the usual 720.
 function sfxAt(name, x, y, vol, reach) { const k = clamp(1 - dist(x, y, P.x, P.y) / (reach || 720), 0, 1); if (k > 0.02) sfx(name, k * k * (vol == null ? 1 : vol)); }
@@ -298,7 +314,7 @@ function stepScore(a) {
 }
 // Every station plays through one bus (musicbox, the songs, Bay Talk), so the sat-nav can duck the radio under its
 // voice (radioDuck). A song played straight from its element (from file://) follows AU.duck in stepRec.
-function radioBus() { if (!AU.radio) { AU.radio = AU.ctx.createGain(); AU.radio.gain.value = AU.duck; AU.radio.connect(AU.out); } return AU.radio; }
+function radioBus() { if (!AU.radio) { AU.radio = AU.ctx.createGain(); AU.radio.gain.value = AU.duck; AU.radio.connect(AU.rv); } return AU.radio; }
 function radioDuck(k) { AU.duck = k; if (AU.radio) AU.radio.gain.setTargetAtTime(k, AU.ctx.currentTime, k < 1 ? 0.06 : 0.3); }
 // The level of the piece on, under REC_GAIN and MB_GAIN: 1, but Bay Talk fades the end of a request (talkSong).
 function radioLevel(k) {
@@ -333,7 +349,7 @@ function recEl() {
 function stepRec(a) {
   const el = RADIO.el;
   if (!a) { if (el && !el.paused) el.pause(); return; }
-  if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck * RADIO.lvl) : 0; if (el.volume !== vol) el.volume = vol; }
+  if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck * RADIO.lvl * radioVol()) : 0; if (el.volume !== vol) el.volume = vol; }
   if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = radioNow() - el.currentTime; return; }
   if (el.ended) return;   // over: wait for the next turn
   if (RADIO.seek < 0 && Math.abs(el.currentTime - a.pos) > 1.5) el.currentTime = a.pos;

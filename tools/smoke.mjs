@@ -102,6 +102,17 @@ export default async ({ evaluate, sleep }) => {
       closePanel();
     }
     return 'Off, Light and Full apply and save. Grain follows the ground.'`));
+  // sound levels: Full is the default and leaves the mix as it was, a level in the pause menu sets the effects bus
+  // (AU.fx) or the radio's (AU.rv) and is saved, Off on the radio switches it off, and a level switches it on again
+  check('volume', await ev(`if (!AU.ctx) throw new Error('no audio'); h.openPanel('pause'); const pick = a => document.querySelector('#panel [data-arg="' + a + '"]'), on = a => pick(a).getAttribute('aria-pressed') === 'true';
+    const o = { full: on('fx:4') && on('music:4') && fxVol() === 1 && radioVol() === 1 };
+    pick('fx:1').click(); pick('music:2').click();
+    return new Promise(res => setTimeout(() => {
+      Object.assign(o, { fx: +AU.fx.gain.value.toFixed(3), rv: +AU.rv.gain.value.toFixed(3), saved: readSave().fxVol + '/' + readSave().radioVol, pressed: on('fx:1') && on('music:2') && document.activeElement === pick('music:2') });
+      pick('music:0').click(); o.off = !S.music && on('music:0') && S.radioVol === 2; pick('music:3').click(); o.again = S.music && S.radioVol === 3;
+      pick('fx:4').click(); pick('music:4').click(); closePanel();
+      if (!o.full || Math.abs(o.fx - VOL[1]) > 0.01 || Math.abs(o.rv - VOL[2]) > 0.01 || o.saved !== '1/2' || !o.pressed || !o.off || !o.again || fxVol() !== 1 || radioVol() !== 1 || !S.music) res('ERR volume: ' + JSON.stringify(o)); else res(o);
+    }, 250));`));
   // faces: one for every contact on the Districts tab, and each of them has been painted
   check('faces', await ev(`h.openPanel('status', null, 'city'); const cs = [...document.querySelectorAll('#panel .body canvas.face')], inked = cs.filter(c => c.width > 10 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0).length; document.querySelector('#panel .x').click(); if (cs.length !== W.districts.length || inked !== cs.length) throw new Error('faces ' + cs.length + ' painted ' + inked); return { faces: cs.length, looks: new Set(W.districts.map(d => JSON.stringify(contactLook(d)))).size }`));
   // the card a job opens with: taking a job from a panel shows it, the game waits, and a key sends it away
@@ -320,6 +331,9 @@ export default async ({ evaluate, sleep }) => {
   await sleep(1200);
   check('  plays', await ev(`const e = RADIO.el, o = { src: (e && e.src || '').split('/').pop(), playing: !!e && !e.paused, at: e ? +e.currentTime.toFixed(1) : 0, song: RADIO.cur && RADIO.cur.title };
     if (!o.playing || o.src !== 'radio-test.mp3' || !(o.at > 0) || o.song !== 'hiphop 1') throw new Error('not playing: ' + JSON.stringify(o)); return o`));
+  // a song played from its element (from file://, outside WebAudio) follows the radio's level too
+  check('  level', await ev(`const e = RADIO.el, o = { element: !RADIO.out, full: +e.volume.toFixed(3) }; S.radioVol = 2; stepAudio(); o.mid = +e.volume.toFixed(3); S.radioVol = 4; stepAudio(); o.back = +e.volume.toFixed(3);
+    if (o.element && (!(o.full > 0) || Math.abs(o.mid - o.full * VOL[2]) > 0.01 || o.back !== o.full)) throw new Error('song level: ' + JSON.stringify(o)); return o`));
   let next = null;
   for (let i = 0; i < 14 && !next; i++) { await sleep(800); next = await evaluate(`(() => { const e = RADIO.el; return RADIO.cur && RADIO.cur.title === 'hiphop 2' && !e.paused ? JSON.stringify({ song: RADIO.cur.title, at: +e.currentTime.toFixed(1), toast: [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).filter(t => t === '♪ hiphop 2 · Test') }) : null; })()`); }
   check('  next song', next && JSON.parse(next).toast.length ? JSON.parse(next) : 'ERR no next song: ' + next);
@@ -330,7 +344,7 @@ export default async ({ evaluate, sleep }) => {
     if (o.piece !== SCORES.find(p => p.st === 'synth').title || !o.playing || o.cue !== 'song' || !(o.at > 10 && o.at < 14) || !o.song) throw new Error('score: ' + JSON.stringify(o)); return o`));
   await ev(`window.__said = []; window.__cancels = 0; window.__voices = [];   // a browser with no English voice first: the hosts read the names, cut in
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: function (text) { this.text = text; } });
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => __voices, speak: u => { __said.push(u.text); setTimeout(() => u.onend && u.onend(), 60); }, cancel: () => { __cancels++; } } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => __voices, speak: u => { __said.push(u.text); window.__vol = u.volume; setTimeout(() => u.onend && u.onend(), 60); }, cancel: () => { __cancels++; } } });
     TALK.voice = null; P.veh.radio = 'talk'; TALK.seg = null; TALK.n = 1; TALK.plan = ['news']; TALK.i = 0; TALK.endT = 0; return 1`);
   let said = null;
   for (let i = 0; i < 40 && !said; i++) { await sleep(250); said = await evaluate(`(() => { const s = TALK.seg && TALK.seg.steps[TALK.cur]; return s && s.say && TALK.srcs.length ? 1 : null; })()`); }
@@ -433,11 +447,11 @@ export default async ({ evaluate, sleep }) => {
   check('  computer', await ev(`__voices.push({ name: 'Test', lang: 'en-US', localService: true }); TALK.voice = null; TALK.flash = [];   // with an English voice, the station computer reads the names
     TALK.chase = { t: G.time, car: carOf(P.veh), pl: talkPlace(P.x, P.y), lv: 2, told: false }; TALK.flash = ['chase']; const b = bulletin(); TALK.chase = null; TALK.flash = [];
     const read = b.steps.filter(x => x.speak).map(x => x.speak), o = { read, cut: b.steps.filter(x => x.say).flatMap(x => x.parts.map(p => p[1]).filter(k => k.includes(':'))) };
-    TALK.seg = { show: 'Test', steps: [{ speak: 'Testing, one, two.' }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0; TALK.song = null;
+    TALK.seg = { show: 'Test', steps: [{ speak: 'Testing, one, two.' }, { gap: 5 }] }; TALK.i = 0; TALK.endT = 0; TALK.song = null; S.radioVol = 2;   // at the radio's level
     if (!read.some(t => t.includes('Tern sedan')) || o.cut.length) throw new Error('computer: ' + JSON.stringify(o)); return o`));
   await sleep(500);
-  check('    speaks', await ev(`const o = { said: __said.slice(-1)[0], done: !TALK.u, cur: TALK.cur };
-    if (o.said !== 'Testing, one, two.' || !o.done) throw new Error('speaks: ' + JSON.stringify(o)); return o`));
+  check('    speaks', await ev(`const o = { said: __said.slice(-1)[0], done: !TALK.u, cur: TALK.cur, vol: __vol }; S.radioVol = 4;
+    if (o.said !== 'Testing, one, two.' || !o.done || Math.abs(o.vol - COMP_VOL * VOL[2]) > 0.001) throw new Error('speaks: ' + JSON.stringify(o)); return o`));
   // the owner of the car you are in calls Lost and Found, once, with an answer that fits the speed; Hal asks a caller
   // if they are real at the end of a call, and never one who is out of the house
   check('  owner calls', await ev(`const v = P.veh, keep = { taken: v.taken, called: v.called, speed: v.speed, t: v.t, color: v.color, recent: TALK.recent.slice() }, r0 = Math.random;

@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.43.0';
+const VERSION = '0.44.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.44.0', date: '2026-12-05', items: [
+    'The pause menu has two volumes: one for the sound effects and one for the radio, so you can turn the engine and the crashes down under the music, or the other way round. Neither changes the sat-nav voice.'
+  ] },
   { v: '0.43.0', date: '2026-12-05', items: [
     'Rock stands up off the ground now: cliffs rise in layers of paper, with dark faces, lit edges and shadows at their feet, and the quarry is a pit with walls.',
     'Bridges stand over the water on piers, with the side of the deck showing and its shadow on the water below.',

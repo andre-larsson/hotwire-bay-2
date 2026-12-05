@@ -216,6 +216,7 @@ function startGame(seedText, save) {
   else { G.vehicles = []; G.peds = []; G.bullets = []; G.pickups = []; G.particles = []; G.decals = []; G.floaters = []; G.sprays = []; for (const s of W.spots) { s.v = null; s.taken = false; } for (const m of W.moor) { m.v = null; m.taken = false; } for (const o of G.broken) o.dead = false; G.broken = []; }
   S = save || newSave(seedText, S.grain);
   initProgress();
+  auMute();   // the save's sound switch and levels
   G.clock = S.clock; G.payDay = Math.floor((G.clock - 360) / 1440); G.time = 0; G.quest = null; G.retry = null; G.boards = {}; G.gps = null; G.waypoint = null; G.heli = null; G.heliT = 0;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'suv']);
   ST.pts = 0; ST.mult = 1; ST.t = 0;

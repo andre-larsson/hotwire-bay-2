@@ -261,7 +261,7 @@ function talkFlash(k) { if (TALK.on && !TALK.flash.includes(k)) { if (!TALK.flas
 // whose English voices are all eSpeak (`robotVoice`), which the user found sounded bad: Linux browsers speak through
 // speech-dispatcher, which Chrome names "English (America) espeak-ng" and Firefox does not name at all (its voice
 // URIs start urn:moz-tts:speechd:). Firefox there also takes the volume as louder than normal. The voice is outside
-// WebAudio: it skips the door speaker, and COMP_VOL sets its level, a share of the voice's own.
+// WebAudio: it skips the door speaker, and COMP_VOL sets its level, a share of the voice's own, times the radio's level.
 const COMP_VOL = 1;
 const robotVoice = v => /espeak/i.test(v.name + ' ' + v.voiceURI) || /^urn:moz-tts:speechd:/.test(v.voiceURI || '');
 function compVoice() {
@@ -863,7 +863,7 @@ function stepTalk(st) {
     const v = compVoice();
     if (v) {
       const u = new SpeechSynthesisUtterance(s.speak);
-      u.voice = v; u.lang = v.lang; u.pitch = 0.8; u.rate = 1.02; u.volume = COMP_VOL;
+      u.voice = v; u.lang = v.lang; u.pitch = 0.8; u.rate = 1.02; u.volume = COMP_VOL * radioVol();
       const done = () => { if (TALK.u !== u) return; TALK.u = null; TALK.endT = TALK.lineEnd = AU.ctx.currentTime + 0.35; };
       u.onend = done; u.onerror = done;
       if (TALK.resume && TALK.bed && TALK.mb) { TALK.mb.play(TALK.bed, { part: 'loop' }); TALK.resume = false; }
