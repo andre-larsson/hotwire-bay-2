@@ -192,7 +192,7 @@ function step(dt) {
   if (pd > G.payDay) { G.payDay = pd; dailyIncome(); }
   if (P.dead) { G.downT -= dt; if (G.downT <= 0) { if (G.retry) openRetry(); else respawn(); } }   // a failed job offers its checkpoint before the clinic does
   else stepRetry(dt);
-  stepWeather(dt); stepSaltmere(dt);
+  stepWeather(dt); stepSaltmere(dt); stepPostcards(dt);
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);

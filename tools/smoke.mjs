@@ -37,6 +37,32 @@ export default async ({ evaluate, sleep }) => {
     h.openPanel('status', null, 'map'); document.querySelector('#panel [data-act=mapmode][data-arg=local]').click(); document.querySelector('#panel .x').click();
     fogSave(); o.bytes = S.fog.length; const was = FOG.seen.slice(); initFog(); o.kept = FOG.seen.every((v, i) => v === was[i]);
     if (!o.home || o.far || !o.there || !o.kept || o.after <= o.seen) throw new Error('fog: ' + JSON.stringify(o)); return o`));
+  // postcards: no card while a job is on or the police are after you; standing at a place its card opens, with the
+  // picture and the note, and neither Space nor an answer in its first moment closes it; driven straight through, a
+  // card goes to the rack unread when you leave; the rack shows what you have, opens a card and comes back
+  check('postcards', await ev(`const list = cardsHere(), keep = { x: P.x, y: P.y, cards: S.cards, cardNew: S.cardNew, veh: P.veh }, o = { county: list.length };
+    S.cards = {}; S.cardNew = {}; CARDS.near = null; CARDS.auto = true; P.veh = null;
+    const mid = z => (z.r ? { x: z.x, y: z.y } : { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2 }), go = e => { const p = mid(e.zones[0]); P.x = p.x; P.y = p.y; CARDS.t = 0; stepPostcards(1); };
+    const [a, b] = list.filter(e => !e.zones[0].dry);
+    G.quest = {}; go(a); o.job = !!S.cards[a.c.id] || !!UI.panel; G.quest = null;
+    G.heat.level = 1; go(a); o.heat = !!S.cards[a.c.id] || !!UI.panel; G.heat.level = 0;
+    go(a); const pn = UI.panel || {}, img = document.querySelector('#panel .pcpic');
+    Object.assign(o, { opens: pn.kind === 'postcard' && pn.card === a.c.id && pn.auto, day: S.cards[a.c.id] === S.day, pic: !!img && img.getAttribute('src') === cardSrc(a.c), note: document.querySelector('#panel .pctext').textContent === cardNote(a.c), over: !G.paused });
+    panelAct('close'); o.young = !!UI.panel; UI.panel.t0 -= 5000;
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); o.space = !!UI.panel; panelAct('close'); o.closed = !UI.panel;
+    P.veh = { vx: 300, vy: 0 }; go(b); o.fast = !S.cards[b.c.id] && !UI.panel && CARDS.near === b;
+    P.x = 60; P.y = 60; CARDS.t = 0; stepPostcards(1); P.veh = null; o.left = S.cards[b.c.id] === S.day && S.cardNew[b.c.id] === 1 && !UI.panel;
+    h.openPanel('status', null, 'cards'); const q = s => document.querySelectorAll('#panel ' + s).length;
+    Object.assign(o, { rack: q('button.rackcard'), blank: q('.rackcard.blank'), pill: q('.tabs .new-pill') + q('.rackcard .new-pill') });
+    document.querySelector('#panel button.rackcard[data-arg=' + b.c.id + ']').click(); o.reads = UI.panel.kind === 'postcard' && !UI.panel.auto && !S.cardNew[b.c.id];
+    panelAct('close'); o.back = UI.panel && UI.panel.kind === 'status' && UI.panel.tab === 'cards' && !q('.new-pill');
+    panelAct('tab', 'record'); o.record = document.querySelector('#panel .stats').textContent.includes('Postcards2 of ' + list.length); closePanel();
+    Object.assign(P, { x: keep.x, y: keep.y, veh: keep.veh }); S.cards = keep.cards; S.cardNew = keep.cardNew; CARDS.near = null; CARDS.auto = false;
+    if (o.county < 6 || o.job || o.heat || !o.opens || !o.day || !o.pic || !o.note || o.over || !o.young || !o.space || !o.closed || !o.fast || !o.left || o.rack !== 2 || o.blank !== list.length - 2 || o.pill !== 2 || !o.reads || !o.back || !o.record) throw new Error('postcards: ' + JSON.stringify(o)); return o`));
+  // every postcard has a picture that loads, and a note with no slot left in it
+  check('  pictures', await evaluate(`(async () => { try { let n = 0;
+    for (const c of POSTCARDS) { await new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.naturalWidth === 1200 && i.naturalHeight === 675 ? ok() : no(new Error('size of ' + cardSrc(c) + ': ' + i.naturalWidth + ' x ' + i.naturalHeight))); i.onerror = () => no(new Error('no picture: ' + cardSrc(c))); i.src = cardSrc(c); }); if (/[{}]/.test(cardNote(c))) throw new Error('slot left in the note of ' + c.id); n++; }
+    return { pictures: n }; } catch (e) { return 'ERR ' + e.message; } })()`));
   // every job type: generate from a contact, start, run, then fail it
   const types = ['courier', 'sprint', 'fare', 'rounds', 'haul', 'race', 'boost', 'smuggle', 'wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist'];
   for (const t of types) {

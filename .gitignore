@@ -11,3 +11,8 @@ music/*/alt/
 talk/.cache/
 talk/preview.*
 __pycache__/
+# pictures and clips made for the postcards: the originals and takes stay out, the prompts and the rules stay in
+gemini/art/**/*.png
+gemini/art/**/*.jpeg
+gemini/art/**/*.mp4
+gemini/art/**/index.html

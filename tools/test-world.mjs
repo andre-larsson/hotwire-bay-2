@@ -1,12 +1,12 @@
 // Headless check of the world generator: road connectivity, towns, landmarks, POIs.
 //   node tools/test-world.mjs [seed ...]            checks the seeds and prints one line each
 //   node tools/test-world.mjs --png out/ [seed ...]  also writes an overview image per seed
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const files = ['01-util.js', '02-terrain.js', '03-town.js', '04-roads.js', '05-world.js'];
+const files = ['01-util.js', '02-terrain.js', '03-town.js', '04-roads.js', '05-world.js', '13-postcards.js'];
 const src = files.map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn { generateWorld, findPath, routePts, nearestEdge, segDist, T, TILE, setW: w => { W = w; } };')();
+const api = new Function(src + '\nreturn { generateWorld, findPath, routePts, nearestEdge, segDist, T, TILE, POSTCARDS, cardZones, cardSrc, setW: w => { W = w; } };')();
 const args = process.argv.slice(2), pi = args.indexOf('--png'), pngDir = pi >= 0 ? args.splice(pi, 2)[1] : null;
 const seeds = args.length ? args : ['harbor', 'alpha', '12345', 'zzz', 'brine', 'k9', 'tuesday', 'x', 'salt-rats-41', 'mainland'];
 if (pngDir) mkdirSync(pngDir, { recursive: true });
@@ -91,10 +91,16 @@ for (const s of seeds) {
       if (near < 8) problems.push('Saltmere light is ' + near.toFixed(1) + ' tiles from the regatta');
     }
   }
+  // postcards (13-postcards.js): where each is found lies inside the map, and the city has its harbour card
+  api.setW(w);
+  const cards = api.POSTCARDS.filter(c => { const zs = api.cardZones(c.id); for (const z of zs || []) { const x = z.r ? z.x : (z.x0 + z.x1) / 2, y = z.r ? z.y : (z.y0 + z.y1) / 2; if (!(x > 0 && y > 0 && x < w.TW * api.TILE && y < w.TH * api.TILE)) problems.push('postcard ' + c.id + ' is off the map'); } return !!zs; }).map(c => c.id);
+  if (!cards.includes('harbour')) problems.push('no harbour postcard: the city has no moorings');
   const pt = {}; for (const p of w.pois) pt[p.type] = (pt[p.type] || 0) + 1;
   const kinds = {}; for (const e of w.edges) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
   if (problems.length) bad++;
-  console.log(`${problems.length ? 'BAD' : 'OK '} seed=${s} ${ms}ms towns=${w.towns.length} districts=${w.districts.length} nodes=${N.length} edges=${JSON.stringify(kinds)} sites=${w.sites.map((x, i) => x.kind + (x.edge || (sm && i === sm.site) ? '' : '!')).join(',')} bld=${w.buildings.length} trees=${w.trees.length} spots=${w.spots.length} toll=${tl ? (tl.bay ? 'bay' : 'river') + (tl.west ? '' : '-east') : 'none'} moor=${w.moor.length} ramps=${w.ramps.length} tapes=${w.tapes.length} knock=${w.knock.length} pois=${JSON.stringify(pt)} events=${w.events.map(e => e.id + (e.pts ? ':' + (e.pts.length - 1) + '/' + e.par[2] + 's' : '')).join(',')} saltmere=${sm ? Math.floor(sm.x / api.TILE) + ',' + Math.floor(sm.y / api.TILE) + (sm.buoy ? '+buoy' : '') : 'none'} longest=${Math.round(Math.max(...far.filter(Boolean).map(r => r.len)) / 400)}s${problems.length ? '\n    ' + problems.slice(0, 8).join('; ') : ''}`);
+  console.log(`${problems.length ? 'BAD' : 'OK '} seed=${s} ${ms}ms cards=${cards.length} towns=${w.towns.length} districts=${w.districts.length} nodes=${N.length} edges=${JSON.stringify(kinds)} sites=${w.sites.map((x, i) => x.kind + (x.edge || (sm && i === sm.site) ? '' : '!')).join(',')} bld=${w.buildings.length} trees=${w.trees.length} spots=${w.spots.length} toll=${tl ? (tl.bay ? 'bay' : 'river') + (tl.west ? '' : '-east') : 'none'} moor=${w.moor.length} ramps=${w.ramps.length} tapes=${w.tapes.length} knock=${w.knock.length} pois=${JSON.stringify(pt)} events=${w.events.map(e => e.id + (e.pts ? ':' + (e.pts.length - 1) + '/' + e.par[2] + 's' : '')).join(',')} saltmere=${sm ? Math.floor(sm.x / api.TILE) + ',' + Math.floor(sm.y / api.TILE) + (sm.buoy ? '+buoy' : '') : 'none'} longest=${Math.round(Math.max(...far.filter(Boolean).map(r => r.len)) / 400)}s${problems.length ? '\n    ' + problems.slice(0, 8).join('; ') : ''}`);
   if (pngDir) draw(w, pngDir + '/' + s + '.png');
 }
+// every postcard has its picture
+for (const c of api.POSTCARDS) if (!existsSync(new URL('../' + api.cardSrc(c), import.meta.url))) { bad++; console.log('BAD no picture for the postcard ' + c.id + ': ' + api.cardSrc(c)); }
 process.exit(bad ? 1 : 0);

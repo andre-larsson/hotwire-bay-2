@@ -189,7 +189,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 
 /* ---- panels ---- */
 #overlay { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding-block: 16px; padding-left: var(--gl); padding-right: var(--gr); background: rgba(23, 47, 83, .5); }
-#sheet { display: flex; flex-direction: column; align-items: center; width: 100%; max-height: 100%; min-height: 0; filter: drop-shadow(3px 4px 0 #a0b7c8) drop-shadow(5px 5px 0 #172f53b3); }
+#sheet { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; max-height: 100%; min-height: 0; filter: drop-shadow(3px 4px 0 #a0b7c8) drop-shadow(5px 5px 0 #172f53b3); }
 #overlay.soft #sheet, #overlay.dim #sheet { filter: drop-shadow(5px 6px 0 var(--sun)) drop-shadow(3px 3px 0 #172f53b3); }   /* the job card and the steps of the first day */
 #panel { --grain: var(--grain-soft); font-variant-numeric: tabular-nums; width: min(740px, 100%); max-height: 100%; min-height: 0; flex: 0 1 auto; display: flex; flex-direction: column; overflow: hidden; border: 0; box-shadow: none; clip-path: var(--deckle); }
 #panel header, #panel footer { flex: none; }
@@ -295,6 +295,26 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 @keyframes brief { from { transform: translateX(-48px) rotate(-2deg); opacity: 0; } }
 @keyframes briefbar { to { transform: scaleX(0); } }
 
+/* ---- a postcard (13-postcards.js): the picture side on top, the written side under it, and the rack that keeps them ---- */
+#panel.postcard { width: min(680px, 100%); animation: brief .42s cubic-bezier(.2, 1.3, .4, 1); }
+.pc { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.pcpic { display: block; width: calc(100% - 24px); height: auto; aspect-ratio: 16 / 9; margin: 12px 12px 0; background: var(--paper-3); border: var(--edge); }
+.pcback { display: flex; align-items: flex-start; gap: 16px; padding: 14px 20px 16px; }
+.pcnote { flex: 1; min-width: 0; }
+.pcnote .eyebrow { color: var(--coral); opacity: 1; }
+.pctext { margin: 8px 0 0; max-width: 56ch; font: 500 var(--t-md)/1.4 var(--f-ui); }
+/* the postmark: the day the card was got */
+.pcmark { flex: none; width: 80px; height: 80px; margin-top: 2px; display: grid; place-content: center; text-align: center; border: 2px solid var(--coral); border-radius: 50%; color: var(--coral); transform: rotate(-9deg); font: 600 var(--t-cap)/1.15 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; }
+.pcmark b { display: block; font: 400 27px/1 var(--f-display); letter-spacing: 0; }
+.rack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
+.rackcard { display: flex; flex-direction: column; gap: 7px; padding: 7px 7px 9px; text-align: left; font: 600 var(--t-sm)/1.2 var(--f-ui); color: var(--ink); background: var(--grain), #f7faf4; border: var(--edge); border-radius: var(--corner); box-shadow: var(--press); cursor: pointer; transition: transform .06s; }
+.rackcard { position: relative; } .rackcard .new-pill { position: absolute; top: 12px; left: 12px; margin: 0; }
+.rackcard:hover { transform: translate(-1px, -1px) rotate(-.7deg); }
+.rackcard img, .rackcard i { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--paper-3); }
+.rackcard.blank { cursor: default; box-shadow: none; border-style: dashed; background: transparent; color: var(--dim); font-weight: 500; }
+.rackcard.blank:hover { transform: none; }
+.rackcard.blank i { display: grid; place-items: center; background: var(--grain), var(--paper-2); font: 400 34px/1 var(--f-display); color: #516e8b; }
+
 /* ---- a step of the first day: the same dark card, large, with two answers. The street stays in view, dimmed. ---- */
 #overlay.dim { background: rgba(23, 47, 83, .62); }
 .stepin { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px 26px 6px; }
@@ -394,6 +414,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   .body.lookbody { grid-template-columns: 1fr; gap: 12px; } .lookpv { height: 150px; z-index: 1; } .sw { width: 38px; height: 38px; } .pick { padding: 11px 14px; }
   .face { width: 64px; height: 64px; } .face.sm { width: 44px; height: 44px; } .who { gap: 11px; }
   .brief .face { width: 84px; height: 84px; } .briefin { gap: 14px; padding: 16px 16px 13px; } .brieffoot { padding: 0 16px 13px; } #panel.brief h2 { font-size: 31px; }
+  .pcpic { width: calc(100% - 16px); margin: 8px 8px 0; } .pcback { gap: 12px; padding: 11px 16px 13px; } .pcmark { width: 66px; height: 66px; } .pcmark b { font-size: 22px; } .rack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
   .stepin { padding: 18px 18px 4px; } .stepfoot { padding: 12px 18px 16px; } .stepkeys { margin-top: 12px; }
   .body { padding: 14px 16px 16px; } #panel header { padding: 12px 14px 15px 16px; } #panel footer { padding: 9px 16px 10px; }
 }
@@ -430,6 +451,8 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   body.touching #job { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-height: 520px) {
+  /* a postcard on a phone held sideways: the picture beside the note, and no postmark */
+  #panel.postcard { width: min(860px, 100%); } .pc { flex-direction: row; align-items: center; } .pcpic { flex: none; width: 54%; margin: 8px 0 8px 8px; } .pcback { flex: 1; min-width: 0; align-self: stretch; overflow-y: auto; padding: 10px 14px; } .pcmark { display: none; } .rack { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .body.lookbody { grid-template-columns: 124px 1fr; gap: 0 14px; } .lookpv { height: 150px; }
   :root { --hudw: 124px; }
   #sign, #rank, #radioBtn { display: none; }
@@ -458,7 +481,8 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   .start { flex: 1; padding: 14px 16px; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #banner, #sign, .toast, #panel.brief, .briefbar b { animation: none; }
+  #banner, #sign, .toast, #panel.brief, #panel.postcard, .briefbar b { animation: none; }
+  .rackcard { transition: none; }
   #heat.hot i.on, #job.low #jobTime, #job.guide { animation: none; }
   .btn { transition: none; }
 }

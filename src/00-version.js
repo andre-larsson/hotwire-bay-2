@@ -9,10 +9,16 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.44.0';
+const VERSION = '0.45.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.45.0', date: '2026-12-06', items: [
+    'Postcards. Nine places in the county have one: the two lighthouses, the toll booth, the old lift bridge, the speedway, the scrapyard, the airstrip, the Diggings and the city harbour. Stop at one for the first time, with no job on and nobody after you, and its card opens: a picture of the place and a note home.',
+    'Your postcards are kept on a new Postcards tab in Map and status, with the day each was posted. It shows how many the county still has, and a county only has cards for the places it has. Drive straight through a place and its card goes to the rack unread, marked New.',
+    'The pictures are paper models of the places in the game\'s colours, generated from descriptions of what the game has there.',
+    'On a phone, Map and status fits the screen now: it was wider than a narrow one, and its tabs scroll sideways instead.'
+  ] },
   { v: '0.44.0', date: '2026-12-05', items: [
     'The pause menu has two volumes: one for the sound effects and one for the radio, so you can turn the engine and the crashes down under the music, or the other way round. Neither changes the sat-nav voice.'
   ] },
@@ -263,6 +269,7 @@ const CREDITS = [
   { head: 'Made with', lines: [
     'Claude Code (Anthropic): the code, the drawing, the text, the musicbox scores, the Bay Talk script, and the words and prompts of the songs. The words of Remember the Eye, one of Brinelight’s songs, are the maker’s.',
     'Google Gemini: the recorded songs, from those words and prompts. Gemini wrote the words of a few of them itself, from a brief, and those of Take the Coast Road from a loose prompt of the maker’s.',
+    'OpenAI Codex: the pictures on the postcards, made with its image generation from descriptions of the places.',
   ] },
   { head: 'Music', lines: [
     'The radio plays {songs} recorded songs and {scores} pieces. Of the songs, {gemini} were made for this game and {brinelight} come from [Brinelight](https://a403.space/brinelight/), the maker’s other game.',

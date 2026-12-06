@@ -35,13 +35,14 @@ jobs:
       # What's new starts with the version number, the versions go down the list, and every date is a real date
       - name: Check the version history and the credits
         run: node tools/version.mjs
+      # The world check also checks that every postcard has its picture in art/postcards/
       - name: Check the world generator
         run: node tools/test-world.mjs
       - name: Check that every radio track has its file
         run: node tools/radio.mjs check
       # Publish only the game itself, not tools/ or the docs.
       - name: Collect the site
-        run: mkdir site && cp -r index.html style.css src vendor site/ && if [ -d radio ]; then cp -r radio site/; fi
+        run: mkdir site && cp -r index.html style.css src vendor art site/ && if [ -d radio ]; then cp -r radio site/; fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5.0.0
         with:

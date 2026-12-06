@@ -298,7 +298,7 @@ function renderPanel() {
   const pn = UI.panel, poi = pn.poi, d = poi ? poiDistrict(poi) : null, where = poi ? (poi.d >= 0 ? d.name : 'County') : '', el = $('panel');
   let h = '';
   $('overlay').className = pn.kind === 'brief' ? 'soft' : pn.kind === 'step' ? 'dim' : '';
-  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', step: 'brief step', motel: 'green-top', safehouse: 'green-top', pause: 'blue-top pause-menu' }[pn.kind] || 'blue-top');
+  el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', step: 'brief step', motel: 'green-top', safehouse: 'green-top', pause: 'blue-top pause-menu', postcard: 'postcard' }[pn.kind] || 'blue-top');
   if (pn.kind === 'deed') {
     h += head('District deed', d.name, 'Free Enterprise Zone · Sale of the entire district') + '<div class="body">'
       + row('Asking price', fmtCash(DEED_PRICE), '') + row('After purchase', fmtCash(Math.max(0, S.cash - DEED_PRICE)) + ' in your pocket. The district pays a morning take.', '')
@@ -405,7 +405,7 @@ function renderPanel() {
     if (G.quest) h += '<p class="empty">Finish or abandon the job you are on first.</p>'; else if (wrong) h += '<p class="empty">' + (ev.need === 'boat' ? 'This one is run by boat.' : 'This one needs wheels.') + '</p>';
     h += '</div>';
   } else if (pn.kind === 'status') {
-    const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['help', 'Controls']];
+    const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['cards', 'Postcards' + (cardsUnread() ? '<span class="new-pill">New</span>' : '')], ['help', 'Controls']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''), faceMe());
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
     if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
@@ -425,10 +425,25 @@ function renderPanel() {
       for (const id in PERKS) { const lv = S.perks[id]; h += row(PERKS[id].name + ' <em>' + dots(lv, 3) + '</em>', PERKS[id].desc + ' per level', btn(lv >= 3 ? 'Maxed' : 'Learn', 'perk', id, lv >= 3 || S.perkPts < 1, 'primary')); }
     } else if (pn.tab === 'record') {
       const st = S.stats, own = S.districts.filter(x => x.owned).length;
-      const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Landmark medals', W.events.filter(e => medalOf(e).medal).length + ' of ' + W.events.length + ' · ' + W.events.filter(e => medalOf(e).medal === 3).length + ' gold'], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
+      const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Landmark medals', W.events.filter(e => medalOf(e).medal).length + ' of ' + W.events.length + ' · ' + W.events.filter(e => medalOf(e).medal === 3).length + ' gold'], ['Postcards', cardsGot() + ' of ' + cardsHere().length], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
       h += '<dl class="stats">' + rows.map(r => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>';
+    } else if (pn.tab === 'cards') {
+      // the rack: a card you have opens when pressed, and a place not found yet is a blank that names nothing
+      const list = cardsHere(), n = cardsGot();
+      h += '<p class="empty">' + (n === list.length ? 'You have every postcard this county has: <b>' + n + '</b>.' : n ? 'You have <b>' + n + '</b> of the <b>' + list.length + '</b> postcards this county has.' : 'This county has <b>' + list.length + '</b> postcards, and you have none yet.')
+        + (n < list.length ? ' Stop at a landmark, with no job on and nobody after you, and its card is yours.' : '') + '</p><div class="rack">'
+        + list.map(e => (S.cards[e.c.id]
+          ? '<button class="rackcard" data-act="postcard" data-arg="' + e.c.id + '"><img src="' + cardSrc(e.c) + '" alt="" width="1200" height="675" loading="lazy"><span>' + esc(e.c.name) + (S.cardNew[e.c.id] ? '<span class="new-pill">New</span>' : '') + '</span></button>'
+          : '<div class="rackcard blank"><i aria-hidden="true">?</i><span>Not found yet</span></div>')).join('') + '</div>';
     } else h += helpHtml();
     h += '</div>';
+  } else if (pn.kind === 'postcard') {
+    // the picture side on top, the written side under it: the note, and a postmark with the day it was got
+    const c = cardById(pn.card);
+    h += '<div class="pc"><img class="pcpic" src="' + cardSrc(c) + '" alt="' + esc(c.name) + ', as a paper model" width="1200" height="675">'
+      + '<div class="pcback"><div class="pcnote"><p class="eyebrow">A postcard home</p><h2>' + esc(c.name) + '</h2><p class="pctext">' + esc(cardNote(c)) + '</p></div>'
+      + '<div class="pcmark" aria-hidden="true">Day<b>' + S.cards[c.id] + '</b>posted</div></div></div>'
+      + '<footer class="tutnav"><span>' + cardsGot() + ' of ' + cardsHere().length + ' postcards</span><span></span>' + btn(pn.auto ? 'Keep it' : 'Close', 'close', '', false, 'primary go') + '</footer>';
   } else if (pn.kind === 'pause') {
     // What to do on the left, the settings on the right, Save and quit last; on a phone, all in one column.
     const v = P.veh, cam = S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal', set = (label, ctl) => '<div class="set"><span>' + label + '</span>' + ctl + '</div>';
@@ -516,10 +531,12 @@ function renderPanel() {
       + CREDITS.map(c => '<section><h3>' + esc(c.head) + '</h3>' + c.lines.map(l => '<p>' + mdLinks(creditText(l)) + '</p>').join('') + '</section>').join('')
       + '</div><footer class="tutnav">' + btn('What’s new', 'changelog', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits'].includes(pn.kind)) h += foot();
+  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind)) h += foot();
   el.innerHTML = h;
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
+  const tabOn = el.querySelector('.tabs .on'), tabs = tabOn && tabOn.parentNode;   // on a phone the tabs scroll sideways: keep the open one in view
+  if (tabOn && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = Math.max(0, tabOn.offsetLeft - (tabs.clientWidth - tabOn.offsetWidth) / 2);
   panelAnim();
 }
 function helpHtml() {
@@ -575,6 +592,10 @@ function openBrief(q) {
   setTimeout(() => { if (UI.panel === pn) closePanel(); }, BRIEF_MS);
 }
 const briefSkip = () => { if (performance.now() - UI.panel.t0 > 260) closePanel(); };
+// A postcard (13-postcards.js). `auto`: it opened by itself at the place, under a player who was driving or
+// walking, so an answer in its first CARD_MS is ignored. `back` runs when it closes (the rack opens again).
+function openPostcard(id, back, auto) { delete S.cardNew[id]; openPanel('postcard', null, null, { card: id, then: back || null, auto: !!auto, t0: performance.now() }); }
+const cardYoung = () => !!UI.panel && UI.panel.kind === 'postcard' && UI.panel.auto && performance.now() - UI.panel.t0 < CARD_MS;
 // A card of the first day (panel kind 'step', built by introCard and introEnd in 12-jobs.js). The game waits
 // behind it until it is answered. An answer in its first STEP_MS is ignored: it was meant for the street.
 const STEP_MS = 450;
@@ -677,7 +698,8 @@ function drawBigMap() {
 function panelAct(act, arg) {
   const pn = UI.panel, poi = pn && pn.poi, v = P.veh;
   switch (act) {
-    case 'close': closePanel(); return;
+    case 'close': if (!cardYoung()) closePanel(); return;
+    case 'postcard': openPostcard(arg, () => openPanel('status', null, 'cards')); return;
     case 'tab': pn.tab = arg; break;
     case 'mapmode': UI.mapMode = arg; break;
     case 'status': openPanel('status', null, arg, pn.kind === 'pause' && arg === 'help' ? { then: () => openPanel('pause') } : null); return;   // Controls goes back to the pause menu
@@ -733,7 +755,7 @@ function bindUI() {
   UI.radar = $('radar').getContext('2d');
   $('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) panelAct(b.dataset.act, b.dataset.arg); });
   // A stray tap outside should not throw away the win screen or the tutorial.
-  $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if ((e.target === $('overlay') || e.target === $('sheet')) && UI.panel && !['win', 'tutorial', 'intro', 'step'].includes(UI.panel.kind)) closePanel(); });
+  $('overlay').addEventListener('pointerdown', e => { if (UI.panel && UI.panel.kind === 'brief') briefSkip(); else if ((e.target === $('overlay') || e.target === $('sheet')) && UI.panel && !['win', 'tutorial', 'intro', 'step'].includes(UI.panel.kind) && !cardYoung()) closePanel(); });
   // The radio row in the car box. It must not keep the focus, or Space (the handbrake) would press it again.
   $('dash').addEventListener('click', () => { if (G.state === 'play' && !G.paused) toggleEngine(); });   // the key: off standing still, on when off
   $('radioBtn').addEventListener('pointerdown', e => e.preventDefault());
@@ -751,6 +773,7 @@ function bindUI() {
     if (UI.panel && UI.panel.kind === 'brief') { if (!e.repeat) briefSkip(); if (e.code === 'Escape' || e.code === 'Tab') e.preventDefault(); return; }
     // Space is the handbrake: it must not press Got it on a step card that opened under a braking driver
     if (UI.panel && UI.panel.kind === 'step' && e.code === 'Space') { e.preventDefault(); return; }
+    if (UI.panel && UI.panel.kind === 'postcard' && UI.panel.auto && (e.code === 'Space' || cardYoung())) { e.preventDefault(); return; }   // nor Keep it on a postcard
     if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (!UI.panel) openPanel('pause'); else if (UI.panel.kind === 'step') panelAct('stepok'); else if (UI.panel.kind !== 'intro') closePanel(); e.preventDefault(); }
     else if (e.code === 'KeyM' || e.code === 'Tab') { if (UI.panel && UI.panel.kind === 'status') closePanel(); else if (!UI.panel) openPanel('status', null, 'map'); e.preventDefault(); }
     else if (UI.panel && UI.panel.kind === 'tutorial' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {

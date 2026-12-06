@@ -40,7 +40,7 @@ function newSave(seedText, grain = 'full') {
   return { v: 1, seed: seedText, cash: 200, xp: 0, rank: 1, perkPts: 0, perks: { tough: 0, lead: 0, gear: 0, sharp: 0, deep: 0, low: 0, run: 0, talk: 0, show: 0 },
     weapons: {}, ammo: { pistol: 0, smg: 0, shotgun: 0, grenade: 0, rifle: 0, launcher: 0 }, hp: 100, armor: 0, weapon: 'fist', districts: [], safe: [], garage: [], tapes: [], jumps: [], medals: {}, champ: false, clock: 480, day: 1, awake: 0,
     stats: { jobs: 0, failed: 0, kills: 0, stolen: 0, jacked: 0, sold: 0, dist: 0, sea: 0, kos: 0, busts: 0, escapes: 0, earned: 0, wrecked: 0, smashed: 0, style: 0, bestChain: 0, air: 0, helis: 0, wins: 0, heists: 0, fares: 0, events: 0 },
-    campaign: { rehearsed: false, qualified: false, listed: false, contract: null, focus: null }, tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, radioVol: 4, fxVol: 4, satnav: true, depth: true, zoom: 1, grain, fog: '', saltmere: 0,
+    campaign: { rehearsed: false, qualified: false, listed: false, contract: null, focus: null }, tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, radioVol: 4, fxVol: 4, satnav: true, depth: true, zoom: 1, grain, fog: '', saltmere: 0, cards: {}, cardNew: {},
     talk: { ep: {}, heard: {}, breaks: 0, owe: false } };   // Bay Talk's long-form pieces: the part of each serial heard last, and how often each piece was heard; the ad breaks heard, and whether the small print is owed
 }
 let S = newSave('');
