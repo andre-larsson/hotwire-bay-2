@@ -9,10 +9,15 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.46.0';
+const VERSION = '0.47.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.47.0', date: '2026-12-09', items: [
+    'A contact’s card tells you the one next step towards taking their district, with a bar of four parts below it: their trust, their big job, the safehouse and your rank. The part you are on is yellow. The full checklist is gone, and the takeover appears on the card when you can launch it.',
+    'You can follow any district on the Districts tab now, not only the four with a story. The district you follow is first on the tab, with its next step, and the lead on the radar and the card at the top of the screen go there.',
+    'The radar shows fewer payphones: those in the districts you are working in, the district you follow and the next ones out from home. The others still answer if you walk up to them.'
+  ] },
   { v: '0.46.0', date: '2026-12-09', items: [
     'Postcards are photo spots now. Each place that has one has a tripod with an instant camera, and a camera on the radar and the big map shows where it is, even where you have not been yet. Go there, slow down and press F (PHOTO on a touch screen) to take the picture. You no longer need to stop with no job on and nobody after you. Only a race or a job against the clock keeps you from it.',
     'The picture comes out as an instant print and develops in front of you, then goes home as a postcard with its note. The Postcards tab keeps them as prints.',

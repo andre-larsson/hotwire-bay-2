@@ -119,7 +119,7 @@ function sweep() {
 }
 
 function stepGps(dt) {
-  if (G.leadT <= 0 || !Number.isFinite(G.leadT)) { G.lead = campaignLead(); G.leadT = 0.25; }
+  if (G.leadT <= 0 || !Number.isFinite(G.leadT)) { G.lead = campaignLead(); G.open = openDistricts(); G.leadT = 0.25; }
   G.leadT -= dt;
   const lead = visibleLead();
   let m = G.waypoint || (lead && lead.poi), bd = Infinity;
@@ -226,7 +226,7 @@ function startGame(seedText, save) {
   const h = W.home;
   Object.assign(P, { x: h.x, y: h.y, a: Math.atan2(h.ny, h.nx), hp: clamp(S.hp || 100, 10, P.maxHp), armor: S.armor || 0, weapon: S.weapon || 'fist', veh: null, dead: false, flash: 0, cd: 0, stamina: 1, breath: 1, swim: false, lastHurt: -99, spd: 0, stepT: -9 });
   G.cam.x = P.x; G.cam.y = P.y; G.cam.zoom = Math.min(G.vw, G.vh) / 700;
-  G.lead = null; G.leadT = 0; G.state = 'play'; G.paused = false; UI.lastD = -2; UI.last = {};
+  G.lead = null; G.open = null; G.leadT = 0; G.state = 'play'; G.paused = false; UI.lastD = -2; UI.last = {};
   $('title').hidden = true; $('hud').hidden = false; $('overlay').hidden = true; setTouchUI(IN.touch);
   prewarm();
   if (!save) {   // a tired first car, parked on the pavement by your door

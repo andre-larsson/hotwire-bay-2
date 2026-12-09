@@ -174,6 +174,9 @@ function drawMapRoute(c, X, Y, width) {
   c.strokeStyle = ROUTE; c.lineWidth = width; c.stroke();
   c.restore();
 }
+// A payphone is on the radar and the map only in a district in play (openDistricts in 12-story.js), so the ones far
+// from what you are doing stay off it. Every payphone still answers when you walk up to it.
+const phoneOpen = p => p.type !== 'phone' || !G.open || G.open.has(poiDistrict(p).id);
 function drawRadar() {
   const c = UI.radar, s = 300, R = s / 2, v = P.veh, mk2 = MAPS / TILE;
   UI.rz = lerp(UI.rz || 1900, v ? lerp(2100, 4200, clamp(Math.abs(v.speed) / 560, 0, 1)) : 1700, 0.05);
@@ -185,7 +188,7 @@ function drawRadar() {
   drawMapRoute(c, X, Y, 5);
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
-  for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
+  for (const p of W.pois) { if ((p.type === 'hq' && S.districts[p.d].owned) || !phoneOpen(p)) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
   for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); paperPoly(c, INK, 8, 0, -6, -7, -6, 7); paperPoly(c, RAMP_INK, 5, 0, -4, -4.5, -4, 4.5); c.restore(); }
   if (spotsOn()) for (const e of cardsHere()) { if (!e.spot || S.cards[e.c.id]) continue; const px = X(e.spot.x), py = Y(e.spot.y); if (px > -10 && py > -10 && px < s + 10 && py < s + 10) poiIcon(c, 'photo', px, py, is); }   // over the fog too
   if (G.heat.level > 0) {
@@ -254,6 +257,38 @@ const btn = (label, act, arg, off, cls) => '<button class="btn ' + (cls || '') +
 const FACE_BG = [ROUTE, '#aad8c9', '#f3b298', '#b0d7ed', '#c9cee9', '#c6d99d'];
 const moodOf = d => (S.districts[d.id].owned ? 2 : Math.min(2, trust(d)));
 const face = (d, mood, cls) => '<canvas class="face' + (cls ? ' ' + cls : '') + '" data-face="' + d.id + '" data-mood="' + (mood == null ? moodOf(d) : mood) + '" style="background:' + FACE_BG[d.id % FACE_BG.length] + '" width="10" height="10" aria-hidden="true"></canvas>';
+// A gang takeover as four parts, in the order they are usually done: pull, the contact's big job, the safehouse and
+// the rank (takeoverState). The meter fills a part when it is done (pull as it grows) and marks the one you are on
+// in yellow, and takeoverNext names that one only: the panels say one thing to do, not the whole checklist.
+const takeoverOn = t => (!t.inf ? 0 : !t.big ? 1 : !t.safe ? 2 : !t.rank ? 3 : -1);
+function takeoverMeter(d) {
+  const t = takeoverState(d), inf = S.districts[d.id].inf, on = takeoverOn(t);
+  const parts = [[t.inf, 'Pull ' + inf + '%', inf], [t.big, 'Big job: ' + DKIND[d.key].bigTitle], [t.safe, 'Safehouse'], [t.rank, 'Rank ' + t.need]];
+  return '<span class="parts" role="img" aria-label="Takeover: ' + parts.filter(p => p[0]).length + ' of 4 parts done">'
+    + parts.map((p, i) => '<i class="' + (p[0] ? 'done' : i === on ? 'on' : '') + '" title="' + esc(p[1]) + '"><b' + (!p[0] && p[2] ? ' style="width:' + p[2] + '%"' : '') + '></b></i>').join('') + '</span>';
+}
+function takeoverNext(d) {
+  const t = takeoverState(d), who = esc(firstName(d));
+  switch (takeoverOn(t)) {
+    case 0: return 'Run jobs for ' + who + ' · pull ' + S.districts[d.id].inf + '% of 100%';
+    case 1: return who + '’s big job · ' + esc(DKIND[d.key].bigTitle);
+    case 2: return 'Buy the safehouse · ' + fmtCash(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)]);
+    case 3: return 'Reach rank ' + t.need + ' · ' + (RANKS[t.need - 1][0] - S.xp) + ' rep to go';
+    default: return 'Launch the takeover from ' + who;
+  }
+}
+// A row of the Districts tab. The lead's district comes first, larger, with the next step of its takeover; any other
+// district still to take can be followed instead (S.campaign.focus, which leadDistrict reads).
+function districtRow(D, lead) {
+  const s = S.districts[D.id], K = DKIND[D.key], canFollow = !s.owned && (D.campaign !== 'exchange' || !districtsRemaining());
+  const end = lead ? '' : s.owned ? '<span class="tag own">Yours</span>' : canFollow ? btn('Follow lead', 'follow', D.id) : '';
+  let body = (lead ? '<div class="eyebrow">Your lead</div>' : '') + '<h3>' + esc(D.name) + ' <em>' + (D.campaign ? DISTRICT_STORY[D.campaign] : esc(D.kind)) + '</em></h3>';
+  if (D.campaign) body += '<p>' + esc(storyDescription(D)) + '</p><p>' + esc(K.perkText) + '</p>';
+  else if (s.owned) body += '<p>Yours. Pays ' + fmtCash(takeOf(D)) + ' every morning.</p><p>You hold: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p>';
+  else body += '<p>Run by ' + esc(D.gang.name) + '. Contact: ' + esc(D.contact.name) + ' (' + TRUST[trust(D)].toLowerCase() + ').</p>'
+    + (lead ? '<p class="next">Next: ' + takeoverNext(D) + '</p>' : '') + '<p>Holding it: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p>' + takeoverMeter(D);
+  return '<div class="row drow' + (lead ? ' lead' : '') + '">' + face(D, null, lead ? '' : 'sm') + '<div>' + body + '</div>' + end + '</div>';
+}
 // A setting: every choice as a button, the one in force pressed, so a click goes where it says instead of round a
 // cycle. Each answers to the action 'set' with KEY:VALUE (setOption).
 const seg = (key, opts, cur, label) => '<div class="seg" role="group"' + (label ? ' aria-label="' + label + '"' : '') + '>' + opts.map(([v, t]) => '<button class="pick' + (v === cur ? ' on' : '') + '" data-act="set" data-arg="' + key + ':' + v + '" aria-pressed="' + (v === cur) + '">' + t + '</button>').join('') + '</div>';
@@ -312,7 +347,9 @@ function renderPanel() {
     if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
     else h += head(contact ? 'Contact · ' + d.name : 'Payphone · ' + where, contact ? d.contact.name : 'A voice with work', contact ? (d.campaign ? DISTRICT_STORY[d.campaign] : firstName(d) + ' ' + d.contact.trade + ' and needs a driver.') : 'One gig per call. Pays a little extra, earns a little less pull.');
     h += '<div class="body">';
-    if (!race && (!contact || !d.campaign)) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
+    if (contact && !d.campaign && !ds.owned && !introMeet(poi))   // a gang's district: the one step of the takeover you are on, and what holding it is worth
+      h += '<div class="pull"><span>Next: ' + takeoverNext(d) + '</span>' + takeoverMeter(d) + '<p>Holding it: <b>' + esc(DKIND[d.key].perk) + '</b>. ' + esc(DKIND[d.key].perkText) + '</p></div>';
+    else if (!race && (!contact || !d.campaign)) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
     if (introMeet(poi)) {
       const q = G.quest, first = esc(firstName(d));
       h += '<div class="who">' + face(d, 0) + '<p class="story"><b>Stranger</b>“So you are the new driver. Show me. This parcel goes across town, and it is a little warm, so keep clear of the police until they lose interest.”</p></div>'
@@ -330,9 +367,9 @@ function renderPanel() {
       h += '<article class="offer take"><div class="chip">' + DISTRICT_STORY[d.campaign] + '</div><h3>' + esc(title) + '</h3><p>' + esc(storyDescription(d)) + '</p>' + action + '</article>';
     }
     if (contact && !ds.owned) {
-      const li = (ok, t) => '<li class="' + (ok ? 'ok' : '') + '">' + t + '</li>', K = DKIND[d.key], who = esc(firstName(d)), big = bigOffer(poi);
+      const who = esc(firstName(d)), big = bigOffer(poi);
       if (big) h += '<article class="offer big"><div class="otop"><span class="chip">' + who + '’s big job</span><span class="pay">' + fmtCash(big.cash) + '</span></div><h3>' + esc(big.title) + '</h3><p>' + esc(big.text) + '</p><div class="obot"><span>+' + big.xp + (d.campaign ? ' rep · contact bonus · about ' : ' rep · opens the takeover · about ') + (big.travel / 10000).toFixed(1) + ' km</span>' + btn('Take job', 'take', 'big', !!G.quest, 'primary') + '</div></article>';
-      if (!d.campaign) h += '<article class="offer take"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(2000 + 1500 * d.tier) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><ul class="check">' + li(tk.inf, '100% pull here (do jobs for this contact)') + li(tk.big, 'Pull off ' + who + '’s big job: ' + esc(K.bigTitle)) + li(tk.safe, 'Own the safehouse in this district') + li(tk.rank, 'Rank ' + tk.need + ' or higher') + '</ul><p>Holding it: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p><div class="obot"><span>Three waves and a boss. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !tk.ready || !!G.quest, 'primary') + '</div></article>';
+      if (!d.campaign && tk.ready) h += '<article class="offer big"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(2000 + 1500 * d.tier) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><div class="obot"><span>Three waves and a boss. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !!G.quest, 'primary') + '</div></article>';
     }
     if (!offers.length) h += '<p class="empty">Nothing else right now. Finish the job you took and there will be more.</p>';
     for (const o of offers) h += '<article class="offer"><div class="otop"><span class="chip">' + esc(o.label) + (o.own ? ' · ' + esc(firstName(d)) + '’s trade +' + Math.round(o.own * 100) + '%' : '') + '</span><span class="pay">' + fmtCash(o.cash) + '</span></div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><div class="obot"><span>+' + o.xp + ' rep' + (o.inf ? ' · +' + o.inf + '% pull' : '') + ' · about ' + (o.travel / 10000).toFixed(1) + ' km</span>' + btn(race ? 'Enter' : 'Take job', 'take', o.id, !!G.quest || (race && !P.veh), 'primary') + '</div></article>';
@@ -414,16 +451,9 @@ function renderPanel() {
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
     if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
-      for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) {
-        const s = S.districts[D.id], tk = takeoverState(D);
-        if (D.campaign) {
-          const canFollow = !s.owned && (D.campaign !== 'exchange' || !districtsRemaining());
-          h += '<div class="row">' + face(D, null, 'sm') + '<div><h3>' + esc(D.name) + ' <em>' + DISTRICT_STORY[D.campaign] + '</em></h3><p>' + esc(storyDescription(D)) + '</p><p>' + esc(DKIND[D.key].perkText) + '</p></div>'
-            + (canFollow ? btn('Follow lead', 'follow', D.id) : s.owned ? '<span class="tag own">Yours</span>' : '') + '</div>';
-          continue;
-        }
-        h += '<div class="row">' + face(D, null, 'sm') + '<div><h3>' + esc(D.name) + ' <em>' + esc(D.kind) + '</em></h3><p>' + (s.owned ? 'Yours. Pays ' + fmtCash(takeOf(D)) + ' every morning.' : 'Run by ' + esc(D.gang.name) + '. Contact: ' + esc(D.contact.name) + ' (' + TRUST[trust(D)].toLowerCase() + '). Takeover needs rank ' + tk.need + (tk.big ? '' : ', the contact’s big job') + (S.safe[D.id] ? '' : ' and the safehouse (' + fmtCash(SAFE_PRICE[Math.min(D.tier, SAFE_PRICE.length - 1)]) + ')') + '.') + '</p><p>' + (s.owned ? 'You hold' : 'Holding it') + ': <b>' + esc(DKIND[D.key].perk) + '</b>. ' + esc(DKIND[D.key].perkText) + '</p><i class="meter"><b style="width:' + s.inf + '%"></b></i></div><span class="tag ' + (s.owned ? 'own' : '') + '">' + (s.owned ? 'Yours' : s.inf + '%') + '</span></div>';
-      }
+      const cur = S.intro ? leadDistrict() : null;   // the lead comes after the first day
+      if (cur) h += districtRow(cur, true);
+      for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) if (D !== cur) h += districtRow(D, false);
     } else if (pn.tab === 'perks') {
       h += '<p class="empty">' + (S.perkPts ? 'You have <b>' + S.perkPts + '</b> perk point' + (S.perkPts > 1 ? 's' : '') + '.' : 'No points to spend. Rank up, take a district or find ten tapes.') + '</p>';
       for (const id in PERKS) { const lv = S.perks[id]; h += row(PERKS[id].name + ' <em>' + dots(lv, 3) + '</em>', PERKS[id].desc + ' per level', btn(lv >= 3 ? 'Maxed' : 'Learn', 'perk', id, lv >= 3 || S.perkPts < 1, 'primary')); }
@@ -628,7 +658,7 @@ function tutorialPages() {
         + item(ico('chop'), 'Chop shop', 'Buys stolen cars, three a day. One model pays 2.5× each day.')
         + '<p>A burning car blows up a few seconds later, so get out. Cars sink in water.</p>' },
     { title: 'Run jobs', sub: 'Jobs are how you earn everything.',
-      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Use ' + use + ' to talk to a contact. Walk up to a payphone and ' + answer + ' for a gig.')
+      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Use ' + use + ' to talk to a contact. Walk up to a payphone and ' + answer + ' for a gig. The radar shows the payphones of the districts you are working in and the next ones out.')
         + '<p>Follow the GPS line to each marker. Some jobs run on a timer, some bring the police, and some send you to the next town.</p>'
         + label('Every job pays')
         + item('', 'Cash', 'Buys weapons and armour at Hardware, cars at the dealer, upgrades, healing, and safehouses.')
@@ -653,10 +683,10 @@ function tutorialPages() {
         + item(ico('event'), 'Landmark events', 'A runway dash, a rally at the quarry, a regatta at the lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.')
         + item(ico('photo'), 'Photo spots', 'A camera on the map marks each landmark with a postcard. Slow down at its tripod and ' + (tc ? 'tap PHOTO' : 'press F') + ' to take the picture. ' + cardsHere().length + ' in this county.') },
     { title: 'Take the coast', sub: nd + ' districts, each run by a gang. Hold them all to win.',
-      body: item(ico('contact'), 'District leads', 'Follow the demo taxi, save up for Capital, or race for the League. Open Districts to choose a lead. Downtown opens when you own every other district.') + label('For a gang takeover')
-        + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job.')
+      body: item(ico('contact'), 'District leads', 'The lead on the radar points at one district at a time: the demo taxi first, then Capital and the League, then the gangs’ districts nearest home. Open Districts to follow another one instead. Downtown opens when you own every other district.') + label('For a gang takeover')
+        + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job. The bar on the contact’s card has the four parts and names the one you are on.')
         + item(num(2), 'Own its safehouse ' + ico('safehouse'), 'Yours in ' + home + ' is free. The farther from home, the more they cost.')
-        + item(num(3), 'Reach its rank', 'Each district asks for a rank. The Districts tab on the map screen lists them.')
+        + item(num(3), 'Reach its rank', 'Each district asks for a rank, higher the farther it is from home. Work outward and you will mostly have it already.')
         + item(num(4), 'Storm the rival HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves. The boss comes with the last one.')
         + '<p>A district you hold pays you each morning, for the hours you spent on the street. Each kind also gives a standing advantage: a bigger garage, cheaper shops, a quieter harbour. You start in ' + home + ', the smallest. Downtown is the last.</p>' },
   ];
@@ -681,7 +711,7 @@ function drawBigMap() {
   c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
   drawMapRoute(c, X, Y, local ? 3 : 2);
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
-  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
+  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !phoneOpen(p) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
   for (const r of W.ramps) { if (S.jumps[r.id] || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); paperPoly(c, INK, 7, 0, -5, -6, -5, 6); paperPoly(c, RAMP_INK, 4.5, 0, -3.5, -4, -3.5, 4); c.restore(); }
   if (spotsOn()) for (const e of cardsHere()) if (e.spot && !S.cards[e.c.id]) poiIcon(c, 'photo', X(e.spot.x), Y(e.spot.y), is * (local ? 1 : 1.15));   // the postcards still to take, over the fog too: they are how a player finds them
   const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = INK + '64'; c.fillRect(tx - tw / 2 + 1, ty - fs * 0.75 + 2, tw, fs * 1.5); c.fillStyle = bg; c.fillRect(tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };

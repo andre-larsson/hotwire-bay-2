@@ -56,7 +56,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   keep up the act. Buy the Free Enterprise Zone outright with whatever you
   have saved. Race the Switchback League's champion over two legs, swapping
   cars at the turn. Downtown opens last, once the rest of the coast is yours.
-  After the first day a lead on the radar always says where to go next.
+  After the first day a lead on the radar always says where to go next, or
+  you can follow any district from the Districts tab. A contact's card names
+  the one next step towards taking their district.
 - **Districts worth holding.** Each kind of district gives a standing
   advantage on top of the morning take: four more garage bays, half-price
   explosives, a chop shop that buys six cars a day, a harbour patrol that

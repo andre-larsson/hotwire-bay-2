@@ -73,8 +73,10 @@ function buyDistrict(d) {
   checkCountyWin(); saveGame(); return true;
 }
 function visibleLead() { return !G.quest && !G.waypoint && !G.retry && !P.dead && !G.heat.level && G.lead; }
-function campaignLead() {
-  if (!S.intro || S.won || G.quest || G.waypoint || G.retry || P.dead || G.heat.level) return null;
+// The district a lead is about: the one followed on the Districts tab (S.campaign.focus, any district) while it is
+// still to be taken, else the Campus, Capital (before you have met its owner, or once you can pay), the League,
+// the gangs' districts nearest home first, and the finale. Null when every district is held.
+function leadDistrict() {
   const roles = W.story, c = S.campaign, free = d => d && !S.districts[d.id].owned;
   let d = W.districts[c.focus];
   if (!free(d) || (d.campaign === 'exchange' && districtsRemaining())) d = null;
@@ -83,7 +85,22 @@ function campaignLead() {
   if (!d && free(roles.league)) d = roles.league;
   if (!d) for (const other of W.districts) if (free(other) && !other.campaign && (!d || other.tier < d.tier)) d = other;
   if (!d) d = free(roles.capital) ? roles.capital : roles.exchange;
-  if (!free(d)) return null;
+  return free(d) ? d : null;
+}
+// The districts in play: those held or started (pull, or a safehouse bought: home's is free), the lead's, and the
+// two gang districts nearest home that are still to be taken. Only their payphones are on the radar (`G.open`, made
+// with the lead in stepGps), so it shows the work near what you are doing; any payphone still answers.
+function openDistricts() {
+  const open = new Set(), lead = leadDistrict();
+  if (lead) open.add(lead.id);
+  for (const d of W.districts) { const s = S.districts[d.id]; if (s.owned || s.inf > 0 || S.safe[d.id]) open.add(d.id); }
+  W.districts.filter(d => !d.campaign && !S.districts[d.id].owned).sort((a, b) => a.tier - b.tier).slice(0, 2).forEach(d => open.add(d.id));
+  return open;
+}
+function campaignLead() {
+  if (!S.intro || S.won || G.quest || G.waypoint || G.retry || P.dead || G.heat.level) return null;
+  const d = leadDistrict(), c = S.campaign;
+  if (!d) return null;
   let poi = d.pois.contact[0], text;
   if (d.campaign === 'capital') text = S.cash >= DEED_PRICE ? 'Sign the deed' : c.listed ? 'Take a paying job at the sales office' : 'Meet the district owner';
   else if (d.campaign) text = STORY_JOBS[nextStoryJob(d)][0];

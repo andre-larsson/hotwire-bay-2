@@ -445,6 +445,8 @@ The change:
 
 - A district meter that counts all four parts of the takeover, so that 100% pull no longer looks like done. A
   small version in the HUD for the district the player is in, and on the "Now entering" sign.
+  Done in 0.47.0 for the contact's card and the Districts tab (`takeoverMeter`), with only the part you are on
+  named. Not in the HUD or on the sign.
 - The big map colours each district by how far it has come, with the held ones in the player's colour.
 - A county figure, "Coast: 37%", on the status panel and the save's card on the title screen: mostly districts,
   then story missions, medals, tapes and jumps. The win stays what it is today (all districts), and 100% is for

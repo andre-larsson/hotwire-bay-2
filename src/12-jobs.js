@@ -182,7 +182,7 @@ function storyLine(d) {
   const s = S.districts[d.id], K = DKIND[d.key], who = firstName(d), t = trust(d);
   if (s.owned) return who + ' works for you now. ' + K.perk + ': ' + K.perkText;
   if (s.big) return who + ' is in. ' + d.name + ' is there to be taken.';
-  return who + ' ' + K.story[t] + (s.inf >= 100 ? '' : ' ' + TRUST[t + 1] + ' at ' + (t < 2 ? (t + 1) * 34 + '% pull.' : '100% pull and one big job.'));
+  return who + ' ' + K.story[t];   // the next step and the pull are on the bar above it (takeoverNext in 14-ui.js)
 }
 
 function genOffer(type, poi, extra) {
