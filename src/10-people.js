@@ -299,7 +299,9 @@ function stepPed(p, dt) {
       if (p.car && P.veh === p.car) { p.state = 'reclaim'; break; }   // an owner: you got back in, so after the car again
       p.fleeT -= dt; pedMove(p, P.x, P.y, 125, dt);
       if (d < 23 && !P.veh && !P.swim && p.cd <= 0) { p.cd = 0.9; p.punch = 0.16; hurtPlayer(6); sfxAt('punch', p.x, p.y); }
-      if (p.fleeT <= 0 || P.dead || d > 400) { if (p.car && !p.car.gone && !p.car.wreck && p.giveT > 0) p.state = 'reclaim'; else { p.state = 'flee'; p.fleeT = 6; p.fx = P.x; p.fy = P.y; } }
+      // over when it runs out, or when you are in another car: no fight to be had there, and someone standing at its
+      // door looked as if they took it (an owner goes back for their own car; anyone else backs off from yours)
+      if (p.fleeT <= 0 || P.dead || d > 400 || P.veh) { if (p.car && !p.car.gone && !p.car.wreck && p.giveT > 0) p.state = 'reclaim'; else { p.state = 'flee'; p.fleeT = P.veh ? 2.5 : 6; p.fx = P.x; p.fy = P.y; } }
       break;
     }
     case 'reclaim': stepReclaim(p, dt, d); break;

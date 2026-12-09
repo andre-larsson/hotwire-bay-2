@@ -307,8 +307,23 @@ export default async ({ evaluate, sleep }) => {
     const ow3 = G.peds.find(p => p.owner && p.car === z); G.pick = null; P.x = z.x + 320; P.y = z.y; IN.k = {};
     t = 0; while (ow3 && !ow3.gone && t < 900) { run(1); P.x = z.x + 320; P.y = z.y; t++; } run(240); P.x = z.x + 320; P.y = z.y;
     o.driven = ow3 && ow3.gone ? { npc: z.npc, kind: z.ai && z.ai.kind, spotFree: !s3.v && z.spot === -1, road: !!nearestEdge(z.x, z.y, 30, true), moved: Math.round(dist(z.x, z.y, s3.x, s3.y)) } : 'no';
+    // a fight beside their car ends when you get into another one: the owner goes back for their own, and does not
+    // stand at the door of yours (it looked as if they took it, when its own driver pulled you out)
+    clearStreets(); G.pick = null; G.heat.v = 0; G.heat.level = 0; const f1 = lanePoint(e, true, e.len * 0.3, 0), fa = h.makeVehicle('sedan', f1.x, f1.y, Math.atan2(f1.ty, f1.tx), {}); h.startTraffic(fa, e, true, 0, e.len * 0.3);
+    let fp = sidePos(fa, 1); P.x = fp.x; P.y = fp.y; P.veh = null;
+    rnd.chance = p => p === JACK_CHASE ? true : c0(p); try { h.enterVehicle(fa, 'key'); } finally { rnd.chance = c0; }
+    const ow4 = G.peds.find(p => p.owner && p.car === fa); fa.vx = fa.vy = 0; fa.speed = 0; run(20); h.exitVehicle();
+    t = 0; while (ow4 && ow4.state !== 'brawl' && t < 400) { run(1); t++; } o.fight = ow4 ? ow4.state : 'none';
+    const f2 = lanePoint(e, true, e.len * 0.3 + 160, 0), fb = h.makeVehicle('sedan', f2.x, f2.y, Math.atan2(f2.ty, f2.tx), {}); h.startTraffic(fb, e, true, 0, e.len * 0.3 + 160);
+    fp = sidePos(fb, 1); P.x = fp.x; P.y = fp.y;
+    rnd.chance = p => p === JACK_CHASE ? false : c0(p); try { h.enterVehicle(fb, 'key'); } finally { rnd.chance = c0; }
+    fb.vx = fb.vy = 0; fb.speed = 0; let near4 = 1e9; t = 0;
+    while (ow4 && !ow4.gone && t < 600) { run(1); near4 = Math.min(near4, dist(ow4.x, ow4.y, fb.x, fb.y)); t++; }
+    o.fightThen = ow4 && ow4.gone ? (fa.npc ? 'took theirs' : 'gone') + ', ' + Math.round(near4) + ' px from yours' : ow4 ? ow4.state : 'none';
+    if (P.veh) h.exitVehicle();
     G.pick = null; clearStreets(); G.spawnT = 0; P.hp = 100;
     const dv = o.driven; if (!dv.npc || dv.kind !== 'traffic' || !dv.spotFree || dv.moved < 60) throw new Error('owners: ' + JSON.stringify(o));
+    if (o.fight !== 'brawl' || !/^took theirs/.test(o.fightThen) || !(near4 > 60)) throw new Error('owners: ' + JSON.stringify(o));
     if (o.jacked !== 'reclaim' || o.out === 'no' || !o.then || o.racer !== 'none' || o.parked === 'none' || !/brawl|flee/.test(o.reached)) throw new Error('owners: ' + JSON.stringify(o)); return o`));
   // a knock leaves a dent where it hit, and a car worn down far enough draws all its damage without an error
   check('dents', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9;

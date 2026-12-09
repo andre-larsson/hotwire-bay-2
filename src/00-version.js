@@ -15,6 +15,7 @@ const VERSION = '0.45.1';
 const CHANGELOG = [
   { v: '0.45.1', date: '2026-12-09', items: [
     'The first day and the guide name the colours you see: the route line and the marker you drive to are yellow, and stunt ramps are orange arrows on the radar. They still said pink.',
+    'A driver you fought beside their car no longer follows you to the next car you take and waits at its door. They go back for their own car, and someone who only wanted a fight backs off. If you got dragged out of the second car, it was by that car\'s own driver, but it looked like the first one.',
   ] },
   { v: '0.45.0', date: '2026-12-06', items: [
     'Postcards. Nine places in the county have one: the two lighthouses, the toll booth, the old lift bridge, the speedway, the scrapyard, the airstrip, the Diggings and the city harbour. Stop at one for the first time, with no job on and nobody after you, and its card opens: a picture of the place and a note home.',
