@@ -12,10 +12,10 @@ export default async ({ evaluate, sleep }) => {
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await ev(`S.rank = 12; S.cash = 5000; S.ammo.pistol = 40; S.weapons.pistol = 1; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   const contact = `const poi = W.pois.find(p => p.type === 'contact' && W.towns[W.districts[p.d].town].metro); if (P.veh) exitVehicle(); P.x = poi.x; P.y = poi.y;`;
-  for (const t of ['courier', 'sprint', 'fare', 'rounds', 'haul', 'race', 'boost', 'smuggle', 'wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist']) {
+  for (const t of ['courier', 'sprint', 'fare', 'rounds', 'haul', 'race', 'boost', 'smuggle', 'wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist', 'calm courier', 'calm fare', 'calm haul']) {
     // G.god: a hit's guards or a gang shoot at you in the seconds before the job fails, and now and then you went down
     const r = await ev(`${contact} G.god = true; G.heat.v = 0; G.heat.level = 0; P.hp = P.maxHp; const car = makeVehicle('sedan', P.x, P.y, 0, {}); enterVehicle(car);
-      const o = genOffer('${t}', poi); if (!o) return 'ERR no offer'; startQuest(o); const q0 = G.quest, x0 = P.x, y0 = P.y;
+      const o = genOffer('${t.split(' ').pop()}', poi, ${t.startsWith('calm') ? '{ calm: true }' : 'null'}); if (!o) return 'ERR no offer'; startQuest(o); const q0 = G.quest, x0 = P.x, y0 = P.y;
       car.x += 300; P.x += 300; car.hp = 5; run(1); if (!G.quest) return 'ERR ended by itself';
       failQuest('test'); if (!G.retry) return 'ERR no retry record'; run(2);
       if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel';
@@ -25,6 +25,24 @@ export default async ({ evaluate, sleep }) => {
       failQuest('', true); G.god = false; return out`);
     check(t, r, o => o.same && o.back < 120);
     await sleep(150);
+  }
+  // jobs with no clock (calm): every contact's board has one at rank 1 with its tag; each runs on after the
+  // old limits, out of the car too, with nothing counting down, and pays cash and pull at the end
+  check('no-clock boards', await ev(`const r0 = S.rank; S.rank = 1; G.boards = {}; const cs = W.pois.filter(p => p.type === 'contact'), miss = cs.filter(p => !boardOffers(p).some(o => o.calm)).map(p => p.id);
+    openPanel('jobs', cs[0]); const tags = document.querySelectorAll('#panel .chip.calm').length; closePanel(); S.rank = r0; G.boards = {}; return { contacts: cs.length, miss, tags }`), o => !o.miss.length && o.tags === 1);
+  for (const t of ['courier', 'fare', 'haul']) {
+    check('no clock ' + t, await ev(`${contact} G.god = true; G.heat.v = 0; G.heat.level = 0; const go = (x, y) => { const v = P.veh; if (v) { v.x = x; v.y = y; v.vx = v.vy = 0; v.speed = 0; } P.x = x; P.y = y; };
+      if ('${t}' === 'fare') enterVehicle(makeVehicle('sedan', P.x, P.y, 0, {}));
+      const o = genOffer('${t}', poi, { calm: true }); if (!o) return 'ERR no offer'; startQuest(o); const q = G.quest, D = q.data, ds = S.districts[q.d], inf0 = ds.inf, c0 = S.cash;
+      if ('${t}' === 'courier') go(D.a.x, D.a.y); else if ('${t}' === 'fare') go(q.vip.x + 50, q.vip.y); else { P.x = q.car.x; P.y = q.car.y + 30; enterVehicle(q.car); }
+      run(8); if (G.quest !== q || q.stage < 1 || ('${t}' === 'fare' && q.stage < 2)) return 'ERR not under way: stage ' + q.stage + ' · ' + q.obj;
+      const car = P.veh; if (car) exitVehicle(); run(45);
+      const wait = { alive: G.quest === q, timed: q.timed, hud: q.hud, obj: q.obj, toCar: !!(q.markers[0] && q.markers[0].e) };
+      if (car) { P.x = car.x; P.y = car.y + 30; enterVehicle(car); run(0.5); }
+      const m = q.markers[0]; go(m.x, m.y); run(1.5);
+      return Object.assign(wait, { done: !G.quest, pay: S.cash - c0, of: o.cash, pull: ds.inf - inf0 })`),
+      o => o.alive && !o.timed && !/\d+ s/.test(o.hud) && o.done && o.pay > 0 && o.pull > 0 && (t === 'courier' || o.toCar));
+    await ev(`if (G.quest) failQuest('', true); G.god = false; if (P.veh) exitVehicle(); return 1`);
   }
   check('walked away', await ev(`${contact} startQuest(genOffer('courier', poi)); failQuest('You walked away from it.', true); run(2.5); return { retry: !!G.retry, panel: !!UI.panel }`), o => !o.retry && !o.panel);
   check('timed checkpoint', await ev(`${contact} const car = makeVehicle('sedan', P.x, P.y, 0, {}); enterVehicle(car); const o = genOffer('courier', poi); o.data.variant = 'plain'; startQuest(o);

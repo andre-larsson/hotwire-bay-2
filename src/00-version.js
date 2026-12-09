@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.47.0';
+const VERSION = '0.48.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.48.0', date: '2026-12-09', items: [
+    'Jobs with no clock. Every contact now has one, with a green No clock tag: an errand (walk it or drive it), an easy ride for a passenger in no hurry, or a car to deliver to its buyer. Nothing counts down and nobody comes after you. Get out on the way and the job waits for you. They pay less than the jobs against the clock, and build pull and reputation the same.'
+  ] },
   { v: '0.47.0', date: '2026-12-09', items: [
     'A contact’s card tells you the one next step towards taking their district, with a bar of four parts below it: their trust, their big job, the safehouse and your rank. The part you are on is yellow. The full checklist is gone, and the takeover appears on the card when you can launch it.',
     'You can follow any district on the Districts tab now, not only the four with a story. The district you follow is first on the tab, with its next step, and the lead on the radar and the card at the top of the screen go there.',

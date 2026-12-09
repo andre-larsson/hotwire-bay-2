@@ -121,6 +121,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   walk to your car, drive to the contact, deliver a parcel with one light of
   heat on it, go home and rest. Each step waits until you have done it. It
   can be skipped, and played again from the pause menu.
+- **Jobs with no clock.** Every contact has one: an errand, an easy ride or a
+  car to deliver, with nothing counting down and nobody after you. Get out on
+  the way and it waits. It pays less, and builds pull the same.
 - **Retry.** A job that fails can be run again from its checkpoint: where you
   took it, or where its clock started. You get back the car, health and ammo
   you had there.

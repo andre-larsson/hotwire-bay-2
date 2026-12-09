@@ -24,6 +24,7 @@ const QT = {
 };
 const COLOR_NAME = { '#e2574c': 'red', '#3f8fc4': 'blue', '#fff3dc': 'cream', '#3b3a5c': 'navy', '#4fae8a': 'green', '#f0a03c': 'orange', '#9a6fc0': 'purple', '#b9bcc4': 'silver', '#2fb6b0': 'teal', '#e36a9a': 'pink', '#8c8f94': 'grey' };   // every colour in CAR_COLORS, and the first car's grey
 const dn = id => (id >= 0 ? W.districts[id].name : 'the county');
+const fromTo = (a, b) => (a.d === b.d ? 'across ' + dn(a.d) : 'from ' + dn(a.d) + ' to ' + dn(b.d));
 const mk = (x, y, k, r, e) => ({ x, y, k, r: r || 40, e: e || null });
 const reach = (m, needCar) => {
   if (dist(P.x, P.y, m.x, m.y) > m.r) return false;
@@ -58,14 +59,21 @@ function waterSpot(x, y, rMin, rMax) {
 // Every road job's clock is its distance at a fair pace plus a fixed allowance, times CLOCK. It makes up for
 // ENGINE in 08-vehicles.js: cars that take longer to get back to speed after each corner need a little more time.
 const CLOCK = 1.12;
+// Jobs with no clock (2026-12-09: the user found the district system stressful, and every job open at rank 1
+// ran a clock). A courier run, a fare and a long haul each have a version with no clock and nothing else that
+// counts down or comes after you: genOffer(type, poi, { calm: true }). It pays CALM_PAY of the cash and the
+// same rep and pull, and every contact's board has one (boardOffers). Nothing can fail one but a wreck or a
+// passenger hurt; you can always walk away from it (the pause menu, a job board).
+const CALM_JOBS = ['courier', 'fare', 'haul'], CALM_PAY = 0.7;
 const QGEN = {
   courier(o, poi, d, lv, who) {
-    const far = S.rank >= 2 && rnd.chance(0.35), a = pickFront({ near: poi, min: 300, max: 1500 }), b = far ? pickFront({ d: farDistrict(d).id }) : pickFront({ near: a, min: 1500 + lv * 400, max: 2800 + lv * 800 });
-    const variant = S.rank >= 2 ? rnd.weighted([['plain', 5], ['hot', 2.5], ['fragile', 2.5]]) : 'plain', item = rnd.pick(NM.cargo), rd = roadDist(a.x, a.y, b.x, b.y);
+    const far = !o.calm && S.rank >= 2 && rnd.chance(0.35), a = pickFront({ near: poi, min: 300, max: 1500 }), b = far ? pickFront({ d: farDistrict(d).id }) : pickFront({ near: a, min: 1500 + lv * 400, max: 2800 + lv * 800 });
+    const variant = !o.calm && S.rank >= 2 ? rnd.weighted([['plain', 5], ['hot', 2.5], ['fragile', 2.5]]) : 'plain', item = rnd.pick(NM.cargo), rd = roadDist(a.x, a.y, b.x, b.y);
     o.data = { a, b, variant, item, time: Math.round((rd / (variant === 'fragile' ? 190 : 225) + 24) * CLOCK) };
     o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.mult = variant === 'plain' ? 1 : 1.35;
     o.title = variant === 'hot' ? 'Hot parcel' : variant === 'fragile' ? 'Handle with care' : far ? 'Out-of-town delivery' : 'Courier run';
     o.text = who + ' needs ' + item + ' moved from ' + dn(a.d) + ' to ' + dn(b.d) + '.' + (variant === 'hot' ? ' The cops are watching the pickup.' : variant === 'fragile' ? ' Every dent comes out of your cut.' : ' The clock starts at pickup.');
+    if (o.calm) { o.label = 'Errand'; o.title = 'No rush'; o.text = who + ' needs ' + item + ' taken ' + fromTo(a, b) + '. No clock: drive it, walk it, stop on the way.'; }
   },
   sprint(o, poi, d, lv) {
     const r = raceRoute(poi.rx, poi.ry, 4 + Math.min(4, lv), 700);
@@ -78,6 +86,7 @@ const QGEN = {
     o.data = { a, b, who, time: Math.round((rd / 185 + 28) * CLOCK) };
     o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.title = 'A quiet ride';
     o.text = who + ' needs a lift from ' + dn(a.d) + ' to ' + dn(b.d) + ' and does not want to be seen walking. Bring a car. Smooth driving earns a tip.';
+    if (o.calm) { o.label = 'Easy ride'; o.title = 'Sunday driver'; o.text = who + ' wants a ride ' + fromTo(a, b) + ' and is in no hurry at all. No clock. Bring a car. Smooth driving earns a tip.'; }
   },
   rounds(o, poi, d, lv, who) {
     const n = 3 + Math.min(2, lv), stops = [];
@@ -89,6 +98,13 @@ const QGEN = {
     o.text = stops.length + ' businesses in ' + d.name + ' owe ' + who + ' an envelope each. Any order, before the banks close.' + (lv >= 2 ? ' Some of them have hired help.' : '');
   },
   haul(o, poi, d, lv, who) {
+    if (o.calm) {   // a car delivery: somebody's car to its buyer, not far, and the buyer pays for the state it arrives in
+      const a = pickFront({ near: poi, min: 300, max: 1200 }), b = pickFront({ near: a, min: 1800 + lv * 300, max: 3200 + lv * 600 }), vtype = rnd.pick(['compact', 'sedan', 'pickup', 'suv', 'van', 'muscle']), color = rnd.pick(CAR_COLORS);
+      o.data = { a, b, d: b.d, vtype, color, time: 0, chase: 0 };
+      o.travel = roadDist(a.rx, a.ry, b.rx, b.ry) + dist(poi.x, poi.y, a.x, a.y); o.label = 'Car delivery'; o.title = 'Deliver a ' + VTYPES[vtype].name;
+      o.text = 'A ' + COLOR_NAME[color] + ' ' + VTYPES[vtype].name + ' in ' + dn(a.d) + ' has a buyer ' + (a.d === b.d ? 'across town' : 'in ' + dn(b.d)) + '. ' + who + ' left the keys in it. No clock. Every dent comes off the price.';
+      return;
+    }
     const td = farDistrict(d), a = pickFront({ near: poi, min: 100, max: 700 }), b = pickFront({ d: td.id }), rd = roadDist(a.rx, a.ry, b.rx, b.ry), bus = !o.big && rnd.chance(0.25);
     o.data = { a, b, d: td.id, vtype: bus ? 'bus' : 'truck', time: Math.round((rd / 205 + 40) * CLOCK), chase: lv >= 2 ? Math.min(3, 1 + (lv >> 1)) : 0 };
     o.travel = rd; o.title = bus ? 'The night bus' : 'Long haul';
@@ -190,7 +206,7 @@ function genOffer(type, poi, extra) {
   const o = Object.assign({ id: _id++, type, src: poi.id, d: d.id, tier: lv, phone: poi.type === 'phone', label: QT[type].label, mult: 1, travel: 0 }, extra);
   if (QGEN[type](o, poi, d, lv, who) === false) return null;
   o.own = poi.type === 'contact' && !big && DKIND[d.key].jobs.includes(type) ? 0.1 * (1 + trust(d)) : 0;
-  o.cash = Math.round((QT[type].base * (1 + Math.min(d.tier, 9) * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) * (1 + o.own) * (big ? 2.5 : 1) / 10) * 10;
+  o.cash = Math.round((QT[type].base * (1 + Math.min(d.tier, 9) * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) * (1 + o.own) * (big ? 2.5 : 1) * (o.calm ? CALM_PAY : 1) / 10) * 10;
   o.xp = Math.round(QT[type].xp * (1 + d.tier * 0.12) * (big ? 2 : 1));
   o.inf = poi.type === 'race' || big ? 0 : o.phone ? 8 : rnd.int(18, 25);
   if (type === 'circuit') { o.cash = Math.round(QT.circuit.base * o.mult / 10) * 10; o.xp = Math.round(QT.circuit.xp * (1 + o.cls)); }
@@ -207,6 +223,8 @@ function boardOffers(poi) {
     else if (poi.type === 'contact') {   // up to two from the contact's own trade, then whatever else is going
       const own = rnd.shuffle(DKIND[poiDistrict(poi).key].jobs.filter(t => open.includes(t))).slice(0, 2);
       offers = own.concat(rnd.shuffle(open.filter(t => !own.includes(t)))).slice(0, 5).map(t => genOffer(t, poi)).filter(Boolean).slice(0, 3);
+      const trade = DKIND[poiDistrict(poi).key].jobs, calm = rnd.shuffle(CALM_JOBS.slice()).sort((x, y) => trade.includes(y) - trade.includes(x));   // and one with no clock, of the contact's trade if it can be
+      for (const t of calm) { const c = genOffer(t, poi, { calm: true }); if (c) { offers.splice(Math.min(offers.length, 2), 1, c); break; } }
     } else offers = rnd.shuffle(open).slice(0, 2).map(t => genOffer(t, poi)).filter(Boolean).slice(0, 1);
     b = G.boards[poi.id] = { stamp, offers, big: null };
   }
@@ -329,6 +347,14 @@ function stepQuest(dt) {
   if (q.timed) { q.timer -= dt; if (q.timer <= 0) { failQuest('Out of time.'); return; } }
   QRUN[q.type].update(q, dt);
 }
+// With no clock, a job you step out of waits for you: the marker goes back to the car, and back to the goal
+// (`goal`, `obj`, or whatever the caller sets) when you are in it again. True while you are out.
+function calmAway(q, back, goal, obj) {
+  const out = P.veh !== q.car;
+  if (out !== !!q.out) { q.out = out; G.gpsT = 0; if (!out && goal) { q.markers = [goal]; q.obj = obj; } }
+  if (out) { q.markers = [mk(0, 0, 'pickup', 40, q.car)]; q.obj = back; q.hud = ''; return true; }
+  return false;
+}
 const awayCheck = (q, dt, limit, why) => { if (P.veh !== q.car) { q.away = (q.away || 0) + dt; q.hud = 'Get back in: ' + Math.ceil(limit - q.away) + ' s'; if (q.away > limit) failQuest(why); return true; } q.away = 0; q.hud = ''; return false; };
 function spawnChasers(q, n, tier) {
   const cands = nodesInRing(P.x, P.y, G.viewR + 150, G.viewR + 800);
@@ -361,7 +387,7 @@ const QRUN = {
       const D = q.data;
       if (q.stage === 0) {
         if (!reach(q.markers[0])) return;
-        q.stage = 1; q.timer = D.time; q.timed = true; q.markers = [mk(D.b.x, D.b.y, 'goal')]; q.obj = 'Deliver to ' + dn(D.b.d); sfx('pick'); G.gpsT = 0;
+        q.stage = 1; if (!q.calm) { q.timer = D.time; q.timed = true; } q.markers = [mk(D.b.x, D.b.y, 'goal')]; q.obj = 'Deliver to ' + dn(D.b.d); sfx('pick'); G.gpsT = 0;
         if (D.variant === 'hot') { addHeat(2, 2); toast('That parcel is hot. Lose them and deliver.'); }
         if (D.variant === 'fragile') q.cargo = 100;
       } else {
@@ -392,9 +418,9 @@ const QRUN = {
         if (P.veh && !P.veh.t.bike && !P.veh.t.boat && dist(P.x, P.y, q.vip.x, q.vip.y) < 95 && Math.abs(P.veh.speed) < 30) { q.vip.state = 'toCar'; q.vip.car = q.car = P.veh; q.stage = 1; q.obj = 'Wait for ' + D.who + ' to get in'; q.markers = []; }
         else if (P.veh && P.veh.t.bike && dist(P.x, P.y, q.vip.x, q.vip.y) < 95) q.hud = 'Not on a bike'; else q.hud = '';
       } else if (q.stage === 1) {
-        if (q.vip.boarded) { q.stage = 2; q.timer = D.time; q.timed = true; q.dmg = 0; q.markers = [mk(D.b.rx, D.b.ry, 'goal', 64)]; q.obj = 'Drive ' + D.who + ' to ' + dn(D.b.d); G.gpsT = 0; }
+        if (q.vip.boarded) { q.stage = 2; if (!q.calm) { q.timer = D.time; q.timed = true; } q.dmg = 0; q.markers = [mk(D.b.rx, D.b.ry, 'goal', 64)]; q.obj = 'Drive ' + D.who + ' to ' + dn(D.b.d); G.gpsT = 0; }
       } else {
-        if (awayCheck(q, dt, 9, D.who + ' found another ride.')) return;
+        if (q.calm ? calmAway(q, 'Get back in. ' + D.who + ' is waiting', mk(D.b.rx, D.b.ry, 'goal', 64), 'Drive ' + D.who + ' to ' + dn(D.b.d)) : awayCheck(q, dt, 9, D.who + ' found another ride.')) return;
         if (q.dmg > 0) q.hud = 'Tip at risk';
         if (reach(q.markers[0], true)) { const s = sidePos(q.car, 1), p = makePed('vip', s.x, s.y, { state: 'leave' }); pickWander(p); finishQuest(1 + 0.4 * clamp(1 - q.dmg / 45, 0, 1)); }
       }
@@ -419,18 +445,18 @@ const QRUN = {
     },
   },
   haul: {
-    start(q) { const D = q.data; q.car = makeVehicle(D.vtype, D.a.rx, D.a.ry, D.a.nx ? Math.PI / 2 : 0, { q, parked: true, owned: true }); q.ents.push(q.car); q.markers = [mk(0, 0, 'pickup', 40, q.car)]; q.obj = 'Get in the ' + q.car.t.name; q.cargo = 100; },
+    start(q) { const D = q.data; q.car = makeVehicle(D.vtype, D.a.rx, D.a.ry, D.a.nx ? Math.PI / 2 : 0, Object.assign({ q, parked: true, owned: true }, D.color ? { color: D.color } : null)); q.ents.push(q.car); q.markers = [mk(0, 0, 'pickup', 40, q.car)]; q.obj = 'Get in the ' + q.car.t.name; q.cargo = 100; },
     update(q, dt) {
       const D = q.data, inCar = P.veh === q.car;
-      if (q.stage === 0) { if (!inCar) return; q.stage = 1; q.timer = D.time; q.timed = true; q.len0 = dist(P.x, P.y, D.b.rx, D.b.ry); G.gpsT = 0; }
-      if (awayCheck(q, dt, 14, 'You left the load by the road.')) { q.markers = [mk(0, 0, 'pickup', 40, q.car)]; return; }
-      q.markers = [mk(D.b.rx, D.b.ry, 'goal', 70)]; q.obj = 'Deliver the ' + q.car.t.name + ' to ' + dn(D.d); q.hud = 'Load ' + Math.ceil(q.cargo) + '%';
+      if (q.stage === 0) { if (!inCar) return; q.stage = 1; if (!q.calm) { q.timer = D.time; q.timed = true; } q.len0 = dist(P.x, P.y, D.b.rx, D.b.ry); G.gpsT = 0; }
+      if (q.calm ? calmAway(q, 'Get back in the ' + q.car.t.name) : awayCheck(q, dt, 14, 'You left the load by the road.')) { q.markers = [mk(0, 0, 'pickup', 40, q.car)]; return; }
+      q.markers = [mk(D.b.rx, D.b.ry, 'goal', 70)]; q.obj = 'Deliver the ' + q.car.t.name + ' to ' + dn(D.d); q.hud = (q.calm ? 'Car ' : 'Load ') + Math.ceil(q.cargo) + '%';
       if (D.chase && !q.jumped && dist(P.x, P.y, D.b.rx, D.b.ry) < q.len0 * 0.6) { q.jumped = true; spawnChasers(q, D.chase, q.tier); toast('Company. They want the load.'); }
       if (reach(q.markers[0], true)) { const v = q.car; exitVehicle(); v.q = null; finishQuest(0.5 + q.cargo / 200); }
     },
     event(q, ev, a) {
       if (ev === 'vdead' && a === q.car) failQuest('The load is burning by the road.');
-      if (ev === 'impact' && q.stage === 1) { q.cargo -= a * 0.9; if (q.cargo <= 0) failQuest('There is nothing left to deliver.'); }
+      if (ev === 'impact' && q.stage === 1) { q.cargo -= a * 0.9; if (q.cargo <= 0) { if (q.calm) q.cargo = 0; else failQuest('There is nothing left to deliver.'); } }   // a car delivered in pieces still pays half
     },
   },
   race: {

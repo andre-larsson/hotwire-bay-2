@@ -55,6 +55,8 @@ export default async ({ evaluate, sleep }) => {
   let bad = 0;
   for (const [t, maxS] of [['courier', 20], ['sprint', 25], ['fare', 40], ['rounds', 20], ['haul', 30], ['race', 40], ['boost', 30], ['smuggle', 30], ['wreck', 20], ['turf', 25], ['hit', 20], ['convoy', 40], ['getaway', 50], ['heist', 50]])
     if (!await run(t, `${contact} const o = genOffer('${t}', poi); if (!o) return 'no offer generated'; startQuest(o); return 1`, maxS)) bad++;
+  for (const [t, maxS] of [['courier', 20], ['fare', 40], ['haul', 30]])   // the same three with no clock
+    if (!await run('calm ' + t, `${contact} const o = genOffer('${t}', poi, { calm: true }); if (!o) return 'no offer generated'; startQuest(o); return 1`, maxS)) bad++;
   // circuit: let the rivals run a while first so their driving is tested, then lap by teleport
   if (!await run('circuit', `const poi = W.pois.find(p => p.type === 'race'); if (!poi) return 'no speedway'; P.x = poi.x; P.y = poi.y; needCar(); const o = genOffer('circuit', poi, { cls: 0 }); startQuest(o); G.quest.raceT = 16; return 1`, 60)) bad++;
   // a cab shift has no end: run it for a while, then count the fares
