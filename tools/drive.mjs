@@ -45,9 +45,6 @@ try {
     click: async (x, y) => { await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); },
     tap: async (x, y) => { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); },
   };
-  // The tools stand at the county's landmarks with a job to do: a postcard goes to the rack with a toast and opens
-  // no card over the street (13-postcards.js). The smoke test turns the cards on for its own check.
-  await api.evaluate('typeof CARDS === "object" && (CARDS.auto = false)');
   const mod = await import(pathToFileURL(resolve(args[0])).href);
   await mod.default(api);
   if (logs.length) console.log('--- page console ---\n' + [...new Set(logs)].slice(0, 40).join('\n'));

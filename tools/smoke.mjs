@@ -1,7 +1,7 @@
 // Smoke test: starts a game, generates and runs every job type for a few seconds each,
 // opens every panel, raises heat to the top, and reports errors.
 //   node tools/drive.mjs tools/smoke.mjs
-export default async ({ evaluate, sleep }) => {
+export default async ({ evaluate, sleep, key }) => {
   const ev = s => evaluate(`(() => { const h = __hb, G = h.G, P = h.P, W = h.W, S = h.S; try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   let fails = 0;
   const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };
@@ -19,8 +19,27 @@ export default async ({ evaluate, sleep }) => {
     const o = { kind: UI.panel && UI.panel.kind, links: links.length, away: links.every(a => a.target === '_blank' && a.href.startsWith('https://')), counts: t.includes(TRACKS.length + ' recorded songs and ' + SCORES.length + ' pieces'), left: /[{}[\\]]/.test(t) };
     document.querySelector('#panel .x').click(); o.closed = !UI.panel && G.state === 'title';
     if (o.kind !== 'credits' || o.links < 8 || !o.away || !o.counts || o.left || !o.closed) throw new Error('credits: ' + JSON.stringify(o)); return o`));
+  // the radio on the title card: the music stations and not Bay Talk, nothing until its play button is pressed, then
+  // it plays the station; the dial moves it on and keeps it outside the save, stop stops it, and a new game stops it
+  // and puts the first car on the station heard
+  await evaluate(`localStorage.setItem('hotwire-bay-2-title-radio', 'rock'); setTimeout(() => location.reload(), 0); 1`);
+  await sleep(2000);
+  check('title radio', await ev(`const st = trStation(), o = { kept: TR.key === 'rock' && document.getElementById('trStation').textContent === STATION.rock.name, stations: titleStations().length, talk: titleStations().some(s => s.talk), off: !TR.on && document.getElementById('trSong').textContent === (st && st.genre) };
+    TR.key = 'hiphop'; document.getElementById('trPlay').click(); o.on = TR.on && document.getElementById('trPlay').getAttribute('aria-pressed') === 'true';
+    if (!o.kept || o.stations !== STATIONS.length - 1 || o.talk || !o.off || !o.on) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  await sleep(1500);
+  check('  plays', await ev(`const e = RADIO.el, a = nowOn('hiphop'), o = { src: decodeURIComponent((e && e.src || '').split('/').slice(-2).join('/')), playing: !!e && !e.paused, shows: document.getElementById('trSong').textContent, state: G.state };
+    if (!o.playing || o.src !== 'hiphop/' + a.t.id + '.mp3' || o.shows !== a.t.title + ' · ' + a.t.by) throw new Error('title radio: ' + JSON.stringify(o));
+    document.getElementById('trNext').click(); const air = titleStations(); o.next = TR.key; o.kept = localStorage.getItem(TR_KEY) === TR.key;
+    document.getElementById('trPlay').click(); o.stop = !TR.on;
+    if (o.next !== air[air.findIndex(s => s.key === 'hiphop') + 1].key || !o.kept || !o.stop) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  await sleep(400);
+  check('  stops', await ev(`const o = { quiet: RADIO.el.paused && !(RADIO.mb && RADIO.mb.state.playing) }; TR.key = 'hiphop'; document.getElementById('trPlay').click(); o.again = TR.on;
+    if (!o.quiet || !o.again) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
+  check('  new game', await ev(`const car = UI.panel && UI.panel.car, o = { off: !TR.on, pip: car && car.radio };
+    if (!o.off || o.pip !== 'hiphop') throw new Error('title radio: ' + JSON.stringify(o)); return o`));
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
@@ -37,28 +56,45 @@ export default async ({ evaluate, sleep }) => {
     h.openPanel('status', null, 'map'); document.querySelector('#panel [data-act=mapmode][data-arg=local]').click(); document.querySelector('#panel .x').click();
     fogSave(); o.bytes = S.fog.length; const was = FOG.seen.slice(); initFog(); o.kept = FOG.seen.every((v, i) => v === was[i]);
     if (!o.home || o.far || !o.there || !o.kept || o.after <= o.seen) throw new Error('fog: ' + JSON.stringify(o)); return o`));
-  // postcards: no card while a job is on or the police are after you; standing at a place its card opens, with the
-  // picture and the note, and neither Space nor an answer in its first moment closes it; driven straight through, a
-  // card goes to the rack unread when you leave; the rack shows what you have, opens a card and comes back
-  check('postcards', await ev(`const list = cardsHere(), keep = { x: P.x, y: P.y, cards: S.cards, cardNew: S.cardNew, veh: P.veh }, o = { county: list.length };
-    S.cards = {}; S.cardNew = {}; CARDS.near = null; CARDS.auto = true; P.veh = null;
-    const mid = z => (z.r ? { x: z.x, y: z.y } : { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2 }), go = e => { const p = mid(e.zones[0]); P.x = p.x; P.y = p.y; CARDS.t = 0; stepPostcards(1); };
+  // postcards: every place of the county has a tripod, inside the place or beside it, on ground a person can stand
+  // on; no picture before the first day is done, in a fast car or while a job's clock runs; at a tripod F takes it:
+  // the flash, then the card with the print developing, the picture and the note, and neither Space nor an answer
+  // in its first moment closes it; taken while a panel is open, it waits in the rack unread; the rack shows what you
+  // have, opens a card and comes back; a camera on the radar and the map until it is taken
+  check('postcards', await ev(`const list = cardsHere(), keep = { x: P.x, y: P.y, cards: S.cards, cardNew: S.cardNew, veh: P.veh, intro: S.intro, q: G.quest }, o = { county: list.length };
+    if (P.veh) h.exitVehicle(); S.cards = {}; S.cardNew = {}; CARDS.near = null; G.quest = null; G.heat.v = 0; G.heat.level = 0; if (UI.panel) closePanel();
+    const solid = sp => { const t = W.tileAt(sp.x, sp.y); return t === T.BLDG || t === T.ROCK || t === T.WATER || t === T.BRIDGE; };
+    o.spots = list.filter(e => e.spot && !solid(e.spot) && e.zones.some(z => inZone(z, e.spot.x, e.spot.y, 0))).length;
+    const go = e => { P.x = e.spot.x; P.y = e.spot.y; CARDS.t = 0; stepPostcards(1); };
     const [a, b] = list.filter(e => !e.zones[0].dry);
-    G.quest = {}; go(a); o.job = !!S.cards[a.c.id] || !!UI.panel; G.quest = null;
-    G.heat.level = 1; go(a); o.heat = !!S.cards[a.c.id] || !!UI.panel; G.heat.level = 0;
-    go(a); const pn = UI.panel || {}, img = document.querySelector('#panel .pcpic');
-    Object.assign(o, { opens: pn.kind === 'postcard' && pn.card === a.c.id && pn.auto, day: S.cards[a.c.id] === S.day, pic: !!img && img.getAttribute('src') === cardSrc(a.c), note: document.querySelector('#panel .pctext').textContent === cardNote(a.c), over: !G.paused });
+    S.intro = 0; go(a); o.first = !!photoSpot(); S.intro = keep.intro || 1;
+    G.quest = { timed: true }; go(a); o.timed = !!photoSpot(); G.quest = null;
+    P.veh = { vx: 300, vy: 0, t: {} }; go(a); o.fast = !!photoSpot(); P.veh = null;
+    const radar = () => { let n = 0; const was = poiIcon; poiIcon = (c, type) => { if (type === 'photo') n++; }; try { drawRadar(); } finally { poiIcon = was; } return n; };
+    go(a); o.here = photoSpot() === a; o.radar = radar(); updateHud(0.016); o.prompt = document.getElementById('prompt').textContent;
+    window.__pc = { a: a.c.id, b: b.c.id, keep, radar: o.radar };
+    if (o.county < 6 || o.spots !== o.county || o.first || o.timed || o.fast || !o.here || !(o.radar >= 1) || !o.prompt.includes('F — Take a photo of ' + a.c.name)) throw new Error('postcards: ' + JSON.stringify(o)); return o`));
+  await key('KeyF');
+  await sleep(800);
+  check('  photo', await ev(`const { a, b, keep } = __pc, e = cardsHere().find(x => x.c.id === a), pn = UI.panel || {}, img = document.querySelector('#panel .pcpic');
+    const o = { taken: S.cards[a] === S.day, flash: document.getElementById('flash').classList.contains('on'), gone: !photoSpot() };
+    Object.assign(o, { opens: pn.kind === 'postcard' && pn.card === a && pn.auto, develops: !!img && img.classList.contains('dev'), pic: !!img && img.getAttribute('src') === cardSrc(e.c), note: document.querySelector('#panel .pctext').textContent === cardNote(e.c), paused: G.paused });
     panelAct('close'); o.young = !!UI.panel; UI.panel.t0 -= 5000;
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); o.space = !!UI.panel; panelAct('close'); o.closed = !UI.panel;
-    P.veh = { vx: 300, vy: 0 }; go(b); o.fast = !S.cards[b.c.id] && !UI.panel && CARDS.near === b;
-    P.x = 60; P.y = 60; CARDS.t = 0; stepPostcards(1); P.veh = null; o.left = S.cards[b.c.id] === S.day && S.cardNew[b.c.id] === 1 && !UI.panel;
-    h.openPanel('status', null, 'cards'); const q = s => document.querySelectorAll('#panel ' + s).length;
+    const radar = () => { let n = 0; const was = poiIcon; poiIcon = (c, type) => { if (type === 'photo') n++; }; try { drawRadar(); } finally { poiIcon = was; } return n; };
+    o.radar = radar();
+    if (!o.taken || !o.flash || !o.gone || !o.opens || !o.develops || !o.pic || !o.note || !o.paused || !o.young || !o.space || !o.closed || o.radar !== __pc.radar - 1) throw new Error('photo: ' + JSON.stringify(o));
+    h.openPanel('status', null, 'map'); takePhoto(cardsHere().find(x => x.c.id === b)); return o`));
+  await sleep(700);
+  check('  rack', await ev(`const { a, b, keep } = __pc, list = cardsHere(), o = { waits: S.cards[b] === S.day && S.cardNew[b] === 1 && UI.panel.kind === 'status' };
+    o.toast = [...document.querySelectorAll('#toasts .toast')].some(t => t.textContent.includes('A postcard: '));
+    closePanel(); h.openPanel('status', null, 'cards'); const q = s => document.querySelectorAll('#panel ' + s).length;
     Object.assign(o, { rack: q('button.rackcard'), blank: q('.rackcard.blank'), pill: q('.tabs .new-pill') + q('.rackcard .new-pill') });
-    document.querySelector('#panel button.rackcard[data-arg=' + b.c.id + ']').click(); o.reads = UI.panel.kind === 'postcard' && !UI.panel.auto && !S.cardNew[b.c.id];
+    document.querySelector('#panel button.rackcard[data-arg=' + b + ']').click(); o.reads = UI.panel.kind === 'postcard' && !UI.panel.auto && !S.cardNew[b] && !document.querySelector('#panel .pcpic.dev');
     panelAct('close'); o.back = UI.panel && UI.panel.kind === 'status' && UI.panel.tab === 'cards' && !q('.new-pill');
     panelAct('tab', 'record'); o.record = document.querySelector('#panel .stats').textContent.includes('Postcards2 of ' + list.length); closePanel();
-    Object.assign(P, { x: keep.x, y: keep.y, veh: keep.veh }); S.cards = keep.cards; S.cardNew = keep.cardNew; CARDS.near = null; CARDS.auto = false;
-    if (o.county < 6 || o.job || o.heat || !o.opens || !o.day || !o.pic || !o.note || o.over || !o.young || !o.space || !o.closed || !o.fast || !o.left || o.rack !== 2 || o.blank !== list.length - 2 || o.pill !== 2 || !o.reads || !o.back || !o.record) throw new Error('postcards: ' + JSON.stringify(o)); return o`));
+    Object.assign(P, { x: keep.x, y: keep.y }); S.cards = keep.cards; S.cardNew = keep.cardNew; S.intro = keep.intro; G.quest = keep.q; CARDS.near = null;
+    if (!o.waits || !o.toast || o.rack !== 2 || o.blank !== list.length - 2 || o.pill !== 2 || !o.reads || !o.back || !o.record) throw new Error('rack: ' + JSON.stringify(o)); return o`));
   // every postcard has a picture that loads, and a note with no slot left in it
   check('  pictures', await evaluate(`(async () => { try { let n = 0;
     for (const c of POSTCARDS) { await new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.naturalWidth === 1200 && i.naturalHeight === 675 ? ok() : no(new Error('size of ' + cardSrc(c) + ': ' + i.naturalWidth + ' x ' + i.naturalHeight))); i.onerror = () => no(new Error('no picture: ' + cardSrc(c))); i.src = cardSrc(c); }); if (/[{}]/.test(cardNote(c))) throw new Error('slot left in the note of ' + c.id); n++; }

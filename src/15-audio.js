@@ -31,7 +31,7 @@ function auInit() {
     const C = window.AudioContext || window.webkitAudioContext, a = AU.ctx = new C();
     const lim = AU.lim = a.createDynamicsCompressor();
     lim.threshold.value = -1.5; lim.knee.value = 1; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15; lim.connect(a.destination);
-    AU.out = a.createGain(); AU.out.gain.value = S.sound ? MASTER : 0; AU.out.connect(lim);
+    AU.out = a.createGain(); AU.out.gain.value = soundOn() ? MASTER : 0; AU.out.connect(lim);
     AU.fx = a.createGain(); AU.fx.gain.value = fxVol(); AU.fx.connect(AU.out);
     AU.rv = a.createGain(); AU.rv.gain.value = radioVol(); AU.rv.connect(AU.out);
     const buf = a.createBuffer(1, a.sampleRate, a.sampleRate), d = buf.getChannelData(0);
@@ -50,11 +50,13 @@ function auInit() {
   } catch (e) { AU.ctx = null; }
   radioUnlock();
 }
-// The sound switch and the two levels, from S: on a change in the pause menu and when a game starts or loads.
+// The sound switch and the two levels, from S: on a change in the pause menu and when a game starts or loads. The
+// radio on the title card plays whatever the last save's switch says: pressing its play button asks for sound.
+const soundOn = () => S.sound || (G.state === 'title' && TR.on);
 function auMute() {
   if (!AU.out) return;
   const t = AU.ctx.currentTime;
-  AU.out.gain.value = S.sound ? MASTER : 0;
+  AU.out.gain.value = soundOn() ? MASTER : 0;
   AU.fx.gain.setTargetAtTime(fxVol(), t, 0.03); AU.rv.gain.setTargetAtTime(radioVol(), t, 0.03);
 }
 function tone(freq, dur, type, vol, slide, delay) {
@@ -110,7 +112,17 @@ function sfx(name, vol) {
     case 'evoff': tone(1175, 0.1, 'sine', 0.04); tone(784, 0.18, 'sine', 0.04, 1, 0.09); break;
     case 'lock': burst(0.03, 0.09 * v, 2600 + Math.random() * 1400, 3); tone(1900 + Math.random() * 900, 0.025, 'square', 0.03 * v, 0.8); break;
     case 'unlock': burst(0.08, 0.28, 420, 1, 'lowpass'); tone(190, 0.06, 'square', 0.06, 0.6); tone(1500, 0.04, 'square', 0.04, 1, 0.07); break;
+    case 'shutter': burst(0.025, 0.3, 3400, 1.5); tone(2100, 0.02, 'square', 0.04, 0.6); burst(0.05, 0.22, 700, 1, 'lowpass'); ejectSound(0.14); break;   // an instant camera (takePhoto)
   }
+}
+// An instant camera pushing its print out: a small motor that whirrs for most of a second, from `delay` s on.
+function ejectSound(delay) {
+  const a = AU.ctx, t = a.currentTime + delay, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(172, t + 0.14); o.frequency.linearRampToValueAtTime(158, t + 0.8);
+  f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 0.9;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.045, t + 0.04); g.gain.setValueAtTime(0.045, t + 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.88);
+  lfo.frequency.value = 29; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain);
+  o.connect(f); f.connect(g); g.connect(AU.fx); o.start(t); o.stop(t + 0.92); lfo.start(t); lfo.stop(t + 0.92);
 }
 // A starter motor turning an engine over for dur seconds: a whirr through a low pass, pulsing once for each
 // compression, about nine times a second and a little quicker as it spins up.
@@ -152,7 +164,8 @@ function stepAudio() {
   AU.sir.frequency.setTargetAtTime(Math.sin(G.time * 4.2) > 0 ? 930 : 690, t, 0.05);
   talkWatch(); navUnduck();
   // The radio plays on behind the pause menu, a panel or a hidden tab, like a car radio left on: only the game waits.
-  stepRadio(t, RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal && keyOn(v) ? STATION[v.radio] || null : null);
+  // On the title card, the radio there (TR).
+  stepRadio(t, G.state === 'title' ? (TR.on ? STATION[TR.key] || null : null) : RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal && keyOn(v) ? STATION[v.radio] || null : null);
 }
 // A hidden tab gets no frames, so a timer steps the sound there (a tab that plays sound is not slowed down).
 setInterval(() => { if (document.hidden && AU.ctx) stepAudio(); }, 200);
@@ -214,6 +227,11 @@ const RADIO_MIX = {
 // through WebAudio. `mb`: the musicbox player of the scores, `mbSlot` the slot it plays, `mbOut` its gain.
 // `sched`: where each station is.
 const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, lvl: 1, sched: {} };
+// The radio on the title card (14-ui.js), with no car: the music stations only. `key`: its station, kept outside the
+// save; `on` only after a click on it, and off when a game starts; `played`: heard on this visit, so the first car of
+// a new game has the same station on.
+const TR_KEY = 'hotwire-bay-2-title-radio';
+const TR = { on: false, key: (() => { try { return localStorage.getItem(TR_KEY) || ''; } catch { return ''; } })(), played: false };
 // REC_GAP: seconds of air between two pieces. REC_GAIN: the level of the songs (at -16 LUFS) and MB_GAIN that of the
 // scores, measured in the browser.
 const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;
@@ -284,7 +302,7 @@ function stepRadio(now, st) {
   const playing = !!t && RADIO.slot === a.slot && (t.score ? !!RADIO.mb && RADIO.mb.state.playing : !!el && !el.paused);
   const gap = !a || a.pos < 0 || (a.pos > t.d - 0.3 && !playing);   // between two pieces: nothing to start
   if (a && !gap && RADIO.slot !== a.slot) {   // a piece begins, or you tune in to one
-    if (RADIO.slot.split(':')[0] === st.key && RADIO.cur !== t) toast('♪ ' + t.title + ' · ' + t.by);   // the next one on the station you have on
+    if (G.state === 'play' && RADIO.slot.split(':')[0] === st.key && RADIO.cur !== t) toast('♪ ' + t.title + ' · ' + t.by);   // the next one on the station you have on (the title card shows it itself)
     RADIO.slot = a.slot; RADIO.cur = t;
     if (!t.score) { const e = recEl(); RADIO.seek = a.pos; RADIO.tryT = 0; e.src = trackUrl(t); }
     if ('mediaSession' in navigator && window.MediaMetadata) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.by, album: st.name }); } catch (err) { /* no lock-screen title, then */ }
@@ -349,7 +367,7 @@ function recEl() {
 function stepRec(a) {
   const el = RADIO.el;
   if (!a) { if (el && !el.paused) el.pause(); return; }
-  if (!RADIO.out) { const vol = S.sound ? Math.min(1, MASTER * REC_GAIN * AU.duck * RADIO.lvl * radioVol()) : 0; if (el.volume !== vol) el.volume = vol; }
+  if (!RADIO.out) { const vol = soundOn() ? Math.min(1, MASTER * REC_GAIN * AU.duck * RADIO.lvl * radioVol()) : 0; if (el.volume !== vol) el.volume = vol; }
   if (!el.paused) { if (el.readyState >= 1 && RADIO.seek < 0) a.s.t0 = radioNow() - el.currentTime; return; }
   if (el.ended) return;   // over: wait for the next turn
   if (RADIO.seek < 0 && Math.abs(el.currentTime - a.pos) > 1.5) el.currentTime = a.pos;

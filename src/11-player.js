@@ -355,8 +355,9 @@ function stepPlayer(dt) {
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
   for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
   stepPick(dt);
-  const phone = hitKey('KeyF', 'tb_phone') ? nearPayphone() : null;
+  const f = hitKey('KeyF', 'tb_phone'), phone = f ? nearPayphone() : null, shot = f && !phone ? photoSpot() : null;   // F: the payphone, else a photo spot (13-postcards.js)
   if (phone) openPoi(phone);
+  else if (shot) takePhoto(shot);
   else if (hitKey('KeyE', 'Enter', 'tb_act')) doAction();
 }
 

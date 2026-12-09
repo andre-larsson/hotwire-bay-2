@@ -208,6 +208,7 @@ function stepTitle(dt) {
   G.viewR = Math.hypot(G.vw, G.vh) / 2 / G.cam.zoom;
   G.clock = 600 + G.time * 6;
   stepWorld(dt); sweep();
+  stepTitleRadio();
 }
 
 function startGame(seedText, save) {
@@ -216,6 +217,7 @@ function startGame(seedText, save) {
   else { G.vehicles = []; G.peds = []; G.bullets = []; G.pickups = []; G.particles = []; G.decals = []; G.floaters = []; G.sprays = []; for (const s of W.spots) { s.v = null; s.taken = false; } for (const m of W.moor) { m.v = null; m.taken = false; } for (const o of G.broken) o.dead = false; G.broken = []; }
   S = save || newSave(seedText, S.grain);
   initProgress();
+  TR.on = false;   // the title card's radio stops
   auMute();   // the save's sound switch and levels
   G.clock = S.clock; G.payDay = Math.floor((G.clock - 360) / 1440); G.time = 0; G.quest = null; G.retry = null; G.boards = {}; G.gps = null; G.waypoint = null; G.heli = null; G.heliT = 0;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'suv']);
@@ -229,7 +231,7 @@ function startGame(seedText, save) {
   prewarm();
   if (!save) {   // a tired first car, parked on the pavement by your door
     const tx = -h.ny, ty = h.nx;
-    openIntro(makeVehicle('compact', h.x + tx * 74, h.y + ty * 74, Math.atan2(ty, tx), { parked: true, owned: true, hp: 60, color: '#8c8f94' }));
+    openIntro(makeVehicle('compact', h.x + tx * 74, h.y + ty * 74, Math.atan2(ty, tx), { parked: true, owned: true, hp: 60, color: '#8c8f94', radio: TR.played ? TR.key : '' }));   // on the station you heard on the title
   } else if (!S.intro) openIntro();   // left before the first day was done: offer it again
   else toast('Back in ' + dn(W.starter) + '. Day ' + S.day + '.');
   saveGame();

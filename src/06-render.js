@@ -34,6 +34,7 @@ const POI = {
   precinct:  { c: '#173a78', ink: '#fff', label: 'Precinct' },
   safehouse: { c: '#347249', ink: '#fff', label: 'Safehouse' },
   hq:        { c: '#bf4031', ink: '#fff', label: 'Rival HQ' },
+  photo:     { c: COL.white, ink: '#ae3528', label: 'Photo spot' },   // a postcard still to take (13-postcards.js): not a POI of W.pois
 };
 
 function paperPoly(c, col, ...pts) {
@@ -1018,6 +1019,8 @@ function poiIcon(c, type, x, y, s) {
     case 'motel': c.beginPath(); c.arc(0, 0, s * 0.5, Math.PI * 0.35, Math.PI * 1.65); c.arc(s * 0.3, 0, s * 0.42, Math.PI * 1.45, Math.PI * 0.55, true); c.closePath(); c.fill(); break;
     case 'chop': c.beginPath(); c.moveTo(-s * 0.5, -s * 0.45); c.lineTo(s * 0.5, s * 0.45); c.moveTo(s * 0.5, -s * 0.45); c.lineTo(-s * 0.5, s * 0.45); c.stroke(); break;
     case 'precinct': c.beginPath(); c.moveTo(0, -s * 0.6); c.lineTo(s * 0.5, -s * 0.3); c.lineTo(s * 0.4, s * 0.3); c.lineTo(0, s * 0.62); c.lineTo(-s * 0.4, s * 0.3); c.lineTo(-s * 0.5, -s * 0.3); c.closePath(); c.fill(); break;
+    case 'photo': rr(c, -s * 0.64, -s * 0.3, s * 1.28, s * 0.84, s * 0.14); c.fill(); c.fillRect(-s * 0.5, -s * 0.5, s * 0.34, s * 0.24);   // an instant camera: the body, the flash, the lens
+      c.fillStyle = p.c; c.beginPath(); c.arc(s * 0.06, s * 0.12, s * 0.28, 0, TAU); c.fill(); c.fillStyle = p.ink; c.beginPath(); c.arc(s * 0.06, s * 0.12, s * 0.13, 0, TAU); c.fill(); break;
     case 'safehouse': c.beginPath(); c.moveTo(0, -s * 0.6); c.lineTo(s * 0.62, -s * 0.05); c.lineTo(s * 0.42, -s * 0.05); c.lineTo(s * 0.42, s * 0.52); c.lineTo(-s * 0.42, s * 0.52); c.lineTo(-s * 0.42, -s * 0.05); c.lineTo(-s * 0.62, -s * 0.05); c.closePath(); c.fill(); break;
     default: c.fillRect(-s * 0.4, -s * 0.6, s * 0.16, s * 1.2); c.beginPath(); c.moveTo(-s * 0.24, -s * 0.6); c.lineTo(s * 0.55, -s * 0.3); c.lineTo(-s * 0.24, 0); c.closePath(); c.fill();
   }

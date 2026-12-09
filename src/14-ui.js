@@ -76,13 +76,16 @@ function updateHud(dt) {
   }
   if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
     setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
-  const pr = promptText(), phone = !!nearPayphone();
-  setVis('prompt', (phone || !!pr) && !IN.touch);
-  if (!IN.touch && (phone || pr)) setTxt('prompt', phone ? 'F — Answer the payphone' + (pr ? ' · ' + pr : '') : pr);
+  const pr = promptText(), phone = !!nearPayphone(), shot = phone ? null : photoSpot();   // F: the payphone, else a photo spot
+  const fkey = phone ? 'F — Answer the payphone' : shot ? 'F — Take a photo of ' + shot.c.name : '';
+  setVis('prompt', (!!fkey || !!pr) && !IN.touch);
+  if (!IN.touch && (fkey || pr)) setTxt('prompt', fkey ? fkey + (pr ? ' · ' + pr : '') : pr);
   if (IN.touch) {
     const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the '), pick = pr.startsWith('Pick') || pr.startsWith('Picking');
     setTxt('tbAct', v && !pr ? 'EXIT' : drive ? 'DRIVE' : pick ? 'PICK' : 'USE');
-    setVis('tbPhone', phone); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
+    if (UI.last.fbtn !== (shot ? 'photo' : 'phone')) { UI.last.fbtn = shot ? 'photo' : 'phone'; const b = $('tbPhone'); b.textContent = shot ? 'PHOTO' : 'ANSWER'; b.setAttribute('aria-label', shot ? 'Take a photo' : 'Answer the payphone'); }
+    $('tbPhone').classList.toggle('up', !!shot && !!v);   // in a car, above the handbrake
+    setVis('tbPhone', phone || !!shot); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
     $('tbAct').classList.toggle('ready', !!pr || !!v);
   }
   drawRadar();
@@ -184,6 +187,7 @@ function drawRadar() {
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
   for (const p of W.pois) { if (p.type === 'hq' && S.districts[p.d].owned) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
   for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); paperPoly(c, INK, 8, 0, -6, -7, -6, 7); paperPoly(c, RAMP_INK, 5, 0, -4, -4.5, -4, 4.5); c.restore(); }
+  if (spotsOn()) for (const e of cardsHere()) { if (!e.spot || S.cards[e.c.id]) continue; const px = X(e.spot.x), py = Y(e.spot.y); if (px > -10 && py > -10 && px < s + 10 && py < s + 10) poiIcon(c, 'photo', px, py, is); }   // over the fog too
   if (G.heat.level > 0) {
     const on = Math.floor(G.time * 5) % 2;
     for (const u of G.vehicles) if (u.npc && !u.wreck && isCop(u)) { c.fillStyle = on ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6, 0, TAU); c.fill(); }
@@ -408,7 +412,7 @@ function renderPanel() {
     const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['cards', 'Postcards' + (cardsUnread() ? '<span class="new-pill">New</span>' : '')], ['help', 'Controls']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''), faceMe());
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
-    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
+    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
       for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) {
         const s = S.districts[D.id], tk = takeoverState(D);
@@ -428,20 +432,21 @@ function renderPanel() {
       const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Landmark medals', W.events.filter(e => medalOf(e).medal).length + ' of ' + W.events.length + ' · ' + W.events.filter(e => medalOf(e).medal === 3).length + ' gold'], ['Postcards', cardsGot() + ' of ' + cardsHere().length], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
       h += '<dl class="stats">' + rows.map(r => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>';
     } else if (pn.tab === 'cards') {
-      // the rack: a card you have opens when pressed, and a place not found yet is a blank that names nothing
+      // the rack: a card you have opens when pressed, and a place not taken yet is a blank that names nothing
       const list = cardsHere(), n = cardsGot();
       h += '<p class="empty">' + (n === list.length ? 'You have every postcard this county has: <b>' + n + '</b>.' : n ? 'You have <b>' + n + '</b> of the <b>' + list.length + '</b> postcards this county has.' : 'This county has <b>' + list.length + '</b> postcards, and you have none yet.')
-        + (n < list.length ? ' Stop at a landmark, with no job on and nobody after you, and its card is yours.' : '') + '</p><div class="rack">'
+        + (n < list.length ? (spotsOn() ? ' A camera on the map marks each place still to take. Go there, slow down and ' + (IN.touch ? 'tap PHOTO' : 'press F') + ' to take its picture.' : ' Once your first day is done, a camera on the map marks each place.') : '') + '</p><div class="rack">'
         + list.map(e => (S.cards[e.c.id]
           ? '<button class="rackcard" data-act="postcard" data-arg="' + e.c.id + '"><img src="' + cardSrc(e.c) + '" alt="" width="1200" height="675" loading="lazy"><span>' + esc(e.c.name) + (S.cardNew[e.c.id] ? '<span class="new-pill">New</span>' : '') + '</span></button>'
-          : '<div class="rackcard blank"><i aria-hidden="true">?</i><span>Not found yet</span></div>')).join('') + '</div>';
+          : '<div class="rackcard blank"><i aria-hidden="true">?</i><span>Not taken yet</span></div>')).join('') + '</div>';
     } else h += helpHtml();
     h += '</div>';
   } else if (pn.kind === 'postcard') {
-    // the picture side on top, the written side under it: the note, and a postmark with the day it was got
+    // the print on top, the written side under it: the note, and a postmark with the day it was got. Just taken
+    // (`auto`), the print develops: dark at first, the colours coming up over a few seconds, as instant film does.
     const c = cardById(pn.card);
-    h += '<div class="pc"><img class="pcpic" src="' + cardSrc(c) + '" alt="' + esc(c.name) + ', as a paper model" width="1200" height="675">'
-      + '<div class="pcback"><div class="pcnote"><p class="eyebrow">A postcard home</p><h2>' + esc(c.name) + '</h2><p class="pctext">' + esc(cardNote(c)) + '</p></div>'
+    h += '<div class="pc"><figure class="print"><img class="pcpic' + (pn.auto ? ' dev' : '') + '" src="' + cardSrc(c) + '" alt="' + esc(c.name) + ', as a paper model" width="1200" height="675"><figcaption>' + esc(c.name) + '</figcaption></figure>'
+      + '<div class="pcback"><div class="pcnote"><p class="eyebrow">' + (pn.auto ? 'Snapped, and posted home' : 'A postcard home') + '</p><h2>' + esc(c.name) + '</h2><p class="pctext">' + esc(cardNote(c)) + '</p></div>'
       + '<div class="pcmark" aria-hidden="true">Day<b>' + S.cards[c.id] + '</b>posted</div></div></div>'
       + '<footer class="tutnav"><span>' + cardsGot() + ' of ' + cardsHere().length + ' postcards</span><span></span>' + btn(pn.auto ? 'Keep it' : 'Close', 'close', '', false, 'primary go') + '</footer>';
   } else if (pn.kind === 'pause') {
@@ -540,9 +545,9 @@ function renderPanel() {
   panelAnim();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
-    + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. A car you get into has its engine off: push the stick, and the key turns, then the starter runs. Left standing, the engine goes off again by itself.</p>'
+    + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone, and PHOTO at a photo spot. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. A car you get into has its engine off: push the stick, and the key turns, then the starter runs. Left standing, the engine goes off again by itself.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district.</p>'
     + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
@@ -592,8 +597,8 @@ function openBrief(q) {
   setTimeout(() => { if (UI.panel === pn) closePanel(); }, BRIEF_MS);
 }
 const briefSkip = () => { if (performance.now() - UI.panel.t0 > 260) closePanel(); };
-// A postcard (13-postcards.js). `auto`: it opened by itself at the place, under a player who was driving or
-// walking, so an answer in its first CARD_MS is ignored. `back` runs when it closes (the rack opens again).
+// A postcard (13-postcards.js). `auto`: its picture was just taken (takePhoto), so the print develops, and an answer
+// in its first CARD_MS is ignored: it was meant for the street. `back` runs when it closes (the rack opens again).
 function openPostcard(id, back, auto) { delete S.cardNew[id]; openPanel('postcard', null, null, { card: id, then: back || null, auto: !!auto, t0: performance.now() }); }
 const cardYoung = () => !!UI.panel && UI.panel.kind === 'postcard' && UI.panel.auto && performance.now() - UI.panel.t0 < CARD_MS;
 // A card of the first day (panel kind 'step', built by introCard and introEnd in 12-jobs.js). The game waits
@@ -612,8 +617,8 @@ function tutorialPages() {
   return [
     { title: 'Getting around', sub: tc ? 'Touch controls' : 'Keyboard and mouse',
       body: (tc
-        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop. Tap it fast to pick a lock'], ['ANSWER', 'Answer a payphone on foot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
-        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
+        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop. Tap it fast to pick a lock'], ['ANSWER', 'Answer a payphone on foot'], ['PHOTO', 'Take the picture at a photo spot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
+        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
         + (tc ? '' : '<p>Look for the button prompts near the bottom of the screen.</p>') },
     { title: 'Take any car. Or boat', sub: 'Everything with an engine is up for grabs.',
       body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out, but it is locked: tap ' + use + ' fast to pick the lock, and you hotwire it. Its owner may see you and come running, and a driver you pull out may chase you: slow down near them and they drag you out. Boats wait at the piers. You can swim to one, but not far.</p>'
@@ -645,7 +650,8 @@ function tutorialPages() {
         + item(num('♪'), 'Hidden tapes', W.tapes.length + ' cassettes in corners worth finding. Every tenth one is worth a perk point.')
         + item(num('×'), 'Style', 'Drifts, near misses, jumps and flat-out runs build a chain that pays cash and refills nitro. A crash loses it.')
         + item(ico('race'), 'The speedway', 'Circuit races whenever you like. There are street races too, from contacts.')
-        + item(ico('event'), 'Landmark events', 'A runway dash, a rally at the quarry, a regatta at the lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.') },
+        + item(ico('event'), 'Landmark events', 'A runway dash, a rally at the quarry, a regatta at the lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.')
+        + item(ico('photo'), 'Photo spots', 'A camera on the map marks each landmark with a postcard. Slow down at its tripod and ' + (tc ? 'tap PHOTO' : 'press F') + ' to take the picture. ' + cardsHere().length + ' in this county.') },
     { title: 'Take the coast', sub: nd + ' districts, each run by a gang. Hold them all to win.',
       body: item(ico('contact'), 'District leads', 'Follow the demo taxi, save up for Capital, or race for the League. Open Districts to choose a lead. Downtown opens when you own every other district.') + label('For a gang takeover')
         + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job.')
@@ -677,6 +683,7 @@ function drawBigMap() {
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
   for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
   for (const r of W.ramps) { if (S.jumps[r.id] || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); paperPoly(c, INK, 7, 0, -5, -6, -5, 6); paperPoly(c, RAMP_INK, 4.5, 0, -3.5, -4, -3.5, 4); c.restore(); }
+  if (spotsOn()) for (const e of cardsHere()) if (e.spot && !S.cards[e.c.id]) poiIcon(c, 'photo', X(e.spot.x), Y(e.spot.y), is * (local ? 1 : 1.15));   // the postcards still to take, over the fog too: they are how a player finds them
   const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = INK + '64'; c.fillRect(tx - tw / 2 + 1, ty - fs * 0.75 + 2, tw, fs * 1.5); c.fillStyle = bg; c.fillRect(tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };
   c.font = '700 ' + fs + 'px ' + FONT;
   // the whole-county view names the towns and the city; the close view names every district
@@ -791,6 +798,39 @@ function bindUI() {
   $('btnContinue').addEventListener('click', () => { const s = readSave(); auInit(); if (s) startGame(s.seed, s); });
   seedIn.addEventListener('keydown', e => { if (e.code === 'Enter') $('btnNew').click(); });
   for (const [id, kind] of [['btnNews', 'changelog'], ['btnCredits', 'credits']]) $(id).addEventListener('click', () => openInfo(kind, () => { if (G.state === 'title' && !IN.touch) $(id).focus(); }));
+  $('trPlay').addEventListener('click', () => trPlay(!TR.on));
+  $('trPrev').addEventListener('click', () => trTune(-1));
+  $('trNext').addEventListener('click', () => trTune(1));
+}
+// ---- the radio on the title card ----------------------------------------------
+// The music stations, with no car (TR in 15-audio.js): Bay Talk talks about the game in progress, so it is left
+// out. The station is kept under its own key, outside the save, and the radio comes on only with a click, which a
+// browser lets sound start from; it stops when a game starts.
+const titleStations = () => onAir().filter(s => !s.talk);
+function trStation() { const air = titleStations(); return air.find(s => s.key === TR.key) || null; }
+function trPlay(on) {
+  if (on) { auInit(); if (!AU.ctx) return; TR.on = true; TR.played = true; }
+  else TR.on = false;
+  auMute(); stepTitleRadio(true);
+}
+// The dial, either way round. Tuning switches the radio on.
+function trTune(step) {
+  const air = titleStations();
+  if (!air.length) return;
+  const i = air.findIndex(s => s.key === TR.key);
+  TR.key = air[((i < 0 ? 0 : i + step) + air.length) % air.length].key;
+  try { localStorage.setItem(TR_KEY, TR.key); } catch {}
+  if (!TR.on) trPlay(true); else stepTitleRadio(true);
+}
+// Each frame on the title: the station, and what it plays (its kind of music while the radio is off).
+function stepTitleRadio(force) {
+  if (!trStation()) { const air = titleStations(); if (air.length) TR.key = air[Math.floor(Math.random() * air.length)].key; }
+  const st = trStation(), a = TR.on && st ? nowOn(st.key) : null;
+  const txt = [!!TR.on, st ? st.name : 'Radio', a ? a.t.title + ' · ' + a.t.by : st ? st.genre : 'Nothing on the air'].join('|');
+  if (!force && txt === TR.txt) return;
+  TR.txt = txt;
+  $('trStation').textContent = st ? st.name : 'Radio'; $('trSong').textContent = txt.split('|')[2];
+  const b = $('trPlay'); b.classList.toggle('on', !!TR.on); b.setAttribute('aria-pressed', TR.on ? 'true' : 'false'); b.setAttribute('aria-label', TR.on ? 'Stop the radio' : 'Play the radio');
 }
 function randomSeed() { return (rnd.pick(NM.dPre) + '-' + rnd.pick(NM.gangB) + '-' + rnd.int(10, 99)).toLowerCase(); }
 const TITLE_POSTCARDS = [
@@ -818,5 +858,6 @@ function showTitle() {
   c.hidden = !s; $('btnNew').textContent = s ? 'Start over in this county' : 'Start in this county';
   if (s) c.querySelector('span').textContent = 'day ' + s.day + ', rank ' + s.rank + ', ' + fmtCash(s.cash);
   $('btnNews').innerHTML = newsLabel();
+  stepTitleRadio(true);
   $('title').hidden = false; $('hud').hidden = true; $('touch').hidden = true; $('overlay').hidden = true;
 }

@@ -2,10 +2,13 @@
 // ---------------------------------------------------------------------------
 // Postcards: a picture and a note home for each of the county's landmarks.
 //
-// The first time you reach a place (stepPostcards), with no job on, no heat and the first day done, you get its
-// card. Standing there or rolling under CARD_SLOW, it opens (panel kind `postcard` in 14-ui.js): the picture and
-// the note. Driven straight through, it goes to the rack unread, with a toast, when you leave. Either way it is
-// kept on the Postcards tab of Map and status. S.cards holds the day each card was got, S.cardNew the unread ones.
+// Each place has a photo spot (cardSpot): a tripod with an instant camera beside the street, and a camera on the
+// radar and the big map, drawn over the fog too, until its picture is taken. Inside the place (cardZones) or near
+// its tripod, going slower than PHOTO_SLOW, F (PHOTO on a touch screen) takes the picture (takePhoto): a flash, and
+// the card opens (panel kind `postcard` in 14-ui.js) with the print developing, the note and the postmark. Not
+// before the first day is done, and not while a job's clock runs. It is kept on the Postcards tab of Map and
+// status. S.cards holds the day each card was got, S.cardNew the ones that went to the rack unread (before 0.46 a
+// card was got by stopping at the place, and driving through put it in the rack).
 //
 // A county has a card only for the places it has (cardZones). The pictures are art/postcards/<img>.webp, 16:9,
 // generated from gemini/art (STYLE.md there says how, and what a picture may show). They show a kind of place,
@@ -31,10 +34,11 @@ const POSTCARDS = [
   { id: 'harbour', img: 'city-harbour', name: 'The harbour',
     note: 'Dear Mum, {city} has a proper harbour, with boats tied up along the piers and nobody minding them. I borrowed a jet ski for an hour. I am almost sure that is how it works here.' },
 ];
-const CARD_SLOW = 60;     // px/s: under this you have arrived, and the card opens
-const CARD_LEAVE = 80;    // px beyond a place: past this you have left it
+const PHOTO_SLOW = 120;    // px/s: under this you can take the picture (about 43 km/h)
+const PHOTO_R = 110;       // px round a tripod where it can be taken, besides the place itself
+const PHOTO_CLEAR = 80;    // px from the ring of a shop, a contact or an event, which the tripod keeps off
 const CARD_MS = 600;      // a card that opens by itself ignores an answer for this long: it was meant for the street
-const CARDS = { auto: true, w: null, list: [], t: 0, near: null };   // auto: false for the test tools, which stand at these places with a job to do
+const CARDS = { w: null, list: [], t: 0, near: null };
 
 const cardSrc = c => 'art/postcards/' + c.img + '.webp';
 const cardNote = c => c.note.replace('{city}', W.towns[0].name);
@@ -59,34 +63,88 @@ function cardZones(id) {
   return null;
 }
 const inZone = (z, x, y, m) => (z.r ? dist(x, y, z.x, z.y) < z.r + m : x > z.x0 - m && x < z.x1 + m && y > z.y0 - m && y < z.y1 + m);
+
+// Where the tripod stands: a point the place's picture could be taken from, worked out from the world with no
+// random number, so it changes nothing else. Each place names the point to start from (the end of a site's track,
+// the verge beside the toll booth, the pavement before the old bridge, the step below Saltmere's tower, the pier
+// at the city's first mooring), and the tripod goes on the nearest tile inside the place that a person can stand
+// on, off the road where there is one. `foot`: the wet rock of Saltmere's islet counts.
+function cardSpot(id, zones) {
+  const site = k => W.sites.find(s => s.kind === k && !s.beams);
+  const gate = s => { if (!s) return null; const p = s.edge && s.edge.pts, a = p && p[0], b = p && p[p.length - 1]; return !a ? { x: s.x, y: s.y } : dist(a.x, a.y, s.x, s.y) < dist(b.x, b.y, s.x, s.y) ? a : b; };
+  let at = null, foot = false;
+  switch (id) {
+    case 'lantern': at = gate(site('lighthouse')); break;
+    case 'toll': { const t = W.toll; at = { x: t.x + t.nx * (t.hw + 60), y: t.y + t.ny * (t.hw + 60) }; break; }
+    case 'bridge': { const b = W.oldBridge.banks[0], ux = Math.cos(b.a), uy = Math.sin(b.a); at = { x: b.x - ux * 70 - uy * 60, y: b.y - uy * 70 + ux * 60 }; break; }
+    case 'saltmere': { const s = W.saltmere; at = { x: (s.x + 2 * s.lantern.x) / 3, y: (s.y + 2 * s.lantern.y) / 3 }; foot = true; break; }
+    case 'speedway': at = gate(site('speedway')); break;
+    case 'scrapyard': at = gate(site('scrapyard')); break;
+    case 'airstrip': at = gate(site('airstrip')); break;
+    case 'diggings': at = gate(site('quarry')); break;
+    case 'harbour': { const z = zones[0]; at = { x: z.x, y: z.y }; break; }
+  }
+  if (!at) return null;
+  const tx = Math.floor(at.x / TILE), ty = Math.floor(at.y / TILE), tile = (x, y) => W.tiles[y * W.TW + x];
+  const solid = t => t === T.BLDG || t === T.ROCK || t === T.WATER || t === T.BRIDGE || (!foot && t === T.LEDGE);
+  const stand = (x, y, verge) => {
+    const t = tile(x, y);
+    if (solid(t) || (verge && (t === T.ROAD || t === T.XWALK || W.rmap[y * W.TW + x] > 0))) return false;
+    return foot || ![tile(x - 1, y), tile(x + 1, y), tile(x, y - 1), tile(x, y + 1)].some(n => n === T.BLDG || n === T.ROCK || n === T.WATER);
+  };
+  const clear = (px, py) => W.pois.every(p => dist(px, py, p.x, p.y) > PHOTO_CLEAR);   // not on a place's ring
+  for (const [verge, apart] of [[true, true], [false, true], [false, false]]) {
+    let best = null, bd = 1e9;
+    for (let y = Math.max(1, ty - 16); y <= Math.min(W.TH - 2, ty + 16); y++) for (let x = Math.max(1, tx - 16); x <= Math.min(W.TW - 2, tx + 16); x++) {
+      const px = (x + 0.5) * TILE, py = (y + 0.5) * TILE, d = dist(px, py, at.x, at.y);
+      if (d < bd && zones.some(z => inZone(z, px, py, 0)) && stand(x, y, verge) && (!apart || clear(px, py))) { bd = d; best = { x: px, y: py }; }
+    }
+    if (best) {   // turned to the place: the middle of its zones
+      const mid = zones.map(z => (z.r ? { x: z.x, y: z.y } : { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2 })), mx = mid.reduce((a, m) => a + m.x, 0) / mid.length, my = mid.reduce((a, m) => a + m.y, 0) / mid.length;
+      best.a = Math.atan2(my - best.y, mx - best.x);
+      return best;
+    }
+  }
+  return null;
+}
 // The cards of this county, worked out once for each world.
 function cardsHere() {
-  if (CARDS.w !== W) { CARDS.w = W; CARDS.near = null; CARDS.list = POSTCARDS.map(c => ({ c, zones: cardZones(c.id) })).filter(e => e.zones); }
+  if (CARDS.w !== W) { CARDS.w = W; CARDS.near = null; CARDS.list = POSTCARDS.map(c => { const zones = cardZones(c.id); return { c, zones, spot: zones && cardSpot(c.id, zones) }; }).filter(e => e.zones); }
   return CARDS.list;
 }
 const cardsGot = () => cardsHere().filter(e => S.cards[e.c.id]).length;
 const cardsUnread = () => cardsHere().some(e => S.cardNew[e.c.id]);
+const spotsOn = () => !!S.intro;   // the tripods and the cameras on the map: after the first day
 
-function takeCard(c, show) {
-  S.cards[c.id] = S.day;
-  if (show) openPostcard(c.id, null, true);
-  else { S.cardNew[c.id] = 1; sfx('pick'); toast('A postcard: ' + c.name + '. It is with your map, under Postcards.', true); }
-  saveGame();
+// The place whose picture you can take now, or null: inside it or near its tripod, slow enough, with the first day
+// done and no job's clock running. Not from the water at Saltmere: its picture is taken on the rock.
+function photoSpot() {
+  if (!spotsOn() || P.dead || G.state !== 'play' || (G.quest && G.quest.timed) || UI.panel) return null;
+  const v = P.veh;
+  if (v && Math.hypot(v.vx, v.vy) >= PHOTO_SLOW) return null;
+  return CARDS.near && !S.cards[CARDS.near.c.id] ? CARDS.near : null;
 }
-
 function stepPostcards(dt) {
   if ((CARDS.t -= dt) > 0) return;
-  CARDS.t = 0.4;
-  if (P.dead || G.quest || G.heat.level || !S.intro || UI.panel) return;   // not now: the place keeps
-  const v = P.veh, wet = W.tileAt(P.x, P.y) === T.WATER;
-  const at = (e, m) => e.zones.some(z => inZone(z, P.x, P.y, m) && !(z.dry && wet));
-  const here = cardsHere().find(e => !S.cards[e.c.id] && at(e, 0)) || null, was = CARDS.near;
-  if (was && was !== here && !S.cards[was.c.id]) {
-    if (at(was, CARD_LEAVE)) { if (!here) return; }                        // still on its doorstep
-    else takeCard(was.c, false);                                            // drove straight through
-  }
-  CARDS.near = here;
-  if (!here) return;
-  if (!here.c.pre) { here.c.pre = new Image(); here.c.pre.src = cardSrc(here.c); }   // fetched before the card opens
-  if (!v || Math.hypot(v.vx, v.vy) < CARD_SLOW) { CARDS.near = null; takeCard(here.c, CARDS.auto); }
+  CARDS.t = 0.25;
+  const wet = P.swim || W.tileAt(P.x, P.y) === T.WATER || (P.veh && P.veh.t.boat);
+  CARDS.near = spotsOn() && !P.dead ? cardsHere().find(e => !S.cards[e.c.id] && (e.zones.some(z => inZone(z, P.x, P.y, 0) && !(z.dry && wet)) || (e.spot && !(e.zones[0].dry && wet) && dist(P.x, P.y, e.spot.x, e.spot.y) < PHOTO_R))) || null : null;
+  const e = CARDS.near;
+  if (!e) return;
+  if (!e.c.pre) { e.c.pre = new Image(); e.c.pre.src = cardSrc(e.c); }   // fetched before the picture is taken
+  if (photoSpot()) tip('photo', 'A photo spot. ' + (IN.touch ? 'Tap PHOTO' : 'Press F') + ' to take its picture with your instant camera, and it goes home as a postcard.');
+}
+// F at a photo spot: the shutter and a flash over the street, then the card opens with the print developing. If a
+// panel has opened meanwhile, the card waits in the rack.
+function takePhoto(e) {
+  const c = e.c;
+  S.cards[c.id] = S.day; CARDS.near = null;
+  sfx('shutter');
+  const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  saveGame();
+  setTimeout(() => {
+    if (G.state !== 'play') return;
+    if (!UI.panel) openPostcard(c.id, null, true);
+    else { S.cardNew[c.id] = 1; toast('A postcard: ' + c.name + '. It is with your map, under Postcards.', true); }
+  }, 420);
 }

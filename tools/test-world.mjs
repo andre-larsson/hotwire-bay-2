@@ -6,7 +6,7 @@ import { deflateSync } from 'node:zlib';
 
 const files = ['01-util.js', '02-terrain.js', '03-town.js', '04-roads.js', '05-world.js', '13-postcards.js'];
 const src = files.map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn { generateWorld, findPath, routePts, nearestEdge, segDist, T, TILE, POSTCARDS, cardZones, cardSrc, setW: w => { W = w; } };')();
+const api = new Function(src + '\nreturn { generateWorld, findPath, routePts, nearestEdge, segDist, T, TILE, POSTCARDS, cardZones, cardSpot, inZone, cardSrc, setW: w => { W = w; } };')();
 const args = process.argv.slice(2), pi = args.indexOf('--png'), pngDir = pi >= 0 ? args.splice(pi, 2)[1] : null;
 const seeds = args.length ? args : ['harbor', 'alpha', '12345', 'zzz', 'brine', 'k9', 'tuesday', 'x', 'salt-rats-41', 'mainland'];
 if (pngDir) mkdirSync(pngDir, { recursive: true });
@@ -95,6 +95,15 @@ for (const s of seeds) {
   api.setW(w);
   const cards = api.POSTCARDS.filter(c => { const zs = api.cardZones(c.id); for (const z of zs || []) { const x = z.r ? z.x : (z.x0 + z.x1) / 2, y = z.r ? z.y : (z.y0 + z.y1) / 2; if (!(x > 0 && y > 0 && x < w.TW * api.TILE && y < w.TH * api.TILE)) problems.push('postcard ' + c.id + ' is off the map'); } return !!zs; }).map(c => c.id);
   if (!cards.includes('harbour')) problems.push('no harbour postcard: the city has no moorings');
+  // each has a photo spot inside the place, on ground a person can stand on (off the islet's rock at Saltmere), and
+  // not on the ring of a shop, a contact or an event
+  for (const id of cards) {
+    const zs = api.cardZones(id), sp = api.cardSpot(id, zs), t = sp && w.tiles[Math.floor(sp.y / api.TILE) * w.TW + Math.floor(sp.x / api.TILE)];
+    if (!sp) { problems.push('postcard ' + id + ' has no photo spot'); continue; }
+    if ([api.T.BLDG, api.T.ROCK, api.T.WATER, api.T.BRIDGE].includes(t) || (id !== 'saltmere' && t === api.T.LEDGE)) problems.push('the photo spot of ' + id + ' stands on tile ' + t);
+    if (!zs.some(z => api.inZone(z, sp.x, sp.y, 0))) problems.push('the photo spot of ' + id + ' is outside the place');
+    if (w.pois.some(p => Math.hypot(p.x - sp.x, p.y - sp.y) < 60)) problems.push('the photo spot of ' + id + ' is on a ring');
+  }
   const pt = {}; for (const p of w.pois) pt[p.type] = (pt[p.type] || 0) + 1;
   const kinds = {}; for (const e of w.edges) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
   if (problems.length) bad++;

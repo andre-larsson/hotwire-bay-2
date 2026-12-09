@@ -9,10 +9,15 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.45.1';
+const VERSION = '0.46.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.46.0', date: '2026-12-09', items: [
+    'Postcards are photo spots now. Each place that has one has a tripod with an instant camera, and a camera on the radar and the big map shows where it is, even where you have not been yet. Go there, slow down and press F (PHOTO on a touch screen) to take the picture. You no longer need to stop with no job on and nobody after you. Only a race or a job against the clock keeps you from it.',
+    'The picture comes out as an instant print and develops in front of you, then goes home as a postcard with its note. The Postcards tab keeps them as prints.',
+    'The title card has a radio. Press play to hear the music stations while you choose a county, and use the arrows to change station. Bay Talk is not there, because it talks about your game. If you start a new game, your first car is on the station you were listening to.'
+  ] },
   { v: '0.45.1', date: '2026-12-09', items: [
     'The first day and the guide name the colours you see: the route line and the marker you drive to are yellow, and stunt ramps are orange arrows on the radar. They still said pink.',
     'A driver you fought beside their car no longer follows you to the next car you take and waits at its door. They go back for their own car, and someone who only wanted a fight backs off. If you got dragged out of the second car, it was by that car\'s own driver, but it looked like the first one.',

@@ -338,6 +338,32 @@ function drawProp(c, k, sun, shK, day) {
     const t = upAt(x, y, 6); c.fillStyle = '#e8792b'; c.beginPath(); c.arc(t.x, t.y, 1.5, 0, TAU); c.fill();
   }
 }
+// A photo spot (13-postcards.js): a tripod with an instant camera on it, turned to the place, on a dashed ring that
+// says where to stand. It goes when the picture is taken.
+const PHOTO_INK = '#ae3528';
+function drawPhotoSpots(c, vis, sun, shK, day, pulse) {
+  if (!spotsOn() || G.state !== 'play') return;
+  for (const e of cardsHere()) {
+    const sp = e.spot;
+    if (!sp || S.cards[e.c.id] || !vis(sp.x, sp.y, 40)) continue;
+    const x = sp.x, y = sp.y, H = 18, feet = [0, 1, 2].map(i => { const fa = sp.a + Math.PI + (i - 1) * 2.1; return [x + Math.cos(fa) * 9, y + Math.sin(fa) * 9]; });
+    c.fillStyle = PHOTO_INK; c.globalAlpha = 0.16 + 0.1 * pulse; c.beginPath(); c.arc(x, y, 24, 0, TAU); c.fill();
+    c.globalAlpha = 0.9; c.strokeStyle = PHOTO_INK; c.lineWidth = 2.5; c.setLineDash([7, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(x, y, 24, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    if (day > 0.05) {   // the legs and the camera, laid along the sun
+      const o = shadowAt(sun, H), ox = o.x, oy = o.y;
+      c.strokeStyle = shK; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); for (const f of feet) { c.moveTo(f[0], f[1]); c.lineTo(x + ox, y + oy); } c.stroke();
+      c.fillStyle = shK; c.save(); c.translate(x + ox, y + oy); c.rotate(sp.a); rr(c, -6, -7.5, 12, 15, 2.5); c.fill(); c.restore();
+    }
+    const top = upAt(x, y, H), tx = top.x, ty = top.y;
+    c.strokeStyle = '#2d3340'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (const f of feet) { c.moveTo(f[0], f[1]); c.lineTo(tx, ty); } c.stroke();
+    c.save(); c.translate(tx, ty); c.rotate(sp.a);
+    c.fillStyle = '#fff8ea'; rr(c, -6, -7.5, 12, 15, 2.5); c.fill(); grainPath(c);       // the body, seen from above, its lens to the place
+    c.fillStyle = INK; c.fillRect(-6, -7.5, 3.4, 15);                                    // the dark back, where the print comes out
+    c.fillStyle = '#2d3340'; rr(c, 5.2, -4, 4.4, 8, 1.5); c.fill();                     // the lens
+    c.fillStyle = PHOTO_INK; c.fillRect(-1.5, -7.5, 4, 2.8);                             // the shutter button
+    c.restore();
+  }
+}
 // A fountain: a stone basin with the water lying lower than its rim (the rim's shadow falls across it), a column up
 // the middle to a bowl that spills over all round, a jet out of the top and rings on the water where it lands.
 function drawFountain(c, f, sun) {
@@ -524,6 +550,7 @@ function render() {
     c.fillStyle = POI[p.type].c; c.globalAlpha = 0.2 + 0.1 * pulse; c.beginPath(); c.arc(p.x, p.y, 24, 0, TAU); c.fill();
     c.globalAlpha = 0.9; c.strokeStyle = POI[p.type].c; c.lineWidth = 2.5; c.setLineDash([7, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(p.x, p.y, 24, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
   }
+  drawPhotoSpots(c, vis, sun, shK, day, pulse);
   eachChunk(W.cR, r => { if (S.jumps[r.id] && vis(r.x, r.y, 40)) { c.fillStyle = '#9be7ad'; c.beginPath(); c.arc(r.x, r.y, 7, 0, TAU); c.fill(); c.strokeStyle = '#2a2740'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(r.x - 3.5, r.y); c.lineTo(r.x - 1, r.y + 3); c.lineTo(r.x + 4, r.y - 3); c.stroke(); } });
   if (G.quest) for (const m of G.quest.markers) {
     const mx = m.e ? m.e.x : m.x, my = m.e ? m.e.y : m.y;
