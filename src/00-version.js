@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.45.0';
+const VERSION = '0.45.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.45.1', date: '2026-12-09', items: [
+    'The first day and the guide name the colours you see: the route line and the marker you drive to are yellow, and stunt ramps are orange arrows on the radar. They still said pink.',
+  ] },
   { v: '0.45.0', date: '2026-12-06', items: [
     'Postcards. Nine places in the county have one: the two lighthouses, the toll booth, the old lift bridge, the speedway, the scrapyard, the airstrip, the Diggings and the city harbour. Stop at one for the first time, with no job on and nobody after you, and its card opens: a picture of the place and a note home.',
     'Your postcards are kept on a new Postcards tab in Map and status, with the day each was posted. It shows how many the county still has, and a county only has cards for the places it has. Drive straight through a place and its card goes to the rack unread, marked New.',

@@ -302,7 +302,7 @@ The change:
 
 ## 11. The route line in the right lane
 
-The pink route line on the road follows the lane a car drives in, on the right of the road, and not the centre
+The yellow route line on the road follows the lane a car drives in, on the right of the road, and not the centre
 line.
 
 What happens today (from the code):

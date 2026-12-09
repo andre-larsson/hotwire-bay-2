@@ -641,7 +641,7 @@ function tutorialPages() {
         + item(ico('precinct'), 'Booked', 'You pay a fine and lose your ammo and armour.') },
     { title: 'The county', sub: 'One city, four towns, and a lot of road between them.',
       body: '<p>Yellow lines on the map are highways. White ones are back roads. Brown ones are dirt tracks to farms, piers and the quarry. Off the road, most cars are slow. A Ridgeback, a Sandflea or a Hornet dirt bike is not.</p>'
-        + item(num('↗'), 'Stunt ramps', 'Pink arrows on the radar. Hit one fast enough to clear the water behind it. ' + W.ramps.length + ' in this county.')
+        + item(num('↗'), 'Stunt ramps', 'Orange arrows on the radar. Hit one fast enough to clear the water behind it. ' + W.ramps.length + ' in this county.')
         + item(num('♪'), 'Hidden tapes', W.tapes.length + ' cassettes in corners worth finding. Every tenth one is worth a perk point.')
         + item(num('×'), 'Style', 'Drifts, near misses, jumps and flat-out runs build a chain that pays cash and refills nitro. A crash loses it.')
         + item(ico('race'), 'The speedway', 'Circuit races whenever you like. There are street races too, from contacts.')

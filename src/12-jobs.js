@@ -810,14 +810,14 @@ function introCard(q, s) {
   else if (s === 2) Object.assign(c, { obj: 'Start the engine', how: tc ? 'Push the stick. The key turns and the radio comes on, then the starter runs.' : 'Press X: the key turns, and the radio comes on. Press X again: the starter runs.',
     why: 'A car you get into stands with its engine off. ' + (tc ? 'Left standing for half a minute, it goes off again by itself.' : 'Holding W does both, one after the other. X switches it off again when you stand still.'),
     keys: tc ? [[['Stick'], 'The key, then the starter']] : [[['X'], 'The key, then the starter'], [['W'], 'Hold it: both']] });
-  else if (s === 3) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the pink line on the road. It is the way the GPS takes.',
+  else if (s === 3) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the yellow line on the road. It is the way the GPS takes.',
     why: name + ' is a contact. Contacts and payphones hand out the jobs, and jobs pay for everything.',
     keys: tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
   else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
     why: 'Contacts talk face to face, never through a car window.', keys: [[[E], v ? 'Get out, then talk' : 'Talk']] });
-  else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the pink marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
+  else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the yellow marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
     why: 'The drop counts only once the light is out. Keep out of their sight until it fades, then stop on the marker.', heat: 1 });
-  else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the pink marker. Stop there and get out, then ' + press + ' at the door and choose Rest.' : 'Home is the pink marker. At the door, ' + press + ' and choose Rest.',
+  else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the yellow marker. Stop there and get out, then ' + press + ' at the door and choose Rest.' : 'Home is the yellow marker. At the door, ' + press + ' and choose Rest.',
     why: 'Rest heals you, clears your heat, saves the game and sleeps until morning.', keys: [[[E], 'At the door: Rest']] });
   return c;
 }
@@ -863,8 +863,8 @@ function introText(q) {
   if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = tc ? 'Drag on the left side of the screen to walk' : 'W A S D to walk'; }
   else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? (tc ? 'Tap USE' : 'Press E') : 'Walk up to any car and ' + press; }
   else if (s === 2) { q.obj = 'Start the engine'; q.hud = tc ? 'Push the stick' : v && keyOn(v) ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again'; }
-  else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The pink line is the way' : 'W throttle · S brake · A D steer. The pink line is the way'; }
+  else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The yellow line is the way' : 'W throttle · S brake · A D steer. The yellow line is the way'; }
   else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
-  else if (s === 5) { q.obj = 'Take the parcel to the pink marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
-  else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the pink marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
+  else if (s === 5) { q.obj = 'Take the parcel to the yellow marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
+  else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the yellow marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
 }
