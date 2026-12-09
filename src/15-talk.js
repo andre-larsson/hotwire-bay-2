@@ -102,8 +102,8 @@ function talkStore() {
   sv.talk = S.talk;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) { /* storage may be unavailable */ }
 }
-// A new county behind the radio (a seed on the title card, a game in another county): what the show had from the
-// old one goes. The wire, the chase and what it had seen go (their district numbers point into the old county), a
+// A new county behind the radio (a seed on the title card, a game in another county), or back to the title from a
+// game: what the show had from before goes. The wire, the chase and what it had seen go (their district numbers point into the old county), a
 // segment on the air ends unless it is a long-form piece (which names no county), and the piece to come is picked
 // again if it needs something the new county lacks. The new city's lines load now, if the station has been on, so
 // the first news there opens with them.

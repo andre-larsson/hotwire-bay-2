@@ -249,6 +249,7 @@ function toTitle() {
   for (const s of W.spots) { s.v = null; s.taken = false; }
   for (const m of W.moor) { m.v = null; m.taken = false; }
   stopRadio();
+  talkCounty();   // a chase, breaking news or Mindful Miles from the game stays behind: the title's Bay Talk has no game
   $('seedIn').value = W.seedText;
   showTitle();
 }

@@ -829,7 +829,7 @@ function bindUI() {
   seedIn.addEventListener('keydown', e => { if (e.code === 'Enter') $('btnNew').click(); });
   for (const [id, kind] of [['btnNews', 'changelog'], ['btnCredits', 'credits']]) $(id).addEventListener('click', () => openInfo(kind, () => { if (G.state === 'title' && !IN.touch) $(id).focus(); }));
   $('trPlay').addEventListener('click', () => trPlay(!TR.on || (!trLive() && !!(window.AudioContext || window.webkitAudioContext))));   // on but not yet heard: this click lets it sound
-  for (const ev of ['pointerup', 'keydown']) addEventListener(ev, trWake, true);
+  for (const ev of ['pointerup', 'click', 'keydown']) addEventListener(ev, trWake, true);   // click too: some browsers count a tap only there
   $('trPrev').addEventListener('click', () => trTune(-1));
   $('trNext').addEventListener('click', () => trTune(1));
 }

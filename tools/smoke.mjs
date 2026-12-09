@@ -674,6 +674,13 @@ export default async ({ evaluate, sleep, key, click }) => {
     TRACKS.length = window.__n0; for (const k in RADIO.sched) delete RADIO.sched[k]; RADIO.slot = ''; RADIO.cur = null; v.gone = true;
     delete window.speechSynthesis; delete window.SpeechSynthesisUtterance; TALK.voice = null; TALK.on = false;
     if (!o.paused.talk || !o.paused.speaking || o.paused.cancels || !o.hidden.talk || !o.hidden.speaking || o.hidden.cancels || !o.out || o.on) throw new Error('radio through a pause: ' + JSON.stringify(o)); return o`));
+  // Save and quit in a chase, with Mindful Miles on the air: the title's Bay Talk has neither, and nothing throws there
+  await ev(`P.veh && (P.veh.radio = 'talk'); TALK.on = true; TALK.chase = null; G.heat.level = 3; G.heat.v = 3; G.paused = false; talkWatch();
+    TALK.seg = { show: 'Mindful Miles', steps: [{ later: () => mmTrue(new Set()) }, { gap: 1 }] }; TALK.i = 0; TALK.endT = 0; window.__chase = !!TALK.chase && TALK.flash.length > 0;
+    saveGame(); toTitle(); TR.on = true; TR.key = 'talk'; return 1`);
+  await sleep(3000);
+  check('quit to title', await ev(`const o = { state: G.state, had: window.__chase, chase: !!TALK.chase, flash: TALK.flash.length, show: TALK.seg && TALK.seg.show, on: TALK.on, errors: (window.__err || []).length };
+    if (o.state !== 'title' || !o.had || o.chase || o.flash || o.show === 'Mindful Miles' || o.show === 'Breaking news' || !o.on || o.errors) throw new Error('quit to title: ' + JSON.stringify(o)); return o`));
   const errs = await evaluate('JSON.stringify(window.__err || [])');
   console.log('errors:', errs, fails ? '· ' + fails + ' FAILED' : '');
 };
