@@ -17,7 +17,7 @@ const SPOT_R = 130;   // the radius of the helicopter's searchlight on the groun
 const isCop = v =>v.type === 'police' || v.type === 'swat' || v.type === 'pursuit' || v.type === 'pboat';
 const jobMarkerColor = kind => kind === 'target' ? '#fa5845' : kind === 'pickup' ? '#ffae31' : ROUTE;
 
-function wallCols(b) { const base = WALL[b.style] || b.col; return [shade(base, -0.34), shade(base, -0.16), shade(base, -0.42), shade(base, -0.06)]; }
+function wallCols(b) { const base = WALL[b.style] || b.col; return [shade(base, -0.34), shade(base, -0.16), shade(base, -0.42), shade(base, -0.06), shade(base, -0.3)]; }   // the four walls, and their top round the roof
 // A building is its footprint on the ground and its roof, which is the footprint scaled away from the camera.
 function drawBuilding(c, b, camx, camy, z) {
   const X = b.x * TILE, Y = b.y * TILE, X2 = X + b.w * TILE, Y2 = Y + b.h * TILE, k = b.style === 'container' ? 0 : Math.min(0.2, b.ht * 0.013) * G.depthK;
@@ -55,6 +55,9 @@ function drawBuilding(c, b, camx, camy, z) {
   if (camx > X2) quad(X2, Y, X2, Y2, rx2, ry2, rx2, ry, wc[1]);
   if (camy < Y) quad(X, Y, X2, Y, rx2, ry, rx, ry, wc[2]);
   if (camy > Y2) quad(X, Y2, X2, Y2, rx2, ry2, rx, ry2, wc[3]);
+  // the top of the walls: the roof's sheet lies inside the footprint (drawRoof's inset), so without this the ground
+  // showed between the walls and the sheet
+  c.fillStyle = wc[4]; c.fillRect(rx, ry, rx2 - rx, ry2 - ry); c.strokeStyle = INK + '68'; c.lineWidth = 1.3; c.strokeRect(rx, ry, rx2 - rx, ry2 - ry);
   c.drawImage(roofImage(b), rx, ry, rx2 - rx, ry2 - ry);
   drawSign(c, b, (rx + rx2) / 2, (ry + ry2) / 2, (rx2 - rx) / (X2 - X));
 }

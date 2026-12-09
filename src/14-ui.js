@@ -832,6 +832,7 @@ function bindUI() {
   for (const ev of ['pointerup', 'click', 'keydown']) addEventListener(ev, trWake, true);   // click too: some browsers count a tap only there
   $('trPrev').addEventListener('click', () => trTune(-1));
   $('trNext').addEventListener('click', () => trTune(1));
+  $('trBandKey').addEventListener('click', trBandKey);
 }
 // ---- the car radio on the title card -------------------------------------------
 // A faceplate of its own beside the cards (#carRadio): the power knob, the display (the frequency, the station and
@@ -857,9 +858,19 @@ function trTune(step) {
   const air = titleStations();
   if (!air.length) return;
   const i = air.findIndex(s => s.key === TR.key);
-  TR.key = air[((i < 0 ? 0 : i + step) + air.length) % air.length].key;
+  trGo(air[((i < 0 ? 0 : i + step) + air.length) % air.length].key);
+}
+function trGo(key) {
+  TR.key = key;
   try { localStorage.setItem(TR_KEY, TR.key); } catch {}
   if (!TR.on) trPlay(true); else { auInit(); stepTitleRadio(true); }
+}
+// The band key, which the user asked for (2026-12-09), for Bay Talk: AM and back to FM, to the station last on that
+// band (TR.last), else the first on it. Seek still goes the whole way round the dial, from one band into the other.
+const trBandOf = st => st ? trFreq(st).band : '';
+function trBandKey() {
+  const to = trBandOf(trStation()) === 'AM' ? 'FM' : 'AM', air = titleStations().filter(s => trBandOf(s) === to);
+  if (air.length) trGo((air.find(s => s.key === TR.last[to]) || air[0]).key);
 }
 // The first click, tap or key anywhere on the title lets a radio that is on sound, which a browser allows only from
 // one of those (navigator.userActivation: not Escape, say). The power knob has its own click, which then switches it
@@ -896,6 +907,7 @@ function stepTitleRadio(force) {
   if (!trStation()) { const air = titleStations().filter(s => !s.talk); if (air.length) TR.key = air[Math.floor(Math.random() * air.length)].key; }   // a first visit: a music station (Bay Talk's voices are a big download)
   const st = trStation(), live = trLive(), q = st ? trFreq(st) : null;
   if (TR.on && live && st) TR.played = true;
+  if (q && q.band) TR.last[q.band] = st.key;
   const song = !st ? 'Nothing on the air' : !TR.on ? st.genre : !live ? (matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click') + ' to listen' : trNow(st);
   const txt = [TR.on, st ? st.key : '', song].join('|');
   if (!force && txt === TR.txt) return;
@@ -905,6 +917,9 @@ function stepTitleRadio(force) {
   $('trFreq').innerHTML = q && q.f ? q.f + '<small>' + q.band + '</small>' : '';
   $('trStation').textContent = q ? q.name : 'Radio'; $('trSong').textContent = song;
   $('trNeedle').style.left = q && q.band ? trAt(+q.f, q.band) + '%' : '0';
+  const bk = $('trBandKey'), am = !!q && q.band === 'AM';
+  bk.classList.toggle('am', am); bk.setAttribute('aria-label', am ? 'Switch to FM' : 'Switch to AM'); bk.title = am ? 'FM' : 'AM';
+  bk.disabled = !titleStations().some(s => trBandOf(s) === (am ? 'FM' : 'AM'));
   const b = $('trPlay'); b.setAttribute('aria-pressed', TR.on ? 'true' : 'false'); b.setAttribute('aria-label', TR.on ? 'Switch the radio off' : 'Switch the radio on'); b.title = TR.on ? 'Radio off' : 'Radio on';
 }
 function randomSeed() { return (rnd.pick(NM.dPre) + '-' + rnd.pick(NM.gangB) + '-' + rnd.int(10, 99)).toLowerCase(); }

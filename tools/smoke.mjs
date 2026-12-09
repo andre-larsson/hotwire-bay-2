@@ -42,6 +42,11 @@ export default async ({ evaluate, sleep, key, click }) => {
   await sleep(400);
   check('  stops', await ev(`const o = { quiet: RADIO.el.paused && !(RADIO.mb && RADIO.mb.state.playing), dark: !document.getElementById('carRadio').classList.contains('on') }; document.getElementById('trPlay').click(); o.again = TR.on && trChoice();
     if (!o.quiet || !o.dark || !o.again) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  // the band key: to Bay Talk on AM, lit, and back to the FM station it came from
+  check('  band', await ev(`const k = document.getElementById('trBandKey'), o = { from: TR.key };
+    k.click(); o.am = TR.key; o.lit = k.classList.contains('am') && k.getAttribute('aria-label') === 'Switch to FM' && document.getElementById('trFreq').textContent === '1090AM';
+    k.click(); o.back = TR.key; o.fm = !k.classList.contains('am');
+    if (o.from === 'talk' || o.am !== 'talk' || !o.lit || o.back !== o.from || !o.fm) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
   // Bay Talk on the title: it plays, about the county behind the card, with no Mindful Miles and no Numbers; a new
   // county clears what it had on the wire; a piece heard there is counted in the save there is
   await ev(`TR.key = 'talk'; return 1`);
