@@ -84,6 +84,39 @@ function talkLoad() {
 const seriesOf = id => /^(.+)\.(\d+)$/.exec(id);   // theatre.3: part three of the serial theatre
 // What a piece may need the county to have (`; needs bridge` in the script; NEEDS in tools/talk.py).
 const PIECE_NEEDS = { bridge: () => !!W.oldBridge, toll: () => !!W.toll, saltmere: () => !!W.saltmere };
+
+// ---- on the title card ------------------------------------------------------------
+// Bay Talk plays on the title card too (TR in 15-audio.js), about the county behind the card, with a save of its
+// own and no game: no chase, no car and nothing on the wire, so the news has the gangs and the odd stories, the
+// traffic the roads, the calls their scripted callers. Two segments are about you, and the title leaves them out:
+// Mindful Miles (how you drive) and The Numbers or the car horoscope (your year, your car). The ad break leaves out
+// its live reads ("metres from your car").
+const TITLE_OFF = ['mindful', 'numbers'];
+const titleOff = k => G.state !== 'play' && TITLE_OFF.includes(k);
+// The listening record (S.talk: the parts of each serial, the pieces heard) belongs to the listener, not to the
+// county: the title card starts from the save there is (boot), keeps it when the seed changes (loadWorld), writes a
+// piece heard into that save (pieceDone), and a new game takes it (startGame).
+function talkStore() {
+  const sv = readSave();
+  if (!sv) return;
+  sv.talk = S.talk;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) { /* storage may be unavailable */ }
+}
+// A new county behind the radio (a seed on the title card, a game in another county): what the show had from the
+// old one goes. The wire, the chase and what it had seen go (their district numbers point into the old county), a
+// segment on the air ends unless it is a long-form piece (which names no county), and the piece to come is picked
+// again if it needs something the new county lacks. The new city's lines load now, if the station has been on, so
+// the first news there opens with them.
+function talkCounty() {
+  talkReset();
+  if (TALK.asked) talkLoad();
+  if (TALK.seg && !TALK.seg.piece) {
+    cutTalk(); if (TALK.mb) TALK.mb.stop(0.25);
+    TALK.seg = null; TALK.i = 0; TALK.cur = -1; TALK.endT = 0; TALK.bed = ''; TALK.resume = false;
+  }
+  if (TALK.held && !pieceFits(TALK.held.seg.piece)) TALK.held = null;
+  if (TALK.next && !pieceFits(TALK.next)) { pieceDrop(TALK.next); pieceAhead(); }
+}
 function TALKPIECES(list) { TALK.list = list; pieceAhead(); }
 function TALKPIECE(id, info, packs) { for (const v in packs) TALKPACK(v, packs[v], 'piece'); TALK.pieces[id] = info; }
 // The piece to play next. A serial that has begun keeps the slot until its last part, one part each time round, so
@@ -117,14 +150,23 @@ function pieceAhead() {
   document.head.appendChild(s);
 }
 // A piece heard to the end: counted, the serial moves on a part, its clips are let go, and the next one loads.
+// Heard on the title card, it is counted in the save there is too (talkTitle), so Continue does not play it again.
 function pieceDone(id) {
   const st = S.talk, m = seriesOf(id), p = TALK.pieces[id];
   st.heard[id] = (st.heard[id] || 0) + 1;
   if (m) st.ep[m[1]] = +m[2];
-  if (p) { TALK.lastShow = p.show; for (const [v, k] of p.steps) if (v !== 'comp' && TALK.packs[v]) delete TALK.packs[v][k]; delete TALK.pieces[id]; }
-  if (TALK.next === id) TALK.next = null;
+  if (p) TALK.lastShow = p.show;
+  pieceDrop(id);
+  if (G.state === 'title') talkStore();
   pieceAhead();
 }
+// A piece let go: its clips, and its place as the next one.
+function pieceDrop(id) {
+  const p = TALK.pieces[id];
+  if (p) { for (const [v, k] of p.steps) if (v !== 'comp' && TALK.packs[v]) delete TALK.packs[v][k]; delete TALK.pieces[id]; }
+  if (TALK.next === id) TALK.next = null;
+}
+const pieceFits = id => { const p = (TALK.list || []).find(q => q.id === id); return !p || (p.needs || []).every(n => PIECE_NEEDS[n] && PIECE_NEEDS[n]()); };
 
 // ---- clips ---------------------------------------------------------------------
 // A clip is an MP3 that starts with a click and has the speech 0.08 s after it, so where the decoder puts the
@@ -329,17 +371,19 @@ function roundOk(round, hist) {
 // loading (just after you tune in, on a slow line), it comes fifth or later, or its ad break would leave it out of
 // the round.
 function planRound(hist) {
-  const kinds = TALK_ROUND.filter(k => k !== 'numbers' || compVoice()), early = segReady('feature') ? 0 : 4;
+  const kinds = TALK_ROUND.filter(k => (k !== 'numbers' || compVoice()) && !titleOff(k)), early = segReady('feature') ? 0 : 4;
   for (let i = 0; i < 2000; i++) { const r = shuffled(kinds); if (roundOk(r, hist) && r.indexOf('feature') >= early) return r; }   // about one shuffle in fifty passes
   return kinds;
 }
 const planNext = () => { if (!TALK.plan.length) TALK.plan = planRound(TALK.hist); return TALK.plan[0]; };
-// Whether a segment has something to say: The Numbers needs the computer, a long-form piece its pack, Mindful Miles Kai's.
-const segReady = k => (k === 'numbers' ? !!compVoice() : k === 'feature' ? !!(TALK.next && TALK.pieces[TALK.next]) : k === 'mindful' ? TALK.got.has('kai') : true);
+// Whether a segment has something to say: The Numbers needs the computer, a long-form piece its pack, Mindful Miles
+// Kai's, and neither of those two plays on the title card (a round planned in a game is still under way there).
+const segReady = k => titleOff(k) ? false : (k === 'numbers' ? !!compVoice() : k === 'feature' ? !!(TALK.next && TALK.pieces[TALK.next]) : k === 'mindful' ? TALK.got.has('kai') : true);
 function nextSegment() {
   talkLoad();   // the fallback, if the browser has lost its voice since
-  for (let tries = 0; tries < 4; tries++) {   // one with nothing to say gives way to the next
+  for (let tries = 0; tries < 6; tries++) {   // one with nothing to say gives way to the next
     const kind = TALK.n === 0 ? 'ident' : (planNext(), TALK.plan.shift());
+    if (titleOff(kind)) continue;
     TALK.n++;
     TALK.hist.push(kind); if (TALK.hist.length > 8) TALK.hist.shift();
     TALK.kind = kind; TALK.after = planNext();   // this segment, and the one after it
@@ -542,7 +586,7 @@ const SEGMENTS = {
     for (const voice of ['ad', 'ad2']) for (const id of Object.keys(TALK.packs[voice] || {})) if (id.startsWith('ad.')) pool.push(() => tline(voice, id));
     const motel = W.sites.find(s => s.kind === 'motel'), mi = motel ? NM.motel.indexOf(motel.name) : -1;
     if (mi >= 0) pool.push(() => tline('ad', 'motel.' + mi));
-    for (const type of ['garage', 'modshop', 'clinic', 'dealer', 'hardware', 'chop']) {   // a live read for the nearest shop of each kind
+    if (G.state === 'play') for (const type of ['garage', 'modshop', 'clinic', 'dealer', 'hardware', 'chop']) {   // a live read for the nearest shop of each kind (in a game: it says how far your car is)
       let best = null, bd = Infinity;
       for (const p of W.pois) if (p.type === type && p.d >= 0) { const d = dist(p.x, p.y, P.x, P.y); if (d < bd) { bd = d; best = p; } }
       if (best) pool.push(() => (comp ? seq(TL('host', 'live.' + type + '.in'), CP('Nearest: ' + best.name.replace('&', 'and') + ', in ' + W.districts[best.d].name + '. ' + Math.max(10, Math.round(bd / 100) * 10) + ' metres from your car. We know where your car is.'))

@@ -50,8 +50,8 @@ function auInit() {
   } catch (e) { AU.ctx = null; }
   radioUnlock();
 }
-// The sound switch and the two levels, from S: on a change in the pause menu and when a game starts or loads. The
-// radio on the title card plays whatever the last save's switch says: pressing its play button asks for sound.
+// The sound switch and the two levels, from S: on a change in the pause menu, when a game starts or loads and on the
+// title card, whose radio, switched on, plays whatever the switch says.
 const soundOn = () => S.sound || (G.state === 'title' && TR.on);
 function auMute() {
   if (!AU.out) return;
@@ -227,11 +227,14 @@ const RADIO_MIX = {
 // through WebAudio. `mb`: the musicbox player of the scores, `mbSlot` the slot it plays, `mbOut` its gain.
 // `sched`: where each station is.
 const RADIO = { on: false, vid: 0, slot: '', gen: 0, cur: null, el: null, out: null, seek: -1, tryT: 0, mb: null, mbSlot: '', mbOut: null, lvl: 1, sched: {} };
-// The radio on the title card (14-ui.js), with no car: the music stations only. `key`: its station, kept outside the
-// save; `on` only after a click on it, and off when a game starts; `played`: heard on this visit, so the first car of
-// a new game has the same station on.
-const TR_KEY = 'hotwire-bay-2-title-radio';
-const TR = { on: false, key: (() => { try { return localStorage.getItem(TR_KEY) || ''; } catch { return ''; } })(), played: false };
+// The car radio on the title card (14-ui.js), with no car: every station on the air, Bay Talk too (about the county
+// behind the card, 15-talk.js). `key`: its station, kept outside the save (TR_KEY). `on`: switched on, which it is
+// unless the player switched it off there (TR_ON, outside the save too) or, before that, switched the sound or the
+// radio off in their game (trChoice). It plays only on the title: a game has the car's radio. A browser lets sound
+// start only from a click, a tap or a key, so it sounds from the first one anywhere on the title (trWake).
+// `played`: heard on this visit, so the first car of a new game has the same station on.
+const TR_KEY = 'hotwire-bay-2-title-radio', TR_ON = 'hotwire-bay-2-title-radio-on';
+const TR = { on: true, key: (() => { try { return localStorage.getItem(TR_KEY) || ''; } catch { return ''; } })(), played: false };
 // REC_GAP: seconds of air between two pieces. REC_GAIN: the level of the songs (at -16 LUFS) and MB_GAIN that of the
 // scores, measured in the browser.
 const REC_GAP = 1.5, REC_GAIN = 0.28, MB_GAIN = 0.15;

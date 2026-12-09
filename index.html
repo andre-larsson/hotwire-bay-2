@@ -48,6 +48,12 @@
   <div id="overlay" hidden><div id="sheet"><div id="panel" class="card" role="dialog" aria-modal="true"></div></div></div>
 
   <div id="title">
+    <div id="carRadio" role="group" aria-label="Radio">
+      <button id="trPlay" type="button" aria-pressed="true" aria-label="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></svg></button>
+      <div class="crlcd"><span class="crtop"><b id="trFreq"></b><span id="trStation"></span></span><span id="trSong"></span></div>
+      <div id="trBand" aria-hidden="true"></div>
+      <div class="crseek"><button id="trPrev" class="btn" type="button" aria-label="Previous station">‹</button><button id="trNext" class="btn" type="button" aria-label="Next station">›</button></div>
+    </div>
     <div class="front">
       <div class="hero card">
         <div class="stamp" aria-hidden="true">New county<b>every</b>seed</div>
@@ -68,11 +74,6 @@
           <p><kbd>WASD</kbd> move or drive · <kbd>Mouse</kbd> aim and fire · <kbd>E</kbd> cars, boats, people, shops · <kbd>F</kbd> answer a payphone or take a photo · <kbd>Space</kbd> handbrake · <kbd>Shift</kbd> sprint or nitro · <kbd>Q</kbd> weapon · <kbd>Wheel</kbd> zoom · <kbd>R</kbd> radio · <kbd>M</kbd> map · <kbd>Esc</kbd> pause.</p>
           <p>On touch, drag the left half of the screen to move or steer. Pinch to zoom. Tap ANSWER beside a payphone.</p>
         </details>
-        <div class="tradio" role="group" aria-label="Radio">
-          <button id="trPlay" class="btn" type="button" aria-pressed="false" aria-label="Play the radio"><i aria-hidden="true"></i></button>
-          <div class="trnow"><span id="trStation" class="cap"></span><span id="trSong"></span></div>
-          <button id="trPrev" class="btn" type="button" aria-label="Previous station">‹</button><button id="trNext" class="btn" type="button" aria-label="Next station">›</button>
-        </div>
         <div class="startfoot"><button id="btnNews" class="btn ghost" type="button">What’s new</button><button id="btnCredits" class="btn ghost" type="button">Credits</button></div>
       </div>
     </div>

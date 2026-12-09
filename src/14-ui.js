@@ -828,19 +828,28 @@ function bindUI() {
   $('btnContinue').addEventListener('click', () => { const s = readSave(); auInit(); if (s) startGame(s.seed, s); });
   seedIn.addEventListener('keydown', e => { if (e.code === 'Enter') $('btnNew').click(); });
   for (const [id, kind] of [['btnNews', 'changelog'], ['btnCredits', 'credits']]) $(id).addEventListener('click', () => openInfo(kind, () => { if (G.state === 'title' && !IN.touch) $(id).focus(); }));
-  $('trPlay').addEventListener('click', () => trPlay(!TR.on));
+  $('trPlay').addEventListener('click', () => trPlay(!TR.on || (!trLive() && !!(window.AudioContext || window.webkitAudioContext))));   // on but not yet heard: this click lets it sound
+  for (const ev of ['pointerup', 'keydown']) addEventListener(ev, trWake, true);
   $('trPrev').addEventListener('click', () => trTune(-1));
   $('trNext').addEventListener('click', () => trTune(1));
 }
-// ---- the radio on the title card ----------------------------------------------
-// The music stations, with no car (TR in 15-audio.js): Bay Talk talks about the game in progress, so it is left
-// out. The station is kept under its own key, outside the save, and the radio comes on only with a click, which a
-// browser lets sound start from; it stops when a game starts.
-const titleStations = () => onAir().filter(s => !s.talk);
+// ---- the car radio on the title card -------------------------------------------
+// A faceplate of its own beside the cards (#carRadio): the power knob, the display (the frequency, the station and
+// what it plays), the dial with its needle, and seek either way. Every station on the air, Bay Talk too (TR in
+// 15-audio.js). The user asked for it to look like a car radio and to be on by default (2026-12-09).
+const titleStations = () => onAir();
 function trStation() { const air = titleStations(); return air.find(s => s.key === TR.key) || null; }
+const trLive = () => !!AU.ctx && AU.ctx.state === 'running';
+// On, unless switched off here; before that, off for a player whose save has the sound or the radio off.
+function trChoice() {
+  try { const c = localStorage.getItem(TR_ON); if (c) return c === '1'; } catch {}
+  const s = readSave();
+  return !(s && (s.sound === false || s.music === false));
+}
 function trPlay(on) {
-  if (on) { auInit(); if (!AU.ctx) return; TR.on = true; TR.played = true; }
-  else TR.on = false;
+  TR.on = on;
+  try { localStorage.setItem(TR_ON, on ? '1' : '0'); } catch {}
+  if (on) auInit();   // a click: the sound may start
   auMute(); stepTitleRadio(true);
 }
 // The dial, either way round. Tuning switches the radio on.
@@ -850,17 +859,53 @@ function trTune(step) {
   const i = air.findIndex(s => s.key === TR.key);
   TR.key = air[((i < 0 ? 0 : i + step) + air.length) % air.length].key;
   try { localStorage.setItem(TR_KEY, TR.key); } catch {}
-  if (!TR.on) trPlay(true); else stepTitleRadio(true);
+  if (!TR.on) trPlay(true); else { auInit(); stepTitleRadio(true); }
 }
-// Each frame on the title: the station, and what it plays (its kind of music while the radio is off).
+// The first click, tap or key anywhere on the title lets a radio that is on sound, which a browser allows only from
+// one of those (navigator.userActivation: not Escape, say). The power knob has its own click, which then switches it
+// on rather than off.
+function trWake(e) {
+  if (G.state !== 'title' || !TR.on || trLive() || (e.target && e.target.closest && e.target.closest('#trPlay'))) return;
+  if (navigator.userActivation && !navigator.userActivation.isActive) return;
+  auInit(); auMute(); stepTitleRadio(true);
+}
+// The frequency of a station from its name ("Patch Bay 92.1", "Bay Talk 1090 AM"), and where it is on the dial.
+const TR_BAND = { FM: [87.5, 108], AM: [530, 1700] };
+function trFreq(st) {
+  const m = / ([\d.]+)( AM)?$/.exec(st.name);
+  return m ? { name: st.name.slice(0, m.index), f: m[1], band: m[2] ? 'AM' : 'FM' } : { name: st.name, f: '', band: '' };
+}
+const trAt = (f, band) => { const r = TR_BAND[band]; return r ? clamp((f - r[0]) / (r[1] - r[0]), 0, 1) * 100 : 0; };
+// The dial: FM over the line, AM under it, a mark for each station on the air, and the needle.
+function trDial() {
+  const at = (f, band) => trAt(f, band).toFixed(1) + '%';
+  $('trBand').innerHTML = '<span class="sc fm">' + [88, 92, 96, 100, 104, 108].map(f => '<b style="left:' + at(f, 'FM') + '">' + f + '</b>').join('') + '</span>'
+    + '<span class="sc am">' + [60, 80, 100, 120, 140, 160].map(f => '<b style="left:' + at(f * 10, 'AM') + '">' + f + '</b>').join('') + '</span><i class="ln"></i>'   // AM in tens of kHz, as a car's dial has it
+    + titleStations().map(st => { const q = trFreq(st); return q.band ? '<i class="mk ' + q.band.toLowerCase() + '" style="left:' + at(+q.f, q.band) + '"></i>' : ''; }).join('')
+    + '<i id="trNeedle"></i>';
+}
+// What the display says is on: the piece or the song, Bay Talk's show (or the song a caller asked for).
+function trNow(st) {
+  if (st.talk) { const sg = TALK.song || TALK.tail; return sg ? sg.t.title + ' · ' + sg.t.by : TALK.show || st.genre; }
+  const a = nowOn(st.key);
+  return a ? a.t.title + ' · ' + a.t.by : st.genre;
+}
+// Each frame on the title: the station, and what it plays (its kind of music while the radio is off). A radio that
+// is on lights up, and says how to hear it until the first click.
 function stepTitleRadio(force) {
-  if (!trStation()) { const air = titleStations(); if (air.length) TR.key = air[Math.floor(Math.random() * air.length)].key; }
-  const st = trStation(), a = TR.on && st ? nowOn(st.key) : null;
-  const txt = [!!TR.on, st ? st.name : 'Radio', a ? a.t.title + ' · ' + a.t.by : st ? st.genre : 'Nothing on the air'].join('|');
+  if (!trStation()) { const air = titleStations().filter(s => !s.talk); if (air.length) TR.key = air[Math.floor(Math.random() * air.length)].key; }   // a first visit: a music station (Bay Talk's voices are a big download)
+  const st = trStation(), live = trLive(), q = st ? trFreq(st) : null;
+  if (TR.on && live && st) TR.played = true;
+  const song = !st ? 'Nothing on the air' : !TR.on ? st.genre : !live ? (matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click') + ' to listen' : trNow(st);
+  const txt = [TR.on, st ? st.key : '', song].join('|');
   if (!force && txt === TR.txt) return;
   TR.txt = txt;
-  $('trStation').textContent = st ? st.name : 'Radio'; $('trSong').textContent = txt.split('|')[2];
-  const b = $('trPlay'); b.classList.toggle('on', !!TR.on); b.setAttribute('aria-pressed', TR.on ? 'true' : 'false'); b.setAttribute('aria-label', TR.on ? 'Stop the radio' : 'Play the radio');
+  if (!$('trNeedle')) trDial();
+  $('carRadio').classList.toggle('on', !!TR.on && !!st);
+  $('trFreq').innerHTML = q && q.f ? q.f + '<small>' + q.band + '</small>' : '';
+  $('trStation').textContent = q ? q.name : 'Radio'; $('trSong').textContent = song;
+  $('trNeedle').style.left = q && q.band ? trAt(+q.f, q.band) + '%' : '0';
+  const b = $('trPlay'); b.setAttribute('aria-pressed', TR.on ? 'true' : 'false'); b.setAttribute('aria-label', TR.on ? 'Switch the radio off' : 'Switch the radio on'); b.title = TR.on ? 'Radio off' : 'Radio on';
 }
 function randomSeed() { return (rnd.pick(NM.dPre) + '-' + rnd.pick(NM.gangB) + '-' + rnd.int(10, 99)).toLowerCase(); }
 const TITLE_POSTCARDS = [
@@ -888,6 +933,6 @@ function showTitle() {
   c.hidden = !s; $('btnNew').textContent = s ? 'Start over in this county' : 'Start in this county';
   if (s) c.querySelector('span').textContent = 'day ' + s.day + ', rank ' + s.rank + ', ' + fmtCash(s.cash);
   $('btnNews').innerHTML = newsLabel();
-  stepTitleRadio(true);
+  TR.on = trChoice(); auMute(); stepTitleRadio(true);
   $('title').hidden = false; $('hud').hidden = true; $('touch').hidden = true; $('overlay').hidden = true;
 }

@@ -88,7 +88,8 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   into the show with your car's colour, model, speed and where you are, the sports desk
   has your race results and medals, and the owner of the car you are driving may call in. `R`,
   or a click on the station name in the car box, moves up the dial. The pause menu
-  sets the radio's volume and that of the sound effects apart.
+  sets the radio's volume and that of the sound effects apart. The title screen has
+  a car radio too, on from your first click, with every station, Bay Talk included.
 - **Your own character.** Build, skin, hair, headwear, top, trousers and
   shoes, chosen in a wardrobe with a portrait of the result. It is free to
   change, from the opening card, the pause menu or a safehouse. Everybody in

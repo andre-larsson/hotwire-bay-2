@@ -26,7 +26,12 @@ function loadWorld(seedText) {
   clearChunks(); buildMap();
   G.vehicles = []; G.peds = []; G.bullets = []; G.pickups = []; G.particles = []; G.decals = []; G.floaters = []; G.sprays = []; G.broken = [];
   G.quest = null; G.gps = null; G.nav = null; G.waypoint = null; G.boards = {}; G.heli = null; G.warm = 3;
-  if (G.state === 'title') { S = newSave(seedText, readSave()?.grain ?? S.grain); initProgress(); }
+  if (G.state === 'title') {   // the county behind the title card, on a save of its own, with Bay Talk's listening record kept (talkStore) and the radio's level of the save there is
+    const sv = readSave(), talk = S.talk;
+    S = newSave(seedText, sv?.grain ?? S.grain); S.talk = talk; if (sv && sv.radioVol != null) S.radioVol = sv.radioVol;
+    initProgress();
+  }
+  talkCounty();
 }
 
 // ---- keeping the streets, roads and water populated around the player ---------
@@ -215,10 +220,12 @@ function startGame(seedText, save) {
   G.state = 'boot';
   if (!W || W.seedText !== seedText) loadWorld(seedText);
   else { G.vehicles = []; G.peds = []; G.bullets = []; G.pickups = []; G.particles = []; G.decals = []; G.floaters = []; G.sprays = []; for (const s of W.spots) { s.v = null; s.taken = false; } for (const m of W.moor) { m.v = null; m.taken = false; } for (const o of G.broken) o.dead = false; G.broken = []; }
+  const talk = S.talk;
   S = save || newSave(seedText, S.grain);
+  if (!save) S.talk = talk;   // a new game keeps Bay Talk's listening record (a save there was has it already: talkStore)
   initProgress();
-  TR.on = false;   // the title card's radio stops
-  auMute();   // the save's sound switch and levels
+  talkReset();   // what Bay Talk has seen is this save's
+  auMute();   // the save's sound switch and levels (the title card's radio stops: it plays only on the title)
   G.clock = S.clock; G.payDay = Math.floor((G.clock - 360) / 1440); G.time = 0; G.quest = null; G.retry = null; G.boards = {}; G.gps = null; G.waypoint = null; G.heli = null; G.heliT = 0;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'suv']);
   ST.pts = 0; ST.mult = 1; ST.t = 0;
@@ -292,7 +299,8 @@ function boot(data) {
   lightCv = document.createElement('canvas'); lightCtx = lightCv.getContext('2d');
   resize(); addEventListener('resize', resize);
   bindInput(); bindUI();
-  const save = (data && data.save) || null, seed = save ? save.seed : randomSeed();
+  const save = (data && data.save) || null, seed = save ? save.seed : randomSeed(), sv = !save && readSave();
+  if (sv && sv.talk) S.talk = sv.talk;   // the title card's Bay Talk goes on from the save there is
   $('seedIn').value = seed;
   loadWorld(seed);
   if (save) startGame(seed, save); else showTitle();

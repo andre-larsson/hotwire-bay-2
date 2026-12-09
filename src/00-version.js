@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.48.0';
+const VERSION = '0.49.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.49.0', date: '2026-12-09', items: [
+    'The title screen has a car radio of its own now, beside the cards: a power knob, a lit display with the station and what it plays, a dial with a needle, and buttons to change station. It is on when you arrive and starts playing at your first click or tap. If you switch it off, it stays off next time.',
+    'Bay Talk plays on the title screen too, with news about the county behind the cards, traffic, calls, requests, the long stories and the adverts. Mindful Miles and The Numbers wait for your game, since they are about your driving and your year. A long story you hear to the end there is not played to you again in your game.'
+  ] },
   { v: '0.48.0', date: '2026-12-09', items: [
     'Jobs with no clock. Every contact now has one: an errand (walk it or drive it), an easy ride for a passenger in no hurry, or a car to deliver to its buyer. Nothing counts down and nobody comes after you. Get out on the way and the job waits for you. They pay less than the jobs against the clock, and build pull and reputation the same.'
   ] },

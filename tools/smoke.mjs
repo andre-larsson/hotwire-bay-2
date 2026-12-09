@@ -1,7 +1,7 @@
 // Smoke test: starts a game, generates and runs every job type for a few seconds each,
 // opens every panel, raises heat to the top, and reports errors.
 //   node tools/drive.mjs tools/smoke.mjs
-export default async ({ evaluate, sleep, key }) => {
+export default async ({ evaluate, sleep, key, click }) => {
   const ev = s => evaluate(`(() => { const h = __hb, G = h.G, P = h.P, W = h.W, S = h.S; try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   let fails = 0;
   const check = (name, r) => { const bad = typeof r === 'string' && r.startsWith('ERR'); if (bad) fails++; console.log((bad ? 'FAIL ' : 'ok   ') + name.padEnd(12), typeof r === 'string' ? r : JSON.stringify(r)); };
@@ -19,27 +19,45 @@ export default async ({ evaluate, sleep, key }) => {
     const o = { kind: UI.panel && UI.panel.kind, links: links.length, away: links.every(a => a.target === '_blank' && a.href.startsWith('https://')), counts: t.includes(TRACKS.length + ' recorded songs and ' + SCORES.length + ' pieces'), left: /[{}[\\]]/.test(t) };
     document.querySelector('#panel .x').click(); o.closed = !UI.panel && G.state === 'title';
     if (o.kind !== 'credits' || o.links < 8 || !o.away || !o.counts || o.left || !o.closed) throw new Error('credits: ' + JSON.stringify(o)); return o`));
-  // the radio on the title card: the music stations and not Bay Talk, nothing until its play button is pressed, then
-  // it plays the station; the dial moves it on and keeps it outside the save, stop stops it, and a new game stops it
-  // and puts the first car on the station heard
-  await evaluate(`localStorage.setItem('hotwire-bay-2-title-radio', 'rock'); setTimeout(() => location.reload(), 0); 1`);
+  // the car radio on the title card: every station, Bay Talk too; on by default, but silent (no AudioContext) until a
+  // click, tap or key, which a real click anywhere on the map gives; it plays the station; the dial moves it on and
+  // keeps it outside the save, the power knob switches it off and that is kept too; and a new game stops it and puts
+  // the first car on the station heard
+  await evaluate(`localStorage.setItem('hotwire-bay-2-title-radio', 'rock'); localStorage.removeItem('hotwire-bay-2-title-radio-on'); setTimeout(() => location.reload(), 0); 1`);
   await sleep(2000);
-  check('title radio', await ev(`const st = trStation(), o = { kept: TR.key === 'rock' && document.getElementById('trStation').textContent === STATION.rock.name, stations: titleStations().length, talk: titleStations().some(s => s.talk), off: !TR.on && document.getElementById('trSong').textContent === (st && st.genre) };
-    TR.key = 'hiphop'; document.getElementById('trPlay').click(); o.on = TR.on && document.getElementById('trPlay').getAttribute('aria-pressed') === 'true';
-    if (!o.kept || o.stations !== STATIONS.length - 1 || o.talk || !o.off || !o.on) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  check('title radio', await ev(`const b = document.getElementById('trPlay'), o = { kept: TR.key === 'rock' && document.getElementById('trStation').textContent === 'Redline', freq: document.getElementById('trFreq').textContent, stations: titleStations().length, talk: titleStations().some(s => s.talk),
+      on: TR.on && b.getAttribute('aria-pressed') === 'true' && document.getElementById('carRadio').classList.contains('on'), silent: !AU.ctx, says: document.getElementById('trSong').textContent };
+    if (!o.kept || o.freq !== '105.9FM' || o.stations !== onAir().length || !o.talk || !o.on || !o.silent || o.says !== 'Click to listen') throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  await click(760, 120);   // the map, away from every card: a real click, as a player's
+  await sleep(1500);
+  check('  wakes', await ev(`const e = RADIO.el, a = nowOn('rock'), o = { ctx: AU.ctx && AU.ctx.state, src: decodeURIComponent((e && e.src || '').split('/').slice(-2).join('/')), playing: !!e && !e.paused, shows: document.getElementById('trSong').textContent };
+    if (o.ctx !== 'running' || !o.playing || o.src !== 'rock/' + a.t.id + '.mp3' || o.shows !== a.t.title + ' · ' + a.t.by) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  await ev(`TR.key = 'hiphop'; return 1`);
   await sleep(1500);
   check('  plays', await ev(`const e = RADIO.el, a = nowOn('hiphop'), o = { src: decodeURIComponent((e && e.src || '').split('/').slice(-2).join('/')), playing: !!e && !e.paused, shows: document.getElementById('trSong').textContent, state: G.state };
     if (!o.playing || o.src !== 'hiphop/' + a.t.id + '.mp3' || o.shows !== a.t.title + ' · ' + a.t.by) throw new Error('title radio: ' + JSON.stringify(o));
     document.getElementById('trNext').click(); const air = titleStations(); o.next = TR.key; o.kept = localStorage.getItem(TR_KEY) === TR.key;
-    document.getElementById('trPlay').click(); o.stop = !TR.on;
+    document.getElementById('trPlay').click(); o.stop = !TR.on && localStorage.getItem(TR_ON) === '0' && !trChoice();
     if (o.next !== air[air.findIndex(s => s.key === 'hiphop') + 1].key || !o.kept || !o.stop) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
   await sleep(400);
-  check('  stops', await ev(`const o = { quiet: RADIO.el.paused && !(RADIO.mb && RADIO.mb.state.playing) }; TR.key = 'hiphop'; document.getElementById('trPlay').click(); o.again = TR.on;
-    if (!o.quiet || !o.again) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  check('  stops', await ev(`const o = { quiet: RADIO.el.paused && !(RADIO.mb && RADIO.mb.state.playing), dark: !document.getElementById('carRadio').classList.contains('on') }; document.getElementById('trPlay').click(); o.again = TR.on && trChoice();
+    if (!o.quiet || !o.dark || !o.again) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  // Bay Talk on the title: it plays, about the county behind the card, with no Mindful Miles and no Numbers; a new
+  // county clears what it had on the wire; a piece heard there is counted in the save there is
+  await ev(`TR.key = 'talk'; return 1`);
+  for (let i = 0; i < 40 && !(await ev('return TALK.got.has("host")')); i++) await sleep(250);
+  check('title talk', await ev(`const o = { on: TALK.on, voices: TALK.got.has('host'), shows: document.getElementById('trStation').textContent, freq: document.getElementById('trFreq').textContent, kai: segReady('mindful'), num: segReady('numbers'), rounds: 0 };
+    for (let i = 0; i < 30; i++) if (planRound([]).some(k => TITLE_OFF.includes(k))) o.rounds++;
+    TALK.plan = ['mindful', 'numbers', 'chat']; TALK.n = Math.max(1, TALK.n); const seg = nextSegment(); o.next = TALK.kind; o.says = seg.steps.some(x => x.say);
+    TALK.wire.push({ k: 'take', d: 999, t: G.time }); const seed = W.seedText; loadWorld('pier'); o.wire = TALK.wire.length; o.seen = !!TALK.seen; loadWorld(seed);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(newSave('pier'))); pieceDone('smoke.1'); const sv = readSave(); o.stored = sv.talk.heard['smoke.1']; localStorage.removeItem(SAVE_KEY);
+    if (!o.on || !o.voices || o.shows !== 'Bay Talk' || o.freq !== '1090AM' || o.kai || o.num || o.rounds || o.next !== 'chat' || !o.says || o.wire || !o.seen || o.stored !== 1) throw new Error('title talk: ' + JSON.stringify(o)); return o`));
+  await ev(`TR.key = 'hiphop'; return 1`);
+  await sleep(600);
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
-  check('  new game', await ev(`const car = UI.panel && UI.panel.car, o = { off: !TR.on, pip: car && car.radio };
-    if (!o.off || o.pip !== 'hiphop') throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+  check('  new game', await ev(`const car = UI.panel && UI.panel.car, o = { state: G.state, quiet: RADIO.el.paused && !(RADIO.mb && RADIO.mb.state.playing) && !TALK.on, pip: car && car.radio, heard: S.talk.heard['smoke.1'] };
+    if (o.state !== 'play' || !o.quiet || o.pip !== 'hiphop' || o.heard !== 1) throw new Error('title radio: ' + JSON.stringify(o)); return o`));
   await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
