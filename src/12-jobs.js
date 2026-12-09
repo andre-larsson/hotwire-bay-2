@@ -223,8 +223,8 @@ function boardOffers(poi) {
     else if (poi.type === 'contact') {   // up to two from the contact's own trade, then whatever else is going
       const own = rnd.shuffle(DKIND[poiDistrict(poi).key].jobs.filter(t => open.includes(t))).slice(0, 2);
       offers = own.concat(rnd.shuffle(open.filter(t => !own.includes(t)))).slice(0, 5).map(t => genOffer(t, poi)).filter(Boolean).slice(0, 3);
-      const trade = DKIND[poiDistrict(poi).key].jobs, calm = rnd.shuffle(CALM_JOBS.slice()).sort((x, y) => trade.includes(y) - trade.includes(x));   // and one with no clock, of the contact's trade if it can be
-      for (const t of calm) { const c = genOffer(t, poi, { calm: true }); if (c) { offers.splice(Math.min(offers.length, 2), 1, c); break; } }
+      const trade = DKIND[poiDistrict(poi).key].jobs, calm = rnd.shuffle(CALM_JOBS.slice()).sort((x, y) => trade.includes(y) - trade.includes(x));   // and a fourth with no clock, of the contact's trade if it can be
+      for (const t of calm) { const c = genOffer(t, poi, { calm: true }); if (c) { offers.push(c); break; } }
     } else offers = rnd.shuffle(open).slice(0, 2).map(t => genOffer(t, poi)).filter(Boolean).slice(0, 1);
     b = G.boards[poi.id] = { stamp, offers, big: null };
   }

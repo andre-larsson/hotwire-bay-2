@@ -28,20 +28,24 @@ export default async ({ evaluate, sleep }) => {
   }
   // jobs with no clock (calm): every contact's board has one at rank 1 with its tag; each runs on after the
   // old limits, out of the car too, with nothing counting down, and pays cash and pull at the end
-  check('no-clock boards', await ev(`const r0 = S.rank; S.rank = 1; G.boards = {}; const cs = W.pois.filter(p => p.type === 'contact'), miss = cs.filter(p => !boardOffers(p).some(o => o.calm)).map(p => p.id);
-    openPanel('jobs', cs[0]); const tags = document.querySelectorAll('#panel .chip.calm').length; closePanel(); S.rank = r0; G.boards = {}; return { contacts: cs.length, miss, tags }`), o => !o.miss.length && o.tags === 1);
+  // (a fourth offer: the three others stay, the one outside the contact's trade too)
+  check('no-clock boards', await ev(`const r0 = S.rank, cs = W.pois.filter(p => p.type === 'contact'), out = { contacts: cs.length };
+    for (const r of [1, 12]) { S.rank = r; G.boards = {}; out['miss' + r] = cs.filter(p => !boardOffers(p).some(o => o.calm)).length; out['others' + r] = Math.min(...cs.map(p => boardOffers(p).filter(o => !o.calm).length)); }
+    out.offTrade = cs.filter(p => boardOffers(p).some(o => !o.calm && !DKIND[poiDistrict(p).key].jobs.includes(o.type))).length;
+    openPanel('jobs', cs[0]); out.tags = document.querySelectorAll('#panel .chip.calm').length; closePanel(); S.rank = r0; G.boards = {}; return out`),
+    o => !o.miss1 && !o.miss12 && o.others1 >= 3 && o.others12 >= 3 && o.tags === 1);   // offTrade is reported only: a contact with three trades can roll all three
   for (const t of ['courier', 'fare', 'haul']) {
     check('no clock ' + t, await ev(`${contact} G.god = true; G.heat.v = 0; G.heat.level = 0; const go = (x, y) => { const v = P.veh; if (v) { v.x = x; v.y = y; v.vx = v.vy = 0; v.speed = 0; } P.x = x; P.y = y; };
       if ('${t}' === 'fare') enterVehicle(makeVehicle('sedan', P.x, P.y, 0, {}));
       const o = genOffer('${t}', poi, { calm: true }); if (!o) return 'ERR no offer'; startQuest(o); const q = G.quest, D = q.data, ds = S.districts[q.d], inf0 = ds.inf, c0 = S.cash;
       if ('${t}' === 'courier') go(D.a.x, D.a.y); else if ('${t}' === 'fare') go(q.vip.x + 50, q.vip.y); else { P.x = q.car.x; P.y = q.car.y + 30; enterVehicle(q.car); }
       run(8); if (G.quest !== q || q.stage < 1 || ('${t}' === 'fare' && q.stage < 2)) return 'ERR not under way: stage ' + q.stage + ' · ' + q.obj;
-      const car = P.veh; if (car) exitVehicle(); run(45);
-      const wait = { alive: G.quest === q, timed: q.timed, hud: q.hud, obj: q.obj, toCar: !!(q.markers[0] && q.markers[0].e) };
+      const car = P.veh; if (car) exitVehicle(); const px = P.x, py = P.y; P.x += 6000; run(45);   // far off, where a car left alone would be cleared away
+      const wait = { alive: G.quest === q, timed: q.timed, hud: q.hud, obj: q.obj, toCar: !!(q.markers[0] && q.markers[0].e), kept: !car || (G.vehicles.includes(car) && !car.gone) }; P.x = px; P.y = py;
       if (car) { P.x = car.x; P.y = car.y + 30; enterVehicle(car); run(0.5); }
       const m = q.markers[0]; go(m.x, m.y); run(1.5);
       return Object.assign(wait, { done: !G.quest, pay: S.cash - c0, of: o.cash, pull: ds.inf - inf0 })`),
-      o => o.alive && !o.timed && !/\d+ s/.test(o.hud) && o.done && o.pay > 0 && o.pull > 0 && (t === 'courier' || o.toCar));
+      o => o.alive && o.kept && !o.timed && !/\d+ s/.test(o.hud) && o.done && o.pay > 0 && o.pull > 0 && (t === 'courier' || o.toCar));
     await ev(`if (G.quest) failQuest('', true); G.god = false; if (P.veh) exitVehicle(); return 1`);
   }
   check('walked away', await ev(`${contact} startQuest(genOffer('courier', poi)); failQuest('You walked away from it.', true); run(2.5); return { retry: !!G.retry, panel: !!UI.panel }`), o => !o.retry && !o.panel);

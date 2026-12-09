@@ -71,7 +71,7 @@ function stepSpawns(dt, warm) {
   const dId = W.districtAt(px, py), cfg = dId >= 0 ? DTYPES[W.districts[dId].type] : null, dayK = 1 - 0.5 * G.night;
   let cars = 0, peds = 0, sails = 0;
   for (const v of G.vehicles) {
-    if (v.q || v === P.veh) continue;
+    if (jobCar(v) || v === P.veh) continue;   // jobCar: the car of a job you stepped out of, the fare's own car too, waits for you
     const far = dist(v.x, v.y, px, py);
     if (v.npc && v.ai && v.ai.kind === 'traffic') { cars++; if (far > vr + 900 || (v.ai.stuck > 12 && far > vr + 90)) v.gone = true; }
     else if (v.npc && v.ai && v.ai.kind === 'sail') { sails++; if (far > vr + 1300) v.gone = true; }
