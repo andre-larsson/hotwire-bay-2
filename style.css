@@ -232,8 +232,6 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .obot { margin-top: 5px; }
 .obot span { font: 500 var(--t-sm) var(--f-ui); color: var(--dim); }
 .chip { font: 600 var(--t-cap)/1 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; padding: 5px 8px; border-radius: var(--corner); background: var(--ink); color: var(--paper); }
-.otop .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip.calm { background: var(--leaf); }
 .pay { font: 700 26px/1 var(--f-ui); letter-spacing: -.01em; color: #1f7a45; }
 .pull { display: flex; flex-direction: column; gap: 6px; font: 600 var(--t-md) var(--f-ui); }
 .pull p { margin: 0; font: 400 var(--t-sm)/1.4 var(--f-ui); color: var(--dim); }
@@ -309,7 +307,6 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }
 .chips span { font: 700 var(--t-sm)/1 var(--f-ui); padding: 6px 9px 7px; border-radius: var(--corner); background: rgba(230, 244, 247, .15); }
 .chips .cash { background: var(--sun); color: var(--ink); }
-.chips .calm { background: var(--leaf); }
 .brieffoot { display: flex; align-items: center; gap: 14px; padding: 0 24px 16px; font: 600 var(--t-cap)/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(230, 244, 247, .62); white-space: nowrap; }
 .briefbar { flex: 1; display: block; height: 5px; border-radius: var(--corner); background: rgba(230, 244, 247, .16); overflow: hidden; }
 .briefbar b { display: block; height: 100%; background: var(--sun); transform-origin: left; animation: briefbar 3.2s linear forwards; }
