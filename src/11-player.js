@@ -128,7 +128,7 @@ function enterVehicle(v, how) {
       crime(1.5, 1);
       if (v.ai && !v.ai.deployed && !v.t.boat) { const s = sidePos(v, 1); makePed('cop', s.x, s.y, { home: v, state: 'chase' }); }
     } else if (!v.vip && !v.t.boat) {
-      const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, {});
+      const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, { outOf: v });   // outOf: a fight about this car waits for you while you sit in it (brawl)
       // only a driver of the traffic comes back for their car: a racer's, a chaser's or a job's car is nobody's to fetch.
       // The car is somebody's (v.taken), so its owner may call Bay Talk about it.
       const theirs = !v.t.pedal && v.ai && v.ai.kind === 'traffic' && !jobCar(v);

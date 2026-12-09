@@ -321,9 +321,18 @@ export default async ({ evaluate, sleep }) => {
     while (ow4 && !ow4.gone && t < 600) { run(1); near4 = Math.min(near4, dist(ow4.x, ow4.y, fb.x, fb.y)); t++; }
     o.fightThen = ow4 && ow4.gone ? (fa.npc ? 'took theirs' : 'gone') + ', ' + Math.round(near4) + ' px from yours' : ow4 ? ow4.state : 'none';
     if (P.veh) h.exitVehicle();
+    // a driver thrown out who only wants a fight waits while you sit in their car, is still at it when you get out,
+    // and backs off once you are in another one
+    clearStreets(); G.heat.v = 0; G.heat.level = 0; const ga = h.makeVehicle('sedan', f1.x, f1.y, Math.atan2(f1.ty, f1.tx), {}); h.startTraffic(ga, e, true, 0, e.len * 0.3);
+    fp = sidePos(ga, 1); P.x = fp.x; P.y = fp.y; P.veh = null; const pre = new Set(G.peds);
+    rnd.chance = p => p === JACK_CHASE ? false : p === 0.2 ? true : c0(p); try { h.enterVehicle(ga, 'key'); } finally { rnd.chance = c0; }
+    const bw = G.peds.find(p => !pre.has(p)); ga.vx = ga.vy = 0; ga.speed = 0; run(30); o.brawler = [bw ? bw.state : 'none']; h.exitVehicle(); run(30); o.brawler.push(bw.state);
+    const gb = h.makeVehicle('sedan', f2.x, f2.y, Math.atan2(f2.ty, f2.tx), {}); h.startTraffic(gb, e, true, 0, e.len * 0.3 + 160); fp = sidePos(gb, 1); P.x = fp.x; P.y = fp.y;
+    rnd.chance = p => p === JACK_CHASE || p === 0.2 ? false : c0(p); try { h.enterVehicle(gb, 'key'); } finally { rnd.chance = c0; }
+    run(5); o.brawler.push(bw.state); if (P.veh) h.exitVehicle();
     G.pick = null; clearStreets(); G.spawnT = 0; P.hp = 100;
     const dv = o.driven; if (!dv.npc || dv.kind !== 'traffic' || !dv.spotFree || dv.moved < 60) throw new Error('owners: ' + JSON.stringify(o));
-    if (o.fight !== 'brawl' || !/^took theirs/.test(o.fightThen) || !(near4 > 60)) throw new Error('owners: ' + JSON.stringify(o));
+    if (o.fight !== 'brawl' || !/^took theirs/.test(o.fightThen) || !(near4 > 60) || o.brawler.join() !== 'brawl,brawl,flee') throw new Error('owners: ' + JSON.stringify(o));
     if (o.jacked !== 'reclaim' || o.out === 'no' || !o.then || o.racer !== 'none' || o.parked === 'none' || !/brawl|flee/.test(o.reached)) throw new Error('owners: ' + JSON.stringify(o)); return o`));
   // a knock leaves a dent where it hit, and a car worn down far enough draws all its damage without an error
   check('dents', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9;
