@@ -947,6 +947,8 @@ function showTitle() {
   const s = readSave(), c = $('btnContinue');
   c.hidden = !s; $('btnNew').textContent = s ? 'Start over in this county' : 'Start in this county';
   if (s) c.querySelector('span').textContent = 'day ' + s.day + ', rank ' + s.rank + ', ' + fmtCash(s.cash);
+  $('pitch').hidden = !!s;   // the pitch is for a new player; its songs are counted, so the line stays true as they come and go
+  $('pitchRadio').textContent = 'Nine stations, ' + TRACKS.length + ' original AI-generated songs, and a talk channel that responds to how you play.';
   $('btnNews').innerHTML = newsLabel();
   TR.on = trChoice(); auMute(); stepTitleRadio(true);
   $('title').hidden = false; $('hud').hidden = true; $('touch').hidden = true; $('overlay').hidden = true;

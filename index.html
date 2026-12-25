@@ -48,11 +48,18 @@
   <div id="overlay" hidden><div id="sheet"><div id="panel" class="card" role="dialog" aria-modal="true"></div></div></div>
 
   <div id="title">
-    <div id="carRadio" role="group" aria-label="Radio">
-      <button id="trPlay" type="button" aria-pressed="true" aria-label="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></svg></button>
-      <div class="crlcd"><span class="crtop"><b id="trFreq"></b><span id="trStation"></span></span><span id="trSong"></span></div>
-      <div id="trBand" aria-hidden="true"></div>
-      <div class="crseek"><button id="trPrev" class="btn" type="button" aria-label="Previous station">‹</button><button id="trNext" class="btn" type="button" aria-label="Next station">›</button><button id="trBandKey" class="btn" type="button" aria-label="Switch to AM"><b class="fm">FM</b><b class="am">AM</b></button></div>
+    <div class="side">
+      <ul id="pitch" class="card">
+        <li><b>Dynamic radio</b><span id="pitchRadio"></span></li>
+        <li><b>A new county every time</b><span>One city, four towns, and all the back roads and open water between them.</span></li>
+        <li><b>All cut from paper</b><span>Right down to the police helicopter.</span></li>
+      </ul>
+      <div id="carRadio" role="group" aria-label="Radio">
+        <button id="trPlay" type="button" aria-pressed="true" aria-label="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7.2 6.4a7.6 7.6 0 1 0 9.6 0"/></svg></button>
+        <div class="crlcd"><span class="crtop"><b id="trFreq"></b><span id="trStation"></span></span><span id="trSong"></span></div>
+        <div id="trBand" aria-hidden="true"></div>
+        <div class="crseek"><button id="trPrev" class="btn" type="button" aria-label="Previous station">‹</button><button id="trNext" class="btn" type="button" aria-label="Next station">›</button><button id="trBandKey" class="btn" type="button" aria-label="Switch to AM"><b class="fm">FM</b><b class="am">AM</b></button></div>
+      </div>
     </div>
     <div class="front">
       <div class="hero card">

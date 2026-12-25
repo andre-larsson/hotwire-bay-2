@@ -15,6 +15,12 @@ export default async ({ evaluate, sleep, key, click }) => {
     Object.assign(o, { kind: UI.panel && UI.panel.kind, over: document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#panel') !== null, entries: document.querySelectorAll('#panel .news section').length, top: document.querySelector('#panel .news h3').textContent.startsWith('v' + VERSION), scrolls: b.scrollHeight > b.clientHeight + 100, read: !pill() && localStorage.getItem(K) === VERSION });
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); o.esc = !UI.panel && document.getElementById('overlay').hidden && G.state === 'title';
     if (o.fresh || !o.marked || !o.back || o.kind !== 'changelog' || !o.over || o.entries !== CHANGELOG.length || !o.top || !o.scrolls || !o.read || !o.esc) throw new Error('title news: ' + JSON.stringify(o)); return o`));
+  // the pitch: for a player with no save only, with the stations and the songs counted, clear of the cards and the radio
+  check('  pitch', await ev(`const el = document.getElementById('pitch'), box = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, o = {};
+    localStorage.setItem(SAVE_KEY, JSON.stringify(newSave('pier'))); showTitle(); o.saved = el.hidden; localStorage.removeItem(SAVE_KEY); showTitle(); o.fresh = !el.hidden;
+    o.counts = STATIONS.length === 9 && el.textContent.includes('Nine stations, ' + TRACKS.length + ' original'); const b = box(el);
+    o.clear = !['#carRadio', '.hero', '.start'].some(q => hit(b, box(document.querySelector(q)))); o.fits = b.top >= 0 && b.right <= innerWidth;
+    if (!o.saved || !o.fresh || !o.counts || !o.clear || !o.fits) throw new Error('pitch: ' + JSON.stringify(o)); return o`));
   check('  credits', await ev(`document.getElementById('btnCredits').click(); const t = document.querySelector('#panel .body').textContent, links = [...document.querySelectorAll('#panel .credits a')];
     const o = { kind: UI.panel && UI.panel.kind, links: links.length, away: links.every(a => a.target === '_blank' && a.href.startsWith('https://')), counts: t.includes(TRACKS.length + ' recorded songs and ' + SCORES.length + ' pieces'), left: /[{}[\\]]/.test(t) };
     document.querySelector('#panel .x').click(); o.closed = !UI.panel && G.state === 'title';

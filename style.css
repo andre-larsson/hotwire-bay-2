@@ -106,9 +106,18 @@ h1 em { font-style: italic; color: var(--coral); }
 #trBandKey:not(.am) .fm, #trBandKey.am .am { color: var(--ink); }
 #trBandKey:not(.am) .fm::after, #trBandKey.am .am::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; border-radius: 1px; background: var(--coral); }
 .crseek .btn { display: grid; place-items: center; width: 42px; height: 42px; padding: 0 0 3px; font: 400 var(--t-cash)/1 var(--f-ui); background: linear-gradient(rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 65%), var(--paper-2); }
-/* a wide screen: the radio stands at the foot of the screen on the right, apart from the cards (which end 472 px in) */
+/* what the game has to offer, for a player with no save (showTitle): under the cards on a narrow screen, over the radio on a wide one */
+.side { display: contents; }
+#pitch { order: 1; flex: none; width: min(440px, 100%); margin: 4px 0 0; padding: 4px 20px 6px; list-style: none; }
+#pitch li { padding: 11px 0 12px; }
+#pitch li + li { border-top: 1.5px dashed var(--line); }
+#pitch b { display: block; margin-bottom: 3px; font: 400 var(--t-cash)/1.1 var(--f-display); }
+#pitch span { font: 500 var(--t-body)/1.4 var(--f-ui); }
+/* a wide screen: the radio stands at the foot of the screen on the right, apart from the cards (which end 472 px in), with the pitch over it */
 @media (min-width: 900px) and (min-height: 521px) {
-  #carRadio { position: absolute; right: var(--gr); bottom: 28px; width: min(470px, calc(100% - var(--gl) - var(--gr) - 472px)); }
+  .side { position: absolute; right: var(--gr); bottom: 28px; display: flex; flex-direction: column; gap: 16px; width: min(470px, calc(100% - var(--gl) - var(--gr) - 472px)); }
+  #carRadio, #pitch { width: 100%; }
+  #pitch { order: 0; margin: 0; transform: rotate(.8deg); }
 }
 .startfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 1px; padding-top: 7px; border-top: 1.5px dashed var(--line); }
 .startfoot .btn.ghost, .verfoot .btn.ghost { padding: 6px 4px; color: var(--dim); }
@@ -525,7 +534,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   #title { padding-block: 16px; }
   .tagline { max-width: 37ch; margin-top: 10px; }
   .start { gap: 9px; padding-block: 14px 16px; }
-  #carRadio { bottom: 16px; }
+  .side { bottom: 16px; }
 }
 @media (max-height: 520px) {
   /* a postcard on a phone held sideways: the picture beside the note, and no postmark */
@@ -555,7 +564,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   #title { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: "hero start" "radio start"; align-content: end; align-items: stretch; gap: 12px 14px; padding-block: 14px; }
   #title::before { display: none; }
   .front { display: contents; }
-  .stamp, .tagline, .kicker, .start details { display: none; }
+  .stamp, .tagline, .kicker, .start details, #pitch { display: none; }
   .hero { grid-area: hero; display: flex; align-items: center; transform: none; }
   h1 { font-size: clamp(38px, 8vw, 56px); }
   .start { grid-area: start; padding: 14px 16px; gap: 8px; justify-content: center; }

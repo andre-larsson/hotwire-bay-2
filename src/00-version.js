@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.50.0';
+const VERSION = '0.51.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.51.0', date: '2026-12-25', items: [
+    'If you are new here, the title screen tells you what the game has to offer: the dynamic radio, a new county every time, and a world cut from paper. Once you have a saved game, the card is gone.'
+  ] },
   { v: '0.50.0', date: '2026-12-09', items: [
     'The radio on the title screen looks like a real car radio now: a brushed metal front, a display behind glass, a rounded knob and plastic buttons.',
     'It has an FM and AM button too. AM takes you straight to Bay Talk, and FM takes you back to the music station you were on.',
