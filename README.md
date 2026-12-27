@@ -175,6 +175,8 @@ A controller works in any browser that knows its layout (PlayStation, Xbox, Swit
 | `L3` | `LS` | Horn |
 | `Create`, `Options` | `View`, `Menu` | Map, pause |
 
+A PS5 controller can do more in Chrome, Edge or Opera on a computer: connect it from the pause menu for triggers that push back, its lights, the touchpad, tilting to steer and the sat-nav from its speaker (USB only). On Linux the game shows a command to run once, which lets the browser open the controller.
+
 ## Working on it
 
 The source is plain JavaScript with no dependencies and no build step.
@@ -197,6 +199,7 @@ They share one global scope, so there are no imports.
 | `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
 | `11-pad.js` | Controllers: reading them, moving through the menus, aiming, vibration |
+| `11-ps5.js` | A PS5 controller through WebHID: triggers, lights, touchpad, tilt, the sat-nav from its speaker |
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
@@ -218,6 +221,7 @@ node tools/drive.mjs tools/smoke.mjs            # starts every job, opens every 
 node tools/drive.mjs tools/playthrough.mjs      # plays every job, big job and landmark event to the payout
 node tools/drive.mjs tools/intro.mjs             # plays the guided first day to the payout
 node tools/drive.mjs tools/pad.mjs               # plays with a stand-in controller, on the street and through every panel
+node tools/drive.mjs tools/ps5.mjs               # the same for a connected PS5 controller: triggers, lights, touchpad, tilt, speaker
 node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places

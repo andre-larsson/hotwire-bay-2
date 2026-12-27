@@ -22,8 +22,8 @@ const PB_NAMES = {
 const padKind = id => /dualshock|05c4|09cc|0ba0/i.test(id) ? 'ps4' : /054c|sony|dualsense|playstation/i.test(id) ? 'ps' : /057e|nintendo|joy-con/i.test(id) ? 'nin' : 'xbox';
 // i: the controller in use (its index); was: its buttons a frame ago; t: when it was last touched; dir, rep: the
 // direction held in a panel and when it repeats; panel, panelT: the open panel and since when; foc: the focused
-// button, to find it again when the panel is drawn afresh; map: the pointer on the big map.
-const PAD = { i: -1, gp: null, kind: 'ps', was: [], t: -1e9, seen: false, hap: false, dir: '', rep: 0, opened: false, panel: null, panelT: 0, foc: null, map: { on: false, x: 0, y: 0 }, fireHeld: false, inCar: false, odd: -1e9, hint: '', off: false };
+// button, to find it again when the panel is drawn afresh; map: the pointer on the big map; ds: it is a PS5 controller.
+const PAD = { i: -1, gp: null, kind: 'ps', was: [], t: -1e9, seen: false, hap: false, dir: '', rep: 0, opened: false, panel: null, panelT: 0, foc: null, map: { on: false, x: 0, y: 0 }, fireHeld: false, inCar: false, odd: -1e9, hint: '', off: false, ds: false };
 // The name of a button on the controller in the player's hands, and a line of help for what they play with.
 // The name stands between two marks that nobody sees, and pbHtml draws the button there (setTxt, toast, renderPanel).
 const PB_MARK = '\u2060', PB_WORDS = { ls: 'Left stick', rs: 'Right stick', lr: 'D-pad left, right', ud: 'D-pad up, down' };
@@ -116,15 +116,21 @@ function padFind() {
   let list = [];
   if (!PAD.off && navigator.getGamepads) try { list = navigator.getGamepads(); } catch (e) { PAD.off = true; }   // a page that may not use controllers
   let cur = null, other = null;
+  // a PS5 controller that is connected (11-ps5.js) is read there, and its place among the browser's passes over to that and back
+  const ds = dsPad();
+  if (ds) { if (PAD.i >= 0 && PAD.i !== ds.index && PAD.ds) { PAD.i = ds.index; PAD.hap = true; } if (PAD.i === ds.index) cur = ds; else if (padPressed(ds)) other = ds; }
   for (const raw of list) {
     if (!raw || !raw.connected || /motion sensors/i.test(raw.id)) continue;
+    const five = /dualsense|0ce6|0df2/i.test(raw.id);
+    if (five && ds) continue;
+    if (five && PAD.i === DS_INDEX) PAD.i = raw.index;
     const gp = padLayout(raw);
     if (!gp) { if (padPressed(raw)) PAD.odd = performance.now(); continue; }   // a layout the browser does not know: any button could be anything
     if (gp.index === PAD.i) cur = gp; else if (padPressed(gp)) other = gp;
   }
   if (other && !(cur && (padPressed(cur) || padBusy()))) {
-    cur = other; PAD.i = cur.index; PAD.kind = padKind(cur.id); PAD.was = []; PAD.seen = true;
-    PAD.hap = !!(cur.vibrationActuator || (cur.hapticActuators && cur.hapticActuators.length));
+    cur = other; PAD.i = cur.index; PAD.kind = padKind(cur.id); PAD.was = []; PAD.seen = true; PAD.ds = /dualsense|0ce6|0df2/i.test(cur.id);
+    PAD.hap = !!(cur === ds || cur.vibrationActuator || (cur.hapticActuators && cur.hapticActuators.length));
   }
   if (!cur && PAD.i >= 0) {   // unplugged, or its battery is flat: the game waits
     PAD.i = -1; PAD.gp = null;
@@ -152,29 +158,31 @@ function stepPad() {
   if (any || lm > 0.3 || rm > 0.3 || val(6) > 0.3 || val(7) > 0.3) { PAD.t = now; fresh = !IN.pad; padOn(); }
   if (any) padSound(hit);
   const menu = !!UI.panel || G.state === 'title';
+  if (dsTouch(menu)) PAD.t = now;
   if (!IN.pad || menu || G.state !== 'play') {
     padRest();
     if (IN.pad && menu) padMenu(now, hit, any, fresh, lx, ly, rx, ry, down);
   } else {
     d.x = lx; d.y = ly; d.m = lm; d.rx = rx; d.ry = ry; d.rm = rm;
-    d.steer = Math.sign(lx) * Math.pow(Math.abs(lx), 1.4);   // gentle round the middle
+    d.steer = lm || !dsSteers() ? Math.sign(lx) * Math.pow(Math.abs(lx), 1.4) : dsTilt();   // gentle round the middle
     d.thr = val(7) > 0.05 ? val(7) : 0; d.brk = val(6) > 0.05 ? val(6) : 0;
     d.hb = down(5); d.nos = d.sprint = down(0); d.zoom = (down(12) ? 1 : 0) - (down(13) ? 1 : 0);
     // R2 is the throttle in a car and the trigger on foot: held as you get out, it does nothing until it is let go
     if (PAD.inCar && !P.veh && d.thr) PAD.fireHeld = true;
     PAD.inCar = !!P.veh; if (!d.thr) PAD.fireHeld = false;
-    d.fire = down(4) || (!P.veh && !PAD.fireHeld && d.thr > 0.35);
+    d.fire = down(4) || (!P.veh && !PAD.fireHeld && d.thr > (dsBites() ? 0.45 : 0.35));
     const h = IN.hit, v = P.veh;
     if (hit.N) h.tb_act = true;
     if (hit.E) h.KeyQ = true;
     if (hit.W) h[v && !photoSpot() ? 'KeyX' : 'KeyF'] = true;   // in a car the key, or the picture where there is one to take
     if (hit.L3 && v) h.KeyH = true;
-    if (hit.left || hit.right) { const s = hit.right ? 1 : -1; if (v) nextStation(false, s); else if (!P.dead) cycleWeapon(s); }
+    if (hit.left || hit.right) padSide(hit.right ? 1 : -1);
     if (hit.menu) { padRest(); openPanel('pause'); }
     else if (hit.map || hit.pad) { padRest(); openPanel('status', null, 'map'); }
   }
-  stepRumble(now); padHint(now);
+  stepRumble(now); stepPs5(now); padHint(now);
 }
+function padSide(s) { if (P.veh) nextStation(false, s); else if (!P.dead) cycleWeapon(s); }
 // A press may let the sound start, as a click does: Chrome counts it, other browsers may not.
 function padSound(hit) {
   const f = document.activeElement;
@@ -258,7 +266,7 @@ function padMenu(now, hit, any, fresh, lx, ly, rx, ry, down) {
   if (Math.hypot(rx, ry) > 0) { if (big) padPointer(big, rx, ry); else padScroll(padScroller(root), ry * Math.abs(ry) * 22); }
   if (go) { if (m.on) { m.on = false; padPointer(big, 0, 0); padFocused(root); } else padMove(root, go); return; }
   if (young || !any) return;
-  if (hit.S) { if (m.on && big) { const r = big.getBoundingClientRect(); big.onclick({ clientX: r.left + m.x, clientY: r.top + m.y }); } else if (cur) { padKeep(cur); cur.click(); } }
+  if (hit.S || (hit.pad && m.on)) { if (m.on && big) { const r = big.getBoundingClientRect(); big.onclick({ clientX: r.left + m.x, clientY: r.top + m.y }); } else if (cur) { padKeep(cur); cur.click(); } }
   else if (hit.E || hit.menu) { if (pn) panelBack(); }
   else if ((hit.map || hit.pad) && pn && pn.kind === 'status') closePanel();
   else if ((hit.L1 || hit.R1) && pn) {
@@ -269,14 +277,15 @@ function padMenu(now, hit, any, fresh, lx, ly, rx, ry, down) {
 }
 // The pointer on the big map: the right stick moves it, from where you are, and the bottom button sets a waypoint
 // under it (drawBigMap in 14-ui.js, which keeps the way from the county to its canvas in UI.mapT).
-function padPointer(big, rx, ry) {
+// From the touchpad of a PS5 controller rx and ry are a way moved, and `by` the pixels to a step of it.
+function padPointer(big, rx, ry, by) {
   let el = $('mapPtr');
   const m = PAD.map;
   if (!big || !(rx || ry)) { if (el) el.hidden = !m.on; return; }
   const w = big.clientWidth, h = big.clientHeight, T0 = UI.mapT;
   if (!m.on) { m.on = true; m.x = clamp((P.x - T0.ox) * T0.m, 0, w); m.y = clamp((P.y - T0.oy) * T0.m, 0, h); if (document.activeElement) document.activeElement.blur(); }
   if (!el) { el = document.createElement('i'); el.id = 'mapPtr'; el.setAttribute('aria-hidden', 'true'); big.parentElement.appendChild(el); }
-  const v = w * 0.011, k = Math.hypot(rx, ry), y = m.y + ry * k * v;
+  const v = by || w * 0.011, k = by ? 1 : Math.hypot(rx, ry), y = m.y + ry * k * v;
   m.x = clamp(m.x + rx * k * v, 0, w); m.y = clamp(y, 0, h);
   if (y !== m.y) padScroll(padScroller($('panel')), y - m.y);   // past its edge the panel scrolls
   el.hidden = false; el.style.left = big.offsetLeft + m.x + 'px'; el.style.top = big.offsetTop + m.y + 'px';
@@ -303,7 +312,9 @@ const padKeys = () => [[pb('ls'), 'Walk or swim. In a car or boat: steer'], [pb(
   [pb('N'), 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], [pb('S'), 'Hold it to sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'],
   [pb('W'), 'On foot, answer a payphone. At a photo spot, take its picture. In a car, the key: once for the ignition and the radio, again for the engine. Standing still it switches the engine off'],
   [pb('E'), 'Switch weapon'], [pb('R1'), 'Handbrake'], [pb('L1'), 'Fire, from a car too'], [pb('lr'), 'Radio station in a car, weapon on foot'], [pb('ud'), 'Zoom the camera in and out'], [pb('L3'), 'Press the left stick in: horn, or the bell on a bicycle'],
-  [pb('map'), 'Map and status' + (PAD.kind.startsWith('ps') ? '. On some computers a press on the touchpad opens it too' : '')], [pb('menu'), 'Pause']];
+  ...(DS.dev ? [['Touchpad', 'Swipe it to the side for the radio station in a car, or your weapon on foot. Press it for the map. There it moves the pointer, and a press sets a waypoint']] : []),
+  ...(DS.dev && S.tilt ? [['Tilt', 'Tilt the controller like a wheel to steer']] : []),
+  [pb('map'), 'Map and status' + (PAD.kind.startsWith('ps') && !DS.dev ? '. On some computers a press on the touchpad opens it too' : '')], [pb('menu'), 'Pause']];
 
 // ---- aiming -----------------------------------------------------------------------
 // The way the right stick points, pulled onto somebody after you who stands close to that line. Null with the stick left alone.
@@ -365,6 +376,7 @@ function stepRumble(now) {
   rumbleNow(now);
   if (RUM.s < 0.02 && RUM.w < 0.02) { rumbleStop(); return; }
   RUM.sent = now; RUM.on = true;
+  if (dsUsed()) { dsRumble(RUM.s, RUM.w); return; }   // connected: with the rest of what it is sent
   const a = PAD.gp.vibrationActuator, b = PAD.gp.hapticActuators && PAD.gp.hapticActuators[0], done = p => { if (p && p.catch) p.catch(() => {}); };
   try {
     if (a && a.playEffect) done(a.playEffect('dual-rumble', { startDelay: 0, duration: 140, strongMagnitude: RUM.s, weakMagnitude: RUM.w }));
@@ -373,7 +385,7 @@ function stepRumble(now) {
 }
 function rumbleStop() {
   if (!RUM.on) return;
-  RUM.on = false; RUM.s = RUM.w = 0;
+  RUM.on = false; RUM.s = RUM.w = 0; dsRumble(0, 0);
   const a = PAD.gp && PAD.gp.vibrationActuator;
   try { if (a && a.reset) { const p = a.reset(); if (p && p.catch) p.catch(() => {}); } } catch (e) { /* it stops by itself */ }
 }

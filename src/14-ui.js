@@ -302,6 +302,10 @@ function setOption(k, val) {
   else if (k === 'fx') { S.fxVol = +val; auMute(); }
   else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
   else if (k === 'rumble') { S.rumble = +val; if (S.rumble) rumble(0.8, 0.6, 260, true); else rumbleStop(); }   // a jolt to show how much
+  else if (k === 'trig') S.trig = +val;   // a PS5 controller's (11-ps5.js), these four
+  else if (k === 'lights') S.lights = on;
+  else if (k === 'tilt') S.tilt = on;
+  else if (k === 'navout') { S.satnav = val !== 'off'; S.navPad = val === 'pad'; if (S.satnav) navLoad(); if (S.navPad) dsVoiceOn(true); else dsVoiceOff(); }
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
   else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
   else if (k === 'grain') setPaperGrain(val);
@@ -492,10 +496,13 @@ function renderPanel() {
       + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
       + set('Sat-nav voice', onOff('satnav', S.satnav, 'Sat-nav voice')) + set('Camera', seg('zoom', [['close', 'Close'], ['normal', 'Normal'], ['wide', 'Wide']], cam, 'Camera'))
       + (PAD.seen && PAD.hap ? set('Vibration', seg('rumble', [['0', 'Off'], ['1', 'Light'], ['2', 'Full']], String(S.rumble), 'Controller vibration')) : '')   // once a controller has been used
+      + (dsOffer() ? set('PS5 controller', btn((DS.dev ? 'Connected' : 'Connect') + '<span aria-hidden="true"> ›</span>', 'ps5', '', false, 'small')) : '')
       + set('Buildings', onOff('depth', S.depth, 'Buildings', 'Raised', 'Flat'))
       + set('Paper grain', seg('grain', [['off', 'Off'], ['light', 'Light'], ['full', 'Full']], S.grain, 'Paper grain'))
       + '</div>' + btn('Save and quit', 'quit', '', false, 'quit') + '</div>'
       + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
+  } else if (pn.kind === 'ps5') {
+    h += head('Controller', 'PS5 controller', ps5Sub()) + ps5Html();
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
   } else if (pn.kind === 'look') {
@@ -785,6 +792,10 @@ function panelAct(act, arg) {
       const f = $('panel').querySelector('[data-arg="' + arg + '"]'); if (f) f.focus();
       return;
     }
+    case 'ps5': openPanel('ps5', null, null, { then: () => openPanel('pause') }); return;
+    case 'ps5on': dsConnect(true); break;
+    case 'ps5off': dsClose(); return;
+    case 'ps5copy': try { navigator.clipboard.writeText(DS_RULE).then(() => toast('Copied.'), () => {}); } catch (e) { /* it can be selected */ } return;
     case 'station': { nextStation(true); renderPanel(); const f = $('panel').querySelector('[data-act=station]'); if (f) f.focus(); return; }
     case 'quit': saveGame(); closePanel(); toTitle(); return;
     case 'changelog': case 'credits': openInfo(act, pn.kind === 'pause' ? () => openPanel('pause') : pn.then); return;   // the two pass the way back between them

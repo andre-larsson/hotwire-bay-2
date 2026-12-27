@@ -300,7 +300,7 @@ function boot(data) {
   cv = $('cv'); ctx = cv.getContext('2d');
   lightCv = document.createElement('canvas'); lightCtx = lightCv.getContext('2d');
   resize(); addEventListener('resize', resize);
-  bindInput(); bindPad(); bindUI();
+  bindPs5(); bindInput(); bindPad(); bindUI();
   const save = (data && data.save) || null, seed = save ? save.seed : randomSeed(), sv = !save && readSave();
   if (sv && sv.talk) S.talk = sv.talk;   // the title card's Bay Talk goes on from the save there is
   $('seedIn').value = seed;

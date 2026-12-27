@@ -9,10 +9,16 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.53.0';
+const VERSION = '0.54.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.54.0', date: '2026-12-27', items: [
+    'PS5 controller: connect it from the pause menu and the game uses more of it. The brake gets firmer the faster you drive, the throttle kicks as the gears change, and a gun has a trigger that gives way as it fires.',
+    'Its light bar has the colour of your car and turns red and blue in a chase, and the five small lights show your heat.',
+    'Its touchpad moves the pointer on the big map, and a press sets a waypoint. On the street, swipe it to the side for the radio station or your weapon. If you like, tilt the controller to steer.',
+    'The sat-nav can speak from the controller, over a USB cable. All of this needs Chrome, Edge or Opera on a computer. On Linux the game shows a command to run once.'
+  ] },
   { v: '0.53.0', date: '2026-12-27', items: [
     'The hints show the buttons of your controller as pictures: the PlayStation shapes and the Xbox letters in their colours, the shoulder buttons, the sticks and the d-pad.',
     'More controllers work on Linux: many that the browser does not know by name, such as an 8BitDo Ultimate 2C, are now read like an Xbox one.'
