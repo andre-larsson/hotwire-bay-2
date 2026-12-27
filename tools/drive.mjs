@@ -1,5 +1,5 @@
 // Drives the built game in headless Chrome over the DevTools protocol (no dependencies).
-//   node tools/drive.mjs <script.mjs> [--w 1280 --h 720 --mobile]
+//   node tools/drive.mjs <script.mjs> [--w 1280 --h 720 --mobile --pads]
 // The script default-exports async ({ evaluate, shot, key, sleep, click }) => {...}
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,6 +43,9 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: mobile ? 2 : 1, mobile });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });   // as a window in front: else :focus never matches, and a controller is ignored (11-pad.js)
+  // The page sees no real controller: somebody playing on one while the tests run played in them as well, and felt their
+  // vibration. A tool that wants one puts a stand-in in its place; --pads lets the real ones in.
+  if (!args.includes('--pads')) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'navigator.getGamepads = () => [];' });
   await send('Page.navigate', { url: page });
   await sleep(1800);
   for (let i = 0; i < 100 && (await send('Runtime.evaluate', { expression: 'document.readyState' })).result.value !== 'complete'; i++) await sleep(100);   // a busy computer

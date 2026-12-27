@@ -229,8 +229,10 @@ export default async ({ evaluate, sleep, key, click }) => {
   await ev(`const m = W.moor[0]; h.exitVehicle(); const v = h.makeVehicle('speedboat', m.x, m.y, m.a, {}); h.enterVehicle(v); h.addHeat(3, 3); return 1`);
   await sleep(9000);
   check('sea heat', await ev(`return { level: G.heat.level, boats: G.vehicles.filter(v => v.type === 'pboat').length, inBoat: !!(P.veh && P.veh.t.boat), wet: h.surfaceAt(P.x, P.y) }`));
-  // back on dry land with a clean sheet, for the last three
-  await ev(`if (P.veh) h.exitVehicle(); G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.heli = null; P.hp = P.maxHp; clearStreets(); const f = W.districts[W.starter].fronts[3]; P.x = f.rx; P.y = f.ry; P.swim = false; G.cam.x = P.x; G.cam.y = P.y; return 1`);
+  // back on dry land with a clean sheet. From here on nothing you do raises heat: the checks below take cars and run
+  // people over, and at random a patrol car came for it, which made people dive from the slow car and arrested you in
+  // the middle of a fight. The checks about a chase set the heat themselves.
+  await ev(`addHeat = () => {}; if (P.veh) h.exitVehicle(); G.heat.v = 0; G.heat.level = 0; G.arrest = 0; G.heli = null; P.hp = P.maxHp; clearStreets(); const f = W.districts[W.starter].fronts[3]; P.x = f.rx; P.y = f.ry; P.swim = false; G.cam.x = P.x; G.cam.y = P.y; return 1`);
   // zoom: the wheel moves the player's own zoom factor between its limits, and the camera follows it
   check('zoom', await ev(`S.zoom = 1; for (let i = 0; i < 30; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); const lo = S.zoom; for (let i = 0; i < 240; i++) step(1 / 60); const zl = G.cam.zoom; for (let i = 0; i < 60; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); const hi = S.zoom; for (let i = 0; i < 240; i++) step(1 / 60); const zh = G.cam.zoom; S.zoom = 1; for (let i = 0; i < 240; i++) step(1 / 60); const o = { lo, hi, wide: +zl.toFixed(2), close: +zh.toFixed(2) }; if (lo !== 0.7 || hi !== 1.4 || !(zh > zl * 1.8)) throw new Error('zoom: ' + JSON.stringify(o)); return o`));
   // on foot, backing away from where you face is slower than walking at it
@@ -460,7 +462,7 @@ export default async ({ evaluate, sleep, key, click }) => {
   await ev(`window.__said = []; window.__cancels = 0; window.__voices = [];   // a browser with no English voice first: the hosts read the names, cut in
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: function (text) { this.text = text; } });
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => __voices, speak: u => { __said.push(u.text); window.__vol = u.volume; setTimeout(() => u.onend && u.onend(), 60); }, cancel: () => { __cancels++; } } });
-    TALK.voice = null; P.veh.radio = 'talk'; TALK.seg = null; TALK.n = 1; TALK.plan = ['news']; TALK.i = 0; TALK.endT = 0; return 1`);
+    TALK.voice = null; P.veh.radio = 'talk'; TALK.seg = null; TALK.n = 1; TALK.plan = ['news']; TALK.i = 0; TALK.endT = 0; TALK.flash = []; TALK.chase = null; return 1`);   // no news of the heat checks' chase, which waits if one of their cars had Bay Talk on
   let said = null;
   for (let i = 0; i < 40 && !said; i++) { await sleep(250); said = await evaluate(`(() => { const s = TALK.seg && TALK.seg.steps[TALK.cur]; return s && s.say && TALK.srcs.length ? 1 : null; })()`); }
   check('  talk', await ev(`const s = TALK.seg && TALK.seg.steps[TALK.cur], o = { show: onNow(STATION.talk), line: s && s.say + '/' + s.id, voice: TALK.srcs.length, missing: talkMissing(), music: RADIO.el.paused && !RADIO.mb.state.playing };
@@ -654,8 +656,9 @@ export default async ({ evaluate, sleep, key, click }) => {
     if (!o.song || !o.intro) throw new Error('request: ' + JSON.stringify(o)); return o`));
   // callers ask by name, by artist, or for a Brinelight song by what it is about, and get what they asked for
   check('    by name', await ev(`const key = t => t.st + '/' + t.id, seen = { song: 0, by: 0, brine: 0 }, bad = [], keep = TALK.recent.slice(), seg = TALK.seg, pick = bonusOrOwn;
-    for (let i = 0; i < 90; i++) {
-      if (i === 60) window.bonusOrOwn = l => { const b = l.filter(isBrine); return b.length ? b : l; };   // Brinelight's are a rare bonus: the last 30 ask for them only
+    for (let i = 0; i < 150; i++) {
+      if (i === 60) window.bonusOrOwn = l => { const b = l.filter(isBrine); return b.length ? b : l; };   // Brinelight's are a rare bonus: the last 90 ask for them only
+      if (i >= 60) TALK.recent.length = 0;   // there are a dozen, and none comes back while it is remembered
       const r = SEGMENTS.request(), ask = r.steps.find(x => x.say && /^c\.req\.(song@|by@|brine\.)/.test(x.id)), s = r.steps.find(x => x.song);
       if (!ask || !s) continue;
       const t = s.song, k = ask.id.startsWith('c.req.song@') ? 'song' : ask.id.startsWith('c.req.by@') ? 'by' : 'brine'; seen[k]++;
