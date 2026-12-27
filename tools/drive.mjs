@@ -2,7 +2,7 @@
 //   node tools/drive.mjs <script.mjs> [--w 1280 --h 720 --mobile]
 // The script default-exports async ({ evaluate, shot, key, sleep, click }) => {...}
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +14,12 @@ const dir = mkdtempSync(join(tmpdir(), 'hb-'));   // Chrome picks a free port an
 const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run',
   '--user-data-dir=' + dir, '--remote-debugging-port=0', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Chrome goes, and its profile with it (18 MB a run), also when the run is stopped from outside (timeout, Ctrl+C).
+const quit = async () => {
+  if (chrome.exitCode === null && chrome.signalCode === null) { const gone = new Promise(r => chrome.once('exit', r)); chrome.kill(); await Promise.race([gone, sleep(4000)]); }
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } catch (e) { /* a file still in use: it stays */ }
+};
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => quit().then(() => process.exit(1)));
 let ws, id = 0; const pending = new Map(), logs = [];
 async function connect() {
   for (let i = 0; i < 60; i++) {
@@ -39,6 +45,7 @@ try {
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });   // as a window in front: else :focus never matches, and a controller is ignored (11-pad.js)
   await send('Page.navigate', { url: page });
   await sleep(1800);
+  for (let i = 0; i < 100 && (await send('Runtime.evaluate', { expression: 'document.readyState' })).result.value !== 'complete'; i++) await sleep(100);   // a busy computer
   const api = {
     sleep, logs,
     evaluate: async expr => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },
@@ -50,4 +57,4 @@ try {
   const mod = await import(pathToFileURL(resolve(args[0])).href);
   await mod.default(api);
   if (logs.length) console.log('--- page console ---\n' + [...new Set(logs)].slice(0, 40).join('\n'));
-} finally { try { ws && ws.close(); } catch (e) { /* closing */ } chrome.kill(); }
+} finally { try { ws && ws.close(); } catch (e) { /* closing */ } await quit(); }
