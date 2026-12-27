@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.54.0';
+const VERSION = '0.55.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.55.0', date: '2026-12-28', items: [
+    'PS5 controller: press a button on it at the title screen and a Connect button appears. It opens simple steps for Windows, Mac and Linux, with what works on each and what does not.',
+    'The throttle trigger of a PS5 controller only ticks lightly as the gears change up. It used to buzz through every gear change.'
+  ] },
   { v: '0.54.0', date: '2026-12-27', items: [
     'PS5 controller: connect it from the pause menu and the game uses more of it. The brake gets firmer the faster you drive, the throttle kicks as the gears change, and a gun has a trigger that gives way as it fires.',
     'Its light bar has the colour of your car and turns red and blue in a chase, and the five small lights show your heat.',

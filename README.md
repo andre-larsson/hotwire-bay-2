@@ -175,7 +175,7 @@ A controller works in any browser that knows its layout (PlayStation, Xbox, Swit
 | `L3` | `LS` | Horn |
 | `Create`, `Options` | `View`, `Menu` | Map, pause |
 
-A PS5 controller can do more in Chrome, Edge or Opera on a computer: connect it from the pause menu for triggers that push back, its lights, the touchpad, tilting to steer and the sat-nav from its speaker (USB only). On Linux the game shows a command to run once, which lets the browser open the controller.
+A PS5 controller can do more in Chrome, Edge or Opera on a computer: connect it from the title screen or the pause menu for triggers that push back, its lights, the touchpad, tilting to steer and the sat-nav from its speaker (USB only). The game shows the steps for Windows, Mac and Linux. On Linux there is a command to run once, which lets the browser open the controller.
 
 ## Working on it
 

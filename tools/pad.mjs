@@ -35,7 +35,7 @@ export default async ({ evaluate, sleep, shot, key }) => {
 
   // ---- the title card -----------------------------------------------------------------
   check('first press shows', await ev(`tap('S'); return IN.pad && G.state === 'title' && foc() === 'btnNew' && document.body.classList.contains('pad') && !document.getElementById('padHint').hidden`));
-  check('title moves', await ev(`const to = []; for (const k of ['up', 'down', 'down', 'down', 'right']) { tap(k); to.push(foc()); } return to`), r => !wide || r.join() === 'btnDice,btnNew,SUMMARY,btnNews,btnCredits');
+  check('title moves', await ev(`const to = []; for (const k of ['up', 'down', 'down', 'left', 'down', 'right']) { tap(k); to.push(foc()); } return to`), r => !wide || r.join() === 'btnDice,btnNew,btnPs5,SUMMARY,btnNews,btnCredits');
   await snap('title');
   // every button of a panel (or the title) is within reach: from the first in focus, all four ways, again and again
   await evaluate(`window.padReach = () => { const root = padRoot(), all = padStops(root), sc = padScroller(root), first = padFocused(root), seen = new Set([first]), todo = [first];

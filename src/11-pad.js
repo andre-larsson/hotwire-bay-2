@@ -147,6 +147,7 @@ function padStick(gp, i) {
 }
 function stepPad() {
   const now = performance.now(), gp = PAD.gp = padFind(), d = IN.pd;
+  if (G.state === 'title') ps5Button();
   if (UI.panel !== PAD.panel) { PAD.panel = UI.panel; PAD.panelT = now; PAD.opened = true; PAD.foc = null; PAD.map.on = false; }   // a direction held as a panel opens does nothing in it until it is let go
   if (!gp || !document.hasFocus()) { padRest(); PAD.was = gp ? gp.buttons.map(padDown) : []; stepRumble(now); padHint(now); return; }
   const down = i => padDown(gp.buttons[i]), val = i => (gp.buttons[i] ? Math.max(gp.buttons[i].value, gp.buttons[i].pressed && !gp.buttons[i].value ? 1 : 0) : 0);
@@ -234,7 +235,7 @@ function padMove(root, dir) {
     if (ahead < 3 || main < -8) continue;
     const gap = vert ? Math.max(0, q.left - r.right, r.left - q.right) : Math.max(0, q.top - r.bottom, r.top - q.bottom);
     const off = vert ? Math.abs(q.left + q.width / 2 - r.left - r.width / 2) : Math.abs(q.top + q.height / 2 - r.top - r.height / 2);
-    const s = Math.max(0, main) + clip + gap * (vert ? 1.6 : 4) + off * 0.12;
+    const s = Math.max(0, main) + clip + gap * (vert ? 1.6 : 4) + (!vert && gap > 0 ? 120 : 0) + off * 0.12;   // sideways, the row you are in comes first
     if (s < bs) { bs = s; best = e; }
   }
   if (vert && b) {
@@ -271,7 +272,7 @@ function padMenu(now, hit, any, fresh, lx, ly, rx, ry, down) {
   else if ((hit.map || hit.pad) && pn && pn.kind === 'status') closePanel();
   else if ((hit.L1 || hit.R1) && pn) {
     const s = hit.R1 ? 1 : -1;
-    if (pn.kind === 'status') { const tabs = [...root.querySelectorAll('.tabs button')], i = tabs.findIndex(b => b.classList.contains('on')); m.on = false; tabs[(i + s + tabs.length) % tabs.length].click(); padFocus(root.querySelector('.tabs .on')); }
+    if (root.querySelector('.tabs')) { const tabs = [...root.querySelectorAll('.tabs button')], i = tabs.findIndex(b => b.classList.contains('on')); m.on = false; tabs[(i + s + tabs.length) % tabs.length].click(); padFocus(root.querySelector('.tabs .on')); }
     else if (pn.kind === 'tutorial') { const b = root.querySelector(s > 0 ? '.go[data-act="tpage"]' : '[data-act="tpage"]:not(.go)'); if (b) b.click(); }   // turns pages, never skips or finishes the guide
   }
 }
@@ -300,7 +301,7 @@ function padHint(now) {
   else if (IN.pad && (pn || G.state === 'title') && !(pn && pn.kind === 'brief')) {
     const h = (k, what) => '<span>' + k + '<b>' + what + '</b></span>';
     t = h(pb('S'), PAD.map.on ? 'Waypoint' : 'Choose') + (pn && pn.kind !== 'intro' ? h(pb('E'), pn.kind === 'step' ? 'Got it' : 'Back') : '')
-      + (pn && pn.kind === 'status' ? h(pb('L1') + pb('R1'), 'Tabs') : pn && pn.kind === 'tutorial' ? h(pb('L1') + pb('R1'), 'Pages') : '')
+      + (pn && (pn.kind === 'status' || (pn.kind === 'ps5' && !DS.dev)) ? h(pb('L1') + pb('R1'), 'Tabs') : pn && pn.kind === 'tutorial' ? h(pb('L1') + pb('R1'), 'Pages') : '')
       + (pn && pn.kind === 'status' && pn.tab === 'map' ? h(pb('rs'), 'Pointer') : '');
   }
   t = pbHtml(t);

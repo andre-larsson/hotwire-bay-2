@@ -179,7 +179,7 @@ const GEAR_PULL = 1.15;   // makes up for the gear changes: a geared car covers 
 function shiftGear(v, dir) {
   const t = v.t;
   v.gear += dir; v.shiftT = (t.shift || 0.2) * (dir > 0 ? 1 : 0.5);
-  if (v === P.veh) sfx('shift', dir > 0 ? 1 : 0.6);
+  if (v === P.veh) { sfx('shift', dir > 0 ? 1 : 0.6); if (dir > 0) v.shiftUpT = G.time; }   // when it last changed up, for a PS5 controller's trigger
   if (dir > 0 && t.mass >= 1.4 && !t.ev && onScreen(v.x, v.y, 40)) smoke(v.x - Math.cos(v.a) * t.len * 0.5, v.y - Math.sin(v.a) * t.len * 0.5, t.mass > 2);
 }
 // ---- the engine: off, turning over on the starter, running ----------------------------------------------------

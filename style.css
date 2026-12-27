@@ -93,6 +93,10 @@ h1 em { font-style: italic; color: var(--coral); }
 .start details { font-size: var(--t-sm); color: var(--dim); }
 .start summary { cursor: pointer; font: 600 var(--t-sm)/1.6 var(--f-ui); color: var(--ink); }
 .start details p { margin: 6px 0 0; }
+.ctl { position: relative; }
+.ctl .btn { position: absolute; right: 0; top: 2px; }   /* for a PS5 controller, beside the word Controls */
+.ctl:has(.btn:not([hidden])) { min-height: 38px; }
+.ctl:has(.btn:not([hidden])) summary { width: fit-content; margin-block: 7px 12px; }
 .start kbd { font: 600 .9em var(--f-ui); color: var(--ink); background: #fff; border: 1.5px solid var(--ink); border-radius: 5px; padding: 0 5px; }
 /* the foot of the start card and of the pause menu: the version with What's new, and the Credits */
 /* ---- the car radio of the title card: a faceplate of its own, over the cards on a narrow screen and beside them on a
@@ -355,7 +359,10 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 6px 0; border-bottom: 1.5px solid var(--line); font: 600 var(--t-body)/1.2 var(--f-ui); }
 .set:last-child { border-bottom: 0; }
 .set small { display: block; margin-top: 3px; font: 400 var(--t-cap)/1.35 var(--f-ui); color: var(--dim); }
-.ps5 ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+.ps5 ul, .ps5 ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.ps5 ol { gap: 10px; }
+.ps5 ul { font-size: var(--t-sm); }
+.ps5 li::marker { font-weight: 700; }
 .ps5 .dim { color: var(--dim); }
 .ps5 pre { margin: 8px 0; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: var(--corner); background: var(--paper); font: 400 var(--t-cap)/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .ps5 .set { flex-wrap: wrap; }
@@ -495,9 +502,9 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .news li::marker { color: var(--coral); }
 .credits h3 { margin: 0; font: 600 var(--t-cap)/1.3 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 .credits p { margin: 6px 0 0; max-width: 64ch; }
-.news a, .credits a { color: var(--ink); font-weight: 600; text-decoration: underline 2px var(--coral); text-underline-offset: 3px; }
-.news a:hover, .credits a:hover { color: var(--coral); }
-.news a:focus-visible, .credits a:focus-visible, :where(body.pad) .news a:focus, :where(body.pad) .credits a:focus { outline: 3px solid var(--coral); outline-offset: 2px; border-radius: 2px; }
+.news a, .credits a, .ps5 a { color: var(--ink); font-weight: 600; text-decoration: underline 2px var(--coral); text-underline-offset: 3px; }
+.news a:hover, .credits a:hover, .ps5 a:hover { color: var(--coral); }
+.news a:focus-visible, .credits a:focus-visible, .ps5 a:focus-visible, :where(body.pad) .news a:focus, :where(body.pad) .credits a:focus, :where(body.pad) .ps5 a:focus { outline: 3px solid var(--coral); outline-offset: 2px; border-radius: 2px; }
 #panel footer.verfoot { align-items: center; padding-block: 5px 6px; }
 
 @media (min-width: 761px) and (min-height: 521px) {

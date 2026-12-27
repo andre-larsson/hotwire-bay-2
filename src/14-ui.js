@@ -502,7 +502,7 @@ function renderPanel() {
       + '</div>' + btn('Save and quit', 'quit', '', false, 'quit') + '</div>'
       + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
   } else if (pn.kind === 'ps5') {
-    h += head('Controller', 'PS5 controller', ps5Sub()) + ps5Html();
+    h += ps5Head() + ps5Html(pn);
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
   } else if (pn.kind === 'look') {
@@ -575,7 +575,7 @@ function renderPanel() {
       + CREDITS.map(c => '<section><h3>' + esc(c.head) + '</h3>' + c.lines.map(l => '<p>' + mdLinks(creditText(l)) + '</p>').join('') + '</section>').join('')
       + '</div><footer class="tutnav">' + btn('What’s new', 'changelog', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind)) h += foot();
+  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind) && !(pn.kind === 'ps5' && (!DS.dev || G.state === 'title'))) h += foot();
   el.innerHTML = pbHtml(h);
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
@@ -792,7 +792,7 @@ function panelAct(act, arg) {
       const f = $('panel').querySelector('[data-arg="' + arg + '"]'); if (f) f.focus();
       return;
     }
-    case 'ps5': openPanel('ps5', null, null, { then: () => openPanel('pause') }); return;
+    case 'ps5': openPs5(() => openPanel('pause')); return;
     case 'ps5on': dsConnect(true); break;
     case 'ps5off': dsClose(); return;
     case 'ps5copy': try { navigator.clipboard.writeText(DS_RULE).then(() => toast('Copied.'), () => {}); } catch (e) { /* it can be selected */ } return;
@@ -842,6 +842,7 @@ function bindUI() {
   $('btnNew').addEventListener('click', () => { auInit(); startGame((seedIn.value.trim() || randomSeed()), null); });
   $('btnContinue').addEventListener('click', () => { const s = readSave(); auInit(); if (s) startGame(s.seed, s); });
   seedIn.addEventListener('keydown', e => { if (e.code === 'Enter') $('btnNew').click(); });
+  $('btnPs5').addEventListener('click', () => openPs5(() => { if (G.state === 'title' && !IN.touch) $($('btnPs5').hidden ? 'btnNew' : 'btnPs5').focus(); }));
   for (const [id, kind] of [['btnNews', 'changelog'], ['btnCredits', 'credits']]) $(id).addEventListener('click', () => openInfo(kind, () => { if (G.state === 'title' && !IN.touch) $(id).focus(); }));
   $('trPlay').addEventListener('click', () => trPlay(!TR.on || (!trLive() && !!(window.AudioContext || window.webkitAudioContext))));   // on but not yet heard: this click lets it sound
   for (const ev of ['pointerup', 'click', 'keydown']) addEventListener(ev, trWake, true);   // click too: some browsers count a tap only there
