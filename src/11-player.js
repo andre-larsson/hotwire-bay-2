@@ -272,10 +272,10 @@ function driveOff(p, v) {
 const carFirst = (v, poi) => !!v && dist(P.x, P.y, v.x, v.y) - v.t.len / 2 < dist(P.x, P.y, poi.x, poi.y) - 10;
 function promptText() {
   if (P.dead) return '';
-  const key = sayFor('', 'E — ', pb('N') + ' — ');
+  const key = sayFor('', 'E — ', pb('N') + ' ');
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
-    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.pad ? (photoSpot() ? pb('R2') : keyOn(P.veh) ? pb('R2') + ' or ' + pb('W') : pb('W') + ' — Turn the key · ' + pb('R2')) + ' — Start the engine' : IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';   // on a controller the key and the photo share a button: at a photo spot it is the photo's
+    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.pad ? (photoSpot() ? pb('R2') : keyOn(P.veh) ? pb('R2') + ' or ' + pb('W') : pb('W') + ' Turn the key · ' + pb('R2')) + ' Start the engine' : IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';   // on a controller the key and the photo share a button: at a photo spot it is the photo's
     const toll = tollPrompt();
     if (toll) return toll;
     if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
@@ -284,7 +284,7 @@ function promptText() {
   }
   const nv = nearVehicle();
   if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
-  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? sayFor('', 'E E E — ', (pb('N') + ' ').repeat(3) + '— ') + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
+  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? sayFor('', 'E E E — ', (pb('N') + ' ').repeat(3)) + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
 

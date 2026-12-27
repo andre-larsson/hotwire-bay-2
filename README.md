@@ -159,7 +159,7 @@ On a touch screen, drag the left half of the screen to move or steer and use
 the buttons on the right. Tap `ANSWER` beside a payphone and hold `BRAKE` to
 use the handbrake. Pinch with two fingers to zoom.
 
-A controller works in any browser that knows its layout: press any button on it.
+A controller works in any browser that knows its layout (PlayStation, Xbox, Switch Pro and many others): press any button on it.
 
 | PlayStation | Xbox | Action |
 | --- | --- | --- |

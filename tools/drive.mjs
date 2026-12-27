@@ -2,7 +2,7 @@
 //   node tools/drive.mjs <script.mjs> [--w 1280 --h 720 --mobile]
 // The script default-exports async ({ evaluate, shot, key, sleep, click }) => {...}
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,14 +10,14 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const W = +opt('w', 1280), H = +opt('h', 720), mobile = args.includes('--mobile');
 const page = /^https?:/.test(opt('page', '')) ? opt('page') : pathToFileURL(resolve(opt('page', 'index.html'))).href;   // a file, or a URL from tools/serve.mjs
-const port = 9300 + Math.floor(Math.random() * 500);
+const dir = mkdtempSync(join(tmpdir(), 'hb-'));   // Chrome picks a free port and writes it here: with a random one, two of many runs at once now and then shared a browser
 const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run',
-  '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'hb-')), '--remote-debugging-port=' + port, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+  '--user-data-dir=' + dir, '--remote-debugging-port=0', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws, id = 0; const pending = new Map(), logs = [];
 async function connect() {
   for (let i = 0; i < 60; i++) {
-    try { const l = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); const t = l.find(x => x.type === 'page'); if (t) { ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); return; } } catch (e) { /* not up yet */ }
+    try { const port = readFileSync(join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0], l = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); const t = l.find(x => x.type === 'page'); if (t) { ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); return; } } catch (e) { /* not up yet */ }
     await sleep(150);
   }
   throw new Error('chrome did not start');
@@ -25,6 +25,7 @@ async function connect() {
 const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
 try {
   await connect();
+  ws.onclose = () => { for (const p of pending.values()) p.rej(new Error('chrome has gone')); pending.clear(); };   // fail, and do not wait for ever
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); }

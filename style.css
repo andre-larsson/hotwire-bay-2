@@ -32,6 +32,23 @@ body { height: 100%; margin: 0; background: #18539b; color: var(--ink); font: 40
 #app { position: relative; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 
+/* A button of a controller in a line of text (pbCap in 11-pad.js): a dark cap, with a pale edge that shows on the dark
+   cards. It is a little taller than the text and takes no room from the lines (the margin). */
+.pb { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .3em; vertical-align: middle; box-sizing: border-box; top: -.09em; height: 1.68em; min-width: 1.68em; margin: -.4em .16em; padding: 0 .5em; border-radius: .35em; background: #122645; color: #f1f8fa; box-shadow: 0 0 0 1.5px var(--paper), 0 2px 0 1.5px #7f9db3; font: 700 .84em/1 var(--f-ui); letter-spacing: 0; white-space: nowrap; }
+.pb-disc { width: 1.68em; padding: 0; border-radius: 50%; }
+.pb-bump { border-radius: .75em .75em .3em .3em; }
+.pb-trig { border-radius: 1em 1em .3em .3em; }
+.pb-press { border-radius: .84em; }
+.pb-stick::before { content: ''; position: absolute; inset: .2em; border: .13em solid currentColor; border-radius: 50%; }
+.pb-stick b { font-size: .74em; }
+.pb svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.pb-disc svg { width: 1.3em; height: 1.3em; stroke-width: 3; }
+.pb svg .on { fill: var(--sun); stroke: none; }
+.pb-disc svg:has(.on) { width: 1.5em; height: 1.5em; stroke-width: 1.7; }
+.kgrp .pbw { font-weight: 700; color: var(--paper); }
+.pb i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pb-green { color: #74dcae; } .pb-red { color: #ff8172; } .pb-blue { color: #8cc6ff; } .pb-pink { color: #f7a8d8; } .pb-yellow { color: var(--sun); }
+
 /* A card: paper, an ink line, a hard shadow. */
 .card { background: var(--grain), var(--paper); color: var(--ink); border: var(--edge); border-radius: var(--corner); box-shadow: var(--press); }
 
@@ -50,10 +67,11 @@ body.pad, body.pad * { cursor: none !important; }
 
 /* what a controller's buttons do in a panel or on the title (padHint) */
 #padHint { position: absolute; z-index: 30; bottom: max(16px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--gl) - var(--gr)); display: flex; gap: 14px; padding: 6px 12px 7px; background: var(--grain), var(--ink); color: var(--paper); border-radius: var(--corner); font: 600 var(--t-sm)/1.2 var(--f-ui); pointer-events: none; }
-#padHint.side { left: auto; right: var(--gr); transform: none; flex-direction: column; gap: 6px; }
+#padHint.side { left: auto; right: var(--gr); transform: none; flex-direction: column; gap: 12px; padding: 11px 13px 12px; }
 @media (max-width: 999px) { #padHint.side, #padHint.mid { display: none; } }
-#padHint span { display: inline-flex; align-items: center; gap: 6px; }
-#padHint kbd { min-width: 24px; padding: 3px 6px; border-radius: var(--corner); background: var(--paper); color: var(--ink); font: 700 var(--t-cap)/1 var(--f-ui); text-align: center; }
+#padHint > span { display: inline-flex; align-items: center; gap: 7px; }
+#padHint b { font-weight: inherit; }
+#padHint .pbw { display: none; }
 
 /* ---- title: a postcard from the county ---- */
 #title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-block: 28px; padding-left: calc(var(--gl) + 8px); padding-right: var(--gr); background: linear-gradient(24deg, rgba(23, 47, 83, .5), rgba(23, 47, 83, .12) 48%, rgba(23, 47, 83, 0) 72%); overflow-y: auto; }

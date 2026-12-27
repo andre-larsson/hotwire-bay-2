@@ -830,7 +830,7 @@ function introCard(q, s) {
   const D = q.data, tc = IN.touch, pad = IN.pad, E = sayFor('USE', 'E', pb('N')), press = sayFor('tap USE', 'press E', 'press ' + pb('N')), car = introCar(q), v = P.veh, name = D.name;
   const c = { cap: 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS, s, n: INTRO_STEPS };
   if (s === 0) Object.assign(c, { obj: 'Walk to the grey Pip by your door', how: 'The yellow ring on the street marks it. The radar, top left, shows it too.',
-    why: 'The Pip is yours. Slow, but it runs.', keys: pad ? [[['Left stick'], 'Walk'], [[pb('S')], 'Hold it: run']] : tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
+    why: 'The Pip is yours. Slow, but it runs.', keys: pad ? [[[pb('ls')], 'Walk'], [[pb('S')], 'Hold it: run']] : tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
   else if (s === 1) Object.assign(c, { obj: car ? 'Get in the Pip' : 'Take a car', how: car ? 'Stand next to it and ' + press + '.' : 'Walk up to any car and ' + press + '.',
     why: 'Any car on the coast can be taken this way. A parked one is quiet. Pulling a driver out is not.', keys: [[[E], 'Get in or out']] });
   else if (s === 2) Object.assign(c, { obj: 'Start the engine', how: sayFor('Push the stick. The key turns and the radio comes on, then the starter runs.', 'Press X: the key turns, and the radio comes on. Press X again: the starter runs.', 'Press ' + pb('W') + ': the key turns, and the radio comes on. Press ' + pb('W') + ' again: the starter runs.'),
@@ -838,7 +838,7 @@ function introCard(q, s) {
     keys: pad ? [[[pb('W')], 'The key, then the starter'], [[pb('R2')], 'Hold it: both']] : tc ? [[['Stick'], 'The key, then the starter']] : [[['X'], 'The key, then the starter'], [['W'], 'Hold it: both']] });
   else if (s === 3) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the yellow line on the road. It is the way the GPS takes.',
     why: name + ' is a contact. Contacts and payphones hand out the jobs, and jobs pay for everything.',
-    keys: pad ? [[[pb('R2')], 'Throttle'], [[pb('L2')], 'Brake, then reverse'], [['Left stick'], 'Steer'], [[pb('R1')], 'Handbrake']] : tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
+    keys: pad ? [[[pb('R2')], 'Throttle'], [[pb('L2')], 'Brake, then reverse'], [[pb('ls')], 'Steer'], [[pb('R1')], 'Handbrake']] : tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
   else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
     why: 'Contacts talk face to face, never through a car window.', keys: [[[E], v ? 'Get out, then talk' : 'Talk']] });
   else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the yellow marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',

@@ -6,13 +6,13 @@
 // ---------------------------------------------------------------------------
 const $ = id => document.getElementById(id);
 const UI = { last: {}, panel: null, lastD: -2, signT: 0, bannerT: 0, radar: null, mapMode: 'region' };
-function setTxt(id, v) { if (UI.last[id] !== v) { UI.last[id] = v; $(id).textContent = v; } }
+function setTxt(id, v) { if (UI.last[id] !== v) { UI.last[id] = v; pbText($(id), v); } }   // a controller's buttons are drawn (11-pad.js)
 function setVis(id, on) { if (UI.last['v_' + id] !== on) { UI.last['v_' + id] = on; $(id).hidden = !on; } }
 function setW(id, pct) { const v = Math.round(pct); if (UI.last['w_' + id] !== v) { UI.last['w_' + id] = v; $(id).firstElementChild.style.width = v + '%'; } }
 
 function toast(text, long) {
   const box = $('toasts'), el = document.createElement('div');
-  el.className = 'toast'; el.textContent = text; box.appendChild(el);
+  el.className = 'toast'; pbText(el, text); box.appendChild(el);
   while (box.children.length > 3) box.firstElementChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, long ? 7500 : 4600);
 }
@@ -77,7 +77,7 @@ function updateHud(dt) {
   if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
     setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
   const pr = promptText(), phone = !!nearPayphone(), shot = phone ? null : photoSpot();   // F: the payphone, else a photo spot
-  const fk = sayFor('F', 'F', pb('W')), fkey = phone ? fk + ' — Answer the payphone' : shot ? fk + ' — Take a photo of ' + shot.c.name : '';
+  const fk = sayFor('F — ', 'F — ', pb('W') + ' '), fkey = phone ? fk + 'Answer the payphone' : shot ? fk + 'Take a photo of ' + shot.c.name : '';
   setVis('prompt', (!!fkey || !!pr) && !IN.touch);
   if (!IN.touch && (fkey || pr)) setTxt('prompt', fkey ? fkey + (pr ? ' · ' + pr : '') : pr);
   if (IN.touch) {
@@ -356,7 +356,7 @@ function renderPanel() {
       h += '<div class="who">' + face(d, 0) + '<p class="story"><b>Stranger</b>“So you are the new driver. Show me. This parcel goes across town, and it is a little warm, so keep clear of the police until they lose interest.”</p></div>'
         + '<article class="offer big"><div class="otop"><span class="chip">First day</span><span class="pay">' + fmtCash(q.cash) + '</span></div><h3>A warm parcel</h3><p>Every job pays three things. <b>Cash</b> buys cars, weapons and safehouses. <b>Reputation</b> raises your rank. <b>Pull</b> is your hold on ' + first + '’s district, shown by the bar above.</p>'
         + '<div class="obot"><span>' + (q.cash ? '+' + q.xp + ' rep · +' + q.inf + '% pull' : 'A second first day pays nothing') + '</span>' + btn('Take the parcel', 'introgo', '', false, 'primary go') + '</div></article></div>';
-      el.innerHTML = h + foot(); panelAnim(); return;
+      el.innerHTML = pbHtml(h + foot()); panelAnim(); return;
     }
     if (contact) h += '<div class="who">' + face(d) + '<p class="story"><b>' + TRUST[trust(d)] + '</b>' + esc(d.campaign ? campaignVoice(d) : storyLine(d)) + '</p></div>';
     if (G.quest) h += '<div class="note">You are already on a job: <b>' + esc(G.quest.title) + '</b>. ' + btn('Walk away from it', 'abandon', '', false, 'ghost') + '</div>';
@@ -523,7 +523,7 @@ function renderPanel() {
     // The opening card. It has no close button: it goes away with one of its two answers. The face is yours,
     // so it changes when you come back from the wardrobe. The contact's face shows when you meet them.
     const tc = IN.touch, d = W.districts[W.starter], first = esc(firstName(d));
-    const keys = IN.pad ? [['Left stick', 'Walk, or steer a car'], [pb('R2') + ', ' + pb('L2'), 'Throttle and brake'], [pb('N'), 'Get in or out, talk, shop'], [pb('map'), 'Map'], [pb('menu'), 'Pause and the full guide']] : tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
+    const keys = IN.pad ? [[pb('ls'), 'Walk, or steer a car'], [pb('R2') + ' ' + pb('L2'), 'Throttle and brake'], [pb('N'), 'Get in or out, talk, shop'], [pb('map'), 'Map'], [pb('menu'), 'Pause and the full guide']] : tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
     h += '<header><div><div class="eyebrow">Day ' + S.day + ' · seed ' + esc(W.seedText) + '</div><h2>First day in ' + esc(d.name) + '</h2><p class="sub">' + first + ' has an errand for a new driver.</p></div>' + faceMe() + '</header>'
       + '<div class="body"><p>It takes about three minutes and shows you how the county works: your car, a job, the police and your safehouse.</p>'
       + '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
@@ -543,7 +543,7 @@ function renderPanel() {
   } else if (pn.kind === 'step') {
     // A step of the first day, large: the same dark card as the one at the top of the screen, with the how and
     // the why, and the controls the step needs. Or the last card, after the payout. It has no close button.
-    const c = pn.c, kb = k => '<span class="kgrp">' + k[0].map(x => '<kbd>' + esc(x) + '</kbd>').join('') + '<span>' + esc(k[1]) + '</span></span>';
+    const c = pn.c, kb = k => '<span class="kgrp">' + k[0].map(x => (x.includes(PB_MARK) ? x : '<kbd>' + esc(x) + '</kbd>')).join('') + '<span>' + esc(k[1]) + '</span></span>';
     const keys = (c.keys || []).map(kb).join('') + (c.heat ? '<span class="kgrp"><span class="lights"><i class="on"></i>' + '<i></i>'.repeat(4) + '</span><span>Your heat, top right</span></span>' : '');
     h += '<div class="stepin"><div class="eyebrow">' + esc(c.cap) + '</div><h2>' + esc(c.obj) + '</h2>'
       + (c.how ? '<p class="first">' + esc(c.how) + '</p>' : '') + (c.why ? '<p class="why">' + esc(c.why) + '</p>' : '')
@@ -569,7 +569,7 @@ function renderPanel() {
       + '</div><footer class="tutnav">' + btn('What’s new', 'changelog', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
   }
   if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind)) h += foot();
-  el.innerHTML = h;
+  el.innerHTML = pbHtml(h);
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
   const tabOn = el.querySelector('.tabs .on'), tabs = tabOn && tabOn.parentNode;   // on a phone the tabs scroll sideways: keep the open one in view

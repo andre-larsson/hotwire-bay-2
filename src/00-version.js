@@ -9,10 +9,14 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.52.0';
+const VERSION = '0.53.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.53.0', date: '2026-12-27', items: [
+    'The hints show the buttons of your controller as pictures: the PlayStation shapes and the Xbox letters in their colours, the shoulder buttons, the sticks and the d-pad.',
+    'More controllers work on Linux: many that the browser does not know by name, such as an 8BitDo Ultimate 2C, are now read like an Xbox one.'
+  ] },
   { v: '0.52.0', date: '2026-12-27', items: [
     'You can play with a controller: PlayStation, Xbox, Switch Pro and others that your browser knows. Press any button on it and the game changes over: the hints, the first day and the Controls tab name the buttons of the one in your hands. Touch the keyboard or the mouse and it changes back.',
     'The triggers are the throttle and the brake, and how far you press them counts. The left stick walks and steers, and the right stick aims.',

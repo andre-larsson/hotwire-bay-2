@@ -25,8 +25,33 @@ const padKind = id => /dualshock|05c4|09cc|0ba0/i.test(id) ? 'ps4' : /054c|sony|
 // button, to find it again when the panel is drawn afresh; map: the pointer on the big map.
 const PAD = { i: -1, gp: null, kind: 'ps', was: [], t: -1e9, seen: false, hap: false, dir: '', rep: 0, opened: false, panel: null, panelT: 0, foc: null, map: { on: false, x: 0, y: 0 }, fireHeld: false, inCar: false, odd: -1e9, hint: '', off: false };
 // The name of a button on the controller in the player's hands, and a line of help for what they play with.
-const pb = k => PB_NAMES[PAD.kind][k];
+// The name stands between two marks that nobody sees, and pbHtml draws the button there (setTxt, toast, renderPanel).
+const PB_MARK = '\u2060', PB_WORDS = { ls: 'Left stick', rs: 'Right stick', lr: 'D-pad left, right', ud: 'D-pad up, down' };
+const pb = k => PB_MARK + (PB_WORDS[k] || PB_NAMES[PAD.kind][k]) + PB_MARK;
 const sayFor = (touch, keys, pad) => (IN.pad ? pad : IN.touch ? touch : keys);
+
+// ---- the buttons as pictures -------------------------------------------------------
+// Drawn here and not taken from a font: the shapes of a PlayStation pad are thin in some system fonts and missing in
+// others. A dark cap with a pale edge, so that it shows on the pale cards and on the dark ones. By name: the classes
+// of the cap, the drawing, and whether the name is written on it too. The name is always there for a screen reader.
+const pbSvg = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>', PB_CROSS = '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', PB_LINES = pbSvg('<path d="M4 6.5h16M4 12h16M4 17.5h16"/>');
+const PB_ART = {
+  '△': ['pb-disc pb-green', pbSvg('<path d="M12 4.6 20 18.4H4z"/>')], '○': ['pb-disc pb-red', pbSvg('<circle cx="12" cy="12" r="7.6"/>')],
+  '✕': ['pb-disc pb-blue', pbSvg('<path d="M5.4 5.4 18.6 18.6M18.6 5.4 5.4 18.6"/>')], '□': ['pb-disc pb-pink', pbSvg('<path d="M5.2 5.2h13.6v13.6H5.2z"/>')],
+  'Left stick': ['pb-disc pb-stick', 'L', 'after'], 'Right stick': ['pb-disc pb-stick', 'R', 'after'],
+  'D-pad left, right': ['pb-disc', pbSvg(PB_CROSS + '<path class="on" d="M3.6 9.6h4.8v4.8H3.6zM15.6 9.6h4.8v4.8h-4.8z"/>'), 'after'], 'D-pad up, down': ['pb-disc', pbSvg(PB_CROSS + '<path class="on" d="M9.6 3.6h4.8v4.8H9.6zM9.6 15.6h4.8v4.8H9.6z"/>'), 'after'],
+  Create: ['', pbSvg('<path d="M12 4v7M5 7l4 6M19 7l-4 6"/>'), 'on'], Menu: ['', PB_LINES, 'on'], View: ['', pbSvg('<path d="M4 4h11v11H4zM9 18.5V20h11V9h-1.5"/>'), 'on'],
+};
+const PB_XBOX = { A: 'green', B: 'red', X: 'blue', Y: 'yellow' };
+function pbCap(n) {
+  const a = n === 'Options' && PAD.kind === 'ps' ? ['', PB_LINES, 'on'] : PB_ART[n], cap = (cls, inside) => '<x-btn class="pb' + (cls ? ' ' + cls : '') + '">' + inside + '</x-btn>';
+  if (!a) return cap(/^[ABXY+−]$/.test(n) ? 'pb-disc' + (PAD.kind === 'xbox' ? ' pb-' + PB_XBOX[n] : '') : /^(L2|R2|LT|RT|ZL|ZR)$/.test(n) ? 'pb-trig' : /^(L1|R1|LB|RB|L|R)$/.test(n) ? 'pb-bump' : /^(L3|R3|LS|RS)$/.test(n) ? 'pb-press' : '', n);
+  return a[2] === 'after' ? cap(a[0], a[1].length > 1 ? a[1] : '<b aria-hidden="true">' + a[1] + '</b>') + '<x-btn class="pbw"> ' + n + '</x-btn>' : cap(a[0], a[1] + (a[2] ? n : '<i>' + n + '</i>'));
+}
+const PB_RE = new RegExp(PB_MARK + '([^' + PB_MARK + ']+)' + PB_MARK, 'g');
+const pbHtml = h => h.replace(PB_RE, (_, n) => pbCap(n));
+// Text into an element, with the buttons it names drawn.
+function pbText(el, v) { if (typeof v === 'string' && v.includes(PB_MARK)) el.innerHTML = pbHtml(esc(v)); else el.textContent = v; }
 
 const PAD_DEAD = 0.17, PAD_REP0 = 380, PAD_REP = 125, PAD_GUARD = 250;
 const padBusy = () => IN.pad && performance.now() - PAD.t < 600;
@@ -72,13 +97,29 @@ function bindPad() {
 // buttons, and its triggers would not count either: they are axes.
 const padDown = b => !!b && (b.pressed || b.value > 0.5);
 const padPressed = gp => gp.buttons.some((b, i) => i !== 6 && i !== 7 && padDown(b));
+// The browser's standard layout, or one that can be read as it. Chrome on Linux knows a controller by its maker and
+// model, and leaves one it has not heard of as it comes (an 8BitDo Ultimate 2C, say). Most of those run on the driver
+// of the Xbox controllers, which always gives the same eleven buttons and eight axes, with the triggers and the d-pad
+// among the axes. A trigger counts once it has been seen at rest (-1): an axis nobody has touched may read 0, half way.
+const PAD_XPAD = [0, 1, 2, 3, 4, 5, -1, -1, 6, 7, 9, 10, -1, -1, -1, -1, 8], _rest = {};
+function padLayout(gp) {
+  if (gp.mapping === 'standard') return gp;
+  if (gp.buttons.length !== 11 || gp.axes.length !== 8) return null;
+  const a = gp.axes, on = v => ({ pressed: v > 0.5, value: v });
+  const trig = i => { const k = gp.index + ':' + i; if (a[i] < -0.9) _rest[k] = gp.id; return on(_rest[k] === gp.id ? (a[i] + 1) / 2 : 0); };
+  const buttons = PAD_XPAD.map(i => (i < 0 ? null : gp.buttons[i]));
+  buttons[6] = trig(2); buttons[7] = trig(5);
+  buttons[12] = on(-a[7]); buttons[13] = on(a[7]); buttons[14] = on(-a[6]); buttons[15] = on(a[6]);
+  return { index: gp.index, id: gp.id, connected: true, axes: [a[0], a[1], a[3], a[4]], buttons, vibrationActuator: gp.vibrationActuator, hapticActuators: gp.hapticActuators };
+}
 function padFind() {
   let list = [];
   if (!PAD.off && navigator.getGamepads) try { list = navigator.getGamepads(); } catch (e) { PAD.off = true; }   // a page that may not use controllers
   let cur = null, other = null;
-  for (const gp of list) {
-    if (!gp || !gp.connected || /motion sensors/i.test(gp.id)) continue;
-    if (gp.mapping !== 'standard') { if (padPressed(gp)) PAD.odd = performance.now(); continue; }   // a layout the browser does not know: any button could be anything
+  for (const raw of list) {
+    if (!raw || !raw.connected || /motion sensors/i.test(raw.id)) continue;
+    const gp = padLayout(raw);
+    if (!gp) { if (padPressed(raw)) PAD.odd = performance.now(); continue; }   // a layout the browser does not know: any button could be anything
     if (gp.index === PAD.i) cur = gp; else if (padPressed(gp)) other = gp;
   }
   if (other && !(cur && (padPressed(cur) || padBusy()))) {
@@ -248,19 +289,20 @@ function padHint(now) {
   let t = '', at = pn ? 'side' : 'mid';
   if (odd) at = '', t = '<span>This browser does not know the layout of your controller. Chrome or Edge may.</span>';
   else if (IN.pad && (pn || G.state === 'title') && !(pn && pn.kind === 'brief')) {
-    const h = (k, what) => '<span><kbd>' + k + '</kbd>' + what + '</span>';
+    const h = (k, what) => '<span>' + k + '<b>' + what + '</b></span>';
     t = h(pb('S'), PAD.map.on ? 'Waypoint' : 'Choose') + (pn && pn.kind !== 'intro' ? h(pb('E'), pn.kind === 'step' ? 'Got it' : 'Back') : '')
-      + (pn && pn.kind === 'status' ? h(pb('L1') + ' ' + pb('R1'), 'Tabs') : pn && pn.kind === 'tutorial' ? h(pb('L1') + ' ' + pb('R1'), 'Pages') : '')
-      + (pn && pn.kind === 'status' && pn.tab === 'map' ? h('Right stick', 'Pointer') : '');
+      + (pn && pn.kind === 'status' ? h(pb('L1') + pb('R1'), 'Tabs') : pn && pn.kind === 'tutorial' ? h(pb('L1') + pb('R1'), 'Pages') : '')
+      + (pn && pn.kind === 'status' && pn.tab === 'map' ? h(pb('rs'), 'Pointer') : '');
   }
+  t = pbHtml(t);
   if (t !== PAD.hint) { PAD.hint = t; const el = $('padHint'); el.innerHTML = t; el.className = at; el.hidden = !t; }
 }
 
 // ---- what the buttons do, for the Controls tab and the guide ----------------------------
-const padKeys = () => [['Left stick', 'Walk or swim. In a car or boat: steer'], [pb('R2') + ', ' + pb('L2'), 'Throttle, and brake and reverse. On foot ' + pb('R2') + ' punches or fires'], ['Right stick', 'Aim. Left alone, you aim at whoever is after you'],
+const padKeys = () => [[pb('ls'), 'Walk or swim. In a car or boat: steer'], [pb('R2') + ' ' + pb('L2'), 'Throttle, and brake and reverse. On foot ' + pb('R2') + ' punches or fires'], [pb('rs'), 'Aim. Left alone, you aim at whoever is after you'],
   [pb('N'), 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], [pb('S'), 'Hold it to sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'],
   [pb('W'), 'On foot, answer a payphone. At a photo spot, take its picture. In a car, the key: once for the ignition and the radio, again for the engine. Standing still it switches the engine off'],
-  [pb('E'), 'Switch weapon'], [pb('R1'), 'Handbrake'], [pb('L1'), 'Fire, from a car too'], ['D-pad left, right', 'Radio station in a car, weapon on foot'], ['D-pad up, down', 'Zoom the camera in and out'], [pb('L3'), 'Press the left stick in: horn, or the bell on a bicycle'],
+  [pb('E'), 'Switch weapon'], [pb('R1'), 'Handbrake'], [pb('L1'), 'Fire, from a car too'], [pb('lr'), 'Radio station in a car, weapon on foot'], [pb('ud'), 'Zoom the camera in and out'], [pb('L3'), 'Press the left stick in: horn, or the bell on a bicycle'],
   [pb('map'), 'Map and status' + (PAD.kind.startsWith('ps') ? '. On some computers a press on the touchpad opens it too' : '')], [pb('menu'), 'Pause']];
 
 // ---- aiming -----------------------------------------------------------------------
