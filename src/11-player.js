@@ -221,7 +221,7 @@ function pickLock(v) {
     ownerComes(v);
   }
   pk.k += 1 / pk.n; pk.t = 0; pk.jig = 0.12; sfx('lock'); rumble(0, 0.32 + 0.3 * pk.k, 60);
-  if (pk.k >= 0.999) { G.pick = null; sfx('unlock'); rumble(0.55, 0.4, 130); enterVehicle(v, 'pick'); }
+  if (pk.k >= 0.999) { G.pick = null; sfx('unlock'); rumble(0.55, 0.4, 130); dsGlow('open'); enterVehicle(v, 'pick'); }
 }
 function stepPick(dt) {
   const pk = G.pick;

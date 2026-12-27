@@ -9,10 +9,15 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.55.0';
+const VERSION = '0.56.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.56.0', date: '2026-12-28', items: [
+    'The lights of a PS5 controller do more. The five small ones fill up as a lock gives, and the bar flashes once when it opens. In a car the bar is dim with the key turned and comes up as the engine catches. On foot it turns a slow red as you get hurt.',
+    'It glows bronze, silver or gold for a medal, and warm orange when you take a district. It turns golden when the sun is low and dims at night.',
+    'Its speaker can play the small things in your hands: lock clicks, the car key, the camera and an empty gun. It can play the road as well: tyres, stones on a dirt road, wet tarmac, a skid and the handbrake. Switch it on under Pause, PS5 controller, Controller sounds. It needs a USB cable.'
+  ] },
   { v: '0.55.0', date: '2026-12-28', items: [
     'PS5 controller: press a button on it at the title screen and a Connect button appears. It opens simple steps for Windows, Mac and Linux, with what works on each and what does not.',
     'The throttle trigger of a PS5 controller only ticks lightly as the gears change up. It used to buzz through every gear change.'

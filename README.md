@@ -175,7 +175,7 @@ A controller works in any browser that knows its layout (PlayStation, Xbox, Swit
 | `L3` | `LS` | Horn |
 | `Create`, `Options` | `View`, `Menu` | Map, pause |
 
-A PS5 controller can do more in Chrome, Edge or Opera on a computer: connect it from the title screen or the pause menu for triggers that push back, its lights, the touchpad, tilting to steer and the sat-nav from its speaker (USB only). The game shows the steps for Windows, Mac and Linux. On Linux there is a command to run once, which lets the browser open the controller.
+A PS5 controller can do more in Chrome, Edge or Opera on a computer: connect it from the title screen or the pause menu for triggers that push back, lights that follow the game, the touchpad, tilting to steer, and the sat-nav, small sounds and the road from its speaker (USB only). The game shows the steps for Windows, Mac and Linux. On Linux there is a command to run once, which lets the browser open the controller.
 
 ## Working on it
 
@@ -199,7 +199,7 @@ They share one global scope, so there are no imports.
 | `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
 | `11-pad.js` | Controllers: reading them, moving through the menus, aiming, vibration |
-| `11-ps5.js` | A PS5 controller through WebHID: triggers, lights, touchpad, tilt, the sat-nav from its speaker |
+| `11-ps5.js` | A PS5 controller through WebHID: triggers, lights, touchpad, tilt, the sat-nav and sounds from its speaker |
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |

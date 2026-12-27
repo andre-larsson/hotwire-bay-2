@@ -16,7 +16,7 @@ function initCampaign() {
 function claimDistrict(d) {
   const s = S.districts[d.id];
   if (s.owned) return;
-  s.owned = true; s.inf = 100; S.perkPts++; countHolds();
+  s.owned = true; s.inf = 100; S.perkPts++; countHolds(); dsGlow('district');
   for (const p of G.peds) if (p.kind === 'gang') p.hostile = false;
   S.campaign.focus = null;
   if (d.campaign !== 'exchange' && !districtsRemaining() && !S.districts[W.story.exchange.id].owned)

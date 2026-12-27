@@ -24,7 +24,7 @@ const radioVol = () => VOL[S.radioVol] != null ? VOL[S.radioVol] : 1, fxVol = ()
 // idle: idle is 9 dB under what it was at first (about 12 under a song, tools/levels.mjs), flat out 4 dB under what
 // it was (about 3 under a song).
 const ENG_IDLE = 0.017, ENG_REV = 0.016, ENG_THR = 0.022;
-const AU = { ctx: null, out: null, lim: null, fx: null, rv: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
+const AU = { to: null, ctx: null, out: null, lim: null, fx: null, rv: null, radio: null, duck: 1, music: null, noise: null, eng: null, engG: null, engLp: null, engKind: '', sir: null, sirG: null, rainG: null, rainLp: null, last: {} };
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   try {
@@ -59,17 +59,18 @@ function auMute() {
   AU.out.gain.value = soundOn() ? MASTER : 0;
   AU.fx.gain.setTargetAtTime(fxVol(), t, 0.03); AU.rv.gain.setTargetAtTime(radioVol(), t, 0.03);
 }
+// AU.to: for the length of one sfx, the speaker of a PS5 controller (dsHand in 11-ps5.js) in place of the game's mix.
 function tone(freq, dur, type, vol, slide, delay) {
-  const a = AU.ctx, t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+  const { ctx: a, fx } = AU.to || AU, t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
   o.type = type || 'square'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(AU.fx); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g); g.connect(fx); o.start(t); o.stop(t + dur + 0.02);
 }
 function burst(dur, vol, freq, q, type) {
-  const a = AU.ctx, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  const { ctx: a, fx } = AU.to || AU, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = AU.noise; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f); f.connect(g); g.connect(AU.fx); s.start(t, Math.random() * 0.5, dur + 0.05);
+  s.connect(f); f.connect(g); g.connect(fx); s.start(t, Math.random() * 0.5, dur + 0.05);
 }
 function sfx(name, vol) {
   if (!AU.ctx || !S.sound || G.state !== 'play') return;
@@ -77,6 +78,7 @@ function sfx(name, vol) {
   if (gap && now - (AU.last[name] || 0) < gap) return;
   AU.last[name] = now;
   const v = vol == null ? 1 : vol;
+  AU.to = dsHand(name);
   switch (name) {
     case 'shot': burst(0.09, 0.5 * v, 1800, 0.8); tone(160, 0.07, 'square', 0.18 * v, 0.4); break;
     case 'shotgun': burst(0.22, 0.7 * v, 900, 0.6); tone(90, 0.16, 'square', 0.25 * v, 0.4); break;
@@ -113,16 +115,18 @@ function sfx(name, vol) {
     case 'lock': burst(0.03, 0.09 * v, 2600 + Math.random() * 1400, 3); tone(1900 + Math.random() * 900, 0.025, 'square', 0.03 * v, 0.8); break;
     case 'unlock': burst(0.08, 0.28, 420, 1, 'lowpass'); tone(190, 0.06, 'square', 0.06, 0.6); tone(1500, 0.04, 'square', 0.04, 1, 0.07); break;
     case 'shutter': burst(0.025, 0.3, 3400, 1.5); tone(2100, 0.02, 'square', 0.04, 0.6); burst(0.05, 0.22, 700, 1, 'lowpass'); ejectSound(0.14); break;   // an instant camera (takePhoto)
+    case 'ratchet': for (let i = 0; i < 4; i++) tone(2100 + i * 160, 0.02, 'square', 0.05 * v, 0.6, i * 0.045); break;   // the handbrake, from a PS5 controller only (dsRoad)
   }
+  AU.to = null;
 }
 // An instant camera pushing its print out: a small motor that whirrs for most of a second, from `delay` s on.
 function ejectSound(delay) {
-  const a = AU.ctx, t = a.currentTime + delay, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  const { ctx: a, fx } = AU.to || AU, t = a.currentTime + delay, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(172, t + 0.14); o.frequency.linearRampToValueAtTime(158, t + 0.8);
   f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 0.9;
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.045, t + 0.04); g.gain.setValueAtTime(0.045, t + 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.88);
   lfo.frequency.value = 29; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain);
-  o.connect(f); f.connect(g); g.connect(AU.fx); o.start(t); o.stop(t + 0.92); lfo.start(t); lfo.stop(t + 0.92);
+  o.connect(f); f.connect(g); g.connect(fx); o.start(t); o.stop(t + 0.92); lfo.start(t); lfo.stop(t + 0.92);
 }
 // A starter motor turning an engine over for dur seconds: a whirr through a low pass, pulsing once for each
 // compression, about nine times a second and a little quicker as it spins up.
@@ -162,7 +166,7 @@ function stepAudio() {
   if (live) for (const c of G.vehicles) if (c.siren && !c.wreck) near = Math.max(near, clamp(1 - dist(c.x, c.y, P.x, P.y) / 900, 0, 1));
   AU.sirG.gain.setTargetAtTime(near * near * 0.07, t, 0.15);
   AU.sir.frequency.setTargetAtTime(Math.sin(G.time * 4.2) > 0 ? 930 : 690, t, 0.05);
-  talkWatch(); navUnduck();
+  dsRoad(live); talkWatch(); navUnduck();
   // The radio plays on behind the pause menu, a panel or a hidden tab, like a car radio left on: only the game waits.
   // On the title card, the radio there (TR).
   stepRadio(t, G.state === 'title' ? (TR.on ? STATION[TR.key] || null : null) : RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal && keyOn(v) ? STATION[v.radio] || null : null);
