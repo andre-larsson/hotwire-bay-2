@@ -368,7 +368,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .ps5 .set { flex-wrap: wrap; }
 .ps5 .set > span { flex: 1 1 200px; }
 .ps5 .note p { margin: 0 0 8px; }
-@media (min-width: 700px) and (max-height: 760px) { .sets .set { min-height: 45px; padding-block: 3px; } }  /* the longest list of settings still fits a 720 px window */
+@media (min-width: 700px) and (max-height: 760px) { .sets .set, .ps5 .set { min-height: 45px; padding-block: 3px; } }  /* the longest list of settings still fits a 720 px window */
 .seg { flex: none; display: inline-flex; border: 2px solid var(--ink); border-radius: var(--corner); overflow: hidden; background: var(--paper); }
 .seg .pick { border: 0; border-radius: 0; padding: 8px 13px; }
 .seg .pick + .pick { border-left: 2px solid var(--ink); }

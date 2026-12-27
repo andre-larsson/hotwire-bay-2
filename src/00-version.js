@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.56.0';
+const VERSION = '0.57.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.57.0', date: '2026-12-28', items: [
+    'The speaker of a PS5 controller has a volume of its own, for the sat-nav voice and the sounds: Pause, PS5 controller, Speaker volume. It shows once something plays from the controller.'
+  ] },
   { v: '0.56.0', date: '2026-12-28', items: [
     'The lights of a PS5 controller do more. The five small ones fill up as a lock gives, and the bar flashes once when it opens. In a car the bar is dim with the key turned and comes up as the engine catches. On foot it turns a slow red as you get hurt.',
     'It glows bronze, silver or gold for a medal, and warm orange when you take a district. It turns golden when the sun is low and dims at night.',

@@ -302,11 +302,12 @@ function setOption(k, val) {
   else if (k === 'fx') { S.fxVol = +val; auMute(); }
   else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
   else if (k === 'rumble') { S.rumble = +val; if (S.rumble) rumble(0.8, 0.6, 260, true); else rumbleStop(); }   // a jolt to show how much
-  else if (k === 'trig') S.trig = +val;   // a PS5 controller's (11-ps5.js), these five
+  else if (k === 'trig') S.trig = +val;   // a PS5 controller's (11-ps5.js), these six
   else if (k === 'lights') S.lights = on;
   else if (k === 'tilt') S.tilt = on;
   else if (k === 'navout') { S.satnav = val !== 'off'; S.navPad = val === 'pad'; if (S.satnav) navLoad(); dsSpeaker(S.navPad); }
   else if (k === 'padfx') { S.padFx = +val; dsSpeaker(S.padFx > 0); }
+  else if (k === 'padvol') { S.padVol = +val; dsVol(); dsSpeaker(true); }   // and a sound, to hear how loud
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
   else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
   else if (k === 'grain') setPaperGrain(val);

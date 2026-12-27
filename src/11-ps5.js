@@ -246,6 +246,9 @@ function dsRumble(s, w) { DS.rl = Math.round(s * 255); DS.rr = Math.round(w * 25
 // sat-nav's voice, hand and way for the sounds), on that output. Not on a Mac: Sony says the speaker does not work there.
 // S.navPad sends it the sat-nav, S.padFx the sounds: 1 what is in your hands (dsHand), 2 the road as well (dsRoad).
 const DS_VOICE = 0.9, DS_FX = 5;
+// Its own volume (S.padVol, 1 to 4, the steps of the pause menu's two), for the voice and the sounds alike.
+const dsLevel = () => VOL[S.padVol] || 1;
+function dsVol() { if (DS.voice) DS.voice.vol.gain.setTargetAtTime(dsLevel(), DS.voice.a.currentTime, 0.02); }
 const dsWants = () => (S.navPad && S.satnav) || S.padFx > 0;
 const dsVoiceCan = () => dsOs() !== 'mac' && !!(navigator.mediaDevices && window.AudioContext && AudioContext.prototype.setSinkId);
 async function dsVoiceOn(ask) {
@@ -258,11 +261,11 @@ async function dsVoiceOn(ask) {
     if (!out && ask) { const s = await md.getUserMedia({ audio: true }); for (const t of s.getTracks()) t.stop(); out = await find(); }
     if (!out) DS.voiceErr = ask ? 'none' : 'ask';
     else {
-      const a = new AudioContext(), hp = a.createBiquadFilter(), g = a.createGain(), hand = a.createGain(), way = a.createGain(), lim = a.createDynamicsCompressor();
+      const a = new AudioContext(), hp = a.createBiquadFilter(), g = a.createGain(), hand = a.createGain(), way = a.createGain(), vol = a.createGain(), lim = a.createDynamicsCompressor();
       await a.setSinkId(out.deviceId);
-      hp.type = 'highpass'; hp.frequency.value = 260; g.gain.value = DS_VOICE; g.connect(hp); hp.connect(a.destination);
+      hp.type = 'highpass'; hp.frequency.value = 260; g.gain.value = DS_VOICE; g.connect(hp); hp.connect(vol); vol.gain.value = dsLevel(); vol.connect(a.destination); way.gain.value = DS_FX;
       lim.threshold.value = -6; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; hand.connect(lim); way.connect(lim); lim.connect(hp);
-      if (dsWants() && DS.dev) DS.voice = { a, g, lim, hand: { ctx: a, fx: hand }, way: { ctx: a, fx: way }, road: null, endT: 0 }; else a.close();
+      if (dsWants() && DS.dev) DS.voice = { a, g, vol, lim, hand: { ctx: a, fx: hand }, way: { ctx: a, fx: way }, road: null, endT: 0 }; else a.close();
     }
   } catch (e) { DS.voiceErr = e.name === 'NotAllowedError' ? 'no' : 'none'; }
   DS.voiceBusy = false;
@@ -305,7 +308,7 @@ function dsHand(name) {
   const v = DS.voice;
   if (!v || !S.padFx || !DS_HAND[name] || !(IN.pad || performance.now() < DS.tryT) || (name === 'dry' && UI.panel)) return null;   // in a panel that one says you cannot pay
   if (v.a.state !== 'running') { v.a.resume(); return null; }
-  v.hand.fx.gain.value = DS_FX * DS_HAND[name] * fxVol();
+  v.hand.fx.gain.value = DS_FX * DS_HAND[name];
   return v.hand;
 }
 // The road under the car, from the controller only, once a frame (stepAudio): tyres on tarmac, a hiss when it is wet, a
@@ -324,7 +327,6 @@ function dsRoad(live) {
   const r = sp.road, v = P.veh, on = live && S.padFx > 1 && IN.pad && !!v && !v.wreck && !v.t.pedal && !(v.z > 0) && document.hasFocus();
   if (!on) { r.g.gain.setTargetAtTime(0, t, 0.05); r.sg.gain.setTargetAtTime(0, t, 0.03); r.hb = !!v && v.in.hb; return; }
   const s = Math.abs(v.speed), k = clamp(s / 380, 0, 1), boat = v.t.boat, off = !boat && surfaceAt(v.x, v.y) > 0, dirt = off || (!boat && W.roadAt(v.x, v.y) === RMAP.dirt), low = t < sp.endT ? 0.3 : 1;
-  sp.way.fx.gain.value = DS_FX * fxVol();
   r.f.frequency.setTargetAtTime(boat ? 700 + 500 * k : dirt ? 520 + 380 * k : 1100 + 900 * k + 1500 * G.wet, t, 0.12);
   r.g.gain.setTargetAtTime(low * (s < 12 ? 0 : Math.pow(k, 1.3) * (boat ? 0.05 : dirt ? 0.065 : 0.017 + 0.02 * G.wet)), t, 0.09);
   const slide = !boat && !dirt && v.slip > 110 && s > 60 ? clamp((v.slip - 110) / 320, 0.2, 1) * (1 - 0.7 * G.wet) : 0;
@@ -379,6 +381,7 @@ function ps5Html(pn) {
     + set('Tilt to steer', 'Hold it like a wheel. The left stick still works', onOff('tilt', S.tilt, 'Tilt to steer'))
     + (dsVoiceCan() ? set('Sat-nav voice', 'From the car or from the controller', seg('navout', [['off', 'Off'], ['car', 'Car'], ['pad', 'Controller']], !S.satnav ? 'off' : S.navPad ? 'pad' : 'car', 'Sat-nav voice'))
       + set('Controller sounds', 'Lock clicks, the key and the camera come from its speaker', seg('padfx', [['0', 'Off'], ['1', 'On'], ['2', 'With the road']], String(S.padFx), 'Controller sounds'))
+      + (dsWants() ? set('Speaker volume', 'The voice and the sounds from the controller', seg('padvol', levels().slice(1), String(S.padVol), 'Speaker volume')) : '')
       + (dsWants() && DS.voiceErr ? '<div class="note">' + DS_NAVWHY[DS.voiceErr] + '</div>' : '')
       + '<p class="dim">The speaker needs a USB cable, and your browser asks to use the microphone: it has no other way to let a game pick a speaker. The game closes the microphone at once and records nothing.</p>' : '')
     + '<div class="menu">' + btn('Disconnect', 'ps5off', '', false, 'ghost') + '</div></div>';
