@@ -178,7 +178,7 @@ const taxiDemo = {
         q.type === 'demo' ? 'Get out at the cameras to expose the driver.' : 'Stop smoothly for the photographer.');
     } else if (q.stage === 1 && P.veh === q.car && reach(q.markers[0], true)) {
       if (q.type === 'rehearsal') { finishQuest(); return; }
-      q.stage = 2; storyMark(q, depot, 'Drive to dispatch, or step out here', (IN.touch ? 'Tap USE' : 'Press E') + ' at the cameras to give dispatch to the drivers.');
+      q.stage = 2; storyMark(q, depot, 'Drive to dispatch, or step out here', sayFor('Tap USE', 'Press E', 'Press ' + pb('N')) + ' at the cameras to give dispatch to the drivers.');
     } else if (q.stage === 2 && P.veh === q.car && reach(q.markers[0], true)) {
       q.contract = 'fleet'; q.car.lent = false; finishQuest();   // the founder hands you the fleet keys: this cab is yours
     } else if (q.stage && P.veh !== q.car) q.hud = 'Get back into the silver demo taxi.';

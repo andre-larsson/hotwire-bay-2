@@ -286,6 +286,7 @@ function frame(now) {
   const dt = Math.min(0.034, Math.max(0.001, (now - _last) / 1000 || 0.016));
   stepRes(now - _last);
   _last = now; G.frame++;
+  stepPad();   // before the game's step, which reads what it finds
   if (G.state === 'title') stepTitle(dt);
   else if (G.state === 'play' && !G.paused) step(dt);
   // Behind a panel the street stands still, so it is drawn only until it is all there, or again after a change.
@@ -299,7 +300,7 @@ function boot(data) {
   cv = $('cv'); ctx = cv.getContext('2d');
   lightCv = document.createElement('canvas'); lightCtx = lightCv.getContext('2d');
   resize(); addEventListener('resize', resize);
-  bindInput(); bindUI();
+  bindInput(); bindPad(); bindUI();
   const save = (data && data.save) || null, seed = save ? save.seed : randomSeed(), sv = !save && readSave();
   if (sv && sv.talk) S.talk = sv.talk;   // the title card's Bay Talk goes on from the save there is
   $('seedIn').value = seed;

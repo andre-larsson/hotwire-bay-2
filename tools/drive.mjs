@@ -35,6 +35,7 @@ try {
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: mobile ? 2 : 1, mobile });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });   // as a window in front: else :focus never matches, and a controller is ignored (11-pad.js)
   await send('Page.navigate', { url: page });
   await sleep(1800);
   const api = {

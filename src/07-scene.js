@@ -811,6 +811,7 @@ function drawWorldLabels(c, vis) {
     const tw = c.measureText(v.tag).width + 8; c.fillStyle = INK; c.fillRect(v.x - tw / 2, v.y - 40, tw, 15);
     c.fillStyle = v.tagCol || COL.white; c.fillText(v.tag, v.x, v.y - 32);
   }
+  if (G.state === 'play') drawPadAim(c);
   for (const f of G.floaters) { c.globalAlpha = clamp(f.life * 2, 0, 1); c.font = '700 ' + f.size + 'px ' + FONT; c.lineWidth = 3; c.strokeStyle = INK + 'cc'; c.strokeText(f.text, f.x, f.y); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
   c.globalAlpha = 1;
 }

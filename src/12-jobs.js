@@ -827,18 +827,18 @@ function introStage(q, s) {
 // The card of one step (panel kind 'step'): what to do, how, why, and the controls it needs.
 // The HUD card says the same in short while the step runs (QRUN.intro.update).
 function introCard(q, s) {
-  const D = q.data, tc = IN.touch, E = tc ? 'USE' : 'E', press = tc ? 'tap USE' : 'press E', car = introCar(q), v = P.veh, name = D.name;
+  const D = q.data, tc = IN.touch, pad = IN.pad, E = sayFor('USE', 'E', pb('N')), press = sayFor('tap USE', 'press E', 'press ' + pb('N')), car = introCar(q), v = P.veh, name = D.name;
   const c = { cap: 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS, s, n: INTRO_STEPS };
   if (s === 0) Object.assign(c, { obj: 'Walk to the grey Pip by your door', how: 'The yellow ring on the street marks it. The radar, top left, shows it too.',
-    why: 'The Pip is yours. Slow, but it runs.', keys: tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
+    why: 'The Pip is yours. Slow, but it runs.', keys: pad ? [[['Left stick'], 'Walk'], [[pb('S')], 'Hold it: run']] : tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
   else if (s === 1) Object.assign(c, { obj: car ? 'Get in the Pip' : 'Take a car', how: car ? 'Stand next to it and ' + press + '.' : 'Walk up to any car and ' + press + '.',
     why: 'Any car on the coast can be taken this way. A parked one is quiet. Pulling a driver out is not.', keys: [[[E], 'Get in or out']] });
-  else if (s === 2) Object.assign(c, { obj: 'Start the engine', how: tc ? 'Push the stick. The key turns and the radio comes on, then the starter runs.' : 'Press X: the key turns, and the radio comes on. Press X again: the starter runs.',
-    why: 'A car you get into stands with its engine off. ' + (tc ? 'Left standing for half a minute, it goes off again by itself.' : 'Holding W does both, one after the other. X switches it off again when you stand still.'),
-    keys: tc ? [[['Stick'], 'The key, then the starter']] : [[['X'], 'The key, then the starter'], [['W'], 'Hold it: both']] });
+  else if (s === 2) Object.assign(c, { obj: 'Start the engine', how: sayFor('Push the stick. The key turns and the radio comes on, then the starter runs.', 'Press X: the key turns, and the radio comes on. Press X again: the starter runs.', 'Press ' + pb('W') + ': the key turns, and the radio comes on. Press ' + pb('W') + ' again: the starter runs.'),
+    why: 'A car you get into stands with its engine off. ' + sayFor('Left standing for half a minute, it goes off again by itself.', 'Holding W does both, one after the other. X switches it off again when you stand still.', 'Holding ' + pb('R2') + ' does both, one after the other. ' + pb('W') + ' switches it off again when you stand still.'),
+    keys: pad ? [[[pb('W')], 'The key, then the starter'], [[pb('R2')], 'Hold it: both']] : tc ? [[['Stick'], 'The key, then the starter']] : [[['X'], 'The key, then the starter'], [['W'], 'Hold it: both']] });
   else if (s === 3) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the yellow line on the road. It is the way the GPS takes.',
     why: name + ' is a contact. Contacts and payphones hand out the jobs, and jobs pay for everything.',
-    keys: tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
+    keys: pad ? [[[pb('R2')], 'Throttle'], [[pb('L2')], 'Brake, then reverse'], [['Left stick'], 'Steer'], [[pb('R1')], 'Handbrake']] : tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
   else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
     why: 'Contacts talk face to face, never through a car window.', keys: [[[E], v ? 'Get out, then talk' : 'Talk']] });
   else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the yellow marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
@@ -852,7 +852,7 @@ function introCard(q, s) {
 const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end: true, ask: true, s: INTRO_STEPS, n: INTRO_STEPS,
   rows: [['Jobs', 'Yellow diamonds on the radar are contacts and payphones. Every job pays cash and reputation, and builds pull in its district.'],
     ['Districts', 'The Campus needs a driver. Follow the lead on your radar, or pick another district on the map. Any money you earn can go toward buying Capital. Downtown opens last.'],
-    ['The map', (IN.touch ? 'The Map button' : 'M') + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });
+    ['The map', sayFor('The Map button', 'M', pb('map')) + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });
 function introTake() {
   const q = G.quest;
   if (!q || q.type !== 'intro' || q.stage >= 5) return;
@@ -884,12 +884,12 @@ QRUN.intro = {
 };
 // The HUD card's lines for the current step. Also set when a step begins, so the card behind its step card is not blank.
 function introText(q) {
-  const D = q.data, tc = IN.touch, use = tc ? 'USE' : 'E', press = tc ? 'tap USE' : 'press E', car = introCar(q), s = q.stage, v = P.veh;
+  const D = q.data, use = sayFor('USE', 'E', pb('N')), press = sayFor('tap USE', 'press E', 'press ' + pb('N')), car = introCar(q), s = q.stage, v = P.veh;
   q.cap = 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS;
-  if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = tc ? 'Drag on the left side of the screen to walk' : 'W A S D to walk'; }
-  else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? (tc ? 'Tap USE' : 'Press E') : 'Walk up to any car and ' + press; }
-  else if (s === 2) { q.obj = 'Start the engine'; q.hud = tc ? 'Push the stick' : v && keyOn(v) ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again'; }
-  else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : tc ? 'Point the stick where you want to go. The yellow line is the way' : 'W throttle · S brake · A D steer. The yellow line is the way'; }
+  if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = sayFor('Drag on the left side of the screen to walk', 'W A S D to walk', 'The left stick walks'); }
+  else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? press[0].toUpperCase() + press.slice(1) : 'Walk up to any car and ' + press; }
+  else if (s === 2) { q.obj = 'Start the engine'; const on = v && keyOn(v), W1 = pb('W'); q.hud = sayFor('Push the stick', on ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again', on ? 'The key is on. Press ' + W1 + ' again, or ' + pb('R2') : 'Press ' + W1 + ' to turn the key, then ' + W1 + ' again'); }
+  else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : sayFor('Point the stick where you want to go', 'W throttle · S brake · A D steer', pb('R2') + ' throttle · ' + pb('L2') + ' brake · left stick to steer') + '. The yellow line is the way'; }
   else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
   else if (s === 5) { q.obj = 'Take the parcel to the yellow marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
   else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the yellow marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }

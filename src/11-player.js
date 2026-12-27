@@ -4,7 +4,8 @@
 // (police attention), getting knocked out or booked, and the camera.
 // ---------------------------------------------------------------------------
 const P = { kind: 'player', x: 0, y: 0, a: 0, r: 8, hp: 100, maxHp: 100, armor: 0, veh: null, weapon: 'fist', cd: 0, stamina: 1, breath: 1, swim: false, swimPhase: 0, swimPace: 0, dead: false, deadKind: '', moving: false, walk: 0, spd: 0, stepT: -9, punch: 0, flash: 0, lastHurt: -99, hitT: -9 };
-const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9, pinch: { on: false, t0: -1e9, d0: 1, z0: 1 } };
+const IN = { k: {}, hit: {}, mx: 0, my: 0, mdown: false, touch: false, stick: { on: false, id: -1, x: 0, y: 0 }, tb: {}, aimT: 0, lastTouch: -1e9, pinch: { on: false, t0: -1e9, d0: 1, z0: 1 },
+  pad: false, pd: { x: 0, y: 0, m: 0, rx: 0, ry: 0, rm: 0, steer: 0, thr: 0, brk: 0, hb: false, nos: false, sprint: false, fire: false, zoom: 0 } };   // a controller (11-pad.js): in use, its sticks and its triggers
 const CAR_POI = { garage: 1, chop: 1, modshop: 1, race: 1, safehouse: 1, event: 1 };
 const SWIM_SPEED = 66;
 
@@ -19,7 +20,7 @@ function bindInput() {
   addEventListener('keyup', e => { IN.k[e.code] = false; });
   addEventListener('blur', () => { IN.k = {}; IN.mdown = false; });
   cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); IN.mx = e.clientX - r.left; IN.my = e.clientY - r.top; IN.aimT = G.time; });
-  cv.addEventListener('mousedown', e => { if (e.button !== 0 || performance.now() - IN.lastTouch < 1200) return; IN.mdown = true; if (IN.touch) { IN.touch = false; setTouchUI(false); } });
+  cv.addEventListener('mousedown', e => { if (e.button !== 0 || performance.now() - IN.lastTouch < 1200 || padBusy()) return; IN.mdown = true; if (IN.touch) { IN.touch = false; setTouchUI(false); } });
   addEventListener('mouseup', e => { if (e.button === 0) IN.mdown = false; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('wheel', e => { if (G.state === 'play' && !G.paused) zoomBy(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0012)); }, { passive: true });
@@ -62,13 +63,14 @@ function cycleWeapon(dir) {
   P.weapon = have[(have.indexOf(P.weapon) + dir + have.length) % have.length];
   sfx('ui');
 }
+const isThreat = p => p.hostile || (isLaw(p) && G.heat.level > 0) || (G.quest && p.q === G.quest && p.kind !== 'vip' && p.kind !== 'crew');
 function autoTarget() {
   let best = null, bs = 1e9;
   for (const p of G.peds) {
     if (p.dead) continue;
     const d = dist(P.x, P.y, p.x, p.y);
     if (d > 330) continue;
-    const threat = p.hostile || (isLaw(p) && G.heat.level > 0) || (G.quest && p.q === G.quest && p.kind !== 'vip' && p.kind !== 'crew');
+    const threat = isThreat(p);
     if (!threat && Math.abs(angDiff(P.a, Math.atan2(p.y - P.y, p.x - P.x))) > 0.5) continue;
     const s = d + (threat ? 0 : 400);
     if (s < bs && losClear(P.x, P.y, p.x, p.y)) { bs = s; best = p; }
@@ -86,7 +88,7 @@ function tryFire(ang) {
     P.cd = wd.rate; P.punch = 0.15; sfx('swing');
     for (const p of G.peds) {
       if (p.dead || dist(P.x, P.y, p.x, p.y) > wd.range || Math.abs(angDiff(P.a, Math.atan2(p.y - P.y, p.x - P.x))) > 1.1) continue;
-      hurtPed(p, wd.dmg * (1 + 0.12 * S.perks.sharp), 'player'); p.x += Math.cos(P.a) * (id === 'bat' ? 14 : 7); p.y += Math.sin(P.a) * (id === 'bat' ? 14 : 7); sfx('punch'); if (id !== 'bat') break;
+      hurtPed(p, wd.dmg * (1 + 0.12 * S.perks.sharp), 'player'); p.x += Math.cos(P.a) * (id === 'bat' ? 14 : 7); p.y += Math.sin(P.a) * (id === 'bat' ? 14 : 7); sfx('punch'); rumble(id === 'bat' ? 0.55 : 0.3, 0.25, 110); if (id !== 'bat') break;
     }
     return;
   }
@@ -94,6 +96,7 @@ function tryFire(ang) {
   if (S.ammo[id] <= 0) { P.cd = 0.35; sfx('dry'); toast('Out of ' + wd.name.toLowerCase() + '.'); const alt = WORDER.slice().reverse().find(w => !WEAPONS[w].melee && w !== 'grenade' && S.weapons[w] && S.ammo[w] > 0); P.weapon = alt || (S.weapons.bat ? 'bat' : 'fist'); return; }
   S.ammo[id]--; P.cd = wd.rate;
   fire(P, wd, ang, 'player');
+  if (wd.pellets) rumble(0.85, 0.6, 190); else if (wd.rocket) rumble(1, 0.8, 320); else if (wd.nade) rumble(0.2, 0.3, 90); else rumble(id === 'rifle' ? 0.4 : 0.22, id === 'smg' ? 0.45 : 0.55, id === 'pistol' ? 110 : 75);
   if (!wd.nade) { G.shake = Math.min(6, G.shake + (wd.pellets ? 4 : wd.rocket ? 5 : 1.2)); crime(0.3, 0.1); }
 }
 
@@ -149,15 +152,15 @@ function enterVehicle(v, how) {
   P.veh = v; P.swim = false; P.inT = G.time; G.pick = null; sfx('door');
   const job = jobCar(v) && !(G.quest && G.quest.type === 'intro');
   if (how === 'pick' && off && !job) engineStart(v, true);
-  else if (how === 'key' && off && !job && !v.t.pedal) { v.key = false; v.keyT = 0; tip('key', IN.touch ? 'The engine is off. Push the stick to start it.' : 'The engine is off. X turns the key, and X again starts it. Holding W does both.'); }
+  else if (how === 'key' && off && !job && !v.t.pedal) { v.key = false; v.keyT = 0; tip('key', sayFor('The engine is off. Push the stick to start it.', 'The engine is off. X turns the key, and X again starts it. Holding W does both.', 'The engine is off. ' + pb('W') + ' turns the key, and ' + pb('W') + ' again starts it. Holding ' + pb('R2') + ' does both.')); }
   else if (v.eng !== 2) v.eng = 1;
   questEvent('enter', v);
   if (v.type === G.hotType && !G.quest) toast('The chop shop pays extra for a ' + v.t.name + ' today.');
-  if (v.type === 'taxi' && !G.quest) tip('cab', IN.touch ? 'This is a cab. Start a cab shift from the pause menu.' : 'This is a cab. Press T to start a cab shift.');
+  if (v.type === 'taxi' && !G.quest) tip('cab', IN.touch || IN.pad ? 'This is a cab. Start a cab shift from the pause menu.' : 'This is a cab. Press T to start a cab shift.');
   if (v.t.boat) tip('boat', 'Boats turn wide and stop slowly. Get out next to a dock or a beach, or you swim.');
-  else tip('drive', IN.touch ? 'Point the stick where you want to go. BRAKE is the handbrake.' : 'W/S throttle and brake, A/D steer, Space handbrake, E to get out.');
-  if (v.up.nos) tip('nos', IN.touch ? 'This car has nitro. Hold BOOST.' : 'This car has nitro. Hold Shift.');
-  if (v.t.pedal) tip('pedal', IN.touch ? 'A bicycle. Hold BOOST to pedal hard until your legs give out.' : 'A bicycle. Hold Shift to pedal hard until your legs give out.');
+  else tip('drive', sayFor('Point the stick where you want to go. BRAKE is the handbrake.', 'W/S throttle and brake, A/D steer, Space handbrake, E to get out.', pb('R2') + ' throttle, ' + pb('L2') + ' brake, left stick to steer, ' + pb('R1') + ' handbrake, ' + pb('N') + ' to get out.'));
+  if (v.up.nos) tip('nos', 'This car has nitro. Hold ' + sayFor('BOOST', 'Shift', pb('S')) + '.');
+  if (v.t.pedal) tip('pedal', 'A bicycle. Hold ' + sayFor('BOOST', 'Shift', pb('S')) + ' to pedal hard until your legs give out.');
   else if (v.t.ev) tip('ev', 'Electric. No gears: it pulls hardest from a standstill and slows itself when you lift off.');
   if (!v.t.pedal && keyOn(v)) startRadio(true);
 }
@@ -214,11 +217,11 @@ function pickLock(v) {
   let pk = G.pick;
   if (!pk || pk.v !== v) {
     pk = G.pick = { v, k: 0, t: 0, n: pickNeed(v), jig: 0 };
-    tip('pick', IN.touch ? 'Locked. Tap USE fast to pick the lock.' : 'Locked. Tap E fast to pick the lock.');
+    tip('pick', 'Locked. Tap ' + sayFor('USE', 'E', pb('N')) + ' fast to pick the lock.');
     ownerComes(v);
   }
-  pk.k += 1 / pk.n; pk.t = 0; pk.jig = 0.12; sfx('lock');
-  if (pk.k >= 0.999) { G.pick = null; sfx('unlock'); enterVehicle(v, 'pick'); }
+  pk.k += 1 / pk.n; pk.t = 0; pk.jig = 0.12; sfx('lock'); rumble(0, 0.32 + 0.3 * pk.k, 60);
+  if (pk.k >= 0.999) { G.pick = null; sfx('unlock'); rumble(0.55, 0.4, 130); enterVehicle(v, 'pick'); }
 }
 function stepPick(dt) {
   const pk = G.pick;
@@ -269,10 +272,10 @@ function driveOff(p, v) {
 const carFirst = (v, poi) => !!v && dist(P.x, P.y, v.x, v.y) - v.t.len / 2 < dist(P.x, P.y, poi.x, poi.y) - 10;
 function promptText() {
   if (P.dead) return '';
-  const key = IN.touch ? '' : 'E — ';
+  const key = sayFor('', 'E — ', pb('N') + ' — ');
   const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
-    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';
+    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.pad ? (photoSpot() ? pb('R2') : keyOn(P.veh) ? pb('R2') + ' or ' + pb('W') : pb('W') + ' — Turn the key · ' + pb('R2')) + ' — Start the engine' : IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';   // on a controller the key and the photo share a button: at a photo spot it is the photo's
     const toll = tollPrompt();
     if (toll) return toll;
     if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
@@ -281,7 +284,7 @@ function promptText() {
   }
   const nv = nearVehicle();
   if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
-  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? (IN.touch ? '' : 'E E E — ') + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
+  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? sayFor('', 'E E E — ', (pb('N') + ' ').repeat(3) + '— ') + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
 
@@ -289,27 +292,28 @@ function stepPlayer(dt) {
   P.cd -= dt; P.flash = Math.max(0, P.flash - dt * 1.3); P.punch = Math.max(0, P.punch - dt);
   if (P.dead) return;
   if (G.time - P.lastHurt > 7 && P.hp < P.maxHp * 0.4) P.hp = Math.min(P.maxHp * 0.4, P.hp + 4 * dt);
-  const k = IN.k, st = IN.stick;
+  const k = IN.k, pd = IN.pd, st = IN.pad ? { on: pd.m > 0, x: pd.x, y: pd.y } : IN.stick;   // the stick of a touch screen, or the left one of a controller
   const ax = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), ay = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   const sm = Math.hypot(st.x, st.y), stickOn = st.on && sm > 0.16;
   const wx = G.cam.x + (IN.mx - G.vw / 2) / G.cam.zoom, wy = G.cam.y + (IN.my - G.vh / 2) / G.cam.zoom;
-  let firing = IN.mdown || IN.tb.fire || k.ControlLeft || k.ControlRight, aim;
+  let firing = IN.mdown || IN.tb.fire || k.ControlLeft || k.ControlRight || pd.fire, aim;
   if (P.veh) {
     const v = P.veh;
-    let thr = -ay, steer = ax, hb = !!(k.Space || IN.tb.hb);
-    if (stickOn) {
+    let thr = -ay, steer = ax, hb = !!(k.Space || IN.tb.hb || pd.hb);
+    if (IN.pad) { if (pd.thr || pd.brk) thr = pd.thr - pd.brk; if (pd.steer) steer = pd.steer; }   // triggers and wheel, as in a car; the touch stick points the way instead
+    else if (stickOn) {
       const want = Math.atan2(st.y, st.x), d = angDiff(v.a, want);
       if (Math.abs(d) > 2.4 && v.speed < 70) { thr = -sm; steer = clamp(-angDiff(v.a + Math.PI, want) * 2.2, -1, 1); }
       else { steer = clamp(d * 2.2, -1, 1); thr = sm * (Math.abs(d) > 1.3 ? 0.55 : 1); }
     }
-    v.in.thr = thr; v.in.steer = steer; v.in.hb = hb; v.in.nos = !!(k.ShiftLeft || k.ShiftRight || IN.tb.nos);
+    v.in.thr = thr; v.in.steer = steer; v.in.hb = hb; v.in.nos = !!(k.ShiftLeft || k.ShiftRight || IN.tb.nos || pd.nos);
     P.x = v.x; P.y = v.y; P.a = v.a; P.swim = false; P.breath = Math.min(1, P.breath + dt / 8);
     S.stats.dist += Math.abs(v.speed) * dt; if (v.t.boat) S.stats.sea += Math.abs(v.speed) * dt;
     if (hitKey('KeyH')) { sfx(v.t.pedal ? 'bell' : 'horn'); alarm(v.x, v.y, v.t.pedal ? 70 : 150, 'env'); }
     if (hitKey('KeyR') && !v.t.pedal) nextStation();
     if (hitKey('KeyX')) toggleEngine();
     if (hitKey('KeyT') && v.type === 'taxi' && !G.quest) startCab();
-    aim = IN.touch ? autoTarget() : Math.atan2(wy - P.y, wx - P.x);
+    aim = IN.pad ? padAim() ?? autoTarget() : IN.touch ? autoTarget() : Math.atan2(wy - P.y, wx - P.x);
     if (aim == null) aim = v.a;
     if (firing && !IN.tb.hb) tryFire(aim);
   } else {
@@ -318,7 +322,7 @@ function stepPlayer(dt) {
     P.swim = wetAt(P.x, P.y, wasSwimming);
     // Backing away from where you face is slower than walking at it, and nobody sprints backwards. Sideways costs nothing.
     const back = m > 0.01 && !P.swim ? clamp(-(mx * Math.cos(P.a) + my * Math.sin(P.a)) / m, 0, 1) : 0;
-    const sprint = !P.swim && m > 0.01 && back < 0.35 && (k.ShiftLeft || k.ShiftRight || (stickOn && sm > 0.93)) && P.stamina > 0.03;
+    const sprint = !P.swim && m > 0.01 && back < 0.35 && (k.ShiftLeft || k.ShiftRight || (IN.pad ? pd.sprint : stickOn && sm > 0.93)) && P.stamina > 0.03;
     const sp = (P.swim ? SWIM_SPEED : sprint ? 232 : 150) * (1 + 0.07 * S.perks.run) * (stickOn ? clamp(sm * 1.2, 0.4, 1) : 1) * (1 - 0.42 * back);
     if (m > 0.01) {
       mx /= m; my /= m;
@@ -343,15 +347,16 @@ function stepPlayer(dt) {
       tip('swim', 'You can swim, slowly, and not for long. The bar under your health is your breath.');
     } else P.breath = Math.min(1, P.breath + dt / 8);
     if (P.swim) aim = m > 0.01 ? Math.atan2(my, mx) : P.a;
-    else if (IN.touch || G.time - IN.aimT > 4 && !IN.mdown) {
+    else if (IN.pad || IN.touch || G.time - IN.aimT > 4 && !IN.mdown) {
       if (k.Space) firing = true;
-      aim = firing ? autoTarget() : null;
+      aim = IN.pad ? padAim() : null;
+      if (aim == null && firing) aim = autoTarget();
       if (aim == null) aim = m > 0.01 ? Math.atan2(my, mx) : P.a;
     } else aim = Math.atan2(wy - P.y, wx - P.x);
     P.a += clamp(angDiff(P.a, aim), -14 * dt, 14 * dt);
     if (firing || k.Space) tryFire(P.a);
   }
-  if (k.Minus || k.NumpadSubtract) zoomBy(Math.exp(-dt * 1.1)); else if (k.Equal || k.NumpadAdd) zoomBy(Math.exp(dt * 1.1));
+  if (k.Minus || k.NumpadSubtract || pd.zoom < 0) zoomBy(Math.exp(-dt * 1.1)); else if (k.Equal || k.NumpadAdd || pd.zoom > 0) zoomBy(Math.exp(dt * 1.1));
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
   for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
   stepPick(dt);
@@ -365,6 +370,7 @@ function hurtPlayer(dmg) {
   if (P.dead || G.god) return;
   if (P.armor > 0) { const ab = Math.min(P.armor, dmg * 0.7); P.armor -= ab; dmg -= ab; }
   P.hp -= dmg; P.flash = Math.min(0.9, P.flash + 0.3 + dmg / 80); P.lastHurt = G.time; G.pick = null;
+  if (dmg > 0.5) rumble(clamp(0.3 + dmg / 45, 0, 1), 0.4, 160 + Math.min(200, dmg * 6));
   questEvent('hurt', dmg);
   if (P.hp <= 0) { P.hp = 0; playerDown('ko'); }
 }

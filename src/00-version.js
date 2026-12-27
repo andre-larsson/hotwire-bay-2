@@ -9,10 +9,16 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.51.0';
+const VERSION = '0.52.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.52.0', date: '2026-12-27', items: [
+    'You can play with a controller: PlayStation, Xbox, Switch Pro and others that your browser knows. Press any button on it and the game changes over: the hints, the first day and the Controls tab name the buttons of the one in your hands. Touch the keyboard or the mouse and it changes back.',
+    'The triggers are the throttle and the brake, and how far you press them counts. The left stick walks and steers, and the right stick aims.',
+    'Every menu works with it too, from the title screen to the wardrobe. On the big map the right stick moves a pointer that sets a waypoint.',
+    'The controller vibrates with crashes, shots, the starter motor, rough ground and slides, and ticks as you pick a lock. The pause menu has Off, Light and Full. It depends on your browser and your controller.'
+  ] },
   { v: '0.51.0', date: '2026-12-25', items: [
     'If you are new here, the title screen tells you what the game has to offer: the dynamic radio, a new county every time, and a world cut from paper. Once you have a saved game, the card is gone.'
   ] },

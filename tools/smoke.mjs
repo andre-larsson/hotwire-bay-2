@@ -33,7 +33,7 @@ export default async ({ evaluate, sleep, key, click }) => {
   await sleep(2000);
   check('title radio', await ev(`const b = document.getElementById('trPlay'), o = { kept: TR.key === 'rock' && document.getElementById('trStation').textContent === 'Redline', freq: document.getElementById('trFreq').textContent, stations: titleStations().length, talk: titleStations().some(s => s.talk),
       on: TR.on && b.getAttribute('aria-pressed') === 'true' && document.getElementById('carRadio').classList.contains('on'), silent: !AU.ctx, says: document.getElementById('trSong').textContent };
-    if (!o.kept || o.freq !== '105.9FM' || o.stations !== onAir().length || !o.talk || !o.on || !o.silent || o.says !== 'Click to listen') throw new Error('title radio: ' + JSON.stringify(o)); return o`));
+    if (!o.kept || o.freq !== '105.9FM' || o.stations !== onAir().length || !o.talk || !o.on || !o.silent || o.says !== (matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click') + ' to listen') throw new Error('title radio: ' + JSON.stringify(o)); return o`));
   await click(760, 120);   // the map, away from every card: a real click, as a player's
   await sleep(1500);
   check('  wakes', await ev(`const e = RADIO.el, a = nowOn('rock'), o = { ctx: AU.ctx && AU.ctx.state, src: decodeURIComponent((e && e.src || '').split('/').slice(-2).join('/')), playing: !!e && !e.paused, shows: document.getElementById('trSong').textContent };

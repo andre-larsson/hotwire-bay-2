@@ -7,7 +7,7 @@ them, farms, forest, a quarry, an airstrip, a speedway, and open water you can
 cross by boat. Every seed builds a different county.
 
 Play it at <https://a403.space/hotwire-bay-2/>, or open `index.html` in a
-browser. There is nothing to install and no build step. It runs on desktop (keyboard and mouse) and on phones (touch).
+browser. There is nothing to install and no build step. It runs on desktop (keyboard and mouse, or a controller) and on phones (touch).
 
 ## What is new
 
@@ -159,6 +159,22 @@ On a touch screen, drag the left half of the screen to move or steer and use
 the buttons on the right. Tap `ANSWER` beside a payphone and hold `BRAKE` to
 use the handbrake. Pinch with two fingers to zoom.
 
+A controller works in any browser that knows its layout: press any button on it.
+
+| PlayStation | Xbox | Action |
+| --- | --- | --- |
+| Left stick | Left stick | Walk, steer |
+| `R2`, `L2` | `RT`, `LT` | Throttle, brake and reverse. On foot `R2` punches or fires |
+| Right stick | Right stick | Aim |
+| `△` | `Y` | Get in or out, talk, shop |
+| `✕` | `A` | Sprint, nitro |
+| `□` | `X` | Answer a payphone, take a photo. In a car: the key and the engine |
+| `○` | `B` | Switch weapon |
+| `R1`, `L1` | `RB`, `LB` | Handbrake, fire |
+| D-pad | D-pad | Left and right: radio station, or weapon on foot. Up and down: zoom |
+| `L3` | `LS` | Horn |
+| `Create`, `Options` | `View`, `Menu` | Map, pause |
+
 ## Working on it
 
 The source is plain JavaScript with no dependencies and no build step.
@@ -180,6 +196,7 @@ They share one global scope, so there are no imports.
 | `08-vehicles.js` | Vehicle types, physics, the gearbox, collisions, effects |
 | `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
+| `11-pad.js` | Controllers: reading them, moving through the menus, aiming, vibration |
 | `11-player.js` | Input, the player, style chains, heat, police spawning |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
@@ -200,6 +217,7 @@ node tools/test-world.mjs --png out harbor      # also writes a map image
 node tools/drive.mjs tools/smoke.mjs            # starts every job, opens every panel, maxes heat
 node tools/drive.mjs tools/playthrough.mjs      # plays every job, big job and landmark event to the payout
 node tools/drive.mjs tools/intro.mjs             # plays the guided first day to the payout
+node tools/drive.mjs tools/pad.mjs               # plays with a stand-in controller, on the street and through every panel
 node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places

@@ -200,7 +200,7 @@ const keyOn = v => !!v && (v.key || v.eng !== 0 || !!v.t.pedal);
 function turnKey(v) {
   if (keyOn(v)) return;
   v.key = true; v.keyT = KEY_T;
-  if (v === P.veh) { sfx('key'); startRadio(true); }
+  if (v === P.veh) { sfx('key'); rumble(0, 0.35, 60); startRadio(true); }
 }
 function engineStart(v, hot) {
   if (v.eng !== 0 || v.t.pedal) return;
@@ -221,7 +221,7 @@ function toggleEngine() {
   const v = P.veh;
   if (!v || v.t.pedal || P.dead) return;
   if (v.eng === 0) { if (keyOn(v)) engineStart(v, false); else turnKey(v); }
-  else if (v.eng === 1 && Math.abs(v.speed) < 25) { engineStop(v); tip('engine', IN.touch ? 'Engine off. Push the stick to start it.' : 'Engine off. Press W or X to start it. It goes off by itself if you sit still for half a minute.'); }
+  else if (v.eng === 1 && Math.abs(v.speed) < 25) { engineStop(v); tip('engine', sayFor('Engine off. Push the stick to start it.', 'Engine off. Press W or X to start it. It goes off by itself if you sit still for half a minute.', 'Engine off. ' + pb('R2') + ' or ' + pb('W') + ' starts it. It goes off by itself if you sit still for half a minute.')); }
 }
 function stepEngine(v, dt) {
   if (v.blipT > 0) v.blipT -= dt;
@@ -233,12 +233,12 @@ function stepEngine(v, dt) {
       v.eng = 1; v.blipT = ENG_BLIP; v.hot = false; v.rpm = 0.5;
       const fx = Math.cos(v.a), fy = Math.sin(v.a), bx = v.x - fx * v.t.len * 0.52, by = v.y - fy * v.t.len * 0.52, dark = v.hp < v.maxHp * 0.45;
       for (let k = 0; k < 4; k++) smoke(bx - fx * k * 3, by - fy * k * 3, dark);
-      if (v === P.veh) { sfx('catch'); G.shake = Math.max(G.shake, 2); }
+      if (v === P.veh) { sfx('catch'); rumble(0.5, 0.4, 240); G.shake = Math.max(G.shake, 2); }
     }
     return;
   }
   if (v !== P.veh || v.eng !== 1 || v.t.pedal) return;
-  if (Math.abs(v.speed) < 3 && !v.in.thr && !v.in.nos && !G.quest && !P.dead) { v.idleT += dt; if (v.idleT > ENG_OFF_T) { engineStop(v); tip('engineAuto', IN.touch ? 'The engine went off by itself. Push the stick to start it.' : 'The engine went off by itself. Press W or X to start it.'); } }
+  if (Math.abs(v.speed) < 3 && !v.in.thr && !v.in.nos && !G.quest && !P.dead) { v.idleT += dt; if (v.idleT > ENG_OFF_T) { engineStop(v); tip('engineAuto', 'The engine went off by itself. ' + sayFor('Push the stick to start it.', 'Press W or X to start it.', pb('R2') + ' or ' + pb('W') + ' starts it.')); } }
   else v.idleT = 0;
 }
 function sidePos(v, sgn) { const k = v.t.wid / 2 + 13; return { x: v.x + Math.sin(v.a) * k * sgn, y: v.y - Math.cos(v.a) * k * sgn }; }
@@ -374,7 +374,7 @@ function vehProps(v, sp) {
     for (let k = 0; k < 4; k++) part('spark', o.x, o.y, v.vx * 0.5 + (rnd() - 0.5) * 160, v.vy * 0.5 + (rnd() - 0.5) * 160, 0.5 + rnd() * 0.4, 2.6, lamp ? '#55585f' : o.k === 'hydrant' ? '#c4372c' : o.k === 'cone' ? '#e8792b' : '#5c5f52');
     if (o.k === 'hydrant') G.sprays.push({ x: o.x, y: o.y, t: 9 });
     if (lamp) damageVehicle(v, 2 + sp * 0.01, 'env', o.x, o.y);
-    if (v === P.veh) { S.stats.smashed++; if (sp > 140) style('Smash', 20); }
+    if (v === P.veh) { rumble(lamp ? 0.5 : 0.25, 0.4, lamp ? 160 : 90); S.stats.smashed++; if (sp > 140) style('Smash', 20); }
   };
   for (const k of W.cK[ci]) hit(k, false);
   for (const l of W.cL[ci]) hit(l, true);
@@ -465,7 +465,7 @@ function vehiclesVsPeople() {
         const dmg = sp * 0.4 * (v.t.pedal ? 0.15 : v.t.bike ? 0.5 : 1);
         if (isP) { if (G.time - P.hitT > 0.6) { P.hitT = G.time; hurtPlayer(dmg * 0.45); } }
         else { hurtPed(p, dmg, v === P.veh ? 'player' : 'env', true); p.x += v.vx * 0.06; p.y += v.vy * 0.06; }
-        sfxAt('thud', v.x, v.y); v.vx *= 0.97; v.vy *= 0.97;
+        sfxAt('thud', v.x, v.y); v.vx *= 0.97; v.vy *= 0.97; if (v === P.veh) rumble(0.6, 0.3, 150);
       }
       const px = hl + r - Math.abs(lx), py = hw + r - Math.abs(ly);
       if (!isP) p.pushed = true;   // a walker counts it as a wall (pedWander, and a flight in stepPed)

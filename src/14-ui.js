@@ -59,7 +59,7 @@ function updateHud(dt) {
     setTxt('carPct', Math.ceil(hp * 100) + '%'); setW('carHp', hp * 100);
     if (UI.last.carLvl !== lvl) { UI.last.carLvl = lvl; $('carBox').className = lvl; }
     const tank = v.up.nos > 0 || !!v.t.pedal; setVis('carNos', tank); setVis('nosLbl', tank); if (tank) { setTxt('nosTxt', v.t.pedal ? 'Legs' : 'Nitro'); setW('carNos', v.nitro * 100); }
-    const radio = !v.t.pedal; setVis('radioBtn', radio); if (radio) { const st = S.music && keyOn(v) ? carStation(v) : null; setTxt('radioTxt', st ? '♪ ' + st.name : '♪ Radio off'); setTxt('radioSong', st ? onNow(st) : ''); setTxt('radioKey', !S.music || !keyOn(v) ? 'On' : IN.touch ? 'Next' : 'R'); }   // the key out: no radio, and R (or a tap) turns the key
+    const radio = !v.t.pedal; setVis('radioBtn', radio); if (radio) { const st = S.music && keyOn(v) ? carStation(v) : null; setTxt('radioTxt', st ? '♪ ' + st.name : '♪ Radio off'); setTxt('radioSong', st ? onNow(st) : ''); setTxt('radioKey', !S.music || !keyOn(v) ? 'On' : sayFor('Next', 'R', '▶')); }   // the key out: no radio, and R (or a tap) turns the key
   }
   const chain = ST.pts >= 20 && !!v;
   setVis('style', chain);
@@ -77,7 +77,7 @@ function updateHud(dt) {
   if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
     setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
   const pr = promptText(), phone = !!nearPayphone(), shot = phone ? null : photoSpot();   // F: the payphone, else a photo spot
-  const fkey = phone ? 'F — Answer the payphone' : shot ? 'F — Take a photo of ' + shot.c.name : '';
+  const fk = sayFor('F', 'F', pb('W')), fkey = phone ? fk + ' — Answer the payphone' : shot ? fk + ' — Take a photo of ' + shot.c.name : '';
   setVis('prompt', (!!fkey || !!pr) && !IN.touch);
   if (!IN.touch && (fkey || pr)) setTxt('prompt', fkey ? fkey + (pr ? ' · ' + pr : '') : pr);
   if (IN.touch) {
@@ -301,6 +301,7 @@ function setOption(k, val) {
   else if (k === 'music') { const n = +val; S.music = n > 0; if (n > 0) S.radioVol = n; auMute(); if (S.music && P.veh) startRadio(); else stopRadio(); }   // Off, or a level, which switches it on
   else if (k === 'fx') { S.fxVol = +val; auMute(); }
   else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
+  else if (k === 'rumble') { S.rumble = +val; if (S.rumble) rumble(0.8, 0.6, 260, true); else rumbleStop(); }   // a jolt to show how much
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
   else if (k === 'depth') { S.depth = on; G.depthK = on ? 1 : 0; }
   else if (k === 'grain') setPaperGrain(val);
@@ -449,7 +450,7 @@ function renderPanel() {
     const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['cards', 'Postcards' + (cardsUnread() ? '<span class="new-pill">New</span>' : '')], ['help', 'Controls']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''), faceMe());
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
-    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>Click the map to set a waypoint. Click it again to clear. Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
+    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>' + (IN.pad ? 'The right stick moves a pointer, and ' + pb('S') + ' sets a waypoint under it, or clears one.' : 'Click the map to set a waypoint. Click it again to clear.') + ' Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
       const cur = S.intro ? leadDistrict() : null;   // the lead comes after the first day
       if (cur) h += districtRow(cur, true);
@@ -465,7 +466,7 @@ function renderPanel() {
       // the rack: a card you have opens when pressed, and a place not taken yet is a blank that names nothing
       const list = cardsHere(), n = cardsGot();
       h += '<p class="empty">' + (n === list.length ? 'You have every postcard this county has: <b>' + n + '</b>.' : n ? 'You have <b>' + n + '</b> of the <b>' + list.length + '</b> postcards this county has.' : 'This county has <b>' + list.length + '</b> postcards, and you have none yet.')
-        + (n < list.length ? (spotsOn() ? ' A camera on the map marks each place still to take. Go there, slow down and ' + (IN.touch ? 'tap PHOTO' : 'press F') + ' to take its picture.' : ' Once your first day is done, a camera on the map marks each place.') : '') + '</p><div class="rack">'
+        + (n < list.length ? (spotsOn() ? ' A camera on the map marks each place still to take. Go there, slow down and ' + sayFor('tap PHOTO', 'press F', 'press ' + pb('W')) + ' to take its picture.' : ' Once your first day is done, a camera on the map marks each place.') : '') + '</p><div class="rack">'
         + list.map(e => (S.cards[e.c.id]
           ? '<button class="rackcard" data-act="postcard" data-arg="' + e.c.id + '"><img src="' + cardSrc(e.c) + '" alt="" width="1200" height="675" loading="lazy"><span>' + esc(e.c.name) + (S.cardNew[e.c.id] ? '<span class="new-pill">New</span>' : '') + '</span></button>'
           : '<div class="rackcard blank"><i aria-hidden="true">?</i><span>Not taken yet</span></div>')).join('') + '</div>';
@@ -490,6 +491,7 @@ function renderPanel() {
       + set('Radio', seg('music', levels(), String(S.music ? S.radioVol : 0), 'Car radio volume'))
       + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
       + set('Sat-nav voice', onOff('satnav', S.satnav, 'Sat-nav voice')) + set('Camera', seg('zoom', [['close', 'Close'], ['normal', 'Normal'], ['wide', 'Wide']], cam, 'Camera'))
+      + (PAD.seen && PAD.hap ? set('Vibration', seg('rumble', [['0', 'Off'], ['1', 'Light'], ['2', 'Full']], String(S.rumble), 'Controller vibration')) : '')   // once a controller has been used
       + set('Buildings', onOff('depth', S.depth, 'Buildings', 'Raised', 'Flat'))
       + set('Paper grain', seg('grain', [['off', 'Off'], ['light', 'Light'], ['full', 'Full']], S.grain, 'Paper grain'))
       + '</div>' + btn('Save and quit', 'quit', '', false, 'quit') + '</div>'
@@ -521,7 +523,7 @@ function renderPanel() {
     // The opening card. It has no close button: it goes away with one of its two answers. The face is yours,
     // so it changes when you come back from the wardrobe. The contact's face shows when you meet them.
     const tc = IN.touch, d = W.districts[W.starter], first = esc(firstName(d));
-    const keys = tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
+    const keys = IN.pad ? [['Left stick', 'Walk, or steer a car'], [pb('R2') + ', ' + pb('L2'), 'Throttle and brake'], [pb('N'), 'Get in or out, talk, shop'], [pb('map'), 'Map'], [pb('menu'), 'Pause and the full guide']] : tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
     h += '<header><div><div class="eyebrow">Day ' + S.day + ' · seed ' + esc(W.seedText) + '</div><h2>First day in ' + esc(d.name) + '</h2><p class="sub">' + first + ' has an errand for a new driver.</p></div>' + faceMe() + '</header>'
       + '<div class="body"><p>It takes about three minutes and shows you how the county works: your car, a job, the police and your safehouse.</p>'
       + '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
@@ -537,7 +539,7 @@ function renderPanel() {
     if (ev) { if (ev.par) for (let m = 3; m >= 1; m--) chips.push('<span' + (m === 3 ? ' class="cash"' : '') + '>' + MEDALS[m].name + ' ' + fmtLap(ev.par[m - 1]) + '</span>'); }
     else { if (q.cash) chips.push('<span class="cash">' + fmtCash(q.cash) + '</span>'); if (q.xp) chips.push('<span>+' + q.xp + ' rep</span>'); if (q.inf && !S.districts[q.d].owned) chips.push('<span>+' + q.inf + '% pull</span>'); if (q.big) chips.push(D.campaign ? '<span>contact bonus</span>' : '<span>opens the takeover</span>'); }
     h += '<div class="briefin">' + who + '<div><div class="eyebrow">' + esc(from) + '</div><h2>' + esc(q.title) + '</h2>' + (q.obj ? '<p class="first">' + esc(q.obj) + '</p>' : '') + '<div class="chips">' + chips.join('') + '</div></div></div>'
-      + '<div class="brieffoot"><i class="briefbar"><b></b></i><span>' + (IN.touch ? 'Tap to start' : 'Any key to start') + '</span></div>';
+      + '<div class="brieffoot"><i class="briefbar"><b></b></i><span>' + sayFor('Tap to start', 'Any key to start', 'Any button to start') + '</span></div>';
   } else if (pn.kind === 'step') {
     // A step of the first day, large: the same dark card as the one at the top of the screen, with the how and
     // the why, and the controls the step needs. Or the last card, after the payout. It has no close button.
@@ -575,15 +577,16 @@ function renderPanel() {
   panelAnim();
 }
 function helpHtml() {
-  const keys = [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = IN.pad ? padKeys() : [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
+    + (IN.pad ? '<p>In a menu, the d-pad or the left stick moves from button to button, ' + pb('S') + ' presses it and ' + pb('E') + ' goes back. The right stick scrolls. Touch the keyboard, and this page lists its keys.</p>' : '<p>A controller works too. Press any button on it, and this page lists its buttons.</p>')
     + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone, and PHOTO at a photo spot. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. A car you get into has its engine off: push the stick, and the key turns, then the starter runs. Left standing, the engine goes off again by itself.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district. Every contact also has one job with no clock: an errand, an easy ride or a car delivery, with nothing counting down. You can get out on the way, and it waits. It pays less.</p>'
     + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
     + '<p><b>Weather:</b> showers come and go. A wet road grips less until it dries, about a minute and a half after the rain stops. The landmark events are run dry.</p>'
     + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
-    + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the band round the dial shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold Shift to sprint until they give out.</p>'
+    + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the band round the dial shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold ' + sayFor('BOOST', 'Shift', pb('S')) + ' to sprint until they give out.</p>'
     + '<p><b>Bystanders:</b> people in the way of a fast car throw themselves clear, if they see it coming. Fewer do when it comes from behind. Nobody pays you for hitting them.</p>'
     + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car. Nitro does not fit an electric motor, and nothing fits a bicycle.</p>'
     + '<p><b>Contacts:</b> each one has a trade and pays extra for it, more as they come to trust you. At 100% pull they offer one big job.</p>'
@@ -639,14 +642,14 @@ const stepReady = () => !!UI.panel && performance.now() - UI.panel.t0 > STEP_MS;
 function openIntro(car) { openPanel('intro'); UI.panel.car = car || null; }
 // Built on every render, so it follows the current input (touch or keys) and the current world.
 function tutorialPages() {
-  const tc = IN.touch, use = tc ? 'USE' : 'E', answer = tc ? 'tap ANSWER' : 'press F', home = esc(W.districts[W.starter].name), nd = W.districts.length;
+  const tc = IN.touch, use = sayFor('USE', 'E', pb('N')), answer = sayFor('tap ANSWER', 'press F', 'press ' + pb('W')), home = esc(W.districts[W.starter].name), nd = W.districts.length;
   const ico = t => '<canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>', blank = '<span class="ico"></span>';
   const num = i => '<b class="num">' + i + '</b>', label = t => '<p class="label">' + t + '</p>';
   const item = (lead, title, text) => '<div class="row">' + lead + '<div><h3>' + title + '</h3><p>' + text + '</p></div></div>';
   const keys = rows => '<dl class="keys">' + rows.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>';
   return [
-    { title: 'Getting around', sub: tc ? 'Touch controls' : 'Keyboard and mouse',
-      body: (tc
+    { title: 'Getting around', sub: sayFor('Touch controls', 'Keyboard and mouse', 'Controller'),
+      body: (IN.pad ? keys(padKeys()) : tc
         ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop. Tap it fast to pick a lock'], ['ANSWER', 'Answer a payphone on foot'], ['PHOTO', 'Take the picture at a photo spot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
         : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
         + (tc ? '' : '<p>Look for the button prompts near the bottom of the screen.</p>') },
@@ -681,7 +684,7 @@ function tutorialPages() {
         + item(num('×'), 'Style', 'Drifts, near misses, jumps and flat-out runs build a chain that pays cash and refills nitro. A crash loses it.')
         + item(ico('race'), 'The speedway', 'Circuit races whenever you like. There are street races too, from contacts.')
         + item(ico('event'), 'Landmark events', 'A runway dash, a rally at the quarry, a regatta at the lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.')
-        + item(ico('photo'), 'Photo spots', 'A camera on the map marks each landmark with a postcard. Slow down at its tripod and ' + (tc ? 'tap PHOTO' : 'press F') + ' to take the picture. ' + cardsHere().length + ' in this county.') },
+        + item(ico('photo'), 'Photo spots', 'A camera on the map marks each landmark with a postcard. Slow down at its tripod and ' + sayFor('tap PHOTO', 'press F', 'press ' + pb('W')) + ' to take the picture. ' + cardsHere().length + ' in this county.') },
     { title: 'Take the coast', sub: nd + ' districts, each run by a gang. Hold them all to win.',
       body: item(ico('contact'), 'District leads', 'The lead on the radar points at one district at a time: the demo taxi first, then Capital and the League, then the gangs’ districts nearest home. Open Districts to follow another one instead. Downtown opens when you own every other district.') + label('For a gang takeover')
         + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job. The bar on the contact’s card has the four parts and names the one you are on.')
@@ -696,6 +699,7 @@ function drawBigMap() {
   cvs.width = w * dpr; cvs.height = hgt * dpr; cvs.style.width = w + 'px'; cvs.style.height = hgt + 'px';
   const local = UI.mapMode === 'local', zoom = local ? 3.4 : 1, m = w / W.PW * zoom;   // world px -> canvas px
   const ox = local ? clamp(P.x - w / m / 2, 0, W.PW - w / m) : 0, oy = local ? clamp(P.y - hgt / m / 2, 0, W.PH - hgt / m) : 0;
+  UI.mapT = { m, ox, oy };   // for the pointer of a controller (padPointer)
   const c = cvs.getContext('2d'), mk2 = MAPS / TILE;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = true;
   c.drawImage(mapCv, ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);
@@ -765,7 +769,7 @@ function panelAct(act, arg) {
     case 'armor': if (P.armor < 100 && spend(gearPrice('armor', 400))) P.armor = 100; break;
     case 'fix': if (v && spend(price(Math.ceil((v.maxHp - v.hp) * 1.6)))) { v.hp = v.maxHp; v.dead = false; v.fire = 0; v.dents = null; } break;
     case 'spray': if (v && !G.heat.seen && spend(price(180 + 140 * G.heat.level))) { if (!FIXED_COLOR[v.type]) v.color = rnd.pick(CAR_COLORS.filter(c => c !== v.color)); G.heat.v = 0; G.heat.level = 0; G.heat.unseen = 0; closePanel(); toast('Fresh paint, clean plates. Nobody is looking for this car.'); saveGame(); return; } break;
-    case 'upg': if (v) { buyUpgrade(v, arg); if (arg === 'nos') tip('nos', IN.touch ? 'Nitro fitted. Hold BOOST.' : 'Nitro fitted. Hold Shift.'); } break;
+    case 'upg': if (v) { buyUpgrade(v, arg); if (arg === 'nos') tip('nos', 'Nitro fitted. Hold ' + sayFor('BOOST', 'Shift', pb('S')) + '.'); } break;
     case 'buycar': { const t = VTYPES[arg]; if (spend(price(t.value * 5 + 500))) { const tx = -poi.ny, ty = poi.nx; makeVehicle(arg, poi.rx + tx * 20, poi.ry + ty * 20, Math.atan2(ty, tx), { parked: true, owned: true }); closePanel(); toast('Your ' + t.name + ' is at the kerb. Store it at a safehouse to keep it.', true); saveGame(); return; } break; }
     case 'store': if (v && storeCar(v)) toast('Stored. ' + S.garage.length + ' of ' + garageMax() + ' bays used.'); break;
     case 'takecar': { const car = takeCar(+arg, poi); if (car) { closePanel(); toast('The ' + car.t.name + ' is out front.'); return; } break; }
@@ -811,7 +815,7 @@ function bindUI() {
     // Space is the handbrake: it must not press Got it on a step card that opened under a braking driver
     if (UI.panel && UI.panel.kind === 'step' && e.code === 'Space') { e.preventDefault(); return; }
     if (UI.panel && UI.panel.kind === 'postcard' && UI.panel.auto && (e.code === 'Space' || cardYoung())) { e.preventDefault(); return; }   // nor Keep it on a postcard
-    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { if (!UI.panel) openPanel('pause'); else if (UI.panel.kind === 'step') panelAct('stepok'); else if (UI.panel.kind !== 'intro') closePanel(); e.preventDefault(); }
+    if (e.code === 'Escape' || (e.code === 'KeyP' && !UI.panel)) { panelBack(); e.preventDefault(); }
     else if (e.code === 'KeyM' || e.code === 'Tab') { if (UI.panel && UI.panel.kind === 'status') closePanel(); else if (!UI.panel) openPanel('status', null, 'map'); e.preventDefault(); }
     else if (UI.panel && UI.panel.kind === 'tutorial' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
       // arrows only turn pages; they never skip or finish the tutorial by accident

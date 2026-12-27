@@ -407,13 +407,13 @@ function startRadio(say) {
 }
 function stopRadio() { RADIO.on = false; }
 // R, the radio row in the car box, or the pause menu (`quiet`: no toast behind the panel). It moves the vehicle up
-// the dial. With the radio switched off, it switches it on instead.
-function nextStation(quiet) {
+// the dial (`step` -1, on a controller's d-pad, down it). With the radio switched off, it switches it on instead.
+function nextStation(quiet, step = 1) {
   const v = P.veh, plays = !!v && !v.t.pedal;
   if (!plays) return;
   if (!keyOn(v)) { turnKey(v); return; }   // R in a car that is off turns the key
   if (!S.music) S.music = true;
-  else { const air = onAir(), i = air.indexOf(carStation(v)); if (air.length) v.radio = air[(i + 1) % air.length].key; }
+  else { const air = onAir(), i = air.indexOf(carStation(v)); if (air.length) v.radio = air[(i < 0 ? 0 : i + step + air.length) % air.length].key; }
   startRadio();
   if (!quiet) { const st = carStation(v); if (st) toast('♪ ' + st.name + ' · ' + onNow(st)); }
   sfx('ui'); saveGame();

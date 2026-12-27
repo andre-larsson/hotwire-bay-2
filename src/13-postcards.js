@@ -132,14 +132,14 @@ function stepPostcards(dt) {
   const e = CARDS.near;
   if (!e) return;
   if (!e.c.pre) { e.c.pre = new Image(); e.c.pre.src = cardSrc(e.c); }   // fetched before the picture is taken
-  if (photoSpot()) tip('photo', 'A photo spot. ' + (IN.touch ? 'Tap PHOTO' : 'Press F') + ' to take its picture with your instant camera, and it goes home as a postcard.');
+  if (photoSpot()) tip('photo', 'A photo spot. ' + sayFor('Tap PHOTO', 'Press F', 'Press ' + pb('W')) + ' to take its picture with your instant camera, and it goes home as a postcard.');
 }
 // F at a photo spot: the shutter and a flash over the street, then the card opens with the print developing. If a
 // panel has opened meanwhile, the card waits in the rack.
 function takePhoto(e) {
   const c = e.c;
   S.cards[c.id] = S.day; CARDS.near = null;
-  sfx('shutter');
+  sfx('shutter'); rumble(0.15, 0.5, 90);
   const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   saveGame();
   setTimeout(() => {
