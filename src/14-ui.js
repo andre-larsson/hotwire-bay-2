@@ -384,8 +384,8 @@ function renderPanel() {
     else if (!race && (!contact || !d.campaign)) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
     if (introMeet(poi)) {
       const q = G.quest, first = esc(firstName(d));
-      h += '<div class="who">' + face(d, 0) + '<p class="story"><b>Stranger</b>“So you are the new driver. Show me. This parcel goes across town, and it is a little warm, so keep clear of the police until they lose interest.”</p></div>'
-        + '<article class="offer big"><div class="otop"><span class="chip">First day</span><span class="pay">' + fmtCash(q.cash) + '</span></div><h3>A warm parcel</h3><p>Every job pays three things. <b>Cash</b> buys cars, weapons and safehouses. <b>Reputation</b> raises your rank. <b>Pull</b> is your hold on ' + first + '’s district, shown by the bar above.</p>'
+      h += '<div class="who">' + face(d, 0) + '<p class="story"><b>Stranger</b>“So you are the new driver. Show me. This parcel is illegal and the police know about it, so they come for you the moment you take it. Lose them first. Then take it across town.”</p></div>'
+        + '<article class="offer big"><div class="otop"><span class="chip">First day</span><span class="pay">' + fmtCash(q.cash) + '</span></div><h3>An illegal parcel</h3><p><b>First</b> lose the police. <b>Then</b> deliver the parcel.</p><p>Every job pays three things. <b>Cash</b> buys cars, weapons and safehouses. <b>Reputation</b> raises your rank. <b>Pull</b> is your hold on ' + first + '’s district, shown by the bar above.</p>'
         + '<div class="obot"><span>' + (q.cash ? '+' + q.xp + ' rep · +' + q.inf + '% pull' : 'A second first day pays nothing') + '</span>' + btn('Take the parcel', 'introgo', '', false, 'primary go') + '</div></article></div>';
       el.innerHTML = pbHtml(h + foot()); panelAnim(); return;
     }

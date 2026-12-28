@@ -122,9 +122,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Drivers who look.** Traffic keeps to its side through junctions, stops for
   people crossing, and drives round you or a parked car standing in its lane.
 - **A first day.** A new game opens on a card that offers a guided first job:
-  walk to your car, drive to the contact, deliver a parcel with one light of
-  heat on it, go home and rest. Each step waits until you have done it. It
-  can be skipped, and played again from the pause menu.
+  walk to your car, drive to the contact, take an illegal parcel, lose the
+  police who come for it, deliver it, go home and rest. Each step waits until
+  you have done it. It can be skipped, and played again from the pause menu.
 - **Jobs with no clock.** Every contact has one: an errand, an easy ride or a
   car to deliver, with nothing counting down and nobody after you. Get out on
   the way and it waits. It pays less, and builds pull the same.

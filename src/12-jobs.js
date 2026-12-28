@@ -810,10 +810,10 @@ function startCab() {
 
 // ---- the first day --------------------------------------------------------------
 // A guided first job, offered on a card when a new game starts (panel kind 'intro'). Each step waits for
-// the player to do the thing it names: walk, get in, drive, meet the contact, deliver a parcel with one
-// light of heat on it, go home and rest. It cannot be failed. A knock-out or an arrest leaves it running,
+// the player to do the thing it names: walk, get in, drive, meet the contact, take an illegal parcel and lose the
+// police who come for it, deliver it, go home and rest. It cannot be failed. A knock-out or an arrest leaves it running,
 // and only walking away from it ends it early. S.intro is 0 until it is finished or skipped.
-const INTRO_STEPS = 7;
+const INTRO_STEPS = 8;
 function startIntro(car) {
   if (G.quest) return;
   const d = W.districts[W.starter], who = d.pois.contact[0];
@@ -825,11 +825,11 @@ function startIntro(car) {
 const introCar = q => (q.car && !q.car.wreck && !q.car.gone && G.vehicles.includes(q.car) ? q.car : null);
 // The contact shows the parcel, not the usual board, until the player has taken it.
 const introMeet = poi => { const q = G.quest; return !!(q && q.type === 'intro' && q.stage < 5 && poi === q.data.who); };
-const introRest = () => !!(G.quest && G.quest.type === 'intro' && G.quest.stage === 6);
+const introRest = () => !!(G.quest && G.quest.type === 'intro' && G.quest.stage === 7);
 function introStage(q, s) {
   const D = q.data, car = introCar(q), up = s > q.stage;
   q.stage = s; G.gpsT = 0;
-  q.markers = s < 2 ? (car ? [mk(car.x, car.y, 'pickup', 40, car)] : []) : s === 2 ? [] : s === 3 ? [mk(D.who.x, D.who.y, 'goal', 130)] : s === 4 ? [mk(D.who.x, D.who.y, 'pickup', 40)] : s === 5 ? [mk(D.drop.x, D.drop.y, 'goal', 60)] : [mk(W.home.x, W.home.y, 'goal', 40)];
+  q.markers = s < 2 ? (car ? [mk(car.x, car.y, 'pickup', 40, car)] : []) : s === 2 ? [] : s === 3 ? [mk(D.who.x, D.who.y, 'goal', 130)] : s === 4 ? [mk(D.who.x, D.who.y, 'pickup', 40)] : s === 5 ? [] : s === 6 ? [mk(D.drop.x, D.drop.y, 'goal', 60)] : [mk(W.home.x, W.home.y, 'goal', 40)];
   if (up && s) sfx('pick');
   introText(q);
   // Each step opens its card once, the first time the player reaches it. Stepping back and forward again does not.
@@ -852,8 +852,10 @@ function introCard(q, s) {
     keys: pad ? [[[pb('R2')], 'Throttle'], [[pb('L2')], 'Brake, then reverse'], [[pb('ls')], 'Steer'], [[pb('R1')], 'Handbrake']] : tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
   else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + pressF('TALK') + '.' : 'Walk to the yellow diamond and ' + pressF('TALK') + '.',
     why: 'Contacts talk face to face, never through a car window. One button is for cars and the other for people and places, so a car parked beside them is never in the way.', keys: (v ? [[[E], 'Get out']] : []).concat([[[F('TALK')], 'Talk']]) });
-  else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the yellow marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
-    why: 'The drop counts only once the light is out. Keep out of their sight until it fades, then stop on the marker.', heat: 1 });
+  else if (s === 5) Object.assign(c, { obj: 'Lose the police', how: 'The parcel is illegal, so the police are already after you. ' + (v ? 'Get away from them.' : 'Get in your car and get away.'),
+    why: 'They search the dashed ring. Drive out of it, and keep clear of the wedges on the street, which are what they see. When your heat light goes out you have lost them, and then you deliver the parcel.', heat: 1 });
+  else if (s === 6) Object.assign(c, { obj: 'Now deliver the parcel', how: 'The police are off you. Follow the yellow line and stop on the yellow marker.',
+    why: 'If they come after you again on the way, lose them first. Nobody takes a parcel with the police behind it.' });
   else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the yellow marker. Stop there and get out, then ' + pressF('ENTER') + ' at the door and choose Rest.' : 'Home is the yellow marker. At the door, ' + pressF('ENTER') + ' and choose Rest.',
     why: 'Rest heals you, clears your heat, saves the game and sleeps until morning.', keys: [[[F('ENTER')], 'At the door: Rest']] });
   return c;
@@ -867,7 +869,7 @@ const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end
 function introTake() {
   const q = G.quest;
   if (!q || q.type !== 'intro' || q.stage >= 5) return;
-  introStage(q, 5); addHeat(1, 1);
+  addHeat(1, 1); introStage(q, 5);   // the police come at once
 }
 function introDone() {
   S.intro = 1;
@@ -889,7 +891,9 @@ QRUN.intro = {
     else if (q.stage === 1 && car && dist(P.x, P.y, car.x, car.y) > 240) introStage(q, 0);
     else if (q.stage === 3 && far < 130) introStage(q, 4);
     else if (q.stage === 4 && far > 420) introStage(q, 3);
-    else if (q.stage === 5 && !G.heat.level && reach(q.markers[0])) introStage(q, 6);
+    else if (q.stage === 5 && !G.heat.level && !P.dead) introStage(q, 6);                             // lost them: only now the marker and the route
+    else if (q.stage === 6 && G.heat.level) introStage(q, 5);                                         // and they are back
+    else if (q.stage === 6 && reach(q.markers[0])) introStage(q, 7);
     introText(q);
   },
 };
@@ -902,6 +906,7 @@ function introText(q) {
   else if (s === 2) { q.obj = 'Start the engine'; const on = v && keyOn(v), W1 = pb('W'); q.hud = sayFor('Push the stick', on ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again', on ? 'The key is on. Press ' + W1 + ' again, or ' + pb('R2') : 'Press ' + W1 + ' to turn the key, then ' + W1 + ' again'); }
   else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : sayFor('Point the stick where you want to go', 'W throttle · S brake · A D steer', pb('R2') + ' throttle · ' + pb('L2') + ' brake · left stick to steer') + '. The yellow line is the way'; }
   else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? sayFor('EXIT', 'E', pb('N')) + ' gets you out. Then ' + pressF('TALK') + ' at the yellow diamond' : 'Walk to the yellow diamond and ' + pressF('TALK'); }
-  else if (s === 5) { q.obj = 'Take the parcel to the yellow marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
+  else if (s === 5) { const h = G.heat; q.obj = 'Lose the police'; q.hud = h.seen ? 'They can see you. ' + (v ? 'Speed up and turn a corner' : 'Get in a car and get away') : h.out ? 'You are out of the ring. Stay out of sight until your heat light goes out' : v ? 'Drive out of the dashed ring, clear of the wedges' : 'They are on their way. Get in your car and drive out of the dashed ring'; }
+  else if (s === 6) { q.obj = 'Now deliver the parcel'; q.hud = 'The police are off you. ' + (v ? 'Follow the yellow line and stop on the marker' : 'Follow the yellow line to the marker'); }
   else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the yellow marker and get out with ' + sayFor('EXIT', 'E', pb('N')) : 'At the door, ' + pressF('ENTER') + ' and choose Rest. It heals you, clears heat and saves'; }
 }

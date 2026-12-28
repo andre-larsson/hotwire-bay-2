@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.60.0';
+const VERSION = '0.60.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.60.1', date: '2026-12-28', items: [
+    'The first day says plainly that the parcel is illegal and that the police come for you as soon as you take it. Losing them is a step of its own now, and the marker and the route to the drop show only once you have.',
+  ] },
   { v: '0.60.0', date: '2026-12-28', items: [
     'The police know only what they have seen. Officers on foot no longer walk straight to where you hide, and new patrol cars go to the place where you were last seen.',
     'You can see what they see: every officer, patrol car and helicopter has a wedge or a ring on the street, cut short by walls. Being spotted takes a moment, and a question mark over the officer fills up as it happens. A quick look costs you a little time and no longer all of it.',
