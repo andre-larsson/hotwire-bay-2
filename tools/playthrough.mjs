@@ -1,14 +1,21 @@
 // Plays every job type, every contact's big job and every landmark event to the end with a crude
 // autopilot (teleports to markers, removes targets) and reports whether each one paid out. Then checks
 // the takeover gate, the district bonus and the morning take.   node tools/drive.mjs tools/playthrough.mjs [seed]
+// It takes over three minutes: the parts can run at the same time, each on its own (--part carry, fight, more, big, events).
 export default async ({ evaluate, sleep }) => {
-  const seed = process.argv[3] || 'harbor';
+  const pi = process.argv.indexOf('--part'), only = pi > 0 ? process.argv[pi + 1] : '', part = p => !only || only === p, seed = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'harbor';
   const ev = s => evaluate(`(() => { try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   await evaluate(`document.getElementById("seedIn").value=${JSON.stringify(seed)}; document.getElementById("btnNew").click()`);
   await sleep(800);
   await evaluate('askLead = () => {}; if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await evaluate('setInterval(() => { __hb.G.retry = null; }, 50)');   // jobs fail here on purpose: keep the retry panel away
+  // what each job asks of the player (12-mission.js): always words, a step that exists, and each step ticked off once
+  await ev(`window.__says = new Set(); window.__odd = new Set(); const sm = stepMission, seen = {}; stepMission = dt => {
+      const q = G.quest, was = UI.tick; sm(dt); if (!q || q !== G.quest) return; const o = missionNow(q), all = [o.obj, o.hud || '', ...(o.steps || []), o.keep || ''].join(' | ');
+      if (!o.obj || /undefined|NaN|null|\\[object/.test(all)) __odd.add(q.type + '/' + q.stage + ': ' + all); if (o.steps && !(o.at >= 0 && o.at < o.steps.length)) __odd.add(q.type + ': step ' + o.at + ' of ' + o.steps.length);
+      if (UI.tick && UI.tick !== was) { const k = q.id + UI.tick.text; if (seen[k]) __odd.add(q.type + ': twice ' + UI.tick.text); seen[k] = 1; __says.add(q.type + ' ✓ ' + UI.tick.text); }
+      __says.add(q.type + (o.steps ? ' ' + (o.at + 1) : '') + ': ' + (o.obj + ' / ' + (o.hud || '')).replace(/[\\d.,]+/g, '#')); }; return 1`);
   await ev(`G.god = true; S.rank = 12; S.cash = 5000; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
     window.go = (x, y) => { const v = P.veh; if (v) { v.x = x; v.y = y; v.vx = v.vy = 0; v.speed = 0; } P.x = x; P.y = y; };
     window.needCar = (type) => { if (P.veh && !P.veh.t.boat && !P.veh.t.bike) return P.veh; if (P.veh) exitVehicle(); const v = makeVehicle(type || 'sports', P.x, P.y, 0, {}); enterVehicle(v); return v; };
@@ -53,8 +60,11 @@ export default async ({ evaluate, sleep }) => {
   };
   const contact = `const poi = W.pois.find(p => p.type === 'contact' && W.towns[W.districts[p.d].town].metro); onFoot(); P.x = poi.x; P.y = poi.y;`;
   let bad = 0;
-  for (const [t, maxS] of [['courier', 20], ['sprint', 25], ['fare', 40], ['rounds', 20], ['haul', 30], ['race', 40], ['boost', 30], ['smuggle', 30], ['wreck', 20], ['turf', 25], ['hit', 20], ['convoy', 40], ['getaway', 50], ['heist', 50]])
+  // carry: the driving jobs, fight: the rest, more: the calm ones, the circuit and the cab
+  const FIGHT = ['wreck', 'turf', 'hit', 'convoy', 'getaway', 'heist'];
+  for (const [t, maxS] of [['courier', 20], ['sprint', 25], ['fare', 40], ['rounds', 20], ['haul', 30], ['race', 40], ['boost', 30], ['smuggle', 30], ['wreck', 20], ['turf', 25], ['hit', 20], ['convoy', 40], ['getaway', 50], ['heist', 50]].filter(j => part(FIGHT.includes(j[0]) ? 'fight' : 'carry')))
     if (!await run(t, `${contact} const o = genOffer('${t}', poi); if (!o) return 'no offer generated'; startQuest(o); return 1`, maxS)) bad++;
+  if (part('more')) {
   for (const [t, maxS] of [['courier', 20], ['fare', 40], ['haul', 30]])   // the same three with no clock
     if (!await run('calm ' + t, `${contact} const o = genOffer('${t}', poi, { calm: true }); if (!o) return 'no offer generated'; startQuest(o); return 1`, maxS)) bad++;
   // circuit: let the rivals run a while first so their driving is tested, then lap by teleport
@@ -65,15 +75,16 @@ export default async ({ evaluate, sleep }) => {
   const fares = await ev(`const n = S.stats.fares - cab0, e = G.quest ? G.quest.earned : 0; failQuest(''); return [n, e]`);
   if (!(fares[0] >= 2)) bad++;
   console.log((fares[0] >= 2 ? 'ok   ' : 'FAIL ') + 'cab      ', fares[0] + ' fares, $' + fares[1]);
+  }
   // contact storylines: the big job of every contact, taken from the offer its panel shows
-  for (const d of await ev(`return W.districts.map(d => ({ id: d.id, key: d.key }))`)) {
+  if (part('big')) for (const d of await ev(`return W.districts.map(d => ({ id: d.id, key: d.key }))`)) {
     const ok = await run('big job', `const d = W.districts[${d.id}], poi = d.pois.contact[0]; onFoot(); P.x = poi.x; P.y = poi.y; S.districts[d.id].inf = 100; if (takeoverState(d).big) return 'big job already done'; const o = bigOffer(poi); if (!o) return 'no big job on offer'; startQuest(o); return 1`, 70);
     const st = await ev(`const d = W.districts[${d.id}], t = takeoverState(d); return { big: t.big, again: !!bigOffer(d.pois.contact[0]), trust: TRUST[trust(d)] }`);
     if (!ok || !st.big || st.again) bad++;
     console.log((st.big && !st.again ? 'ok   ' : 'FAIL ') + '  ' + d.key.padEnd(12), JSON.stringify(st));
   }
   // landmark events: through every gate by teleport, then a time and a medal must be on record
-  for (const e of await ev(`return W.events.map(e => e.id)`)) {
+  if (part('events')) for (const e of await ev(`return W.events.map(e => e.id)`)) {
     const c0 = await ev(`const E = W.events.find(x => x.id === '${e}'), p = E.pts ? E.pts[0] : E; onFoot(); P.x = p.x; P.y = p.y; startEvent(E); return S.cash`);
     for (let i = 0; i < 160 && await ev(`if (!G.quest) return false; auto(); return true`); i++) await sleep(250);
     const r = await ev(`const E = W.events.find(x => x.id === '${e}'), m = medalOf(E), o = { best: m.best, medal: m.medal, paid: S.cash - ${c0}, open: !!G.quest, banner: document.querySelector('#banner h2').textContent + ' / ' + document.querySelector('#banner p').textContent }; if (G.quest) failQuest('test timeout'); return o`);
@@ -82,6 +93,7 @@ export default async ({ evaluate, sleep }) => {
     console.log((ok ? 'ok   ' : 'FAIL ') + e.padEnd(9), JSON.stringify(r));
     await sleep(300);
   }
+  if (part('big')) {
   if (!await run('takeover', `const d = W.districts[W.starter], t = takeoverState(d); if (!t.inf || !t.big) return 'takeover not open: ' + JSON.stringify(t); const o = takeoverOffer(d); startQuest(o); return 1`, 40)) bad++;
   console.log('owned', await ev(`return S.districts.filter(d => d.owned).length + ' district, perk points ' + S.perkPts + ', rank ' + S.rank + ', holds ' + JSON.stringify(HOLD) + ', bonus: ' + DKIND[W.districts[W.starter].key].perk`));
   // the morning take pays for time on the street: one full day pays in full, and resting again pays nothing
@@ -91,5 +103,8 @@ export default async ({ evaluate, sleep }) => {
   const takeOk = take.first === take.due && take.next === 0 && take.holds === 1;
   if (!takeOk) bad++;
   console.log((takeOk ? 'ok   ' : 'FAIL ') + 'rest     ', JSON.stringify(take));
+  }
+  const odd = await evaluate('[...__odd]'); if (odd.length) { bad++; console.log('FAIL what jobs say:', odd.slice(0, 8)); }
+  if (process.env.HB_SAYS) console.log((await evaluate('[...__says]')).join('\n'));   // every line, to read through
   console.log('errors:', await evaluate('JSON.stringify(window.__err || [])'), bad ? '· ' + bad + ' job(s) did not complete' : '· all jobs complete', '· seed ' + seed);
 };

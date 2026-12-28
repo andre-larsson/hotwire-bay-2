@@ -226,7 +226,21 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 
 /* The objective is the one dark card on the screen. */
 #job { position: absolute; top: var(--hud-top); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(620px, calc(100% - 2 * (var(--hudw) + 36px))); display: grid; grid-template-columns: 1fr auto; gap: 1px 16px; align-items: center; padding: 9px 16px 10px; background: var(--grain), var(--navy); color: #f7faf4; border: var(--edge); border-radius: var(--corner); box-shadow: var(--press); }
-#jobCap { grid-column: 1; font: 600 var(--t-cap)/1.5 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--sun); }
+/* the title of the job and which step it is on, then the strip: a piece for each step or thing to count */
+#jobHead { grid-column: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 18px; }
+#jobHead:not(:has(span:not(:empty))) { display: none; }
+#jobStep { flex: none; font: 600 var(--t-cap)/1.5 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--paper-3); }
+#jobStep:empty { display: none; }
+#jobBar { grid-column: 1; display: flex; gap: 3px; min-width: 230px; margin: 2px 0 4px; }
+#jobBar i { position: relative; flex: 1; height: 5px; border-radius: 1px; background: rgba(230, 244, 247, .22); overflow: hidden; }
+#jobBar i.on { background: rgba(230, 244, 247, .5); }
+#jobBar i::after { content: ''; position: absolute; inset: 0; background: var(--sun); transform: scaleX(var(--k)); transform-origin: left; }
+#job.tick #jobCap { color: #8fe0a6; }
+#job.tick:not(.guide) { animation: tick .3s ease-out; }
+#job.warn { border-color: #ff9d8a; } #job.warn #jobObj { color: #ffb3a3; }
+#job.hit { box-shadow: 0 0 0 3px #ff7a66; }
+@keyframes tick { from { transform: translateX(-50%) scale(1.04); } }
+#jobCap { font: 600 var(--t-cap)/1.5 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--sun); }
 #jobCap:empty { display: none; }
 /* The first day: every new step lands with a small bounce, so it is not missed. */
 #job.guide { animation: step .45s cubic-bezier(.3, 1.6, .5, 1); box-shadow: 5px 5px 0 var(--sun); }
@@ -236,7 +250,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 #jobSub { grid-column: 1; font: 500 var(--t-sm)/1.25 var(--f-ui); color: var(--paper); }
 #jobSavings { grid-column: 1 / -1; color: var(--sun); font: 600 var(--t-sm)/1.2 var(--f-ui); }
 #jobSub:empty, #jobSavings:empty { display: none; }
-#jobTime { grid-column: 2; grid-row: 1 / span 3; font: 700 32px/1 var(--f-ui); letter-spacing: -.01em; color: var(--sun); }
+#jobTime { grid-column: 2; grid-row: 1 / span 4; font: 700 32px/1 var(--f-ui); letter-spacing: -.01em; color: var(--sun); }
 #jobTime:empty { display: none; }
 #job.low #jobTime { color: #ff7a66; animation: strobe .5s steps(1) infinite; }
 
@@ -250,6 +264,11 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 #banner h2 { margin: 0; font: 400 clamp(34px, 8vw, 58px)/1 var(--f-display); }
 #banner p { margin: 7px 0 0; font: 600 var(--t-hud)/1.25 var(--f-ui); text-wrap: balance; }
 #banner p:empty { display: none; }
+/* a payout: the pull as it grows, and the next thing to do */
+#banner { z-index: 2; }   /* over the car box on a phone */
+#payPull { margin: 11px auto 0; max-width: 340px; font: 600 var(--t-hud)/1.25 var(--f-ui); }
+#payPull .meter b { transition: width 1s .5s cubic-bezier(.3, .7, .3, 1); }
+#payNext { margin-top: 9px; padding-top: 8px; border-top: 1.5px dashed currentColor; font: 700 var(--t-hud)/1.3 var(--f-ui); text-wrap: balance; }
 #banner.caution { background: var(--grain), var(--sun); color: var(--ink); }
 #banner.stop { background: var(--grain), var(--stop); color: #fff; }
 #banner.sign { background: var(--grain), var(--leaf); color: #fff; }
@@ -304,6 +323,38 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .row h3 em { font-style: normal; font-weight: 500; font-size: var(--t-sm); color: var(--dim); margin-left: 6px; }
 .row p { margin: 2px 0 0; color: var(--dim); font-size: var(--t-sm); }
 .offer { background: var(--grain), var(--paper-2); border: 2px solid var(--ink); border-radius: var(--corner); padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 6px; }
+/* a contact's board: the district path, then the side jobs (14-board.js) */
+.offer.path { background: var(--grain), #fff3c9; box-shadow: 4px 4px 0 var(--sun); margin-right: 4px; }
+.ptop { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ptop .eyebrow, .sidehead .eyebrow { color: var(--coral); opacity: 1; white-space: nowrap; }
+.ptop .parts { flex: 0 1 260px; margin: 0; }
+.offer h3 .chip { display: inline-block; vertical-align: 3px; margin-left: 6px; }
+.sidehead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; font: 500 var(--t-sm)/1.3 var(--f-ui); color: var(--dim); }
+.offer.job { gap: 4px; padding-block: 11px 10px; }
+.offer .feel { font-weight: 600; }
+.offer.job .obot { margin-top: 0; flex-wrap: nowrap; } .offer.job .obot .btn { flex: none; } .offer.job .obot b { color: var(--ink); }
+.offer details { font-size: var(--t-sm); color: var(--dim); }
+.offer summary { width: fit-content; cursor: pointer; font: 600 var(--t-sm)/1.7 var(--f-ui); }
+.offer details p { font-size: var(--t-sm); margin-top: 3px; }
+.btn.more { align-self: flex-start; flex: none; }
+.body > .leave { margin-top: 6px; padding-top: 8px; border-top: 1.5px dashed var(--line); }
+.note.onjob { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--grain), var(--navy); border-color: var(--ink); color: var(--paper); }
+.note.onjob b, .note.onjob span { display: block; } .note.onjob b { font: 600 var(--t-cap)/1.5 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--sun); } .note.onjob span { font-weight: 700; }
+/* with a job on, the buttons go two to a row, so that the briefing fits too */
+.acts.onjob { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; } .acts.onjob > * { grid-column: 1 / -1; } .acts.onjob > .half { grid-column: auto; }
+.acts.onjob .help-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; }
+.acts.onjob { grid-area: 1 / 1 / 3 / 2; } .acts.onjob + .sets { grid-area: 1 / 2; } .pause > .acts.onjob ~ .quit { grid-area: 2 / 2; }
+.acts.onjob .btn { white-space: normal; line-height: 1.15; padding-inline: 8px; }
+.body .held { margin: 0; font: 500 var(--t-sm)/1.4 var(--f-ui); }
+/* the job in the pause menu: what is done, what to do now, what comes after */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.briefing { padding: 10px 13px 11px; background: var(--grain), var(--navy); color: var(--paper); border-radius: var(--corner); font: 500 var(--t-sm)/1.3 var(--f-ui); }
+.briefing h3 { margin: 0; font: 700 var(--t-md)/1.25 var(--f-ui); color: var(--sun); } .briefing h3 em { font: 500 var(--t-sm)/1.3 var(--f-ui); color: var(--paper-3); }
+.briefing ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
+.briefing li { display: flex; gap: 8px; } .briefing li i { flex: none; width: 1em; font-style: normal; text-align: center; }
+.briefing li small { display: block; font-size: 1em; font-weight: 500; color: var(--paper-3); }
+.briefing .done { color: var(--paper-3); } .briefing .done i { color: #8fe0a6; } .briefing .now { font-weight: 700; } .briefing .now i { color: var(--sun); } .briefing .warn { color: #ffb3a3; } .briefing .next { color: var(--paper-3); }
+.briefing p { margin: 7px 0 0; padding-top: 6px; border-top: 1.5px dashed rgba(230, 244, 247, .3); } .briefing p b { display: block; color: var(--sun); }
 .offer.take { background: transparent; border-style: dashed; }
 .offer.big { background: var(--grain), #fff3c9; box-shadow: 4px 4px 0 var(--sun); }
 .story { margin: 0; font-size: var(--t-body); max-width: 62ch; }
@@ -529,7 +580,10 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   #plate { padding: 3px 11px 4px; }
   #heat i { width: 17px; } #heatTxt { padding: 4px 6px; }
   #hudBtns button { padding: 7px 10px 8px; min-height: 44px; }
-  #job { padding: 8px 14px 9px; } #jobTime { font-size: 26px; }
+  /* a side job on a phone: the words over the whole width, then Details and the button on one line */
+  .offer.job .obot { flex-wrap: wrap; row-gap: 4px; } .offer.job .obot > div { flex: 1 0 100%; } .offer.job .obot .btn { margin-left: auto; }
+  .offer.job details { margin-top: -48px; pointer-events: none; } .offer.job details > * { pointer-events: auto; } .offer.job summary { line-height: 44px; }
+  #job { padding: 7px 14px 8px; } #jobTime { font-size: 26px; } #jobBar { min-width: 180px; margin: 1px 0 2px; } #jobBar i { height: 4px; }
   #sign b { font-size: 32px; } #stylePts { font-size: 22px; }
   #sheet { filter: drop-shadow(2px 3px 0 #a0b7c8) drop-shadow(3px 3px 0 #172f53b3); } #panel h2 { font-size: 30px; } .pay { font-size: 22px; }
   .body.lookbody { grid-template-columns: 1fr; gap: 12px; } .lookpv { height: 150px; z-index: 1; } .sw { width: 38px; height: 38px; } .pick { padding: 11px 14px; }
@@ -561,6 +615,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   .body.pause { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 6px; padding-block: 10px; }
   .acts, .sets, .pause > .quit { grid-area: auto; }
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .acts.onjob, .acts.onjob + .sets, .pause > .acts.onjob ~ .quit { grid-area: auto; }
   .acts > * { grid-column: 1 / -1; }
   .acts .btn, .pause > .quit { min-height: 44px; }
   .acts .half { grid-column: auto; }
@@ -628,8 +683,9 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 @media (prefers-reduced-motion: reduce) {
   #trNeedle { transition: none; }
   #banner, #sign, .toast, #panel.brief, #panel.postcard, .briefbar b, .pcpic.dev { animation: none; }
+  #payPull .meter b { transition: none; }
   #flash.on { animation-duration: .25s; } @keyframes flash { 0% { opacity: .35; } 100% { opacity: 0; } }
   .rackcard { transition: none; }
-  #heat.hot i.on, #job.low #jobTime, #job.guide { animation: none; }
+  #heat.hot i.on, #job.low #jobTime, #job.guide, #job.tick:not(.guide) { animation: none; }
   .btn { transition: none; }
 }

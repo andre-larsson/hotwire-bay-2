@@ -573,7 +573,7 @@ function render() {
     c.strokeStyle = INK + '99'; c.lineWidth = 5; c.stroke();
     c.strokeStyle = col; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1;
   }
-  if (G.waypoint) { c.beginPath(); c.arc(G.waypoint.x, G.waypoint.y, 16 + pulse * 4, 0, TAU); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = COL.white; c.lineWidth = 3; c.stroke(); }
+  if (G.waypoint && !G.quest) { c.beginPath(); c.arc(G.waypoint.x, G.waypoint.y, 16 + pulse * 4, 0, TAU); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = COL.white; c.lineWidth = 3; c.stroke(); }
 
   for (const p of G.pickups) {
     if (!vis(p.x, p.y, 20)) continue;
@@ -799,7 +799,7 @@ function drawWorldLabels(c, vis) {
     if (!vis(p.x, p.y, 40) || hqHidden(p)) continue;
     const near = dist(p.x, p.y, P.x, P.y) < 260, bob = Math.sin(G.time * 2.4 + p.id) * 2;
     poiIcon(c, p.type, p.x, p.y - 30 + bob, 9);
-    if (near) {
+    if (near && !(p.type === 'hq' && G.quest && G.quest.type === 'takeover')) {   // the fight's own signs are there
       const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : p.type === 'event' ? p.name : p.type === 'hq' ? 'HQ of ' + p.name : POI[p.type].label;
       c.font = '700 12px ' + FONT;
       const tw = c.measureText(txt).width + 12, x = p.x - tw / 2, y = p.y - 59 + bob;
@@ -808,13 +808,7 @@ function drawWorldLabels(c, vis) {
       c.fillStyle = INK; c.fillText(txt, p.x, p.y - 50 + bob);
     }
   }
-  if (G.quest) for (const m of G.quest.markers) {
-    const mx = m.e ? m.e.x : m.x, my = m.e ? m.e.y : m.y;
-    if (!vis(mx, my, 20) || m.dim) continue;
-    const by = my - (m.e ? 34 : 14) + Math.sin(G.time * 5) * 3;
-    paperPoly(c, INK, mx - 9, by - 12, mx + 9, by - 12, mx, by + 3);
-    paperPoly(c, jobMarkerColor(m.k), mx - 6, by - 10, mx + 6, by - 10, mx, by);
-  }
+  drawJobSigns(c, vis);   // 12-mission.js
   for (const v of G.vehicles) if (v.tag && !v.wreck && vis(v.x, v.y, 40)) {   // racers and other named cars
     c.font = '700 12px ' + FONT;
     const tw = c.measureText(v.tag).width + 8; c.fillStyle = INK; c.fillRect(v.x - tw / 2, v.y - 40, tw, 15);

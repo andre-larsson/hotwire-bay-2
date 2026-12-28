@@ -310,7 +310,7 @@ function stepRadio(now, st) {
   const playing = !!t && RADIO.slot === a.slot && (t.score ? !!RADIO.mb && RADIO.mb.state.playing : !!el && !el.paused);
   const gap = !a || a.pos < 0 || (a.pos > t.d - 0.3 && !playing);   // between two pieces: nothing to start
   if (a && !gap && RADIO.slot !== a.slot) {   // a piece begins, or you tune in to one
-    if (G.state === 'play' && RADIO.slot.split(':')[0] === st.key && RADIO.cur !== t) toast('♪ ' + t.title + ' · ' + t.by);   // the next one on the station you have on (the title card shows it itself)
+    if (G.state === 'play' && RADIO.slot.split(':')[0] === st.key && RADIO.cur !== t && !(G.quest && missionBusy())) toast('♪ ' + t.title + ' · ' + t.by);   // the next one on the station you have on (the title card shows it itself)
     RADIO.slot = a.slot; RADIO.cur = t;
     if (!t.score) { const e = recEl(); RADIO.seek = a.pos; RADIO.tryT = 0; e.src = trackUrl(t); }
     if ('mediaSession' in navigator && window.MediaMetadata) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.by, album: st.name }); } catch (err) { /* no lock-screen title, then */ }

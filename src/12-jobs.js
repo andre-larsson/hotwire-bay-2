@@ -235,6 +235,16 @@ function boardOffers(poi) {
   }
   return b.offers;
 }
+// The two side jobs a contact's board shows first: the one with no clock, and one that is as unlike it as can be (another
+// activity, then one that fills the pull, then the better pay). Kept with the board, so it holds while you browse.
+const ACTIVITY = { courier: 'carry', haul: 'carry', fare: 'ride', getaway: 'ride', sprint: 'race', race: 'race', rounds: 'collect', boost: 'steal', smuggle: 'boat', wreck: 'fight', turf: 'fight', hit: 'fight', convoy: 'fight', heist: 'heist' };
+function boardPair(poi) {
+  const offers = boardOffers(poi), b = G.boards[poi.id];
+  if (b.pair && b.pair.every(o => offers.includes(o))) return b.pair;
+  const left = 100 - S.districts[poiDistrict(poi).id].inf, calm = offers.find(o => o.calm), act = calm && ACTIVITY[calm.type];
+  const rest = offers.filter(o => o !== calm).sort((x, y) => (ACTIVITY[y.type] !== act) - (ACTIVITY[x.type] !== act) || (left > 0 && (y.inf >= left) - (x.inf >= left)) || y.cash - x.cash);
+  return (b.pair = (calm ? [calm] : []).concat(rest).slice(0, 2));
+}
 // The big job of a contact, once pull is at 100%. It stays on offer until it is done.
 function bigOffer(poi) {
   const d = poiDistrict(poi), s = S.districts[d.id];
@@ -297,16 +307,15 @@ function finishQuest(mult) {
   if (q.type === 'takeover' || q.captures) {
     claimDistrict(d);
     extra = d.name + ' is yours. +1 perk point';
-    setTimeout(() => toast(K.perk + ': ' + K.perkText, true), 3500);
+    setTimeout(() => toastCalm(K.perk + ': ' + K.perkText, true), 3500);
   } else if (q.big) {
     ds.big = true; extra = d.campaign ? 'The contact’s big job is done' : firstName(d) + ' is in. ' + d.name + ' is there to be taken';
   } else if (!ds.owned && q.inf) {
     ds.inf = Math.min(100, ds.inf + q.inf);
-    if (ds.inf > before) extra = '+' + (ds.inf - before) + '% pull in ' + d.name;
-    if (ds.inf >= 100 && before < 100) setTimeout(() => toast(firstName(d) + ' has one big job for you: ' + K.bigTitle + '.', true), 3500);
-    else if (trust(d) > t0) setTimeout(() => toast(firstName(d) + ' ' + K.story[trust(d)], true), 3500);
+    if (trust(d) > t0 && ds.inf < 100) setTimeout(() => toastCalm(firstName(d) + ' ' + K.story[trust(d)], true), 6000);
   }
   banner(q.type === 'takeover' || q.captures ? 'DISTRICT TAKEN' : q.win || (q.big ? 'BIG JOB DONE' : 'JOB DONE'), q.type === 'intro' && !cash ? 'You know your way around' : fmtCash(cash) + ' · +' + q.xp + ' rep' + (extra ? ' · ' + extra : ''), q.type === 'takeover' || q.captures ? 'sign' : 'caution');
+  payout(d, before, ds.inf, q.type === 'intro' ? '' : payNext(d));
   sfx('win'); addXp(q.xp);
   checkCountyWin();
   saveGame();
@@ -366,7 +375,35 @@ function calmAway(q, back, goal, obj) {
   if (out) { q.markers = [mk(0, 0, 'pickup', 40, q.car)]; q.obj = back; q.hud = ''; return true; }
   return false;
 }
-const awayCheck = (q, dt, limit, why) => { if (P.veh !== q.car) { q.away = (q.away || 0) + dt; q.hud = 'Get back in: ' + Math.ceil(limit - q.away) + ' s'; if (q.away > limit) failQuest(why); return true; } q.away = 0; q.hud = ''; return false; };
+// Out of the car a job needs, the marker (and with it the route) goes back to that car, and what it was comes back when you
+// are in again. Called every frame, before the job goes on.
+function backToCar(q, out) {
+  if (out && q.car && !q.car.wreck && !q.car.gone) { if (!q.back) { q.back = q.markers; G.gpsT = 0; } q.markers = [mk(0, 0, 'pickup', 40, q.car)]; }
+  else if (!out && q.back) { q.markers = q.back; q.back = null; G.gpsT = 0; }
+}
+// The same with a limit: `awayT` is how long you still have, for the card (12-mission.js).
+const awayCheck = (q, dt, limit, why) => {
+  const out = P.veh !== q.car;
+  backToCar(q, out);
+  if (out) { q.away = (q.away || 0) + dt; q.awayT = Math.max(0, limit - q.away); q.hud = 'Get back in: ' + Math.ceil(limit - q.away) + ' s'; if (q.away > limit) failQuest(why); return true; }
+  q.away = 0; q.hud = ''; return false;
+};
+// Several things to collect in any order: one is suggested, and the rest are drawn faintly. It stays the one until it is
+// taken or another is a good deal nearer, so the route does not flip between two.
+function suggest(q) {
+  let best = null, bd = Infinity;
+  for (const m of q.markers) { const d = dist(P.x, P.y, m.x, m.y); if (d < bd) { bd = d; best = m; } }
+  const was = q.pickAt && q.markers.find(m => m.x === q.pickAt.x && m.y === q.pickAt.y);
+  if (was && dist(P.x, P.y, was.x, was.y) * 0.6 < bd) best = was;
+  if (best !== was) G.gpsT = 0;
+  q.pickAt = best && { x: best.x, y: best.y };
+  for (const m of q.markers) m.dim = m !== best;
+}
+// A knock to a load: said over the car at once, not only in the figure on the card.
+function loadHit(q, what) {
+  if (G.time - (q.hitT ?? -9) > 0.5) { floater(P.x, P.y - 34, what + ' ' + Math.max(0, Math.ceil(q.cargo)) + '%', '#ff9d8a', 17); rumble(0.3, 0.25, 140); }
+  q.hitT = G.time;
+}
 function spawnChasers(q, n, tier) {
   const cands = nodesInRing(P.x, P.y, G.viewR + 150, G.viewR + 800);
   for (let i = 0; i < n && cands.length; i++) {
@@ -420,7 +457,7 @@ const QRUN = {
       const D = q.data;
       if (q.stage === 0) {
         if (!reach(q.markers[0])) return;
-        q.stage = 1; sfx('pick');
+        q.stage = 1;
         if (D.variant === 'hot') { checkpoint(q); q.ckpt.timed = q.ckpt.hot = true; addHeat(2, 2); toast('That parcel is hot. Lose the police first.'); hotParcel(q); return; }   // a retry starts here, not where you lost them
         if (!q.calm) { q.timer = D.time; q.timed = true; } q.markers = [mk(D.b.x, D.b.y, 'goal')]; q.obj = 'Deliver to ' + dn(D.b.d); G.gpsT = 0;
         if (D.variant === 'fragile') q.cargo = 100;
@@ -430,7 +467,7 @@ const QRUN = {
         if (reach(q.markers[0])) finishQuest(D.variant === 'fragile' ? 0.5 + q.cargo / 200 : 1);
       }
     },
-    event(q, ev, a) { if (q.stage === 1 && q.data.variant === 'fragile' && (ev === 'impact' || ev === 'hurt')) { q.cargo -= a * (ev === 'impact' ? 1.7 : 1); if (q.cargo <= 0) failQuest('The cargo is in pieces.'); } },
+    event(q, ev, a) { if (q.stage === 1 && q.data.variant === 'fragile' && (ev === 'impact' || ev === 'hurt')) { q.cargo -= a * (ev === 'impact' ? 1.7 : 1); loadHit(q, 'Cargo'); if (q.cargo <= 0) failQuest('The cargo is in pieces.'); } },
   },
   sprint: {
     start(q) { q.cp = 0; const p = q.data.pts[0]; q.markers = [mk(p.x, p.y, 'goal', 78)]; q.obj = 'Drive through the start flag'; },
@@ -476,7 +513,7 @@ const QRUN = {
         q.markers.splice(i, 1); sfx('cash'); floater(m.x, m.y - 20, 'Envelope', '#ffe08a', 17); G.gpsT = 0;
         if (q.data.resist && rnd.chance(0.4)) { const g = spawnGang(2, m.x, m.y, q.d, q, q.tier, { hostile: true }); q.ents.push(...g); toast('They are not paying quietly.'); }
       }
-      if (!q.markers.length) finishQuest(1); else this.label(q);
+      if (!q.markers.length) finishQuest(1); else { this.label(q); suggest(q); }
     },
   },
   haul: {
@@ -491,7 +528,7 @@ const QRUN = {
     },
     event(q, ev, a) {
       if (ev === 'vdead' && a === q.car) failQuest('The load is burning by the road.');
-      if (ev === 'impact' && q.stage === 1) { q.cargo -= a * 0.9; if (q.cargo <= 0) { if (q.calm) q.cargo = 0; else failQuest('There is nothing left to deliver.'); } }   // a car delivered in pieces still pays half
+      if (ev === 'impact' && q.stage === 1) { q.cargo -= a * 0.9; loadHit(q, q.calm ? 'Car' : 'Load'); if (q.cargo <= 0) { if (q.calm) q.cargo = 0; else failQuest('There is nothing left to deliver.'); } }   // a car delivered in pieces still pays half
     },
   },
   race: {
@@ -500,7 +537,9 @@ const QRUN = {
       const D = q.data, pts = D.pts, cps = D.cps;
       if (q.stage === 0) { if (!reach(q.markers[0], true) || P.veh.t.boat) return; q.stage = 1; q.count = 3.2; q.car = P.veh; q.markers = [mk(cps[1].x, cps[1].y, 'goal', 85)]; G.gpsT = 0; sfx('heat'); }
       if (q.stage === 1) { q.count -= dt; q.obj = 'Ready'; q.hud = q.count > 0.2 ? String(Math.ceil(q.count - 0.2)) : 'GO'; if (q.count <= 0) { q.stage = 2; for (const v of q.rivals) if (v.ai) v.ai.go = true; banner('GO', '', 'sign'); sfx('accept'); } return; }
-      if (!P.veh) { q.away = (q.away || 0) + dt; q.hud = 'Get back in a car: ' + Math.ceil(12 - q.away) + ' s'; if (q.away > 12) failQuest('You walked off the race.'); return; }
+      if (P.veh) q.car = P.veh;
+      backToCar(q, !P.veh);
+      if (!P.veh) { q.away = (q.away || 0) + dt; q.awayT = Math.max(0, 12 - q.away); q.hud = 'Get back in a car: ' + Math.ceil(12 - q.away) + ' s'; if (q.away > 12) failQuest('You walked off the race.'); return; }
       q.away = 0;
       while (q.pp < pts.length - 1 && dist(P.x, P.y, pts[q.pp + 1].x, pts[q.pp + 1].y) < Math.max(140, dist(P.x, P.y, pts[q.pp].x, pts[q.pp].y))) q.pp++;
       const place = racePlace(q, q.pp / pts.length, pts.length), m = q.markers[0];
@@ -517,9 +556,11 @@ const QRUN = {
     start(q) { const tr = W.tracks[q.data.track]; q.pts = tr.pts.slice(0, -1); raceGrid(q, q.pts, true, q.data.cars, q.data.skill, 4); q.markers = [mk(q.pts[0].x, q.pts[0].y, 'goal', 90)]; q.obj = 'Line up on the grid'; q.done = 0; },
     update(q, dt) {
       const pts = q.pts, n = pts.length, L = q.data.laps, total = n * L;
-      if (q.stage === 0) { if (!reach(q.markers[0], true)) return; q.stage = 1; q.count = 3.2; q.markers = []; sfx('heat'); }
+      if (q.stage === 0) { if (!reach(q.markers[0], true)) return; q.stage = 1; q.count = 3.2; q.car = P.veh; q.markers = []; sfx('heat'); }
       if (q.stage === 1) { q.count -= dt; q.obj = 'Ready'; q.hud = q.count > 0.2 ? String(Math.ceil(q.count - 0.2)) : 'GO'; if (q.count <= 0) { q.stage = 2; q.pp = 0; for (const v of q.rivals) if (v.ai) v.ai.go = true; banner('GO', '', 'sign'); sfx('accept'); } return; }
-      if (!P.veh) { q.away = (q.away || 0) + dt; q.hud = 'Get back in a car: ' + Math.ceil(10 - q.away) + ' s'; if (q.away > 10) failQuest('You walked off the track.'); return; }
+      if (P.veh) q.car = P.veh;
+      backToCar(q, !P.veh);
+      if (!P.veh) { q.away = (q.away || 0) + dt; q.awayT = Math.max(0, 10 - q.away); q.hud = 'Get back in a car: ' + Math.ceil(10 - q.away) + ' s'; if (q.away > 10) failQuest('You walked off the track.'); return; }
       q.away = 0;
       if (dist(P.x, P.y, pts[(q.pp + 1) % n].x, pts[(q.pp + 1) % n].y) < 135) { q.pp++; if (q.pp % n === 0 && q.pp < total) { sfx('pick'); floater(P.x, P.y - 40, 'Lap ' + (q.pp / n + 1), '#ffe08a', 18); } }
       for (const v of q.rivals) if (v.ai && v.ai.kind === 'racer' && !v.ai.done && v.ai.prog >= total) { v.ai.done = true; q.done++; }
@@ -553,15 +594,16 @@ const QRUN = {
       q.markers = [mk(D.a.x, D.a.y, 'pickup', 60)]; q.obj = 'Take a boat from the pier'; q.left = D.crates.length;
     },
     update(q) {
-      const D = q.data, boat = P.veh && P.veh.t.boat ? P.veh : null;
+      const D = q.data, boat = P.veh && P.veh.t.boat ? P.veh : null, lost = q.stage > 0 && !boat && q.car && !q.car.wreck && !q.car.gone;
+      if (boat && q.stage) q.car = boat;
       if (q.stage === 0) {
         if (!boat) return;
         q.stage = 1; q.car = boat; q.timer = D.time; q.timed = true;
         for (const c of D.crates) G.pickups.push({ k: 'crate', x: c.x, y: c.y, life: 1e9, q, boat: true });
         G.gpsT = 0;
       }
-      if (q.stage === 1) { q.markers = G.pickups.filter(p => p.q === q).map(p => mk(p.x, p.y, 'pickup', 46)); q.obj = 'Fish out the crates: ' + q.left + ' left'; q.hud = boat ? '' : 'You need a boat'; return; }
-      q.markers = [mk(D.b.x, D.b.y, 'goal', 90)]; q.obj = 'Land the crates at the pier'; q.hud = boat ? '' : 'You need a boat';
+      if (q.stage === 1) { q.markers = lost ? [mk(0, 0, 'pickup', 40, q.car)] : G.pickups.filter(p => p.q === q).map(p => mk(p.x, p.y, 'pickup', 46)); if (!lost) suggest(q); q.obj = 'Fish out the crates: ' + q.left + ' left'; q.hud = boat ? '' : 'You need a boat'; return; }
+      q.markers = [lost ? mk(0, 0, 'pickup', 40, q.car) : mk(D.b.x, D.b.y, 'goal', 90)]; q.obj = 'Land the crates at the pier'; q.hud = boat ? '' : 'You need a boat';
       if (boat && dist(P.x, P.y, D.b.x, D.b.y) < 90 && Math.abs(boat.speed) < 120) finishQuest(1);
     },
     event(q, ev, a) {
@@ -591,7 +633,8 @@ const QRUN = {
     update(q) {
       const alive = q.gang.filter(p => !p.dead && !p.gone), D = q.data;
       if (!alive.length) { finishQuest(1); return; }
-      if (dist(P.x, P.y, D.x, D.y) < 560) { q.markers = alive.map(p => mk(p.x, p.y, 'target', 20, p)); q.obj = 'Clear them out: ' + alive.length + ' left'; }
+      q.left = alive.length; q.close = dist(P.x, P.y, D.x, D.y) < 560;
+      if (q.close) { q.markers = alive.map(p => mk(p.x, p.y, 'target', 20, p)); q.obj = 'Clear them out: ' + alive.length + ' left'; }
       else q.markers = [mk(D.x, D.y, 'target', 70)];
     },
   },
@@ -722,7 +765,8 @@ const QRUN = {
         return;
       }
       q.markers = alive.map(p => mk(p.x, p.y, 'target', 20, p));
-      q.obj = (q.boss ? 'Finish the boss' : 'Wave ' + q.wave + ' of ' + q.waves) + ': ' + alive.length + ' left';
+      q.left = alive.length; q.bossUp = !!q.boss && !q.boss.dead && !q.boss.gone;
+      q.obj = (q.bossUp ? 'Finish the boss' : q.boss ? 'Clear the last guards' : 'Wave ' + q.wave + ' of ' + q.waves) + ': ' + alive.length + ' left';
     },
   },
 };

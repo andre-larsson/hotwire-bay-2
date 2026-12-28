@@ -107,7 +107,7 @@ function addXp(n) {
   while (S.rank < RANKS.length && S.xp >= RANKS[S.rank][0]) {
     S.rank++; S.perkPts++;
     const got = Object.keys(QT).filter(t => QT[t].rank === S.rank).map(t => QT[t].label).concat(WORDER.filter(w => WEAPONS[w].rank === S.rank).map(w => WEAPONS[w].name), DEALER_STOCK.filter(d => d[1] === S.rank).map(d => VTYPES[d[0]].name + ' at the dealer'));
-    banner('RANK ' + S.rank, rankName() + ' · +1 perk point' + (got.length ? ' · unlocked: ' + got.join(', ') : ''), 'sign');
+    bannerNext('RANK ' + S.rank, rankName() + ' · +1 perk point' + (got.length ? ' · unlocked: ' + got.join(', ') : ''), 'sign');
     sfx('rank');
   }
 }
@@ -151,8 +151,8 @@ function dailyIncome() {
   S.chopN = 0; G.hotType = rnd.pick(['sedan', 'compact', 'pickup', 'van', 'sports', 'taxi', 'truck', 'muscle', 'suv', 'bike', 'ecity', 'esedan', 'epickup', 'cruiser', 'scooter']);
   for (const o of G.broken) o.dead = false;
   G.broken.length = 0;
-  if (sum) { addCash(sum); toast('Morning take from your districts: ' + fmtCash(sum) + (k < 1 ? '. You were off the street for much of the day, so they paid ' + Math.round(k * 100) + '%.' : ''), k < 1); sfx('cash'); }
-  else if (full) toast('No morning take. Your districts pay for days you spend on the street, not in bed.', true);
+  if (sum) { addCash(sum); toastCalm('Morning take from your districts: ' + fmtCash(sum) + (k < 1 ? '. You were off the street for much of the day, so they paid ' + Math.round(k * 100) + '%.' : ''), k < 1); sfx('cash'); }
+  else if (full) toastCalm('No morning take. Your districts pay for days you spend on the street, not in bed.', true);
 }
 function chopValue(v) { return v.t.value && !v.t.boat ? Math.round(v.t.value * (0.4 + 0.6 * v.hp / v.maxHp) * (v.type === G.hotType ? 2.5 : 1) * (1 + 0.1 * (v.up.eng + v.up.tire + v.up.arm + v.up.nos)) * (1 + 0.25 * holds('industrial')) / 5) * 5 : 0; }
 

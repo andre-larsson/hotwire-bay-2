@@ -9,10 +9,19 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.62.0';
+const VERSION = '0.63.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.63.0', date: '2026-12-28', items: [
+    'A contact’s board is easier to choose from. The one next step towards the district is on top, with its own button. Under it are two side jobs that differ, each with what it feels like, how far it is, what it pays and what it does for you there. More jobs shows the rest.',
+    'The card at the top says which step of the job you are on and what to do right now, and it changes as you go: how far it is, when to slow down, how many of the crew are aboard. A finished step gets a tick.',
+    'Get out of the car a job needs and the marker and the route lead back to it, with the seconds you have left. Get in again and the job goes on where it was.',
+    'Signs over the markers on the street say what to do there: stop, drive through, get out, collect, attack or hold. The boss of a takeover wears a crown.',
+    'During a job the route follows the job alone. Your own waypoint waits on the map and comes back afterwards. Places the job has no use for are faint on the radar, and messages that can wait do.',
+    'A payout shows how your pull grew and what to do next.',
+    'The pause menu shows the job you are on: what is done, what to do now, what comes after and what would spoil it.'
+  ] },
   { v: '0.62.0', date: '2026-12-28', items: [
     'The ring the police search is twice as wide, so slipping out of it takes real driving. To make up for some of that, the lights go out sooner from three lights on, and being outside the ring helps more.',
     'The edge of the ring is a calmer line. It stays where it is and fades in and out, where it used to grow and its dashes crawled. The radar zooms out to show the ring.',

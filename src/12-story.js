@@ -114,16 +114,44 @@ function campaignLead() {
   const d = leadDistrict(), c = S.campaign;
   if (!d) return null;
   let poi = d.pois.contact[0], text;
-  if (d.campaign === 'capital') text = S.cash >= DEED_PRICE ? 'Sign the deed' : c.listed ? 'Take a paying job at the sales office' : 'Meet the district owner';
-  else if (d.campaign) text = STORY_JOBS[nextStoryJob(d)][0];
-  else {
-    const t = takeoverState(d), cost = safePrice(d);
-    if (!t.inf) text = 'Take a job for ' + firstName(d);
-    else if (!t.big) text = DKIND[d.key].bigTitle;
-    else if (!t.safe && S.cash >= cost) { text = 'Buy the safehouse'; poi = d.pois.safehouse[0]; }
-    else text = t.ready ? 'Launch the takeover' : 'Earn cash for the safehouse';
+  const st = districtStep(d);
+  switch (st.kind) {
+    case 'deed': text = !st.short ? 'Sign the deed' : c.listed ? 'Take a paying job at the sales office' : 'Meet the district owner'; break;
+    case 'pull': text = 'Take a job for ' + firstName(d); break;
+    case 'safe': if (st.short) text = 'Earn cash for the safehouse'; else { text = 'Buy the safehouse'; poi = d.pois.safehouse[0]; } break;
+    case 'ready': text = 'Launch the takeover'; break;
+    default: text = st.title;   // the big job, or the next mission of a story
   }
   return { d, poi, text };
+}
+// The one next step towards holding a district, from the save alone. The contact's board, the lead, the Districts tab and
+// the payout all read it, so they never name different things. kind: pull, big, safe, ready (a gang's district), story, deed
+// (the special ones), or owned. short: the money still missing.
+function districtStep(d) {
+  const s = S.districts[d.id], need = n => Math.max(0, n - S.cash);
+  if (s.owned) return { kind: 'owned' };
+  if (d.campaign === 'capital') return { kind: 'deed', cost: DEED_PRICE, short: need(DEED_PRICE) };
+  if (d.campaign) { const type = nextStoryJob(d); return { kind: 'story', type, title: STORY_JOBS[type][0] }; }
+  const t = takeoverState(d);
+  if (!t.inf) return { kind: 'pull', left: 100 - s.inf };
+  if (!t.big) return { kind: 'big', title: DKIND[d.key].bigTitle };
+  if (!t.safe) return { kind: 'safe', cost: safePrice(d), short: need(safePrice(d)) };
+  return { kind: 'ready' };
+}
+// The line under a payout: what to do next here. "One more job" only if a job on the contact's board would do it.
+function payNext(d) {
+  const st = districtStep(d), who = firstName(d), path = leadDistrict();
+  let text = '';
+  switch (st.kind) {
+    case 'pull': text = boardOffers(d.pois.contact[0]).some(o => o.inf >= st.left) ? 'One more job for ' + who + ' can unlock the big job' : 'Any job here builds pull · ' + st.left + '% to go'; break;
+    case 'big': text = 'Return to ' + who + ' for the big job: ' + st.title; break;
+    case 'safe': text = st.short ? 'Save for the safehouse · ' + fmtCash(st.short) + ' to go' : 'Buy the safehouse · ' + fmtCash(st.cost); break;
+    case 'ready': text = 'Return to ' + who + ' to launch the takeover'; break;
+    case 'story': text = 'Return to ' + who + ' for ' + st.title; break;
+    case 'deed': text = st.short ? 'Save for the deed · ' + fmtCash(st.short) + ' to go' : 'Return to ' + who + ' to buy the deed'; break;
+    default: { const l = campaignLead(); return l ? 'Your path, ' + l.d.name + ': ' + l.text : ''; }
+  }
+  return (path && path !== d ? d.name + ': ' : '') + text;   // earned away from your path: the path itself stays as it is
 }
 function storyOffer(d) {
   const type = nextStoryJob(d);
@@ -192,7 +220,8 @@ const taxiDemo = {
       q.stage = 2; storyMark(q, depot, 'Drive to dispatch, or step out here', sayFor('Tap EXIT', 'Press E', 'Press ' + pb('N')) + ' at the cameras to give dispatch to the drivers.');
     } else if (q.stage === 2 && P.veh === q.car && reach(q.markers[0], true)) {
       q.contract = 'fleet'; q.car.lent = false; finishQuest();   // the founder hands you the fleet keys: this cab is yours
-    } else if (q.stage && P.veh !== q.car) q.hud = 'Get back into the silver demo taxi.';
+    }
+    if (G.quest === q && q.stage) backToCar(q, P.veh !== q.car);
   },
   event(q, ev, v) {
     if (q.type !== 'demo' || q.stage < 1 || ev !== 'exit' || v !== q.car || Math.abs(v.speed) > 40) return;
@@ -262,7 +291,8 @@ const leagueRace = {
     const elapsed = q.t - q.started;
     if (q.rival === P.veh) { failQuest('The champion needs that car for this leg.'); return; }
     if (q.rival.ai && q.rival.ai.done && q.rivalTime === null) q.rivalTime = elapsed;
-    if (P.veh !== q.car) { q.hud = 'Get back in your race car.'; return; }
+    backToCar(q, P.veh !== q.car);
+    if (P.veh !== q.car) return;
     if (q.myTime === null) {
       const p = q.leg[q.cp];
       if (dist(P.x, P.y, p.x, p.y) < 100) {
@@ -302,7 +332,7 @@ QRUN.reserve = {
     markCar(q, q.car, champ ? 'Take the van or the champion’s car' : 'Take the van, or the red car to escort it', tip);
     q.exchange = d.pois.hq[0];
   },
-  update(q) {
+  update(q, dt) {
     if (q.car.wreck || q.car.gone) { failQuest('The reserve van is wrecked.'); return; }
     if (q.stage === 0 && (P.veh === q.car || P.veh === q.cover)) {
       q.stage = 1;
@@ -314,6 +344,10 @@ QRUN.reserve = {
       spawnChasers(q, 2 + Math.min(3, Math.ceil(districtsRemaining() / 3)), 4);   // 2 with the rest of the coast yours, 5 with none of it
     } else if (q.stage === 1) {
       const loaded = dist(q.car.x, q.car.y, q.exchange.rx, q.exchange.ry) < 140;
+      // escorting: far behind, on foot, or the van stands still somewhere, and the marker goes to the van
+      q.still = !loaded && Math.abs(q.car.speed) < 15 ? (q.still || 0) + dt : 0; q.loaded = loaded;
+      q.adrift = P.veh !== q.car && !loaded && (!P.veh || q.still > 4 || dist(P.x, P.y, q.car.x, q.car.y) > (q.adrift ? 420 : 650));
+      backToCar(q, q.adrift);
       if (P.veh === q.car) {
         q.obj = 'Bring the reserve to the Exchange';
         q.hud = 'Van condition · ' + Math.ceil(q.car.hp / q.car.maxHp * 100) + '%';

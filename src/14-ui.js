@@ -24,13 +24,27 @@ function toast(text, long) {
   while (box.children.length > 3) box.firstElementChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, long ? 7500 : 4600);
 }
-function tip(id, text) { if (S.tips[id]) return; S.tips[id] = 1; toast(text, true); }
+// These have nothing to do with the job at hand, so in a demanding stage they wait for the next time they apply.
+const CALM_TIPS = ['photo', 'ev', 'rain', 'toll'];
+function tip(id, text) { if (S.tips[id] || (CALM_TIPS.includes(id) && G.quest && missionBusy())) return; S.tips[id] = 1; toast(text, true); }
 function banner(title, sub, kind) {
   const b = $('banner'); b.className = kind || 'caution';
   b.querySelector('h2').textContent = title; b.querySelector('p').textContent = sub || '';
   b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
   UI.bannerT = title === 'GO' ? 1.2 : 4; UI.signT = 0; $('sign').hidden = true;
+  UI.paying = false; UI.afterPay = null; $('payPull').hidden = $('payNext').hidden = true;
 }
+// Under a payout: the district's pull as it grows, and what to do next. A rank that comes with it waits its turn.
+function payout(d, from, to, next) {
+  const el = $('payPull'), bar = el.querySelector('b'), up = to > from && !S.districts[d.id].owned;
+  el.hidden = !up; $('payNext').hidden = !next; $('payNext').textContent = next;
+  if (up) {
+    el.querySelector('span').textContent = d.name + ' · pull ' + from + '% → ' + to + '%';
+    bar.style.transition = 'none'; bar.style.width = from + '%'; void bar.offsetWidth; bar.style.transition = ''; bar.style.width = to + '%';
+  }
+  if (up || next) { UI.bannerT = 5.5; UI.paying = true; }
+}
+function bannerNext(title, sub, kind) { if (UI.paying && UI.bannerT > 0) UI.afterPay = [title, sub, kind]; else banner(title, sub, kind); }
 function setTouchUI(on) { $('touch').hidden = !on || G.state !== 'play'; document.body.classList.toggle('touching', on); }
 
 function updateHud(dt) {
@@ -67,7 +81,7 @@ function updateHud(dt) {
     if (d >= 0) { const D = W.districts[d], own = S.districts[d].owned; $('sign').innerHTML = '<small>Now entering</small><b>' + esc(D.name) + '</b><span>' + (own ? 'Your turf' : esc(D.campaign ? DISTRICT_STORY[D.campaign] : D.kind + ' · run by ' + D.gang.name)) + '</span>'; $('sign').hidden = false; UI.signT = 3.6; }
   }
   if (UI.signT > 0) { UI.signT -= dt; if (UI.signT <= 0) $('sign').hidden = true; }
-  if (UI.bannerT > 0) { UI.bannerT -= dt; if (UI.bannerT <= 0) $('banner').hidden = true; }
+  if (UI.bannerT > 0) { UI.bannerT -= dt; if (UI.bannerT <= 0) { const a = UI.afterPay; $('banner').hidden = true; UI.paying = false; if (a) banner(...a); } }
   setVis('carBox', !!v);
   if (v) {
     const hp = clamp(v.hp / v.maxHp, 0, 1), lvl = hp < 0.25 ? 'pill bad' : hp < 0.45 ? 'pill worn' : 'pill';   // the same marks as smoke and lost power
@@ -82,17 +96,28 @@ function updateHud(dt) {
   if (chain) { setTxt('styleLbl', ST.label); setTxt('stylePts', String(Math.round(ST.pts))); setTxt('styleMul', '×' + ST.mult); }
   const q = G.quest;
   const lead = visibleLead();
-  const savings = S.intro && S.campaign.listed && q?.type !== 'intro' && !S.districts[W.story.capital.id].owned;   // once you have met the owner
+  const savings = !missionBusy() && S.intro && S.campaign.listed && q?.type !== 'intro' && !S.districts[W.story.capital.id].owned;   // once you have met the owner
   setTxt('jobSavings', savings ? 'Capital deed · ' + deedBalance() : '');
   const choose = !q && !lead && noLead() && !G.waypoint && !G.retry && !P.dead && !G.heat.level;   // no path chosen
   setVis('job', !!(q || lead || savings || choose));
   if (!q) {
     setTxt('jobCap', lead ? 'Your path · ' + lead.d.name : choose ? 'Your path' : '');
     setTxt('jobObj', lead ? lead.text : choose ? 'Choose your next district' : ''); setTxt('jobSub', lead ? (lead.poi.type === 'contact' ? 'Meet ' + lead.d.contact.name : lead.poi.name) : choose ? sayFor('Map, then Districts', 'Press M, then Districts', pb('map') + ', then Districts') : '');
-    setTxt('jobTime', ''); $('job').classList.remove('low', 'guide'); UI.last.jobStep = -1; UI.last.low = false;
+    setTxt('jobTime', ''); setTxt('jobStep', ''); setVis('jobBar', false); $('job').classList.remove('low', 'guide', 'tick', 'warn', 'hit'); UI.last.jobAt = -1; UI.last.low = false; UI.tick = null;
   }
-  if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
-    setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
+  if (q) {
+    // the title, the strip of steps, the action and one line under it (missionNow). A step just done takes the title's place for a moment.
+    const o = missionNow(q), tk = UI.tick, st = missionStrip(o), j = $('job'), key = q.cap ? q.stage : q.id + ':' + (o.steps ? o.at : 0);
+    setTxt('jobCap', tk ? '✓ ' + tk.text : q.cap || q.title || '');
+    setTxt('jobStep', !q.cap && o.steps && o.steps.length > 1 ? o.at + 1 + ' of ' + o.steps.length : '');
+    setVis('jobBar', !!st);
+    const sk = st ? st.n + '/' + st.done + '/' + Math.round(st.part * 40) : '';
+    if (UI.last.jobBar !== sk) { UI.last.jobBar = sk; $('jobBar').innerHTML = !st ? '' : st.n > 14 ? '<i style="--k:' + clamp(st.done / st.n, 0, 1) + '"></i>' : Array.from({ length: st.n }, (_, i) => '<i class="' + (i === st.done ? 'on' : '') + '" style="--k:' + (i < st.done ? 1 : i === st.done ? st.part : 0) + '"></i>').join(''); }
+    if (UI.last.jobAt !== key) { UI.last.jobAt = key; j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
+    for (const [c, on] of [['tick', !!tk], ['warn', !!o.warn], ['hit', G.time - (q.hitT ?? -9) < 0.45]]) if (j.classList.contains(c) !== on) j.classList.toggle(c, on);
+    setTxt('jobObj', o.obj || ''); setTxt('jobSub', o.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : '');
+    const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; j.classList.toggle('low', low); }
+  }
   const at = placeHere(), pr = promptText(at), shot = at ? null : photoSpot();   // F: the place you are at, else a photo spot. E: the car.
   const does = at ? at.text : shot ? 'Take a photo of ' + shot.c.name : '', fkey = does && sayFor('F — ', 'F — ', pb('W') + ' ') + does;
   const hq = hqText(), says = IN.touch ? '' : [fkey, pr].filter(Boolean).join('\n') || hq;   // a line for each button; a touch screen has buttons for what the keys do
@@ -213,9 +238,12 @@ function drawRadar() {
   drawMapRoute(c, X, Y, 5);
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
-  for (const p of W.pois) { if (hqHidden(p) || !phoneOpen(p)) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
+  // during a job, what it has no use for is faint (mapFade in 12-mission.js)
+  for (const p of W.pois) { if (hqHidden(p) || !phoneOpen(p)) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; c.globalAlpha = mapFade(p); poiIcon(c, p.type, px, py, is); }
+  c.globalAlpha = mapFade();
   for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); paperPoly(c, INK, 8, 0, -6, -7, -6, 7); paperPoly(c, RAMP_INK, 5, 0, -4, -4.5, -4, 4.5); c.restore(); }
   if (spotsOn()) for (const e of cardsHere()) { if (!e.spot || S.cards[e.c.id]) continue; const px = X(e.spot.x), py = Y(e.spot.y); if (px > -10 && py > -10 && px < s + 10 && py < s + 10) poiIcon(c, 'photo', px, py, is); }   // over the fog too
+  c.globalAlpha = 1;
   mapPolice(c, X, Y, sc, 6);   // before you are wanted too (09-police.js)
   if (G.heat.level > 0) {
     const on = Math.floor(G.time * 5) % 2;
@@ -224,8 +252,8 @@ function drawRadar() {
   for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = INK; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
   const blip = (x, y, col, r) => { const [bx, by] = edge(x, y); c.fillStyle = INK; c.beginPath(); c.arc(bx, by, r + 3, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); };
   const lead = visibleLead(); if (lead) blip(lead.poi.x, lead.poi.y, ROUTE, 6);
-  if (G.waypoint) blip(G.waypoint.x, G.waypoint.y, '#ffffff', 6);
-  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, jobMarkerColor(m.k), 7 + Math.sin(G.time * 6) * 1.5);
+  if (G.waypoint) { c.globalAlpha = G.quest ? 0.4 : 1; blip(G.waypoint.x, G.waypoint.y, '#ffffff', 6); c.globalAlpha = 1; }   // it waits while a job is on (stepGps)
+  if (G.quest) for (const m of G.quest.markers) blip(m.e ? m.e.x : m.x, m.e ? m.e.y : m.y, jobMarkerColor(m.k), m.dim ? 4 : 7 + Math.sin(G.time * 6) * 1.5);
   c.save(); c.translate(R, R); c.rotate(P.a); c.fillStyle = INK; c.beginPath(); c.moveTo(15, 0); c.lineTo(-11, -11); c.lineTo(-5, 0); c.lineTo(-11, 11); c.closePath(); c.fill();
   c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-7, -7); c.lineTo(-3, 0); c.lineTo(-7, 7); c.closePath(); c.fill(); c.restore();
 }
@@ -377,13 +405,11 @@ function renderPanel() {
       + row('Asking price', fmtCash(DEED_PRICE), '') + row('After purchase', fmtCash(Math.max(0, S.cash - DEED_PRICE)) + ' in your pocket. The district pays a morning take.', '')
       + btn('Sign for ' + fmtCash(DEED_PRICE), 'signdeed', '', S.cash < DEED_PRICE || S.districts[d.id].owned, 'primary') + '</div>';
   } else if (pn.kind === 'jobs') {
-    const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi), tk = takeoverState(d);
+    const ds = S.districts[d.id], contact = poi.type === 'contact', race = poi.type === 'race', offers = boardOffers(poi);
     if (race) h += head('Race meet · ' + where, poi.name, 'Three classes, five laps. Run them as often as you like.');
     else h += head(contact ? 'Contact · ' + d.name : 'Payphone · ' + where, contact ? d.contact.name : 'A voice with work', contact ? (d.campaign ? DISTRICT_STORY[d.campaign] : firstName(d) + ' ' + d.contact.trade + ' and needs a driver.') : 'One gig per call. Pays a little extra, earns a little less pull.');
     h += '<div class="body">';
-    if (contact && !d.campaign && !ds.owned && !introMeet(poi))   // a gang's district: the one step of the takeover you are on, and what holding it is worth
-      h += '<div class="pull"><span>Next: ' + takeoverNext(d) + '</span>' + takeoverMeter(d) + '<p>Holding it: <b>' + esc(DKIND[d.key].perk) + '</b>. ' + esc(DKIND[d.key].perkText) + '</p></div>';
-    else if (!race && (!contact || !d.campaign)) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
+    if (!race && (!contact || introMeet(poi))) h += '<div class="pull"><span>' + (ds.owned ? 'You run ' + esc(d.name) : 'Your pull in ' + esc(d.name) + ': ' + ds.inf + '%') + '</span><i class="meter"><b style="width:' + ds.inf + '%"></b></i></div>';
     if (introMeet(poi)) {
       const q = G.quest, first = esc(firstName(d));
       h += '<div class="who">' + face(d, 0) + '<p class="story"><b>Stranger</b>“So you are the new driver. Show me. This parcel is illegal and the police know about it, so they come for you the moment you take it. Lose them first. Then take it across town.”</p></div>'
@@ -391,25 +417,11 @@ function renderPanel() {
         + '<div class="obot"><span>' + (q.cash ? '+' + q.xp + ' rep · +' + q.inf + '% pull' : 'A second first day pays nothing') + '</span>' + btn('Take the parcel', 'introgo', '', false, 'primary go') + '</div></article></div>';
       el.innerHTML = pbHtml(h + foot()); panelAnim(); return;
     }
-    if (contact) h += '<div class="who">' + face(d) + '<p class="story"><b>' + TRUST[trust(d)] + '</b>' + esc(d.campaign ? campaignVoice(d) : storyLine(d)) + '</p></div>';
+    if (contact) { el.innerHTML = pbHtml(h + boardHtml(d, poi) + '</div>' + foot()); panelAnim(); return; }
     if (G.quest) h += '<div class="note">You are already on a job: <b>' + esc(G.quest.title) + '</b>. ' + btn('Walk away from it', 'abandon', '', false, 'ghost') + '</div>';
-    if (contact && d.campaign) {
-      const type = nextStoryJob(d), title = type ? STORY_JOBS[type][0] : DISTRICT_STORY[d.campaign];
-      let action = '';
-      if (!ds.owned && d.campaign === 'capital') action = btn('Review deed · ' + fmtCash(DEED_PRICE), 'deed', '', S.cash < DEED_PRICE, 'primary');
-      if (type) action = btn('Take job', 'story', '', !!G.quest, 'primary');
-      h += '<article class="offer take"><div class="chip">' + DISTRICT_STORY[d.campaign] + '</div><h3>' + esc(title) + '</h3><p>' + esc(storyDescription(d)) + '</p>' + action + '</article>';
-    }
-    if (contact && !ds.owned) {
-      const who = esc(firstName(d)), big = bigOffer(poi);
-      if (big) h += '<article class="offer big"><div class="otop"><span class="chip">' + who + '’s big job</span><span class="pay">' + fmtCash(big.cash) + '</span></div><h3>' + esc(big.title) + '</h3><p>' + esc(big.text) + '</p><div class="obot"><span>+' + big.xp + (d.campaign ? ' rep · contact bonus · about ' : ' rep · opens the takeover · about ') + (big.travel / 10000).toFixed(1) + ' km</span>' + btn('Take job', 'take', 'big', !!G.quest, 'primary') + '</div></article>';
-      if (!d.campaign && tk.ready) h += '<article class="offer big"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(takeoverPay(d)) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><div class="obot"><span>' + (takeoverWaves(d) === 2 ? 'Two' : 'Three') + ' waves, and the boss comes with the last. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !!G.quest, 'primary') + '</div></article>';
-    }
     if (!offers.length) h += '<p class="empty">Nothing else right now. Finish the job you took and there will be more.</p>';
     for (const o of offers) h += '<article class="offer"><div class="otop"><span class="chip">' + esc(o.label) + (o.own ? ' · ' + esc(firstName(d)) + '’s trade +' + Math.round(o.own * 100) + '%' : '') + '</span><span class="pay">' + fmtCash(o.cash) + '</span></div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><div class="obot"><span>+' + o.xp + ' rep' + (o.inf ? ' · +' + o.inf + '% pull' : '') + ' · about ' + (o.travel / 10000).toFixed(1) + ' km</span>' + btn(race ? 'Enter' : 'Take job', 'take', o.id, !!G.quest || (race && !P.veh), 'primary') + '</div></article>';
     if (race && !P.veh) h += '<p class="empty">Bring a car onto the marker to enter.</p>';
-    const locked = Object.keys(QT).filter(t => QT[t].rank > S.rank && QT[t].rank < 50).sort((a, b) => QT[a].rank - QT[b].rank)[0];
-    if (locked && !race) h += '<p class="empty">' + esc(QT[locked].label) + ' jobs open up at rank ' + QT[locked].rank + '.</p>';
     h += '</div>';
   } else if (pn.kind === 'hardware') {
     h += head('Hardware · ' + where, poi.name, 'Nails, rope, and a back room.') + '<div class="body">';
@@ -483,7 +495,7 @@ function renderPanel() {
     const tabs = [['map', 'Map'], ['city', 'Districts'], ['perks', 'Perks'], ['record', 'Record'], ['cards', 'Postcards' + (cardsUnread() ? '<span class="new-pill">New</span>' : '')], ['help', 'Controls']];
     h += head('Day ' + S.day + ' · seed ' + W.seedText, 'Hotwire Bay 2', 'Rank ' + S.rank + ' · ' + rankName() + ' · ' + S.xp + ' rep' + (S.rank < RANKS.length ? ' (next at ' + RANKS[S.rank][0] + ')' : ''), faceMe());
     h += '<nav class="tabs">' + tabs.map(t => '<button data-act="tab" data-arg="' + t[0] + '" class="' + (pn.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav><div class="body">';
-    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>' + (IN.pad ? 'The right stick moves a pointer, and ' + pb('S') + ' sets a waypoint under it, or clears one.' : 'Click the map to set a waypoint. Click it again to clear.') + ' Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
+    if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>' + (IN.pad ? 'The right stick moves a pointer, and ' + pb('S') + ' sets a waypoint under it, or clears one.' : 'Click the map to set a waypoint. Click it again to clear.') + (G.quest && G.waypoint ? ' Your waypoint waits until the job is done.' : '') + ' Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
       const cur = S.intro ? leadDistrict() : null;   // the lead comes after the first day
       h += cur ? districtRow(cur, true) : noLead() ? '<p class="empty">Choose a lead to follow. It becomes your path until you hold the district or choose another. Take them in any order: the easiest come first.</p>' : '';
@@ -519,8 +531,8 @@ function renderPanel() {
     const v = P.veh, cam = S.zoom > 1.12 ? 'close' : S.zoom < 0.9 ? 'wide' : 'normal', set = (label, ctl) => '<div class="set"><span>' + label + '</span>' + ctl + '</div>';
     const job = G.quest ? btn(G.quest.type === 'cab' ? 'End the cab shift' : 'Abandon the job', 'abandon') : v && v.type === 'taxi' ? btn('Start a cab shift', 'cab') : '';
     h += head('Paused', 'Hotwire Bay 2', 'Seed ' + W.seedText + ' · day ' + S.day, faceMe()) + '<div class="body pause">'
-      + '<div class="acts">' + btn('Back to the street', 'close', '', false, 'primary') + job + btn('Map and status', 'status', 'map', false, 'half') + btn('Your look', 'wardrobe', '', false, 'half')
-      + '<p class="label">Help</p><div class="help-actions">' + btn('Controls', 'status', 'help') + btn('How to play', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div></div>'
+      + '<div class="acts' + (G.quest ? ' onjob' : '') + '">' + btn('Back to the street', 'close', '', false, 'primary') + (G.quest ? briefingHtml(G.quest) : '') + (G.quest ? '' : job) + btn('Map and status', 'status', 'map', false, 'half') + btn('Your look', 'wardrobe', '', false, 'half')
+      + (G.quest ? '' : '<p class="label">Help</p>') + '<div class="help-actions">' + btn('Controls', 'status', 'help') + btn('How to play', 'tutorial') + (G.quest ? '' : btn('Play the first day again', 'introstart')) + '</div>' + (G.quest ? job : '') + '</div>'
       + '<div class="sets"><p class="label">Settings</p>' + set('Sound', onOff('sound', S.sound, 'Sound')) + set('Effects', seg('fx', levels(), String(S.fxVol), 'Sound effects volume'))
       + set('Radio', seg('music', levels(), String(S.music ? S.radioVol : 0), 'Car radio volume'))
       + (S.music && v && !v.t.pedal ? set('Station', btn(esc(carStation(v).name) + '<span aria-hidden="true"> ›</span>', 'station', '', false, 'small')) : '')
@@ -702,6 +714,7 @@ function tutorialPages() {
         + '<p>A burning car blows up a few seconds later, so get out. Cars sink in water.</p>' },
     { title: 'Run jobs', sub: 'Jobs are how you earn everything.',
       body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Walk up to a contact and ' + talk + ', or to a payphone and ' + answer + '. A car beside you has a button of its own. The radar shows the payphones of the districts you are working in and the next ones out.')
+        + '<p>A contact’s board shows the next step towards the district first, then side jobs to choose from. Any side job counts.</p>'
         + '<p>Follow the GPS line to each marker. Some jobs run on a timer, some bring the police, and some send you to the next town. Every contact also has one job with no clock: it pays less, and builds pull and reputation the same.</p>'
         + label('Every job pays')
         + item('', 'Cash', 'Buys weapons and armour at Hardware, cars at the dealer, upgrades, healing, and safehouses.')
@@ -794,13 +807,15 @@ function panelAct(act, arg) {
     case 'wardrobe': { const back = pn.kind === 'intro' ? pn.car : null, was = pn.kind; pn.then = null; closePanel(); openLook(was === 'intro' ? () => openIntro(back) : null); return; }
     case 'retry': pn.then = null; closePanel(); retryQuest(); return;
     case 'introgo': closePanel(); introTake(); return;
-    case 'stepok': if (stepReady()) { const end = pn.c.end; closePanel(); UI.last.jobStep = null; if (end) askLead(0.3); } return;   // and the card at the top bounces again, where the step stays
+    case 'stepok': if (stepReady()) { const end = pn.c.end; closePanel(); UI.last.jobAt = null; if (end) askLead(0.3); } return;   // and the card at the top bounces again, where the step stays
     case 'stepskip': if (stepReady()) { closePanel(); if (G.quest && G.quest.type === 'intro') failQuest('', true); } return;
     case 'steptut': if (stepReady()) { closePanel(); openTutorial(); askLead(0.3); } return;
     case 'tpage': pn.page = +arg; renderPanel(); focusPanel(); sfx('ui'); return;
     case 'follow': S.campaign.focus = +arg; G.waypoint = null; G.leadT = 0; G.gpsT = 0; saveGame(); closePanel(); return;
     case 'deed': if (pn.kind === 'jobs' && poi?.type === 'contact' && W.districts[poi.d].campaign === 'capital') openPanel('deed', poi); return;
     case 'signdeed': if (pn.kind === 'deed' && buyDistrict(W.districts[poi.d])) { closePanel(); G.leadT = 0; } return;
+    case 'morejobs': if (pn.kind === 'jobs') moreJobs(); return;
+    case 'wayto': { const p = W.pois.find(o => String(o.id) === arg); if (p) { G.waypoint = { x: p.x, y: p.y, r: 40 }; G.gpsT = 0; closePanel(); toast(G.quest ? 'Marked on the map. The way there shows after the job.' : 'Follow the line to ' + p.name + '.'); } return; }
     case 'story': if (pn.kind === 'jobs' && poi?.type === 'contact' && !G.quest) { const o = storyOffer(W.districts[poi.d]); if (o) { closePanel(); startQuest(o, true); } } return;
     case 'take': { const o = arg === 'takeover' ? takeoverOffer(W.districts[poi.d]) : arg === 'big' ? bigOffer(poi) : boardOffers(poi).find(x => String(x.id) === arg); if (o && !G.quest) { closePanel(); startQuest(o, true); } return; }
     case 'event': if (!G.quest) { closePanel(); startEvent(W.events[poi.ev], true); } return;

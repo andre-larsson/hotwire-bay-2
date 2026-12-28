@@ -332,6 +332,8 @@ The change:
 
 # Missions and progress
 
+See [Mission clarity and job selection](MISSION-PLAN.md) for the current progression rules and the changes to choosing, playing and finishing jobs, built in 0.63.0.
+
 The way to win is not clear in play. The first day is the only guided part: after it the player gets one card
 about the loop and is on their own. Items 12 to 16 give the game a clearer structure. The idea is not a long
 tutorial followed by free play, but free play mixed with scripted missions that appear when the player reaches
@@ -353,7 +355,7 @@ Each county now assigns the Campus, Capital and the League to three existing dis
 The Downtown Exchange is the hardest district (the final one until 2026-12-28, when the user asked for any order). The other districts keep their contact jobs and gang takeovers.
 
 - The Campus offers a taxi rehearsal and a press demo. Delivering the cab or getting out for the photographers decides who runs dispatch.
-- Capital sells the district for $12,000. Its deed tracks the wallet alongside another job; buying it is optional.
+- Capital sells the district for $12,000. Its deed tracks the wallet alongside another job. Buy it at any time to claim Capital, which counts toward winning the county.
 - The League offers a loaner, a practice swap and a championship on district roads. The two legs use the same course in opposite directions and both splits count.
 - Downtown offers the reserve run from the start, with more cars after you the less you hold. Bring the van to the Exchange or escort the champion driving it.
 - After the first day or a reload, a lead appears in the HUD and on the radar. Manual waypoints, active jobs and retries take priority. Districts lets the player follow a different specialty.

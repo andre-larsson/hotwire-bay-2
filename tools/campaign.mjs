@@ -69,17 +69,17 @@ export default async ({ evaluate, logs }) => {
       // any district can be followed, and comes first on the Districts tab; its contact's card names one step of the
       // takeover and shows the takeover only once it can be launched; the radar's payphones are the districts in play
       const gang = W.districts.filter(d => !d.campaign && d.id !== W.starter).sort((a, b) => a.tier - b.tier)[0], s = S.districts[gang.id];
-      const card = () => { openPoi(gang.pois.contact[0]); const o = { next: document.querySelector('#panel .pull span').textContent, launch: !!document.querySelector('#panel [data-arg=takeover]') }; closePanel(); return o; };
+      const card = () => { openPoi(gang.pois.contact[0]); const o = { next: document.querySelector('#panel .path h3').textContent, launch: !!document.querySelector('#panel [data-arg=takeover]') }; closePanel(); return o; };
       openPanel('status', null, 'city'); document.querySelector('#panel [data-act=follow][data-arg="' + gang.id + '"]').click();
       check(S.campaign.focus === gang.id && campaignLead().d === gang, 'Follow a gang district');
       openPanel('status', null, 'city'); check(document.querySelector('#panel .row.lead canvas.face').dataset.face === String(gang.id), 'The followed district comes first'); closePanel();
       G.leadT = 0; stepGps(1 / 60);
       check(G.open.has(gang.id) && G.open.has(W.starter) && W.pois.some(p => p.type === 'phone' && !phoneOpen(p)), 'Payphones of the districts in play');
       UI.mapMode = 'local'; openPanel('status', null, 'map'); drawBigMap(); closePanel(); UI.mapMode = 'region';
-      let c = card(); check(/^Next: Run jobs for /.test(c.next) && !c.launch, 'One step, no takeover yet');
+      let c = card(); check(/^Build pull · \d+% of 100%$/.test(c.next) && !c.launch, 'One step, no takeover yet');
       const was = { safe: S.safe[gang.id] };
-      Object.assign(s, { inf: 100, big: 1 }); S.safe[gang.id] = false; c = card(); check(/^Next: Buy the safehouse/.test(c.next) && !c.launch, 'The safehouse step');
-      S.safe[gang.id] = true; c = card(); check(/^Next: Launch the takeover/.test(c.next) && c.launch, 'The takeover, at rank 1, once it can be launched');
+      Object.assign(s, { inf: 100, big: 1 }); S.safe[gang.id] = false; c = card(); check(/^Buy the safehouse · /.test(c.next) && !c.launch, 'The safehouse step');
+      S.safe[gang.id] = true; c = card(); check(/^Take /.test(c.next) && c.launch, 'The takeover, at rank 1, once it can be launched');
       Object.assign(s, { inf: 0, big: 0 }); S.safe[gang.id] = was.safe;
       openPoi(capital.pois.contact[0]); closePanel(); check(S.campaign.listed && S.campaign.focus === gang.id, 'Meeting another contact keeps your path'); S.campaign.listed = false;
       S.campaign.focus = null; G.leadT = 0; check(!campaignLead(), 'No path again');

@@ -128,7 +128,8 @@ function stepGps(dt) {
   if (G.leadT <= 0 || !Number.isFinite(G.leadT)) { G.lead = campaignLead(); G.open = openDistricts(); G.leadT = 0.25; stepAskLead(); }
   G.leadT -= dt;
   const lead = visibleLead();
-  let m = G.waypoint || (lead && lead.poi), bd = Infinity;
+  // a job alone says where to go: your own waypoint stays on the map and is taken up again after it, also while the job has no marker
+  let m = G.quest ? null : G.waypoint || (lead && lead.poi), bd = Infinity;
   if (G.quest) for (const q of G.quest.markers) { if (q.dim) continue; const d = dist(P.x, P.y, q.e ? q.e.x : q.x, q.e ? q.e.y : q.y); if (d < bd) { bd = d; m = q; } }
   if (!m) { G.nav = null; G.gps = null; return; }
   const tx = m.e ? m.e.x : m.x, ty = m.e ? m.e.y : m.y, d = dist(P.x, P.y, tx, ty);
@@ -202,7 +203,7 @@ function step(dt) {
   stepPlayer(dt);
   stepPolice(dt); stepHeli(dt);
   stepWorld(dt);
-  stepHeat(dt); stepQuest(dt); stepStyle(dt); stepGps(dt); stepSatnav(dt); stepCamera(dt); stepFog(dt);
+  stepHeat(dt); stepQuest(dt); stepMission(dt); stepStyle(dt); stepGps(dt); stepSatnav(dt); stepCamera(dt); stepFog(dt);
   sweep();
   G.saveT += dt; if (G.saveT > 45) { G.saveT = 0; saveGame(); }
 }
@@ -234,7 +235,7 @@ function startGame(seedText, save) {
   const h = W.home;
   Object.assign(P, { x: h.x, y: h.y, a: Math.atan2(h.ny, h.nx), hp: clamp(S.hp || 100, 10, P.maxHp), armor: S.armor || 0, weapon: S.weapon || 'fist', veh: null, dead: false, flash: 0, cd: 0, stamina: 1, breath: 1, swim: false, lastHurt: -99, spd: 0, stepT: -9 });
   G.cam.x = P.x; G.cam.y = P.y; G.cam.zoom = Math.min(G.vw, G.vh) / 700;
-  G.lead = null; G.open = null; G.leadT = 0; G.askLead = 0; G.state = 'play'; G.paused = false; UI.lastD = -2; UI.last = {};
+  LATER.length = 0; UI.tick = null; UI.afterPay = null; G.lead = null; G.open = null; G.leadT = 0; G.askLead = 0; G.state = 'play'; G.paused = false; UI.lastD = -2; UI.last = {};
   $('title').hidden = true; $('hud').hidden = false; $('overlay').hidden = true; setTouchUI(IN.touch);
   prewarm();
   if (!save) {   // a tired first car, parked on the pavement by your door

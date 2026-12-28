@@ -57,8 +57,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   have saved. Race the Switchback League's champion over two legs, swapping
   cars at the turn. Downtown is the hardest, and easier the more of the coast is yours.
   After the first day you choose a lead, and the radar shows the way, or
-  you can follow any district from the Districts tab. A contact's card names
-  the one next step towards taking their district.
+  you can follow any district from the Districts tab. A contact's board has
+  the one next step towards taking their district on top, and under it side
+  jobs to choose from, each with how it plays and what it does for you.
 - **Districts worth holding.** Each kind of district gives a standing
   advantage on top of the morning take: four more garage bays, half-price
   explosives, a chop shop that buys six cars a day, a harbour patrol that
@@ -111,6 +112,10 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **A card for every job.** Taking a job shows who it is for, what it is
   called, the first thing to do and what it pays. It leaves after three
   seconds, or at once on any key or tap.
+- **Always the next thing to do.** The card at the top counts the steps of a
+  job and says what to do right now, a sign over the marker on the street
+  says the same, and so does the briefing in the pause menu. Leave the car a
+  job needs and the route leads back to it.
 - **A dashboard.** The car box has a dial like the one behind a steering
   wheel: a needle over a speed scale that fits the vehicle, a rev band with
   a red zone, the gear on the centre cap and the speed in figures.
@@ -207,7 +212,10 @@ They share one global scope, so there are no imports.
 | `11-ps5.js` | A PS5 controller through WebHID: triggers, lights, touchpad, tilt, the sat-nav and sounds from its speaker |
 | `11-player.js` | Input, the player, style chains |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
+| `12-mission.js` | What a job asks of you now: the steps, the action and the signs, for the card, the street and the pause menu |
+| `12-story.js` | The district stories, the next step of every district, the lead |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
+| `14-board.js` | A contact's board: the district path and the side jobs |
 | `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
 | `15-satnav.js` | The sat-nav: a voice in the car that reads the route (`radio/talk/nav.js`, the voice `nav` of `talk/script.txt`) |
@@ -228,6 +236,7 @@ node tools/drive.mjs tools/intro.mjs             # plays the guided first day to
 node tools/drive.mjs tools/pad.mjs               # plays with a stand-in controller, on the street and through every panel
 node tools/drive.mjs tools/ps5.mjs               # the same for a connected PS5 controller: triggers, lights, touchpad, tilt, speaker
 node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
+node tools/drive.mjs tools/missions.mjs         # a contact's board, the job card, the signs and the briefing through whole jobs
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/police.mjs           # what the police may know, and the odds of getting away
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
