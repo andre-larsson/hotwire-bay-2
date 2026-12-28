@@ -424,9 +424,13 @@ function stepPickups(dt) {
     let take = !P.dead && dist(p.x, p.y, P.x, P.y) < (p.k === 'crate' || p.k === 'bag' ? 46 : reach);
     if (take) {
       if (p.k === 'cash') { addCash(p.amt); floater(p.x, p.y - 10, '+' + fmtCash(p.amt), '#8ff0a8'); sfx('cash'); }
-      else if (p.k === 'ammo') { const w = S.weapons[p.w] ? p.w : 'pistol'; if (S.weapons[w]) { const n = Math.round(WEAPONS[w].pack / 3 * (1 + 0.25 * S.perks.deep)); S.ammo[w] += n; floater(p.x, p.y - 10, '+' + n + ' ' + WEAPONS[w].name, '#ffe08a'); sfx('pick'); } else take = false; }
+      else if (p.k === 'ammo') { const w = S.weapons[p.w] ? p.w : 'pistol'; if (hasWeapon(w)) {
+        const n = Math.round(WEAPONS[w].pack / 3 * (1 + 0.25 * S.perks.deep));
+        if (S.weapons[w] || S.perks.backup) S.ammo[w] += n; else G.quest.kit.ammo += n;
+        floater(p.x, p.y - 10, '+' + n + ' ' + WEAPONS[w].name, '#ffe08a'); sfx('pick');
+      } else take = false; }
       else if (p.k === 'med') { if (P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + 40); floater(p.x, p.y - 10, '+40 health', '#ff9a9a'); sfx('pick'); } else take = false; }
-      else if (p.k === 'armor') { if (P.armor < 100) { P.armor = Math.min(100, P.armor + 50); floater(p.x, p.y - 10, '+50 armor', '#9cc0ee'); sfx('pick'); } else take = false; }
+      else if (p.k === 'armor') { if (armorNow() < 100) { const n = Math.min(50, 100 - armorNow()); P.armor += n; floater(p.x, p.y - 10, '+' + Math.round(n) + ' armor', '#9cc0ee'); sfx('pick'); } else take = false; }
       else if (p.k === 'crate' || p.k === 'bag') { if (p.boat && !(P.veh && P.veh.t.boat)) take = false; else { sfx('cash'); floater(p.x, p.y - 14, p.k === 'bag' ? 'Got the bag' : 'Crate aboard', '#ffe08a', 17); questEvent('pickup', p); } }
     }
     if (take || p.life <= 0) G.pickups.splice(i, 1);

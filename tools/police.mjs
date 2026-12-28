@@ -88,7 +88,8 @@ export default async ({ evaluate, sleep, shot }) => {
   for (const L of [2, 4]) for (const how of ['other', 'foot']) await row(`heat ${L}, still, near, ${how === 'other' ? 'other car' : 'on foot'}`, i => `Array.from({ length: 4 }, () => hide(hides[${i}], ${L}, 550, 800, '${how}'))`);
   }
   if (part('drive')) for (const car of ['sedan', 'sports']) for (const L of [1, 2, 3, 4, 5]) {
-    const o = []; for (let i = 0; i < n; i++) o.push(...(await evaluate(`[flee(hides[${i}], ${L}, '${car}'), flee(hides[${i}], ${L}, '${car}')]`)).filter(Boolean));
+    const o = []; for (let i = 0; i < n; i++) o.push(...(await evaluate(`[window.flee(hides[${i}], ${L}, '${car}'), window.flee(hides[${i}], ${L}, '${car}')]`)).filter(Boolean));
+    if (!o.length || o.some(r => !Number.isFinite(r.seen + r.back + r.t))) throw new Error("Missing chase measurements");
     const got = o.filter(r => r.t < 119 && !r.bust), t = got.map(r => r.t).sort((a, b) => a - b), avg = k => (o.reduce((a, r) => a + r[k], 0) / o.length).toFixed(1);
     console.log('     ' + `heat ${L}, driving off, ${car}`.padEnd(30), 'got away', String(got.length).padStart(2) + '/' + o.length, ' first try', String(got.filter(r => !r.back).length).padStart(2), ' after', t.length ? Math.round(t[t.length >> 1]) + ' s' : '-', ' in sight', avg('seen') + ' s,', 'seen again', avg('back') + ' times, arrested', o.filter(r => r.bust).length);
   }

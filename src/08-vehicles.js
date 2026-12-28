@@ -109,12 +109,18 @@ function makeVehicle(type, x, y, a, o) {
 function damageVehicle(v, amt, team, px, py) {
   if (v.wreck || v.gone) return;
   if (px != null && amt > 1) dentAt(v, px, py, amt);
+  if (amt > 0) v.cleanDrive = 0;
   if (v === P.veh) { amt *= (1 - 0.15 * S.perks.gear) * (G.quest && G.quest.cage || 1); questEvent('impact', amt); if (v.t.bike && amt > 5 && team !== 'player') hurtPlayer(amt * 0.5); if (amt > 6) styleBreak(); }
   if (v.noWreck) amt = Math.min(amt, Math.max(0, v.hp - 1));   // a story job's AI racer (leagueLeg in 12-story.js)
   v.hp -= amt; if (amt > 2) v.flash = 0.12;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'traffic') v.ai.panic = 7;
   if (team === 'player' && v.npc && v.ai && v.ai.kind === 'chaser') v.ai.angry = true;
-  if (v.hp <= 0 && !v.dead) { v.dead = true; if (!v.t.pedal) v.fire = v.t.boat ? 1.2 : 2.4; questEvent('vdead', v); if (team === 'player' && v !== P.veh) { S.stats.wrecked++; if (P.veh) style('Wrecked', 150); } if (v.npc && v.ai && v.ai.kind === 'traffic') bailDriver(v); if (v.t.pedal) crumple(v); }
+  if (v.hp <= 0 && !v.dead) { v.dead = true; if (!v.t.pedal) v.fire = v.t.boat ? 1.2 : 2.4; questEvent('vdead', v); if (team === 'player' && v !== P.veh) { S.stats.wrecked++; if (S.perks.scrap && rnd.chance(1 / 3)) dropScrap(v); if (P.veh) style('Wrecked', 150); } if (v.npc && v.ai && v.ai.kind === 'traffic') bailDriver(v); if (v.t.pedal) crumple(v); }
+}
+function dropScrap(v) {
+  const guns = WORDER.filter(id => hasWeapon(id) && !WEAPONS[id].melee);
+  const loot = guns.length && rnd.chance(0.5) ? { k: 'ammo', w: rnd.pick(guns) } : { k: 'cash', amt: rnd.int(40, 100) };
+  G.pickups.push({ ...loot, x: v.x, y: v.y, life: 40 });
 }
 // Cosmetic damage: how bad it looks follows the car's health alone (drawDamage in 07-scene.js), and the dents only
 // say where it shows, so a repair, a retry or a car from the garage need nothing kept in step. A dent is a point on
@@ -243,6 +249,9 @@ function stepEngine(v, dt) {
 }
 function sidePos(v, sgn) { const k = v.t.wid / 2 + 13; return { x: v.x + Math.sin(v.a) * k * sgn, y: v.y - Math.cos(v.a) * k * sgn }; }
 
+// The extra tank belongs to the driver. Never write it to an upgrade or a garage record.
+const hasBoost = v => v.up.nos || v.t.pedal || S.perks.getaway;
+const tankLevel = v => v.up.nos || v.t.pedal ? v.nitro : (v.extraTank ?? 1);
 function stepVehicle(v, dt) {
   v.flash = Math.max(0, v.flash - dt); v.boost = 0;
   if (v.alarmT > 0) {   // two notes, up and down, twice a second, until it runs out: driving off does not stop it
@@ -264,6 +273,10 @@ function stepVehicle(v, dt) {
   if (v.parked && !v.npc && v !== P.veh && Math.abs(v.vx) + Math.abs(v.vy) < 1) return;
 
   const t = v.t, i = v.in, mine = v === P.veh;
+  if (mine && S.perks.repair && !v.dead && v.hp > 0 && v.hp < v.maxHp && Math.abs(v.speed) > 40) {
+    v.cleanDrive = (v.cleanDrive || 0) + dt;
+    if (v.cleanDrive >= 6) v.hp = Math.min(v.maxHp, v.hp + v.maxHp * 0.02 * dt);
+  }
   if (v.eng !== 1 || v.blipT > 0 || mine) stepEngine(v, dt);
   if (mine && v.eng === 0 && (i.thr > 0.1 || i.thr < -0.1 && v.speed < 8)) { if (!keyOn(v)) turnKey(v); else if (v.keyT <= 0) engineStart(v, false); }   // the throttle (or reverse) turns the key, then runs the starter
   // ---- in the air after a ramp: no grip, a little steering, then the landing
@@ -290,8 +303,15 @@ function stepVehicle(v, dt) {
   const run = !mine || v.eng === 1 || t.pedal;   // only yours can be off: whatever the game drives runs, parked or not
   if (!run) thr = vf > 8 ? Math.min(thr, 0) : 0;   // off or turning over: the brakes work, nothing drives
 
+  const extra = mine && S.perks.getaway;
+  if (extra && !t.pedal && !up.nos) {
+    v.extraTank ??= 1;
+    if (i.nos && run && !v.dead && v.extraTank > 0.02) {
+      v.extraTank = Math.max(0, v.extraTank - dt / 2); v.boost = 1; thr = 1;
+    } else if (!i.nos) v.extraTank = Math.min(1, v.extraTank + dt / 30);
+  }
   if (t.boat) {
-    const wet = surf === 3 || W.tileAt(v.x, v.y) === T.BRIDGE, max = t.max * perk * hpK * (wet ? 1 : 0.12), acc = t.acc * perk * hpK;
+    const wet = surf === 3 || W.tileAt(v.x, v.y) === T.BRIDGE, max = t.max * perk * hpK * (wet ? 1 : 0.12) * (v.boost ? 1.32 : 1), acc = t.acc * perk * hpK * (v.boost ? 2.1 : 1);
     if (thr > 0) { if (vf < max) vf += acc * thr * dt * (1 - 0.5 * clamp(vf / max, 0, 1)); } else if (thr < 0) { if (vf > -max * 0.3) vf += acc * 0.8 * thr * dt; }
     vf -= vf * (wet ? 0.5 : 6) * dt; if (thr === 0 || hb) vf -= Math.sign(vf) * Math.min(Math.abs(vf), (hb ? 160 : 24) * dt);
     const sp = Math.abs(vf);
@@ -306,12 +326,15 @@ function stepVehicle(v, dt) {
     return;
   }
   if (surf === 3) { sinkVehicle(v); return; }
-  const sK = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72), wetK = G.wet > 0.35 && surf === 0 && !(G.quest && G.quest.ev) ? 0.82 : 1;
+  const terrain = surf === 0 ? 1 : Math.min(1, surf === 1 ? t.off : t.off * 0.72);
+  const sK = mine && S.perks.rally ? (1 + terrain) / 2 : terrain, wetK = G.wet > 0.35 && surf === 0 && !(G.quest && G.quest.ev) ? 0.82 : 1;
   let max = t.max * perk * hpK * sK * (1 + 0.07 * up.eng), acc = t.acc * ENGINE * perk * hpK * (1 + 0.09 * up.eng);
+  if (v.boost) { max *= 1.32; acc *= 2.1; }
+  if (mine && S.perks.stunt && v.stuntUntil > G.time) { max *= 1.2; acc *= 1.7; v.boost = 1; }
   if (t.pedal) {   // a bicycle sprints on its rider's legs: a short burst that comes back when you ease off
-    if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / 3.5); max *= 1.25; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
+    if (i.nos && thr > 0 && v.nitro > 0.02 && !v.dead) { v.nitro = Math.max(0, v.nitro - dt / (extra ? 5.5 : 3.5)); max *= 1.25; acc *= 1.7; } else v.nitro = Math.min(1, v.nitro + dt / (i.nos ? 14 : 7));
   } else if (i.nos && run && v.nitro > 0.02 && !v.dead) {
-    v.nitro = Math.max(0, v.nitro - dt / (2.4 + up.nos * 0.9)); v.boost = 1; max *= 1.32; acc *= 2.1; thr = 1;
+    v.nitro = Math.max(0, v.nitro - dt / (2.4 + up.nos * 0.9 + (extra ? 2 : 0))); v.boost = 1; max *= 1.32; acc *= 2.1; thr = 1;
     if (mine) G.shake = Math.max(G.shake, 1.6);
   } else if (up.nos && v.nitro < 1) v.nitro = Math.min(1, v.nitro + dt / 30);
   // what the engine gives at this speed: a gearbox for combustion, one long pull for electric motors and legs

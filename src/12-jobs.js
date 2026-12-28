@@ -178,7 +178,7 @@ const QGEN = {
     const td = otherDistrict(d), a = pickFront({ d: td.id, bld: true }), b = pickFront({ near: a, min: 3000, max: 7000 }), place = rnd.pick(NM.place);
     o.data = { a, b, place };
     o.travel = dist(poi.x, poi.y, a.x, a.y) + roadDist(a.rx, a.ry, b.rx, b.ry); o.title = 'The ' + place.replace(/^the /, '') + ' job';
-    o.text = 'Walk into ' + place + ' in ' + td.name + ', hold the room while the vault timer runs, lose the police, and bring the money to the drop in ' + dn(b.d) + '. Go in armed. Go in alone.';
+    o.text = 'Walk into ' + place + ' in ' + td.name + ', hold the room while the vault timer runs, lose the police, and bring the money to the drop in ' + dn(b.d) + '. Go in alone.';
   },
   circuit(o, poi, d, lv) {
     const cls = o.cls || 0, tr = W.tracks[W.sites[poi.site].track];
@@ -216,6 +216,7 @@ function genOffer(type, poi, extra) {
   o.inf = poi.type === 'race' || big ? 0 : o.phone ? 8 : rnd.int(PULL[d.diff][0], PULL[d.diff][1]);
   if (type === 'circuit') { o.cash = Math.round(QT.circuit.base * o.mult / 10) * 10; o.xp = Math.round(QT.circuit.xp * (1 + o.cls)); }
   if (big) { const K = DKIND[d.key]; o.label = 'Big job'; o.title = K.bigTitle; o.text = K.bigText + ' ' + o.text; }
+  if (jobRounds(o)) o.text += ' We’ll lend you a pistol, ammo and body armour.';
   return o;
 }
 function boardOffers(poi) {
@@ -272,6 +273,28 @@ function takeoverState(d) {
 const hqHidden = p => p.type === 'hq' && (S.districts[p.d].owned || !!W.districts[p.d].campaign);
 
 // ---- running a job ----------------------------------------------------------
+// Packs set a minimum, including what you already have. A convoy van takes 44 clean pistol hits,
+// and a third wave at HQ can more than double the fight. Incidental guards and chases don't count.
+function jobRounds(o) {
+  const pack = WEAPONS.pistol.pack;
+  switch (o.type) {
+    case 'hit': return pack;
+    case 'heist': case 'convoy': return 2 * pack;
+    case 'wreck': return (o.data.cars.length > 4 ? 4 : 3) * pack;
+    case 'turf': return (o.data.n > 8 ? 3 : 2) * pack;
+    case 'takeover': return (o.waves === 3 ? 4 : 2) * pack;
+    default: return 0;
+  }
+}
+// Only the job owns the loan. The checkpoint and the save keep the player's own supplies.
+function lendKit(q) {
+  const rounds = jobRounds(q);
+  if (!rounds) return;
+  q.kit = { weapon: P.weapon, ammo: Math.max(0, rounds - S.ammo.pistol), armor: 100 - P.armor };
+  if (WEAPONS[P.weapon].melee || !S.ammo[P.weapon]) P.weapon = 'pistol';
+}
+const ownWeapon = () => P.weapon === 'pistol' && !S.weapons.pistol && !S.perks.backup && G.quest?.kit ? G.quest.kit.weapon : P.weapon;
+
 // `card` shows the job's opening card (the panels pass it). Without it a line of text says the job is on.
 function startQuest(o, card) {
   if (!o || G.quest || (o.story && !storyAvailable(o)) || (o.type === 'takeover' && W.districts[o.d].campaign)) return;
@@ -280,11 +303,12 @@ function startQuest(o, card) {
   const b = G.boards[o.src];
   if (b) { b.offers = b.offers.filter(x => x.id !== o.id); if (b.big === o) b.big = null; }
   QRUN[o.type].start(q);
-  q.offer = o; G.retry = null; checkpoint(q);
+  q.offer = o; G.retry = null; checkpoint(q); lendKit(q);
   G.gpsT = 0; sfx('accept');
   if (card) openBrief(q); else if (q.type !== 'intro') toast((q.ev ? 'Event: ' : 'Job started: ') + q.title);   // the first day opens on its own card
 }
 function cleanupQuest(q) {
+  P.weapon = ownWeapon();
   if (q.story) releaseStoryCars(q);
   for (const e of q.ents) {
     if (e.q === q) e.q = null;
@@ -309,6 +333,7 @@ function finishQuest(mult) {
     extra = d.name + ' is yours. +1 perk point';
     setTimeout(() => toastCalm(K.perk + ': ' + K.perkText, true), 3500);
   } else if (q.big) {
+    if (!ds.big && S.perks.master) { S.bonuses++; G.bonusAt = G.time + 2; }
     ds.big = true; extra = d.campaign ? 'The contact’s big job is done' : firstName(d) + ' is in. ' + d.name + ' is there to be taken';
   } else if (!ds.owned && q.inf) {
     ds.inf = Math.min(100, ds.inf + q.inf);
@@ -337,7 +362,7 @@ function failQuest(why, final) {
 // from its offer, and the streets are cleared, as they are after a night in the clinic.
 function checkpoint(q) {
   const v = P.veh, own = v && v.q !== q;   // a car that belongs to the job comes back with the job, not with the player
-  q.ckpt = { x: P.x, y: P.y, a: v ? v.a : P.a, hp: P.hp, armor: P.armor, weapon: P.weapon, ammo: Object.assign({}, S.ammo), timed: q.timed, car: own ? carRecord(v) : null, jobCar: !!v && !own };
+  q.ckpt = { x: P.x, y: P.y, a: v ? v.a : P.a, hp: P.hp, armor: P.armor, weapon: ownWeapon(), ammo: Object.assign({}, S.ammo), timed: q.timed, car: own ? carRecord(v) : null, jobCar: !!v && !own };
 }
 function stepRetry(dt) {
   const r = G.retry;

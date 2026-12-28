@@ -50,9 +50,9 @@ function setTouchUI(on) { $('touch').hidden = !on || G.state !== 'play'; documen
 function updateHud(dt) {
   const h = G.heat, v = P.veh;
   setTxt('cash', fmtCash(S.cash));
-  setW('hpBar', P.hp / P.maxHp * 100); setW('arBar', P.armor); setVis('arBar', P.armor > 0);
+  setW('hpBar', P.hp / P.maxHp * 100); setW('arBar', armorNow()); setVis('arBar', armorNow() > 0);
   setVis('brBar', P.breath < 0.995); setW('brBar', P.breath * 100);
-  const wd = WEAPONS[P.weapon]; setTxt('weapon', wd.name + (wd.melee ? '' : ' · ' + S.ammo[P.weapon]));
+  const wd = WEAPONS[P.weapon]; setTxt('weapon', backupReady(P.weapon) ? 'Backup pistol · ∞' : wd.name + (wd.melee ? '' : ' · ' + ammoFor(P.weapon)));
   const nx = S.rank < RANKS.length ? RANKS[S.rank][0] : null, pv = RANKS[S.rank - 1][0];
   setTxt('rankTxt', 'Rank ' + S.rank + ' · ' + rankName() + (S.perkPts ? ' · ' + S.perkPts + ' perk point' + (S.perkPts > 1 ? 's' : '') : ''));
   setW('xpBar', nx ? (S.xp - pv) / (nx - pv) * 100 : 100);
@@ -88,7 +88,7 @@ function updateHud(dt) {
     setTxt('carName', v.t.name); drawDash(v, dt);
     setTxt('carPct', Math.ceil(hp * 100) + '%'); setW('carHp', hp * 100);
     if (UI.last.carLvl !== lvl) { UI.last.carLvl = lvl; $('carBox').className = lvl; }
-    const tank = v.up.nos > 0 || !!v.t.pedal; setVis('carNos', tank); setVis('nosLbl', tank); if (tank) { setTxt('nosTxt', v.t.pedal ? 'Legs' : 'Nitro'); setW('carNos', v.nitro * 100); }
+    const tank = !!hasBoost(v); setVis('carNos', tank); setVis('nosLbl', tank); if (tank) { setTxt('nosTxt', v.t.pedal ? 'Legs' : 'Nitro'); setW('carNos', tankLevel(v) * 100); }
     const radio = !v.t.pedal; setVis('radioBtn', radio); if (radio) { const st = S.music && keyOn(v) ? carStation(v) : null; setTxt('radioTxt', st ? '♪ ' + st.name : '♪ Radio off'); setTxt('radioSong', st ? onNow(st) : ''); setTxt('radioKey', !S.music || !keyOn(v) ? 'On' : sayFor('Next', 'R', '▶')); }   // the key out: no radio, and R (or a tap) turns the key
   }
   const chain = ST.pts >= 20 && !!v;
@@ -128,11 +128,11 @@ function updateHud(dt) {
     UI.hqT = G.time;
   }
   if (IN.touch) {
-    const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the '), pick = pr.startsWith('Pick') || pr.startsWith('Picking');
+    const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the ') || pr.startsWith('Hotwire the '), pick = pr.startsWith('Pick') || pr.startsWith('Picking');
     setTxt('tbAct', v ? 'EXIT' : drive ? 'DRIVE' : pick ? 'PICK' : 'USE');
     if (does && UI.last.fbtn !== does) { UI.last.fbtn = does; const b = $('tbPhone'); b.textContent = at ? at.tb : 'PHOTO'; b.setAttribute('aria-label', does); }
     $('tbPhone').classList.toggle('up', !!v);   // in a car the handbrake has its place
-    setVis('tbPhone', !!does); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
+    setVis('tbPhone', !!does); setVis('tbHb', !!v); setVis('tbNos', !!v && !!hasBoost(v));
     $('tbAct').classList.toggle('ready', !!pr || !!v);
   }
   drawRadar();
@@ -400,7 +400,16 @@ function renderPanel() {
   let h = '';
   $('overlay').className = pn.kind === 'brief' ? 'soft' : pn.kind === 'step' ? 'dim' : '';
   el.className = 'card ' + ({ jobs: 'caution-top', win: 'green-top', tutorial: 'green-top', look: 'green-top', retry: 'caution-top', intro: 'green-top', brief: 'brief', step: 'brief step', motel: 'green-top', safehouse: 'green-top', pause: 'blue-top pause-menu', postcard: 'postcard' }[pn.kind] || 'blue-top');
-  if (pn.kind === 'deed') {
+  if (pn.kind === 'respec') h += respecHtml(pn);
+  else if (pn.kind === 'train') {
+    const cost = perkPrices[S.trained];
+    h += head('Safehouse · Training', 'Buy one perk point?', 'Training ' + (S.trained + 1) + ' of 3 in this county.') + '<div class="body">'
+      + row('Cash left', fmtCash(S.cash - cost), '') + '<div class="menu">' + btn('Cancel', 'close') + btn('Buy for ' + fmtCash(cost), 'trainpoint', '', S.cash < cost, 'primary') + '</div></div>';
+  } else if (pn.kind === 'bonus') {
+    h += head('Mastermind', 'Choose your bonus', 'Your contact came through. You can decide later under Perks.') + '<div class="body">'
+      + row('Cash', 'Paid straight away.', btn('Take $3,000', 'reward', 'cash', false, 'primary'))
+      + row('Perk point', 'Spend it in any category.', btn('Take 1 point', 'reward', 'point', false, 'primary')) + '</div>';
+  } else if (pn.kind === 'deed') {
     h += head('District deed', d.name, 'Free Enterprise Zone · Sale of the entire district') + '<div class="body">'
       + row('Asking price', fmtCash(DEED_PRICE), '') + row('After purchase', fmtCash(Math.max(0, S.cash - DEED_PRICE)) + ' in your pocket. The district pays a morning take.', '')
       + btn('Sign for ' + fmtCash(DEED_PRICE), 'signdeed', '', S.cash < DEED_PRICE || S.districts[d.id].owned, 'primary') + '</div>';
@@ -426,12 +435,12 @@ function renderPanel() {
   } else if (pn.kind === 'hardware') {
     h += head('Hardware · ' + where, poi.name, 'Nails, rope, and a back room.') + '<div class="body">';
     for (const id of WORDER.slice(1)) {
-      const w = WEAPONS[id], own = S.weapons[id];
+      const w = WEAPONS[id], own = S.weapons[id] || (id === 'pistol' && S.perks.backup);
       if (own && w.melee) h += row(w.name, 'Yours.', btn('Owned', 'x', '', true));
       else if (own) h += row(w.name + ' <em>' + S.ammo[id] + (id === 'grenade' ? '' : ' rounds') + '</em>', '+' + Math.round(w.pack * (1 + 0.25 * S.perks.deep)) + (id === 'grenade' ? ' grenades' : ' rounds'), btn((id === 'grenade' ? 'More ' : 'Ammo ') + fmtCash(gearPrice(id, w.ammoPrice)), 'ammo', id, S.cash < gearPrice(id, w.ammoPrice)));
       else h += row(w.name, S.rank < w.rank ? 'They do not know you well enough. Rank ' + w.rank + '.' : w.melee ? 'Never runs dry.' : 'Comes with ' + w.pack + (id === 'grenade' ? '.' : ' rounds.'), btn('Buy ' + fmtCash(gearPrice(id, w.price)), 'buyw', id, S.rank < w.rank || S.cash < gearPrice(id, w.price), 'primary'));
     }
-    h += row('Body armor <em>' + Math.round(P.armor) + '/100</em>', 'Soaks most of the damage until it is gone.', btn('Buy ' + fmtCash(gearPrice('armor', 400)), 'armor', '', P.armor >= 100 || S.cash < gearPrice('armor', 400)));
+    h += row('Body armor <em>' + Math.round(armorNow()) + '/100</em>', 'Soaks most of the damage until it is gone.', btn('Buy ' + fmtCash(gearPrice('armor', 400)), 'armor', '', armorNow() >= 100 || S.cash < gearPrice('armor', 400)));
     h += '</div>';
   } else if (pn.kind === 'garage') {
     const v = P.veh, fix = v ? price(Math.ceil((v.maxHp - v.hp) * 1.6)) : 0, spray = price(180 + 140 * G.heat.level);
@@ -481,7 +490,7 @@ function renderPanel() {
       if (v) h += row('Store the ' + esc(v.t.name), carLine(carRecord(v)) + '. It will be here, or at any other safehouse you own.', btn('Store', 'store', '', S.garage.length >= garageMax() || v.t.boat || isCop(v) || !!v.q, 'primary'));
       if (!S.garage.length) h += '<p class="empty">Empty. Drive a car onto the marker to keep it.</p>';
       S.garage.forEach((r, i) => { h += row(esc(VTYPES[r.type].name), carLine(r) + ' · condition ' + Math.ceil(r.hp / (VTYPES[r.type].hp * (1 + 0.25 * r.up.arm)) * 100) + '%', btn('Take out', 'takecar', i, !!v)); });
-      if (!v) h += row('Perks', S.perkPts ? S.perkPts + ' point' + (S.perkPts > 1 ? 's' : '') + ' to spend' : 'Earn points by ranking up and taking districts.', btn('Open', 'status', 'perks'));
+      h += perkHomeRows(poi);
     }
     h += '</div>';
   } else if (pn.kind === 'event') {
@@ -502,8 +511,7 @@ function renderPanel() {
       const held = d => S.districts[d.id].owned;
       for (const D of W.districts.slice().sort((a, b) => held(a) - held(b) || byEase(a, b))) if (D !== cur) h += districtRow(D, false);   // easiest first, and those you hold at the end
     } else if (pn.tab === 'perks') {
-      h += '<p class="empty">' + (S.perkPts ? 'You have <b>' + S.perkPts + '</b> perk point' + (S.perkPts > 1 ? 's' : '') + '.' : 'No points to spend. Rank up, take a district or find ten tapes.') + '</p>';
-      for (const id in PERKS) { const lv = S.perks[id]; h += row(PERKS[id].name + ' <em>' + dots(lv, 3) + '</em>', PERKS[id].desc + ' per level', btn(lv >= 3 ? 'Maxed' : 'Learn', 'perk', id, lv >= 3 || S.perkPts < 1, 'primary')); }
+      h += perkList(pn);
     } else if (pn.tab === 'record') {
       const st = S.stats, own = S.districts.filter(x => x.owned).length;
       const rows = [['Districts held', own + ' of ' + W.districts.length], ['Hidden tapes found', S.tapes.filter(Boolean).length + ' of ' + W.tapes.length], ['Stunt jumps landed', S.jumps.filter(Boolean).length + ' of ' + W.ramps.length], ['Landmark medals', W.events.filter(e => medalOf(e).medal).length + ' of ' + W.events.length + ' · ' + W.events.filter(e => medalOf(e).medal === 3).length + ' gold'], ['Postcards', cardsGot() + ' of ' + cardsHere().length], ['Jobs done', st.jobs], ['Jobs failed', st.failed], ['Races won', st.wins], ['Heists pulled', st.heists], ['Cab fares', st.fares], ['Money earned', fmtCash(st.earned)], ['Best style chain', Math.round(st.bestChain)], ['Longest jump', Math.round(st.air / 10) + ' m'], ['Cars taken', st.stolen + st.jacked], ['Cars sold for parts', st.sold], ['Cars wrecked', st.wrecked], ['Street furniture flattened', st.smashed], ['Distance driven', (st.dist / 10000).toFixed(1) + ' km'], ['Of that, by boat', (st.sea / 10000).toFixed(1) + ' km'], ['Helicopters brought down', st.helis], ['Escapes from the police', st.escapes], ['Times booked', st.busts], ['Times knocked out', st.kos], ['People who will not be testifying', st.kills]];
@@ -590,6 +598,10 @@ function renderPanel() {
     const from = ev ? 'Landmark event · ' + W.sites[ev.site].name : q.type === 'takeover' ? 'Takeover · against ' + D.gang.name : q.label + (!src ? '' : src.type === 'contact' ? ' · for ' + firstName(D) : src.type === 'race' ? ' · ' + src.name : ' · payphone');
     if (ev) { if (ev.par) for (let m = 3; m >= 1; m--) chips.push('<span' + (m === 3 ? ' class="cash"' : '') + '>' + MEDALS[m].name + ' ' + fmtLap(ev.par[m - 1]) + '</span>'); }
     else { if (q.cash) chips.push('<span class="cash">' + fmtCash(q.cash) + '</span>'); if (q.xp) chips.push('<span>+' + q.xp + ' rep</span>'); if (q.inf && !S.districts[q.d].owned) chips.push('<span>+' + q.inf + '% pull</span>'); if (q.big) chips.push(D.campaign ? '<span>contact bonus</span>' : '<span>opens the takeover</span>'); }
+    if (q.kit) {
+      const loan = [!S.weapons.pistol && !S.perks.backup && 'Pistol', q.kit.ammo && '+' + q.kit.ammo + ' rounds', q.kit.armor && 'body armour'].filter(Boolean);
+      if (loan.length) chips.push('<span>On loan · ' + loan.join(' · ') + '</span>');
+    }
     h += '<div class="briefin">' + who + '<div><div class="eyebrow">' + esc(from) + '</div><h2>' + esc(q.title) + '</h2>' + (q.obj ? '<p class="first">' + esc(q.obj) + '</p>' : '') + '<div class="chips">' + chips.join('') + '</div></div></div>'
       + '<div class="brieffoot"><i class="briefbar"><b></b></i><span>' + sayFor('Tap to start', 'Any key to start', 'Any button to start') + '</span></div>';
   } else if (pn.kind === 'step') {
@@ -620,7 +632,7 @@ function renderPanel() {
       + CREDITS.map(c => '<section><h3>' + esc(c.head) + '</h3>' + c.lines.map(l => '<p>' + mdLinks(creditText(l)) + '</p>').join('') + '</section>').join('')
       + '</div><footer class="tutnav">' + btn('What’s new', 'changelog', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'leads', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind) && !(pn.kind === 'ps5' && (!DS.dev || G.state === 'title'))) h += foot();
+  if (!['respec', 'pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'leads', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind) && !(pn.kind === 'ps5' && (!DS.dev || G.state === 'title'))) h += foot();
   el.innerHTML = pbHtml(h);
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
@@ -823,7 +835,7 @@ function panelAct(act, arg) {
     case 'cab': closePanel(); startCab(); return;
     case 'buyw': { const w = WEAPONS[arg]; if (S.rank >= w.rank && spend(gearPrice(arg, w.price))) { S.weapons[arg] = true; if (!w.melee) S.ammo[arg] += w.pack; P.weapon = arg; } break; }
     case 'ammo': { const w = WEAPONS[arg]; if (spend(gearPrice(arg, w.ammoPrice))) S.ammo[arg] += Math.round(w.pack * (1 + 0.25 * S.perks.deep)); break; }
-    case 'armor': if (P.armor < 100 && spend(gearPrice('armor', 400))) P.armor = 100; break;
+    case 'armor': if (armorNow() < 100 && spend(gearPrice('armor', 400))) { P.armor = 100; if (G.quest?.kit) G.quest.kit.armor = 0; } break;
     case 'fix': if (v && spend(price(Math.ceil((v.maxHp - v.hp) * 1.6)))) { v.hp = v.maxHp; v.dead = false; v.fire = 0; v.dents = null; } break;
     case 'spray': if (v && !G.heat.seen && spend(price(180 + 140 * G.heat.level))) { if (!FIXED_COLOR[v.type]) v.color = rnd.pick(CAR_COLORS.filter(c => c !== v.color)); G.heat.v = 0; G.heat.level = 0; G.heat.unseen = 0; closePanel(); toast('Fresh paint, clean plates. Nobody is looking for this car.'); saveGame(); return; } break;
     case 'upg': if (v) { buyUpgrade(v, arg); if (arg === 'nos') tip('nos', 'Nitro fitted. Hold ' + sayFor('BOOST', 'Shift', pb('S')) + '.'); } break;
@@ -834,7 +846,8 @@ function panelAct(act, arg) {
     case 'sell': if (v && S.chopN < chopMax()) { const val = chopValue(v); exitVehicle(); v.gone = true; S.chopN++; S.stats.sold++; addCash(val); addXp(5); sfx('cash'); closePanel(); toast('Sold for ' + fmtCash(val) + '.'); saveGame(); return; } break;
     case 'buysafe': { const d = W.districts[poi.d]; if (spend(safePrice(d))) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
     case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); const first = introRest(); closePanel(); toast('You slept. It is morning.'); if (first) finishQuest(); saveGame(); return; }
-    case 'perk': buyPerk(arg); break;
+    case 'trade': case 'perk': case 'pickperk': case 'undoperk': case 'reviewperks': case 'editperks': case 'applyperks':
+    case 'train': case 'trainpoint': case 'respec': case 'bonus': case 'reward': return perkAction(act, arg, pn);
     case 'set': {   // a setting: drawn again with the same button in focus, and the list where it was
       const b = $('panel').querySelector('.body, .stepin'), y = b ? b.scrollTop : 0;
       setOption(arg.slice(0, arg.indexOf(':')), arg.slice(arg.indexOf(':') + 1)); saveGame(); renderPanel();

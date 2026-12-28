@@ -17,11 +17,11 @@ function jobFeel(o) {
     case 'boost': return 'Steal one car and keep it clean';
     case 'smuggle': return 'Take any boat · Beat the clock';
     case 'wreck': return 'Ram or shoot parked cars, against the clock';
-    case 'turf': return 'Bring a gun · Fight for a block';
-    case 'hit': return D.mobile ? 'Bring a gun · Stop a moving car' : 'Bring a gun · Get past bodyguards';
-    case 'convoy': return 'Bring a gun and a car · Ambush a guarded van';
+    case 'turf': return 'Fight for a block';
+    case 'hit': return D.mobile ? 'Stop a moving car' : 'Get past bodyguards';
+    case 'convoy': return 'Bring a car · Ambush a guarded van';
     case 'getaway': return 'Bring a car · Expect a chase';
-    case 'heist': return 'Bring a gun · Hold a room, then expect a chase';
+    case 'heist': return 'Hold a room, then expect a chase';
     default: return '';
   }
 }
@@ -36,7 +36,7 @@ function jobGain(o, d) {
 }
 function offerCard(o, d, bonus) {
   const busy = !!G.quest, more = ['+' + o.xp + ' rep', o.own ? firstName(d) + '’s own trade pays ' + Math.round(o.own * 100) + '% extra' : ''].filter(Boolean).join(' · ');
-  return '<article class="offer job"><div class="otop"><h3>' + esc(bonus ? o.title : o.label) + (bonus ? ' <span class="chip">Contact bonus</span>' : '') + '</h3><span class="pay">' + fmtCash(o.cash) + '</span></div><div class="obot"><div><p class="feel">' + esc(jobFeel(o)) + '</p><span>' + metres(o.travel) + (bonus ? ' · Optional. It does not claim the district' : jobGain(o, d) ? ' · ' + jobGain(o, d) : '') + '</span></div>' + btn(jobGo(o), 'take', bonus ? 'big' : o.id, busy, busy ? '' : 'primary') + '</div>'
+  return '<article class="offer job"><div class="otop"><h3>' + esc(bonus ? o.title : o.label) + (bonus ? ' <span class="chip">Contact bonus</span>' : '') + '</h3><span class="pay">' + fmtCash(o.cash) + '</span></div><div class="obot"><div><p class="feel">' + esc(jobFeel(o)) + (jobRounds(o) ? ' · Pistol and armour on loan' : '') + '</p><span>' + metres(o.travel) + (bonus ? ' · Optional. It does not claim the district' : jobGain(o, d) ? ' · ' + jobGain(o, d) : '') + '</span></div>' + btn(jobGo(o), 'take', bonus ? 'big' : o.id, busy, busy ? '' : 'primary') + '</div>'
     + '<details><summary>Details</summary><p>' + (bonus ? '' : '<b>' + esc(o.title) + '.</b> ') + esc(o.text) + '</p><p>' + esc(more) + '</p></details></article>';
 }
 // The district path; once the district is yours, a line with what it gives you. During a job it says the step and offers nothing to start, but the
@@ -49,7 +49,7 @@ function pathCard(d, poi) {
     case 'pull': title = 'Build pull · ' + s.inf + '% of 100%'; text = 'Choose any local job. Reach 100% to unlock ' + who + '’s big job.'; break;
     case 'big': { const o = bigOffer(poi); if (!o) return ''; title = 'Complete ' + esc(o.title) + ' to win ' + who + '’s support'; text = esc(o.text); pay = fmtCash(o.cash) + ' · ' + o.xp + ' rep · ' + metres(o.travel); go = btn('Start big job', 'take', 'big', busy, 'primary go'); break; }
     case 'safe': title = 'Buy the safehouse · ' + (st.short ? fmtCash(st.short) + ' short' : fmtCash(st.cost)); text = st.short ? 'It costs ' + fmtCash(st.cost) + '. Any job that pays gets you closer.' : 'You have the money. Then ' + who + ' helps you take ' + name + '.'; if (!st.short) go = btn('Show me the way', 'wayto', d.pois.safehouse[0].id, false, 'primary go'); break;
-    case 'ready': title = 'Take ' + name; text = (takeoverWaves(d) === 2 ? 'Two' : 'Three') + ' waves, and the boss comes with the last. Bring ammo.' + ' Holding it: ' + esc(DKIND[d.key].perkText); pay = fmtCash(takeoverPay(d)) + ' · 300 rep'; go = btn('Launch takeover', 'take', 'takeover', busy, 'primary go'); break;
+    case 'ready': title = 'Take ' + name; text = (takeoverWaves(d) === 2 ? 'Two' : 'Three') + ' waves, and the boss comes with the last. We’ll lend you a pistol, ammo and body armour.' + ' Holding it: ' + esc(DKIND[d.key].perkText); pay = fmtCash(takeoverPay(d)) + ' · 300 rep'; go = btn('Launch takeover', 'take', 'takeover', busy, 'primary go'); break;
     case 'story': { const o = storyOffer(d); title = esc(st.title); text = '<b>Required to claim ' + name + '.</b> ' + esc(storyDescription(d)); pay = fmtCash(o.cash) + ' · ' + o.xp + ' rep'; go = btn('Start mission', 'story', '', busy, 'primary go'); break; }
     case 'deed': title = 'Buy the deed · ' + (st.short ? fmtCash(st.short) + ' to go' : fmtCash(st.cost)); text = st.short ? 'The whole district costs ' + fmtCash(st.cost) + '. Earn cash anywhere: no particular job is needed.' : 'The whole district, signed over to you.'; if (!st.short) go = btn('Review deed', 'deed', '', false, 'primary go'); break;
   }

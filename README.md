@@ -134,6 +134,17 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Jobs with no clock.** Every contact has one: an errand, an easy ride or a
   car to deliver, with nothing counting down and nobody after you. Get out on
   the way and it waits. It pays less, and builds pull the same.
+- **Perks.** Open Map and status → Perks. Driver, Enforcer and Hustler
+  each have three basic perks with three ranks and four specialties. Spend
+  four points in a category to unlock its four-point perk. Always Armed
+  costs two points and gives you a backup pistol that works even after a bust.
+- **Earn and reassign points.** The Earn tab tracks extra points for your
+  first and third gold medals, your third postcard and a complete rack.
+  Safehouses sell three points per county for $5,000, $15,000 and $30,000.
+  Between jobs, with no heat, you can preview and confirm a new build at any
+  safehouse you own. The first respec is free and later ones cost $1,000.
+- **Combat jobs.** Your contact lends you a pistol, ammunition and armour.
+  You use borrowed supplies first and return what's left when the job ends.
 - **Retry.** A job that fails can be run again from its checkpoint: where you
   took it, or where its clock started. You get back the car, health and ammo
   you had there.
@@ -214,8 +225,10 @@ They share one global scope, so there are no imports.
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `12-mission.js` | What a job asks of you now: the steps, the action and the signs, for the card, the street and the pause menu |
 | `12-story.js` | The district stories, the next step of every district, the lead |
-| `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
+| `13-perks.js` | Perk costs, prerequisites, respecs, training and rewards |
+| `13-progress.js` | Ranks, district bonuses, garage, upgrades, medals, saving |
 | `14-board.js` | A contact's board: the district path and the side jobs |
+| `14-perks.js` | Perk categories, milestones and safehouse preview |
 | `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
 | `15-audio.js` | Synthesised sound and the car radio |
 | `15-satnav.js` | The sat-nav: a voice in the car that reads the route (`radio/talk/nav.js`, the voice `nav` of `talk/script.txt`) |
@@ -237,6 +250,7 @@ node tools/drive.mjs tools/pad.mjs               # plays with a stand-in control
 node tools/drive.mjs tools/ps5.mjs               # the same for a connected PS5 controller: triggers, lights, touchpad, tilt, speaker
 node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
 node tools/drive.mjs tools/missions.mjs         # a contact's board, the job card, the signs and the briefing through whole jobs
+node tools/drive.mjs tools/perks.mjs            # upgrades, combat, vehicle effects, milestones and respecs
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
 node tools/drive.mjs tools/police.mjs           # what the police may know, and the odds of getting away
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places

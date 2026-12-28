@@ -689,3 +689,26 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   #heat.hot i.on, #job.low #jobTime, #job.guide, #job.tick:not(.guide) { animation: none; }
   .btn { transition: none; }
 }
+
+/* Perks and the safehouse preview share the same seven rows per trade. */
+.perks { flex: none; }
+.perkline, .trades { display: flex; align-items: center; gap: 8px; }
+.perkline { justify-content: space-between; margin-bottom: 10px; font-size: var(--t-sm); }
+.perkline strong { font-size: var(--t-lg); }
+.perkline span { text-align: right; color: var(--dim); }
+.trades { padding: 0 3px 6px 0; align-items: stretch; }
+.trades .btn { flex: 1; padding: 8px 4px; min-height: 44px; }
+.trades small { display: block; margin-top: 5px; font-size: var(--t-cap); font-weight: 500; }
+.perks .row b { color: var(--ink); }
+.perks .row .btn, .perks .tag { min-width: 90px; text-align: center; }
+.perks .row .btn:disabled { background: var(--grain), var(--paper-2); opacity: 1; color: var(--dim); border-color: var(--line); }
+#panel footer.draftbar { align-items: center; }
+@media (max-width: 600px) {
+  .trades { gap: 5px; }
+  .trades .btn { font-size: var(--t-sm); padding: 8px 2px; }
+  .trades .btn[data-arg="Earn"] { flex: .72; }
+  .perks .row { gap: 8px; }
+  .perks .row .btn, .perks .tag { min-width: 72px; padding-inline: 6px; }
+  #panel footer.draftbar { gap: 4px; padding-inline: 10px; }
+  .draftbar .btn { padding-inline: 8px; }
+}

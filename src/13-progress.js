@@ -4,17 +4,6 @@
 // it is worth, the garage, car upgrades, prices, daily income, medals, saving.
 // ---------------------------------------------------------------------------
 const RANKS = [[0, 'Nobody'], [120, 'Errand Runner'], [300, 'Wheelman'], [550, 'Hustler'], [900, 'Fixer'], [1350, 'Enforcer'], [1900, 'Lieutenant'], [2600, 'Underboss'], [3500, 'Boss'], [4600, 'Kingpin'], [6000, 'County Legend'], [7800, 'Owner of the Coast']];
-const PERKS = {
-  tough: { name: 'Thick Skin',    desc: '+25 max health' },
-  lead:  { name: 'Lead Foot',     desc: '+6% acceleration and top speed' },
-  gear:  { name: 'Gearhead',      desc: 'Your car takes 15% less damage' },
-  sharp: { name: 'Sharpshooter',  desc: '+12% weapon damage' },
-  deep:  { name: 'Deep Pockets',  desc: '+8% job pay, fatter cash and ammo drops' },
-  low:   { name: 'Low Profile',   desc: 'Heat fades 20% faster' },
-  run:   { name: 'Road Legs',     desc: 'Faster on foot and in the water, longer sprint and breath' },
-  talk:  { name: 'Silver Tongue', desc: 'Shops, garages and clinics charge 10% less' },
-  show:  { name: 'Showboat',      desc: '+20% style points from drifts, jumps and near misses' },
-};
 const UPGRADES = {
   eng:  { name: 'Engine',  desc: '+7% top speed and +9% acceleration', price: 900 },
   tire: { name: 'Tires',   desc: '+10% grip', price: 600 },
@@ -36,7 +25,7 @@ function randomLook() {
   Object.assign(S.look, { build: rnd.pick(Object.keys(BUILDS)), skin: rnd.pick(SKIN), hair: rnd.pick(HAIRS), hairCol: rnd.pick(HAIR), hat: rnd.pick(HATS), hatCol: rnd.pick(CLOTH), top: rnd.pick(TOPS), topCol: rnd.pick(CLOTH), inner: rnd.pick(CLOTH), legs: rnd.pick(LEGS), shoes: rnd.pick(SHOES), beard: rnd.pick(['none', 'none', 'stubble', 'tache', 'full']), specs: rnd.pick(['none', 'none', 'glasses', 'shades']) });
 }
 function newSave(seedText, grain = 'full') {
-  return { v: 1, seed: seedText, cash: 200, xp: 0, rank: 1, perkPts: 0, perks: { tough: 0, lead: 0, gear: 0, sharp: 0, deep: 0, low: 0, run: 0, talk: 0, show: 0 },
+  return { v: 1, seed: seedText, cash: 200, xp: 0, rank: 1, perkPts: 0, perks: emptyBuild(), respecs: 0, trained: 0, windDay: 0, bonuses: 0, perkGoals: [],
     weapons: {}, ammo: { pistol: 0, smg: 0, shotgun: 0, grenade: 0, rifle: 0, launcher: 0 }, hp: 100, armor: 0, weapon: 'fist', districts: [], safe: [], garage: [], tapes: [], jumps: [], medals: {}, champ: false, clock: 480, day: 1, awake: 0,
     stats: { jobs: 0, failed: 0, kills: 0, stolen: 0, jacked: 0, sold: 0, dist: 0, sea: 0, kos: 0, busts: 0, escapes: 0, earned: 0, wrecked: 0, smashed: 0, style: 0, bestChain: 0, air: 0, helis: 0, wins: 0, heists: 0, fares: 0, events: 0 },
     campaign: { rehearsed: false, qualified: false, listed: false, contract: null, focus: null }, tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, radioVol: 4, fxVol: 4, satnav: true, rumble: 2, trig: 2, lights: true, tilt: false, padFx: 0, padVol: 4, depth: true, zoom: 1, grain, fog: '', saltmere: 0, cards: {}, cardNew: {},
@@ -111,7 +100,6 @@ function addXp(n) {
     sfx('rank');
   }
 }
-function buyPerk(id) { if (S.perkPts < 1 || S.perks[id] >= 3) return false; S.perkPts--; S.perks[id]++; if (id === 'tough') { P.maxHp += 25; P.hp += 25; } sfx('cash'); saveGame(); return true; }
 function spend(cost) { if (S.cash < cost) { sfx('dry'); return false; } S.cash -= cost; sfx('cash'); return true; }
 
 // ---- cars you keep ----------------------------------------------------------
@@ -170,6 +158,7 @@ function recordEvent(ev, secs) {
   addCash(cash);
   banner(medal ? MEDALS[medal].name.toUpperCase() + ' MEDAL' : 'NO MEDAL', fmtLap(secs) + (pb && rec.medal ? ' · personal best' : '') + (cash ? ' · ' + fmtCash(cash) + ' · +' + xp + ' rep' : medal ? '' : ' · bronze is ' + fmtLap(ev.par[0])), medal ? 'caution' : 'stop');
   sfx(medal ? 'win' : 'fail'); addXp(xp);
+  if (medal) awardPerkGoals();
   if (medal) dsGlow(MEDALS[medal].name);
   if (!S.champ && W.events.every(e => medalOf(e).medal === 3)) { S.champ = true; talkNews('champ'); addCash(10000); setTimeout(() => toast('Gold at every landmark in the county. The organisers sent ' + fmtCash(10000) + '.', true), 3500); }
   saveGame();
@@ -177,7 +166,7 @@ function recordEvent(ev, secs) {
 
 function saveGame() {
   if (G.state !== 'play') return;
-  S.clock = G.clock; S.hp = P.hp; S.armor = P.armor; S.weapon = P.weapon; fogSave();
+  S.clock = G.clock; S.hp = P.hp; S.armor = P.armor; S.weapon = ownWeapon(); fogSave();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage may be unavailable */ }
 }
 function readSave() {

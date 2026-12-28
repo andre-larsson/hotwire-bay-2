@@ -125,6 +125,15 @@ export default async ({ evaluate, sleep, shot, key }) => {
   check('guide', await ev(`closeAll(); openTutorial(); stepPad(); settle(); const t = document.querySelector('#panel .keys').textContent; tap('R1'); const p1 = UI.panel.page; for (let i = 0; i < 9; i++) tap('R1'); const last = !!UI.panel && UI.panel.page; tap('L1'); return { pad: t.includes('Right stick'), p1, last, back: UI.panel.page }`), r => r.pad && r.p1 === 1 && r.last === 5 && r.back === 4);
   await reach('guide');
   check('a perk, again', await ev(`closeAll(); S.perkPts = 5; for (const k in S.perks) S.perks[k] = 0; openPanel('status', null, 'perks'); stepPad(); settle(); document.querySelector('#panel [data-act=perk]').focus(); const id = document.activeElement.dataset.arg; tap('S'); tap('S'); const same = S.perks[id] === 2; tap('S'); stepPad(); const on = foc(); closeAll(); return { same, three: S.perks[id], on }`), r => r.same && r.three === 3 && r.on.startsWith('perk:'));
+  await ev(`openPanel('respec', W.home, null, { picks: ['lead'] }); stepPad(); settle(); return true`);
+  await reach('respec');
+  await ev(`panelAct('reviewperks'); stepPad(); settle(); return true`);
+  await reach('review');
+  await ev(`closeAll(); openPanel('train', W.home); stepPad(); settle(); return true`);
+  await reach('training');
+  await ev(`closeAll(); openPanel('bonus'); stepPad(); settle(); return true`);
+  await reach('bonus');
+  await ev('closeAll(); return true');
   // the card a job opens with: any button; then a job that fails, and its retry
   check('job card', await ev(`const c = W.pois.find(p => p.type === 'contact' && !W.districts[p.d].campaign), o = genOffer('courier', c); startQuest(o, true); stepPad(); const k = UI.panel && UI.panel.kind, t = document.querySelector('#panel .brieffoot').textContent; settle(); tap('W'); return { k, t, gone: !UI.panel, job: !!G.quest }`), r => r.k === 'brief' && r.t === 'Any button to start' && r.gone && r.job);
   check('failed job', await ev(`failQuest('Test.'); for (let i = 0; i < 300 && !UI.panel; i++) run(0.05); stepPad(); settle(); const f = foc(), k = UI.panel && UI.panel.kind; tap('S'); const again = !!G.quest; if (G.quest) failQuest('', true); G.retry = null; closeAll(); return { k, f, again }`), r => r.k === 'retry' && r.f === 'retry:' && r.again);

@@ -50,6 +50,36 @@ export default async ({ evaluate, sleep, logs }) => {
   check('messages wait', await ev(`quiet(); const c = at(home), box = document.getElementById('toasts'); box.innerHTML = ''; startQuest(genOffer('sprint', c)); G.quest.timed = true; G.quest.timer = 60; toastCalm('Morning test'); toastCalm('Morning test'); run(0.2); const a = box.textContent.includes('Morning test'), n = LATER.length, fold = !document.getElementById('jobSavings').textContent || document.getElementById('jobSavings').hidden; failQuest('', true); G.retry = null; quiet(); G.laterT = 0; run(0.2); return { held: !a, n, fold, said: box.textContent.includes('Morning test'), left: LATER.length }`), r => r.held && r.n === 1 && r.fold && r.said && r.left === 0);
   check('radar fades', await ev(`const g = W.pois.find(p => p.type === 'garage'), s = W.pois.find(p => p.type === 'phone'), a = mapFade(g); startQuest(genOffer('courier', at(home))); const b = mapFade(s), n = mapFade(g); G.heat.level = 2; const h = mapFade(g); G.heat.level = 0; failQuest('', true); return { free: a, phone: b, garage: n, wanted: h }`), r => r.free === 1 && r.phone < 0.5 && r.garage < 0.5 && r.wanted === 1);
   check('signs draw', await ev(`const cv2 = document.createElement('canvas').getContext('2d'); for (const k of ['stop', 'thru', 'foot', 'parcel', 'person', 'hold', 'guard', 'boss', 'car', 'boat', 'hit']) { cv2.clearRect(0, 0, 40, 40); markIcon(cv2, k, 20, 20, 12, '#000'); let n = 0; const d = cv2.getImageData(0, 0, 40, 40).data; for (let i = 3; i < d.length; i += 4) n += d[i] > 99; if (n < 40) return 'ERR empty ' + k; } return true`));
+  // Borrowed gear exists only during combat jobs, including those taken by phone.
+  check('kit: offers', await ev(`const c = at(home), phone = home.pois.phone[0];
+    const jobs = ['hit', 'heist', 'turf', 'wreck'].map(t => genOffer(t, c, { big: true }));
+    const hard = W.districts.find(d => !d.campaign && d.diff > 1);
+    const o = genOffer('hit', phone); boardOffers(phone); G.boards[phone.id].offers = [o]; openPoi(phone);
+    const offered = txt('#panel').includes('lend you a pistol'); document.querySelector('#panel [data-act=take]').click();
+    const card = txt('.chips'), fits = $('panel').scrollWidth <= $('panel').clientWidth; closePanel();
+    return { offered, card, fits, all: jobRounds({ type: 'convoy' }) >= 44 && jobs.every(j => j && jobRounds(j) >= 36 && j.text.includes('body armour')), waves: [home, hard].map(d => jobRounds(takeoverOffer(d))), quiet: !jobRounds(genOffer('courier', c)) } `),
+    r => r.offered && r.card.includes('On loan · Pistol · +36 rounds · body armour') && r.fits && r.all && r.waves.join() === '72,144' && r.quiet);
+  check('kit: shoot and retry', await ev(`G.god = false; P.hp = 100; P.cd = 0; const cash = S.cash;
+    cycleWeapon(1); const swap = P.weapon === 'fist'; cycleWeapon(1); tryFire(0); hurtPlayer(10); updateHud(0.01);
+    const used = [txt('#weapon'), armorNow(), P.hp]; saveGame(); const s = readSave();
+    const clean = !s.weapons.pistol && s.weapon === 'fist' && !s.ammo.pistol && !s.armor;
+    failQuest('test'); const returned = P.weapon === 'fist' && !hasWeapon('pistol') && !armorNow(); retryQuest();
+    const retry = [P.weapon, ammoFor('pistol'), armorNow()]; failQuest('', true);
+    return { swap, used, clean, returned, retry, left: !hasWeapon('pistol') && !armorNow() && !ammoFor('pistol') && S.cash === cash }`),
+    r => r.swap && r.used.join() === 'Pistol · 35,93,97' && r.clean && r.returned && r.retry.join() === 'pistol,36,100' && r.left);
+  check('kit: pickups and shop', await ev(`startQuest(genOffer('heist', at(home))); hurtPlayer(20);
+    const pickup = (k, w) => { G.pickups.push({ k, w, x: P.x, y: P.y, life: 10 }); stepPickups(0); };
+    pickup('ammo', 'rifle'); pickup('armor'); const picked = [ammoFor('pistol'), S.ammo.pistol, armorNow(), P.armor];
+    hurtPlayer(10); S.cash = 2000; openPoi(W.pois.find(p => p.type === 'hardware'));
+    document.querySelector('#panel [data-act=buyw][data-arg=pistol]').click(); document.querySelector('#panel [data-act=armor]').click(); closePanel();
+    const full = armorNow(); failQuest('', true); return { picked, full, own: [P.weapon, hasWeapon('pistol'), ammoFor('pistol'), armorNow()] }`),
+    r => r.picked.join() === '84,0,100,14' && r.full === 100 && r.own.join() === 'pistol,true,36,100');
+  check('kit: keep own gear', await ev(`S.weapons.smg = S.weapons.pistol = true; P.weapon = 'smg'; S.ammo.smg = 12; S.ammo.pistol = 35; P.armor = 95;
+    startQuest(genOffer('hit', at(home))); const kept = P.weapon === 'smg' && ammoFor('pistol') === 36 && armorNow() === 100;
+    P.weapon = 'pistol'; P.cd = 0; tryFire(0); const loanFirst = S.ammo.pistol === 35; P.cd = 0; tryFire(0); hurtPlayer(10); finishQuest();
+    const after = [P.weapon, ammoFor('pistol'), armorNow()]; S.ammo.pistol = 200; startQuest(genOffer('heist', at(home)));
+    const extra = ammoFor('pistol'); failQuest('', true); return { kept, loanFirst, after, extra }`),
+    r => r.kept && r.loanFirst && r.after.join() === 'pistol,34,93' && r.extra === 200);
   console.log('errors:', JSON.stringify([...new Set(logs)].slice(0, 5)), fails ? '· ' + fails + ' check(s) failed' : '· all checks pass');
   if (fails || logs.length) process.exitCode = 1;
 };

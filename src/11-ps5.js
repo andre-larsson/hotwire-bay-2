@@ -160,7 +160,7 @@ function dsTriggers() {
   return { L, R };
 }
 // Whether R2 breaks like a gun's trigger now: the shot then goes off where it gives way (stepPad).
-const dsBites = () => !!S.trig && dsUsed() && !P.veh && !P.swim && !WEAPONS[P.weapon].melee && !WEAPONS[P.weapon].nade && S.ammo[P.weapon] > 0;
+const dsBites = () => !!S.trig && dsUsed() && !P.veh && !P.swim && !WEAPONS[P.weapon].melee && !WEAPONS[P.weapon].nade && (ammoFor(P.weapon) > 0 || backupReady(P.weapon));
 // The light bar (r, g, b) and the five small lights (leds, a bit each). In a chase it is a police light, brighter while
 // they see you, and the small ones are your heat; else it is as dsMood has it. While you pick a lock the small ones fill
 // up as it gives. A big moment (dsGlow) covers the bar for a while. Nothing here may flash: the police light changes

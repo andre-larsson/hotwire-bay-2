@@ -58,8 +58,12 @@ function setZoom(z) { S.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX); }
 function zoomBy(k) { setZoom((S.zoom || 1) * k); }
 const hitKey = (...codes) => codes.some(c => IN.hit[c]);
 
+// The HUD and controls count the contact's loan too. Spend that first.
+const hasWeapon = id => id === 'fist' || S.weapons[id] || (id === 'pistol' && !!(G.quest?.kit || S.perks.backup));
+const ammoFor = id => S.ammo[id] + (id === 'pistol' && G.quest?.kit ? G.quest.kit.ammo : 0);
+const armorNow = () => P.armor + (G.quest?.kit?.armor || 0);
 function cycleWeapon(dir) {
-  const have = WORDER.filter(w => w === 'fist' || S.weapons[w]);
+  const have = WORDER.filter(hasWeapon);
   P.weapon = have[(have.indexOf(P.weapon) + dir + have.length) % have.length];
   sfx('ui');
 }
@@ -79,10 +83,17 @@ function autoTarget() {
   if (!best) for (const v of G.vehicles) if (v.npc && v.ai && v.ai.kind === 'chaser' && !v.wreck && dist(P.x, P.y, v.x, v.y) < 330) best = v;
   return best ? Math.atan2(best.y - P.y, best.x - P.x) : null;
 }
+const backupReady = id => id === 'pistol' && S.perks.backup && !ammoFor(id);
+function nextGun() {
+  return ['rifle', 'shotgun', 'smg', 'pistol', 'launcher'].find(id => (!P.veh || id === 'smg' || id === 'pistol') && hasWeapon(id) && ammoFor(id) > 0)
+    || (S.perks.backup ? 'pistol' : null);
+}
 function tryFire(ang) {
   if (P.cd > 0 || P.swim) return;
   if (G.quest && G.quest.noGuns) { P.cd = 1.5; toast('No guns in the pit.'); return; }
+  if (S.perks.quick && P.veh && !['pistol', 'smg'].includes(P.weapon)) P.weapon = nextGun() || P.weapon;
   const id = P.weapon, wd = WEAPONS[id];
+  P.lastAttack = G.time;
   if (wd.melee) {
     if (P.veh) return;
     P.cd = wd.rate; P.punch = 0.15; sfx('swing');
@@ -93,8 +104,12 @@ function tryFire(ang) {
     return;
   }
   if (P.veh && id !== 'pistol' && id !== 'smg') { P.cd = 0.6; toast('Only a pistol or SMG works from the driver’s seat.'); return; }
-  if (S.ammo[id] <= 0) { P.cd = 0.35; sfx('dry'); toast('Out of ' + wd.name.toLowerCase() + '.'); const alt = WORDER.slice().reverse().find(w => !WEAPONS[w].melee && w !== 'grenade' && S.weapons[w] && S.ammo[w] > 0); P.weapon = alt || (S.weapons.bat ? 'bat' : 'fist'); return; }
-  S.ammo[id]--; P.cd = wd.rate;
+  const backup = backupReady(id);
+  if (!backup && ammoFor(id) <= 0) { P.cd = 0.35; sfx('dry'); toast('Out of ' + wd.name.toLowerCase() + '.'); P.weapon = nextGun() || (S.weapons.bat ? 'bat' : 'fist'); return; }
+  if (id === 'pistol' && G.quest?.kit?.ammo) G.quest.kit.ammo--;
+  else if (!backup) S.ammo[id]--;
+  P.cd = backup ? 1 : wd.rate;
+  if (S.perks.quick && !ammoFor(id)) P.weapon = nextGun() || id;
   fire(P, wd, ang, 'player');
   if (wd.pellets) rumble(0.85, 0.6, 190); else if (wd.rocket) rumble(1, 0.8, 320); else if (wd.nade) rumble(0.2, 0.3, 90); else rumble(id === 'rifle' ? 0.4 : 0.22, id === 'smg' ? 0.45 : 0.55, id === 'pistol' ? 110 : 75);
   if (!wd.nade) { G.shake = Math.min(6, G.shake + (wd.pellets ? 4 : wd.rocket ? 5 : 1.2)); crime(0.3, 0.1, 0, true); }
@@ -152,6 +167,7 @@ function enterVehicle(v, how) {
   v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
   P.veh = v; P.swim = false; P.inT = G.time; G.pick = null;
   if (G.heat.level > 0) {
+    if (!known) ghostSwap(v);
     if (known) describe();
     else if (!G.heat.seen && !fitsDesc()) tip('swap', 'They are still looking for ' + (G.heat.desc.foot ? '' : 'the ') + descName(G.heat.desc) + '. In this one they know you only from close by.');
   }
@@ -188,6 +204,7 @@ function exitVehicle() {
   }
   if (!spot) for (const o of cands) { const x = v.x + o[0], y = v.y + o[1]; if (!M_CAR[W.tileAt(x, y)] && !pushOut(x, y, P.r, M_CAR).hit) { spot = { x, y }; break; } }   // into the water, then
   if (!spot) spot = nearestLand(v.x, v.y);
+  if (G.heat.level) G.heat.leftCar = v;
   P.veh = null; P.x = spot.x; P.y = spot.y; P.swim = wetAt(spot.x, spot.y, v.t.boat); v.in.thr = 0; v.in.steer = 0; v.in.hb = true; v.in.nos = false;
   if (v.eng === 0) v.key = false;   // the key comes out with you
   sfx('door'); stopRadio(); styleBank();
@@ -239,8 +256,8 @@ const pickNeed = v => PICK_N + (v.t.value >= 3000 ? 5 : v.t.value >= 1200 ? 3 : 
 function pickLock(v) {
   let pk = G.pick;
   if (!pk || pk.v !== v) {
-    pk = G.pick = { v, k: 0, t: 0, n: pickNeed(v), jig: 0 };
-    tip('pick', 'Locked. Tap ' + sayFor('USE', 'E', pb('N')) + ' fast to pick the lock.');
+    pk = G.pick = { v, k: 0, t: 0, n: S.perks.hotwire ? 1 : pickNeed(v), jig: 0 };
+    if (!S.perks.hotwire) tip('pick', 'Locked. Tap ' + sayFor('USE', 'E', pb('N')) + ' fast to pick the lock.');
     ownerComes(v);
   }
   pk.k += 1 / pk.n; pk.t = 0; pk.jig = 0.12; sfx('lock'); rumble(0, 0.32 + 0.3 * pk.k, 60);
@@ -303,7 +320,7 @@ function promptText(at) {
     return at && !IN.touch ? key + 'Get out' : '';
   }
   const nv = nearVehicle();
-  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? sayFor('', 'E E E — ', (pb('N') + ' ').repeat(3)) + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
+  if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? sayFor('', 'E E E — ', (pb('N') + ' ').repeat(3)) + 'Picking the lock' : key + (S.perks.hotwire ? 'Hotwire the ' : 'Pick the lock of the ') + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
 
@@ -321,6 +338,9 @@ function hqText() {
 function stepPlayer(dt) {
   P.cd -= dt; P.flash = Math.max(0, P.flash - dt * 1.3); P.punch = Math.max(0, P.punch - dt);
   if (P.dead) return;
+  if (S.perks.bullet && armorNow() < 100 && !G.heat.level && G.time - Math.max(P.lastHurt, P.lastAttack) > 10 && !G.peds.some(p => p.hostile && !p.dead && !p.gone && dist(P.x, P.y, p.x, p.y) < 550)) {
+    P.armor += Math.min(2 * dt, 100 - armorNow());
+  }
   if (G.time - P.lastHurt > 7 && P.hp < P.maxHp * 0.4) P.hp = Math.min(P.maxHp * 0.4, P.hp + 4 * dt);
   const k = IN.k, pd = IN.pd, st = IN.pad ? { on: pd.m > 0, x: pd.x, y: pd.y } : IN.stick;   // the stick of a touch screen, or the left one of a controller
   const ax = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), ay = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
@@ -388,7 +408,7 @@ function stepPlayer(dt) {
   }
   if (k.Minus || k.NumpadSubtract || pd.zoom < 0) zoomBy(Math.exp(-dt * 1.1)); else if (k.Equal || k.NumpadAdd || pd.zoom > 0) zoomBy(Math.exp(dt * 1.1));
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
-  for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
+  for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && hasWeapon(WORDER[i])) P.weapon = WORDER[i];
   stepPick(dt);
   const f = hitKey('KeyF', 'tb_phone'), at = f ? placeHere() : null, shot = f && !at ? photoSpot() : null;   // F: the place you are at, else a photo spot (13-postcards.js)
   if (at) openPoi(at.poi);
@@ -397,11 +417,16 @@ function stepPlayer(dt) {
 }
 
 function hurtPlayer(dmg) {
-  if (P.dead || G.god) return;
-  if (P.armor > 0) { const ab = Math.min(P.armor, dmg * 0.7); P.armor -= ab; dmg -= ab; }
+  if (P.dead || G.god || P.windUntil > G.time) return;
+  const kit = G.quest?.kit, absorbed = Math.min(armorNow(), dmg * 0.7), loan = Math.min(kit?.armor || 0, absorbed);
+  if (kit) kit.armor -= loan;
+  P.armor -= absorbed - loan; dmg -= absorbed;
   P.hp -= dmg; P.flash = Math.min(0.9, P.flash + 0.3 + dmg / 80); P.lastHurt = G.time; G.pick = null;
   if (dmg > 0.5) rumble(clamp(0.3 + dmg / 45, 0, 1), 0.4, 160 + Math.min(200, dmg * 6));
   questEvent('hurt', dmg);
+  if (P.hp <= 0 && S.perks.wind && S.windDay !== S.day) {
+    S.windDay = S.day; P.windUntil = G.time + 1; P.hp = 25; toast('Second Wind · 25 health. Back tomorrow.', true); sfx('pick'); saveGame();
+  }
   if (P.hp <= 0) { P.hp = 0; playerDown('ko'); }
 }
 function playerDown(kind) {
@@ -426,7 +451,7 @@ function respawn() {
   for (const p of W.pois) if (p.type === type) { const d = dist(p.x, p.y, P.x, P.y); if (d < bd) { bd = d; best = p; } }
   const friends = holds('downtown') > 0, fee = friends ? 0 : Math.min(kind === 'ko' ? 600 : 1000, Math.round(S.cash * (kind === 'ko' ? 0.1 : 0.15)));
   S.cash -= fee;
-  if (kind === 'bust' && !friends) { for (const w of WORDER) if (S.ammo[w]) S.ammo[w] = 0; P.armor = 0; P.weapon = 'fist'; }
+  if (kind === 'bust' && !friends) { for (const w of WORDER) if (S.ammo[w]) S.ammo[w] = 0; P.armor = 0; P.weapon = S.perks.backup ? 'pistol' : 'fist'; }
   clearStreets();
   P.dead = false; P.hp = P.maxHp * (kind === 'ko' ? 0.6 : 1); P.x = best.x; P.y = best.y; P.veh = null; P.flash = 0; P.swim = false; P.breath = 1;
   G.heat.v = 0; G.heat.level = 0; G.arrest = 0;
@@ -459,7 +484,7 @@ function stepStyle(dt) {
   if (v && !P.dead && v.z === 0) {
     const sp = Math.abs(v.speed);
     if (v.slip > (v.t.boat ? 150 : 95) && sp > 150 && (v.t.boat || surfaceAt(v.x, v.y) < 3)) {
-      ST.driftT += dt; ST.pts += (v.t.boat ? 25 : 55) * dt * ST.mult; ST.t = Math.max(ST.t, 1.7); ST.label = v.t.boat ? 'Powerslide' : 'Drift';
+      ST.driftT += dt; ST.pts += (v.t.boat ? 25 : 55) * dt * ST.mult * (1 + 0.2 * S.perks.show); ST.t = Math.max(ST.t, 1.7); ST.label = v.t.boat ? 'Powerslide' : 'Drift';
       if (ST.driftT > 1.3) { ST.driftT = 0; ST.mult = Math.min(9, ST.mult + 1); }
     } else ST.driftT = 0;
     if (sp > v.t.max * 0.94 && sp > 400) { ST.fastT += dt; if (ST.fastT > 2.5) { ST.fastT = 0; style('Flat out', 60); } } else ST.fastT = 0;
@@ -469,6 +494,7 @@ function stepStyle(dt) {
 function stuntLanded(v, ok) {
   const j = v.jump, d = dist(j.x0, j.y0, v.x, v.y), r = j.r;
   if (!ok) { toast('Short by a car length. ' + Math.round(d / 10) + ' m.'); return; }
+  if (S.perks.stunt) { v.stuntUntil = G.time + 2; floater(v.x, v.y - 36, 'Stunt boost', '#ffe08a'); }
   style('Air ' + Math.round(d / 10) + ' m', 80 + d * 0.5);
   S.stats.air = Math.max(S.stats.air, d);
   if (d >= r.need * 0.9 && !S.jumps[r.id]) {

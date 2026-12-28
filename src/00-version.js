@@ -9,10 +9,19 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.63.0';
+const VERSION = '0.65.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.65.0', date: '2026-12-28', items: [
+    'Choose from 21 perks under Driver, Enforcer and Hustler. Keep every rank you already earned. New perks cost two to four points, from picking locks in one press to giving every ride a boost.',
+    'Always Armed gives you a backup pistol. Even after a bust or with no ammo, you can get a shot off every second.',
+    'Respec at a safehouse you own when you are off the job and clear of the police. Try a new build before committing. The first change is free, then $1,000.',
+    'Earn extra points for gold medals and postcards, or buy up to three at your safehouse. Open Earn under Perks to see your progress.'
+  ] },
+  { v: '0.64.0', date: '2026-12-28', items: [
+    'For a fight, your contact lends you a pistol and tops up your ammo and body armour. You use the loan first. Anything left goes back when the job ends.'
+  ] },
   { v: '0.63.0', date: '2026-12-28', items: [
     'A contact’s board is easier to choose from. The one next step towards the district is on top, with its own button. Under it are two side jobs that differ, each with what it feels like, how far it is, what it pays and what it does for you there. More jobs shows the rest.',
     'The card at the top says which step of the job you are on and what to do right now, and it changes as you go: how far it is, when to slow down, how many of the crew are aboard. A finished step gets a tick.',

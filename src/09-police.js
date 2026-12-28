@@ -81,7 +81,7 @@ function crime(amt, phoneIn, minLevel, loud) {
 }
 function resetHunt() {
   const h = G.heat;
-  Object.assign(h, { seen: false, hold: 0, eye: 0, unseen: 0, evade: 0, desc: null, search: false, sT: 0, r: 0, cap: 0, out: false, dir: null, first: false, combed: false, netT: 0, net: [], done: [] });
+  Object.assign(h, { ghost: false, leftCar: null, seen: false, hold: 0, eye: 0, unseen: 0, evade: 0, desc: null, search: false, sT: 0, r: 0, cap: 0, out: false, dir: null, first: false, combed: false, netT: 0, net: [], done: [] });
 }
 // Every rise of heat tells them where you are at that moment. w: the officer who saw it, if one did.
 function addHeat(amt, minLevel, w) {
@@ -106,6 +106,13 @@ function describe() {
 }
 const descName = D => (D.foot ? 'somebody on foot' : ((COLOR_NAME[D.color] || '') + ' ' + VTYPES[D.type].name).trim());
 
+function ghostSwap(v) {
+  const h = G.heat;
+  if (!S.perks.ghost || h.ghost || h.seen || h.eye > 0 || !h.leftCar || h.leftCar === v || h.desc?.v === v || witness()) return;
+  h.ghost = true; h.v = Math.max(0, h.v - 1); h.level = Math.ceil(h.v);
+  if (!h.level) { resetHunt(); S.stats.escapes++; G.arrest = 0; }
+  toast(h.level ? 'Ghost · one less heat light' : 'Ghost · you lost them.'); sfx('pick');
+}
 function stepHeat(dt) {
   const h = G.heat;
   G.arrest = Math.max(0, G.arrest - dt * 0.6);

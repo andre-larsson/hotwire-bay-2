@@ -138,7 +138,7 @@ function stepPostcards(dt) {
 // panel has opened meanwhile, the card waits in the rack.
 function takePhoto(e) {
   const c = e.c;
-  S.cards[c.id] = S.day; CARDS.near = null;
+  S.cards[c.id] = S.day; CARDS.near = null; awardPerkGoals();
   sfx('shutter'); rumble(0.15, 0.5, 90);
   const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   saveGame();

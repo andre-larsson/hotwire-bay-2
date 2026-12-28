@@ -146,7 +146,7 @@ const NOW = {
   },
   takeover(q) {
     const w = q.waves - 1, waves = Array.from({ length: w }, (_, i) => 'Break wave ' + (i + 1)), o = { steps: ['Storm the HQ'].concat(waves, 'Finish the boss'), at: q.boss ? w + 1 : Math.min(q.wave, w), done: [''].concat(waves.map((_, i) => 'Wave ' + (i + 1) + ' broken')), keep: 'Stay alive.' };
-    if (!q.wave) return Object.assign(o, { obj: 'Storm the HQ · ' + metres(wayTo(q.markers[0])), hud: 'The base of ' + W.districts[q.d].gang.name + '. Bring ammo', tag: ['hit', 'ATTACK'] });
+    if (!q.wave) return Object.assign(o, { obj: 'Storm the HQ · ' + metres(wayTo(q.markers[0])), hud: 'The base of ' + W.districts[q.d].gang.name + ' · ' + q.waves + ' waves', tag: ['hit', 'ATTACK'] });
     o.fight = true; o.tag = ['hit', 'ATTACK'];
     if (q.bossUp) return Object.assign(o, { obj: 'Finish the boss', hud: q.left > 2 ? q.left - 1 + ' guards are still standing' : q.left > 1 ? 'One guard is still standing' : 'Nobody left to hide behind' });
     if (q.boss) return Object.assign(o, { obj: 'Clear the last guards · ' + q.left + ' left', hud: 'The boss is down' });
