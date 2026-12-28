@@ -77,17 +77,18 @@ function updateHud(dt) {
   const lead = visibleLead();
   const savings = S.intro && S.campaign.listed && q?.type !== 'intro' && !S.districts[W.story.capital.id].owned;   // once you have met the owner
   setTxt('jobSavings', savings ? 'Capital deed · ' + deedBalance() : '');
-  setVis('job', !!(q || lead || savings));
+  const choose = !q && !lead && noLead() && !G.waypoint && !G.retry && !P.dead && !G.heat.level;   // no path chosen
+  setVis('job', !!(q || lead || savings || choose));
   if (!q) {
-    setTxt('jobCap', lead ? 'District lead · ' + lead.d.name : '');
-    setTxt('jobObj', lead ? lead.text : ''); setTxt('jobSub', lead ? (lead.poi.type === 'contact' ? 'Meet ' + lead.d.contact.name : lead.poi.name) : '');
+    setTxt('jobCap', lead ? 'Your path · ' + lead.d.name : choose ? 'Your path' : '');
+    setTxt('jobObj', lead ? lead.text : choose ? 'Choose your next district' : ''); setTxt('jobSub', lead ? (lead.poi.type === 'contact' ? 'Meet ' + lead.d.contact.name : lead.poi.name) : choose ? sayFor('Map, then Districts', 'Press M, then Districts', pb('map') + ', then Districts') : '');
     setTxt('jobTime', ''); $('job').classList.remove('low', 'guide'); UI.last.jobStep = -1; UI.last.low = false;
   }
   if (q) { setTxt('jobCap', q.cap || ''); const st = q.cap ? q.stage : -1; if (UI.last.jobStep !== st) { UI.last.jobStep = st; const j = $('job'); j.classList.toggle('guide', !!q.cap); j.style.animation = 'none'; void j.offsetWidth; j.style.animation = ''; }
     setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
-  const pr = promptText(), phone = !!nearPayphone(), shot = phone ? null : photoSpot();   // F: the payphone, else a photo spot
-  const fk = sayFor('F — ', 'F — ', pb('W') + ' '), fkey = phone ? fk + 'Answer the payphone' : shot ? fk + 'Take a photo of ' + shot.c.name : '';
-  const hq = hqText(), says = IN.touch ? '' : fkey ? fkey + (pr ? ' · ' + pr : '') : pr || hq;   // a touch screen has buttons for what the keys do
+  const at = placeHere(), pr = promptText(at), shot = at ? null : photoSpot();   // F: the place you are at, else a photo spot. E: the car.
+  const does = at ? at.text : shot ? 'Take a photo of ' + shot.c.name : '', fkey = does && sayFor('F — ', 'F — ', pb('W') + ' ') + does;
+  const hq = hqText(), says = IN.touch ? '' : [fkey, pr].filter(Boolean).join('\n') || hq;   // a line for each button; a touch screen has buttons for what the keys do
   setVis('prompt', !!says);
   if (says) setTxt('prompt', says);
   if (IN.touch && hq) {   // and no room for a line there, over the job card: a message as you come up to the HQ
@@ -96,10 +97,10 @@ function updateHud(dt) {
   }
   if (IN.touch) {
     const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the '), pick = pr.startsWith('Pick') || pr.startsWith('Picking');
-    setTxt('tbAct', v && !pr ? 'EXIT' : drive ? 'DRIVE' : pick ? 'PICK' : 'USE');
-    if (UI.last.fbtn !== (shot ? 'photo' : 'phone')) { UI.last.fbtn = shot ? 'photo' : 'phone'; const b = $('tbPhone'); b.textContent = shot ? 'PHOTO' : 'ANSWER'; b.setAttribute('aria-label', shot ? 'Take a photo' : 'Answer the payphone'); }
-    $('tbPhone').classList.toggle('up', !!shot && !!v);   // in a car, above the handbrake
-    setVis('tbPhone', phone || !!shot); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
+    setTxt('tbAct', v ? 'EXIT' : drive ? 'DRIVE' : pick ? 'PICK' : 'USE');
+    if (does && UI.last.fbtn !== does) { UI.last.fbtn = does; const b = $('tbPhone'); b.textContent = at ? at.tb : 'PHOTO'; b.setAttribute('aria-label', does); }
+    $('tbPhone').classList.toggle('up', !!v);   // in a car the handbrake has its place
+    setVis('tbPhone', !!does); setVis('tbHb', !!v); setVis('tbNos', !!v && (v.up.nos > 0 || !!v.t.pedal));
     $('tbAct').classList.toggle('ready', !!pr || !!v);
   }
   drawRadar();
@@ -179,7 +180,7 @@ function districtPath(c, d, X, Y) {
   c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
 }
 function drawMapRoute(c, X, Y, width) {
-  const pts = G.gps && G.gps.pts;
+  const pts = G.gps && routeAhead(G.gps.pts);
   if (!pts || pts.length < 2) return;
   c.save();
   c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
@@ -229,7 +230,7 @@ function openPanel(kind, poi, tab, more) {
 // Keyboard focus goes to the button marked .go, else the first button. Not on touch: it would pop up an outline.
 function focusPanel() { if (IN.touch) return; const p = $('panel'), f = p.querySelector('.go') || p.querySelector('button:not(.x)'); if (f) f.focus({ preventScroll: true }); }
 // A panel can carry `then`, which runs once when it closes (the tutorial uses it to start the welcome tips).
-function closePanel() { const pn = UI.panel; UI.panel = null; G.paused = false; $('overlay').hidden = true; IN.hit = {}; cv.focus && cv.focus(); if (pn && pn.then) pn.then(); }
+function closePanel() { const pn = UI.panel; UI.panel = null; G.paused = false; hushVoice(); $('overlay').hidden = true; IN.hit = {}; cv.focus && cv.focus(); if (pn && pn.then) pn.then(); }
 // What's new and the Credits (src/00-version.js), from the foot of the title card and of the pause menu. The last
 // version read in What's new is kept under its own key, outside the save, and What's new is marked New until this
 // one has been read. A player with no save has nothing to catch up on: their first look counts as read.
@@ -258,9 +259,10 @@ function openInfo(kind, back) {
 function openPoi(poi) {
   if (poi.type === 'precinct') { toast(G.heat.level ? 'Walking into a precinct while wanted is a bold plan.' : 'The desk sergeant ignores you. For now.'); return; }
   if (poi.type === 'contact' && W.districts[poi.d].campaign === 'capital' && !S.campaign.listed) {
-    S.campaign.listed = true; S.campaign.focus = null; saveGame();
+    S.campaign.listed = true; saveGame();
   }
   openPanel(poi.type === 'contact' || poi.type === 'phone' || poi.type === 'race' ? 'jobs' : poi.type, poi);
+  placeVoice(poi);   // whoever is there says something (15-voices.js)
 }
 const head = (eyebrow, title, sub, lead) => '<header>' + (lead || '') + '<div><div class="eyebrow">' + esc(eyebrow) + '</div><h2>' + esc(title) + '</h2>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '</div><button class="x" data-act="close" aria-label="Close">&times;</button></header>';
 const foot = () => '<footer><span>Cash <b>' + fmtCash(S.cash) + '</b></span><span>Rank ' + S.rank + ' · ' + esc(rankName()) + '</span></footer>';
@@ -271,14 +273,17 @@ const btn = (label, act, arg, off, cls) => '<button class="btn ' + (cls || '') +
 const FACE_BG = [ROUTE, '#aad8c9', '#f3b298', '#b0d7ed', '#c9cee9', '#c6d99d'];
 const moodOf = d => (S.districts[d.id].owned ? 2 : Math.min(2, trust(d)));
 const face = (d, mood, cls) => '<canvas class="face' + (cls ? ' ' + cls : '') + '" data-face="' + d.id + '" data-mood="' + (mood == null ? moodOf(d) : mood) + '" style="background:' + FACE_BG[d.id % FACE_BG.length] + '" width="10" height="10" aria-hidden="true"></canvas>';
-// A gang takeover as four parts, in the order they are usually done: pull, the contact's big job, the safehouse and
-// the rank (takeoverState). The meter fills a part when it is done (pull as it grows) and marks the one you are on
+const dots = (n, max) => '●'.repeat(n) + '○'.repeat(max - n);
+// How hard a district is, as a word and pips (d.diff, 1 to 4).
+const diffTag = d => '<span class="diff" title="Difficulty: ' + DIFF[d.diff] + '">' + DIFF[d.diff] + ' <i aria-hidden="true">' + dots(d.diff, 4) + '</i></span>';
+// A gang takeover as three parts, in the order they are usually done: pull, the contact's big job and the safehouse
+// (takeoverState). The meter fills a part when it is done (pull as it grows) and marks the one you are on
 // in yellow, and takeoverNext names that one only: the panels say one thing to do, not the whole checklist.
-const takeoverOn = t => (!t.inf ? 0 : !t.big ? 1 : !t.safe ? 2 : !t.rank ? 3 : -1);
+const takeoverOn = t => (!t.inf ? 0 : !t.big ? 1 : !t.safe ? 2 : -1);
 function takeoverMeter(d) {
   const t = takeoverState(d), inf = S.districts[d.id].inf, on = takeoverOn(t);
-  const parts = [[t.inf, 'Pull ' + inf + '%', inf], [t.big, 'Big job: ' + DKIND[d.key].bigTitle], [t.safe, 'Safehouse'], [t.rank, 'Rank ' + t.need]];
-  return '<span class="parts" role="img" aria-label="Takeover: ' + parts.filter(p => p[0]).length + ' of 4 parts done">'
+  const parts = [[t.inf, 'Pull ' + inf + '%', inf], [t.big, 'Big job: ' + DKIND[d.key].bigTitle], [t.safe, 'Safehouse']];
+  return '<span class="parts" role="img" aria-label="Takeover: ' + parts.filter(p => p[0]).length + ' of 3 parts done">'
     + parts.map((p, i) => '<i class="' + (p[0] ? 'done' : i === on ? 'on' : '') + '" title="' + esc(p[1]) + '"><b' + (!p[0] && p[2] ? ' style="width:' + p[2] + '%"' : '') + '></b></i>').join('') + '</span>';
 }
 function takeoverNext(d) {
@@ -286,21 +291,22 @@ function takeoverNext(d) {
   switch (takeoverOn(t)) {
     case 0: return 'Run jobs for ' + who + ' · pull ' + S.districts[d.id].inf + '% of 100%';
     case 1: return who + '’s big job · ' + esc(DKIND[d.key].bigTitle);
-    case 2: return 'Buy the safehouse · ' + fmtCash(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)]);
-    case 3: return 'Reach rank ' + t.need + ' · ' + (RANKS[t.need - 1][0] - S.xp) + ' rep to go';
+    case 2: return 'Buy the safehouse · ' + fmtCash(safePrice(d));
     default: return 'Launch the takeover from ' + who;
   }
 }
-// A row of the Districts tab. The lead's district comes first, larger, with the next step of its takeover; any other
-// district still to take can be followed instead (S.campaign.focus, which leadDistrict reads).
+// A row of the Districts tab and of the leads to choose from. Your path comes first, larger, with the next step of its
+// takeover; any other district still to take can be followed instead (S.campaign.focus, which leadDistrict reads).
 function districtRow(D, lead) {
-  const s = S.districts[D.id], K = DKIND[D.key], canFollow = !s.owned && (D.campaign !== 'exchange' || !districtsRemaining());
-  const end = lead ? '' : s.owned ? '<span class="tag own">Yours</span>' : canFollow ? btn('Follow lead', 'follow', D.id) : '';
-  let body = (lead ? '<div class="eyebrow">Your lead</div>' : '') + '<h3>' + esc(D.name) + ' <em>' + (D.campaign ? DISTRICT_STORY[D.campaign] : esc(D.kind)) + '</em></h3>';
-  if (D.campaign) body += '<p>' + esc(storyDescription(D)) + '</p><p>' + esc(K.perkText) + '</p>';
+  const s = S.districts[D.id], K = DKIND[D.key], begun = s.inf > 0 && !s.owned && !D.campaign;
+  const end = lead ? '' : s.owned ? '<span class="tag own">Yours</span>' : btn('Follow lead', 'follow', D.id, false, UI.panel.kind === 'leads' ? 'primary' : '');
+  const offer = !!UI.panel && UI.panel.kind === 'leads';   // the leads to choose from: shorter
+  let body = (lead ? '<div class="eyebrow">Your path</div>' : '') + '<h3>' + esc(D.name) + ' <em>' + (D.campaign ? DISTRICT_STORY[D.campaign] : esc(D.kind)) + '</em>' + (s.owned ? '' : diffTag(D)) + '</h3>';
+  if (offer) body += '<p>' + esc(D.campaign ? storyDescription(D) : 'Take it from ' + D.gang.name + ' with ' + D.contact.name + '.') + '</p>' + (D.campaign ? '' : '<p>Holding it: ' + esc(K.perkText) + '</p>') + (begun ? takeoverMeter(D) : '');
+  else if (D.campaign) body += '<p>' + esc(storyDescription(D)) + '</p><p>' + esc(K.perkText) + '</p>';
   else if (s.owned) body += '<p>Yours. Pays ' + fmtCash(takeOf(D)) + ' every morning.</p><p>You hold: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p>';
   else body += '<p>Run by ' + esc(D.gang.name) + '. Contact: ' + esc(D.contact.name) + ' (' + TRUST[trust(D)].toLowerCase() + ').</p>'
-    + (lead ? '<p class="next">Next: ' + takeoverNext(D) + '</p>' : '') + '<p>Holding it: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p>' + takeoverMeter(D);
+    + (lead ? '<p class="next">Next: ' + takeoverNext(D) + '</p>' : '') + '<p>Holding it: <b>' + esc(K.perk) + '</b>. ' + esc(K.perkText) + '</p>' + (lead || begun ? takeoverMeter(D) : '');
   return '<div class="row drow' + (lead ? ' lead' : '') + '">' + face(D, null, lead ? '' : 'sm') + '<div>' + body + '</div>' + end + '</div>';
 }
 // A setting: every choice as a button, the one in force pressed, so a click goes where it says instead of round a
@@ -316,10 +322,9 @@ function setOption(k, val) {
   else if (k === 'fx') { S.fxVol = +val; auMute(); }
   else if (k === 'satnav') { S.satnav = on; if (on) navLoad(); }
   else if (k === 'rumble') { S.rumble = +val; if (S.rumble) rumble(0.8, 0.6, 260, true); else rumbleStop(); }   // a jolt to show how much
-  else if (k === 'trig') S.trig = +val;   // a PS5 controller's (11-ps5.js), these six
+  else if (k === 'trig') S.trig = +val;   // a PS5 controller's (11-ps5.js), these five
   else if (k === 'lights') S.lights = on;
   else if (k === 'tilt') S.tilt = on;
-  else if (k === 'navout') { S.satnav = val !== 'off'; S.navPad = val === 'pad'; if (S.satnav) navLoad(); dsSpeaker(S.navPad); }
   else if (k === 'padfx') { S.padFx = +val; dsSpeaker(S.padFx > 0); }
   else if (k === 'padvol') { S.padVol = +val; dsVol(); dsSpeaker(true); }   // and a sound, to hear how loud
   else if (k === 'zoom' && ZOOMS[val]) setZoom(ZOOMS[val]);
@@ -351,7 +356,6 @@ function panelAnim() {
   if (look) drawLook(t);
   if (paintFaces(t) || look) UI.anim = requestAnimationFrame(panelAnim);
 }
-const dots = (n, max) => '●'.repeat(n) + '○'.repeat(max - n);
 const carLine = r => { const u = r.up, bits = Object.keys(UPGRADES).filter(k => u[k]).map(k => UPGRADES[k].name + ' ' + u[k]); return (COLOR_NAME[r.color] ? COLOR_NAME[r.color] + ' · ' : '') + (bits.length ? bits.join(' · ') : 'stock'); };
 
 function renderPanel() {
@@ -390,7 +394,7 @@ function renderPanel() {
     if (contact && !ds.owned) {
       const who = esc(firstName(d)), big = bigOffer(poi);
       if (big) h += '<article class="offer big"><div class="otop"><span class="chip">' + who + '’s big job</span><span class="pay">' + fmtCash(big.cash) + '</span></div><h3>' + esc(big.title) + '</h3><p>' + esc(big.text) + '</p><div class="obot"><span>+' + big.xp + (d.campaign ? ' rep · contact bonus · about ' : ' rep · opens the takeover · about ') + (big.travel / 10000).toFixed(1) + ' km</span>' + btn('Take job', 'take', 'big', !!G.quest, 'primary') + '</div></article>';
-      if (!d.campaign && tk.ready) h += '<article class="offer big"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(2000 + 1500 * d.tier) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><div class="obot"><span>Three waves and a boss. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !!G.quest, 'primary') + '</div></article>';
+      if (!d.campaign && tk.ready) h += '<article class="offer big"><div class="otop"><span class="chip">Takeover</span><span class="pay">' + fmtCash(takeoverPay(d)) + '</span></div><h3>Take ' + esc(d.name) + ' from ' + esc(d.gang.name) + '</h3><div class="obot"><span>' + (takeoverWaves(d) === 2 ? 'Two' : 'Three') + ' waves, and the boss comes with the last. Bring ammo.</span>' + btn('Launch takeover', 'take', 'takeover', !!G.quest, 'primary') + '</div></article>';
     }
     if (!offers.length) h += '<p class="empty">Nothing else right now. Finish the job you took and there will be more.</p>';
     for (const o of offers) h += '<article class="offer"><div class="otop"><span class="chip">' + esc(o.label) + (o.own ? ' · ' + esc(firstName(d)) + '’s trade +' + Math.round(o.own * 100) + '%' : '') + '</span><span class="pay">' + fmtCash(o.cash) + '</span></div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><div class="obot"><span>+' + o.xp + ' rep' + (o.inf ? ' · +' + o.inf + '% pull' : '') + ' · about ' + (o.travel / 10000).toFixed(1) + ' km</span>' + btn(race ? 'Enter' : 'Take job', 'take', o.id, !!G.quest || (race && !P.veh), 'primary') + '</div></article>';
@@ -446,7 +450,7 @@ function renderPanel() {
     const cost = price(150);
     h += head('Motel · ' + where, poi.name, 'Clean sheets, thin walls, no register.') + '<div class="body">' + row('Take a room until morning', 'Full health, heat gone, game saved.' + (G.heat.seen ? ' Not with the police watching the door.' : ''), btn('Rest ' + fmtCash(cost), 'rest', cost, G.heat.seen || !!G.quest || S.cash < cost, 'primary')) + '</div>';
   } else if (pn.kind === 'safehouse') {
-    const own = S.safe[d.id], cost = SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)], v = P.veh;
+    const own = S.safe[d.id], cost = safePrice(d), v = P.veh;
     h += head('Safehouse · ' + d.name, poi.name, own ? 'Yours. The lock even works.' : 'For sale by a motivated owner.') + '<div class="body">';
     if (!own) h += row('Buy this place', 'A bed, a garage and somewhere to lie low.' + (d.campaign ? '' : ' You need one here before you can take ' + esc(d.name) + '.'), btn('Buy ' + fmtCash(cost), 'buysafe', '', S.cash < cost, 'primary'));
     else {
@@ -473,8 +477,9 @@ function renderPanel() {
     if (pn.tab === 'map') h += '<div class="maptools">' + btn('Whole county', 'mapmode', 'region', false, UI.mapMode === 'region' ? 'on' : '') + btn('Around me', 'mapmode', 'local', false, UI.mapMode === 'local' ? 'on' : '') + '<span>' + (IN.pad ? 'The right stick moves a pointer, and ' + pb('S') + ' sets a waypoint under it, or clears one.' : 'Click the map to set a waypoint. Click it again to clear.') + ' Faded parts are places you have not been yet.</span></div><div class="mapwrap"><canvas id="bigmap"></canvas></div><p class="legend">' + ['contact', 'safehouse', 'garage', 'modshop', 'hardware', 'clinic', 'chop', 'dealer', 'motel', 'race', 'event', 'photo', 'hq'].map(t => '<span><canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>' + POI[t].label + '</span>').join('') + '</p>';
     else if (pn.tab === 'city') {
       const cur = S.intro ? leadDistrict() : null;   // the lead comes after the first day
-      if (cur) h += districtRow(cur, true);
-      for (const D of W.districts.slice().sort((a, b) => a.tier - b.tier)) if (D !== cur) h += districtRow(D, false);
+      h += cur ? districtRow(cur, true) : noLead() ? '<p class="empty">Choose a lead to follow. It becomes your path until you hold the district or choose another. Take them in any order: the easiest come first.</p>' : '';
+      const held = d => S.districts[d.id].owned;
+      for (const D of W.districts.slice().sort((a, b) => held(a) - held(b) || byEase(a, b))) if (D !== cur) h += districtRow(D, false);   // easiest first, and those you hold at the end
     } else if (pn.tab === 'perks') {
       h += '<p class="empty">' + (S.perkPts ? 'You have <b>' + S.perkPts + '</b> perk point' + (S.perkPts > 1 ? 's' : '') + '.' : 'No points to spend. Rank up, take a district or find ten tapes.') + '</p>';
       for (const id in PERKS) { const lv = S.perks[id]; h += row(PERKS[id].name + ' <em>' + dots(lv, 3) + '</em>', PERKS[id].desc + ' per level', btn(lv >= 3 ? 'Maxed' : 'Learn', 'perk', id, lv >= 3 || S.perkPts < 1, 'primary')); }
@@ -519,6 +524,9 @@ function renderPanel() {
       + '<footer class="verfoot">' + btn(newsLabel(), 'changelog', '', false, 'ghost') + btn('Credits', 'credits', '', false, 'ghost') + '</footer>';
   } else if (pn.kind === 'ps5') {
     h += ps5Head() + ps5Html(pn);
+  } else if (pn.kind === 'leads') {   // the leads to choose from (12-story.js)
+    const held = S.districts.filter(s => s.owned).length;
+    h += head('Your path', held ? 'Where next?' : 'Pick a district to go for', 'The easiest come first. Any order works, and you can switch later.') + '<div class="body">' + leads().map(D => districtRow(D, false)).join('') + '</div><footer>' + btn('All districts', 'status', 'city') + '<span>' + held + ' of ' + W.districts.length + ' held</span></footer>';
   } else if (pn.kind === 'win') {
     h += head('Every district answers to you', 'The coast is yours', 'Day ' + S.day + ' · ' + S.stats.jobs + ' jobs · ' + fmtCash(S.stats.earned) + ' earned') + '<div class="body"><p>From the fishing village to downtown, nobody moves a crate, a car or a rumor without your cut. The county keeps running, and so can you. Jobs keep coming, the morning take keeps arriving, and there are still tapes and jumps out there.</p><div class="menu">' + btn('Keep playing', 'close', '', false, 'primary') + btn('Start over in a new county', 'quit') + '</div></div>';
   } else if (pn.kind === 'look') {
@@ -546,7 +554,7 @@ function renderPanel() {
     // The opening card. It has no close button: it goes away with one of its two answers. The face is yours,
     // so it changes when you come back from the wardrobe. The contact's face shows when you meet them.
     const tc = IN.touch, d = W.districts[W.starter], first = esc(firstName(d));
-    const keys = IN.pad ? [[pb('ls'), 'Walk, or steer a car'], [pb('R2') + ' ' + pb('L2'), 'Throttle and brake'], [pb('N'), 'Get in or out, talk, shop'], [pb('map'), 'Map'], [pb('menu'), 'Pause and the full guide']] : tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out, talk, shop'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out, talk, shop'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
+    const keys = IN.pad ? [[pb('ls'), 'Walk, or steer a car'], [pb('R2') + ' ' + pb('L2'), 'Throttle and brake'], [pb('N'), 'Get in or out of a car'], [pb('W'), 'Talk, shop, go in'], [pb('map'), 'Map'], [pb('menu'), 'Pause and the full guide']] : tc ? [['Drag left side', 'Walk, or steer a car'], ['USE', 'Get in or out of a car'], ['TALK, ENTER', 'People and places, when you are at one'], ['Map, Pause', 'Buttons at the top right']] : [['W A S D', 'Walk, or drive a car'], ['E', 'Get in or out of a car'], ['F', 'Talk, shop, go in'], ['M', 'Map'], ['Esc', 'Pause and the full guide']];
     h += '<header><div><div class="eyebrow">Day ' + S.day + ' · seed ' + esc(W.seedText) + '</div><h2>First day in ' + esc(d.name) + '</h2><p class="sub">' + first + ' has an errand for a new driver.</p></div>' + faceMe() + '</header>'
       + '<div class="body"><p>It takes about three minutes and shows you how the county works: your car, a job, the police and your safehouse.</p>'
       + '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
@@ -591,7 +599,7 @@ function renderPanel() {
       + CREDITS.map(c => '<section><h3>' + esc(c.head) + '</h3>' + c.lines.map(l => '<p>' + mdLinks(creditText(l)) + '</p>').join('') + '</section>').join('')
       + '</div><footer class="tutnav">' + btn('What’s new', 'changelog', '', false, 'ghost') + '<span></span>' + btn('Close', 'close', '', false, 'primary go') + '</footer>';
   }
-  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind) && !(pn.kind === 'ps5' && (!DS.dev || G.state === 'title'))) h += foot();
+  if (!['pause', 'win', 'tutorial', 'intro', 'look', 'brief', 'leads', 'step', 'changelog', 'credits', 'postcard'].includes(pn.kind) && !(pn.kind === 'ps5' && (!DS.dev || G.state === 'title'))) h += foot();
   el.innerHTML = pbHtml(h);
   for (const ic of el.querySelectorAll('canvas.ico')) poiIcon(ic.getContext('2d'), ic.dataset.ico, 18, 18, 13);
   if (pn.kind === 'status' && pn.tab === 'map') drawBigMap();
@@ -600,10 +608,10 @@ function renderPanel() {
   panelAnim();
 }
 function helpHtml() {
-  const keys = IN.pad ? padKeys() : [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
+  const keys = IN.pad ? padKeys() : [['W A S D / arrows', 'Walk or swim. In a car or boat: throttle, brake, steer'], ['Mouse', 'Aim. Left button punches or fires'], ['E', 'Get in or out of a car. Tap it fast to pick the lock of a parked one'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Talk, shop, go in, answer a payphone, take a picture: whatever the place is, on foot or in a car'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'], ['Q or 1–8', 'Switch weapon'], ['Mouse wheel, − and +', 'Zoom the camera out and in. On a touch screen, pinch with two fingers'], ['R', 'Next radio station, up the dial. A click on the station name in the car box does the same. Every vehicle keeps its own station'], ['T', 'Start a cab shift, in a Bay Cab'], ['H', 'Horn, or the bell on a bicycle'], ['M or Tab', 'Map and status'], ['Esc or P', 'Pause']];
   return '<dl class="keys">' + keys.map(k => '<div><dt>' + k[0] + '</dt><dd>' + k[1] + '</dd></div>').join('') + '</dl>'
     + (IN.pad ? '<p>In a menu, the d-pad or the left stick moves from button to button, ' + pb('S') + ' presses it and ' + pb('E') + ' goes back. The right stick scrolls. Touch the keyboard, and this page lists its keys.</p>' : '<p>A controller works too. Press any button on it, and this page lists its buttons.</p>')
-    + '<p>On a touch screen, drag the left half of the screen to move or steer. Tap ANSWER beside a payphone, and PHOTO at a photo spot. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. A car you get into has its engine off: push the stick, and the key turns, then the starter runs. Left standing, the engine goes off again by itself.</p>'
+    + '<p>On a touch screen, drag the left half of the screen to move or steer. At a person, a place, a payphone or a photo spot a second button comes up: TALK, ENTER, ANSWER or PHOTO. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. A car you get into has its engine off: push the stick, and the key turns, then the starter runs. Left standing, the engine goes off again by itself.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district. Every contact also has one job with no clock: an errand, an easy ride or a car delivery, with nothing counting down. You can get out on the way, and it waits. It pays less.</p>'
     + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
     + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
@@ -613,7 +621,7 @@ function helpHtml() {
     + '<p><b>Bystanders:</b> people in the way of a fast car throw themselves clear, if they see it coming. Fewer do when it comes from behind. Nobody pays you for hitting them.</p>'
     + '<p><b>Your cars:</b> drive a car onto a safehouse marker to store it. A speed shop fits engine, tires, plating and nitro. Upgrades stay with the car. Nitro does not fit an electric motor, and nothing fits a bicycle.</p>'
     + '<p><b>Contacts:</b> each one has a trade and pays extra for it, more as they come to trust you. At 100% pull they offer one big job.</p>'
-    + '<p><b>Taking the coast:</b> win the Campus contract, buy Capital, and take the League crown. In the other districts build pull, do the big job, buy the safehouse and reach its rank. The Exchange opens last. Every district you hold pays each morning, for the hours you spent on the street, and each kind gives a standing advantage (see the Districts tab). Hold every district to win.</p>'
+    + '<p><b>Taking the coast:</b> win the Campus contract, buy Capital, and take the League crown. In the other districts build pull, do the big job and buy the safehouse, then storm the gang’s HQ. Take them in any order: each says how hard it is, and the Exchange gets easier with every district you hold. The lead you follow is your path until you hold that district or choose another. Every district you hold pays each morning, for the hours you spent on the street, and each kind gives a standing advantage (see the Districts tab). Hold every district to win.</p>'
     + '<p><b>Landmark events:</b> the airstrip, the quarry, the lighthouse and the scrapyard each run one against the clock. Bronze, silver and gold pay the first time you reach them.</p>';
 }
 
@@ -665,7 +673,7 @@ const stepReady = () => !!UI.panel && performance.now() - UI.panel.t0 > STEP_MS;
 function openIntro(car) { openPanel('intro'); UI.panel.car = car || null; }
 // Built on every render, so it follows the current input (touch or keys) and the current world.
 function tutorialPages() {
-  const tc = IN.touch, use = sayFor('USE', 'E', pb('N')), answer = sayFor('tap ANSWER', 'press F', 'press ' + pb('W')), home = esc(W.districts[W.starter].name), nd = W.districts.length;
+  const tc = IN.touch, use = sayFor('USE', 'E', pb('N')), talk = sayFor('tap TALK', 'press F', 'press ' + pb('W')), answer = sayFor('tap ANSWER', 'press F', 'press ' + pb('W')), home = esc(W.districts[W.starter].name), nd = W.districts.length;
   const ico = t => '<canvas class="ico" data-ico="' + t + '" width="36" height="36"></canvas>', blank = '<span class="ico"></span>';
   const num = i => '<b class="num">' + i + '</b>', label = t => '<p class="label">' + t + '</p>';
   const item = (lead, title, text) => '<div class="row">' + lead + '<div><h3>' + title + '</h3><p>' + text + '</p></div></div>';
@@ -673,8 +681,8 @@ function tutorialPages() {
   return [
     { title: 'Getting around', sub: sayFor('Touch controls', 'Keyboard and mouse', 'Controller'),
       body: (IN.pad ? keys(padKeys()) : tc
-        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out, talk, shop. Tap it fast to pick a lock'], ['ANSWER', 'Answer a payphone on foot'], ['PHOTO', 'Take the picture at a photo spot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
-        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Answer a payphone on foot. At a photo spot, take its picture'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
+        ? keys([['Drag left side', 'Walk, or point the way to drive'], ['USE', 'Get in or out of a car. Tap it fast to pick a lock'], ['TALK, ENTER, ANSWER', 'A person, a place or a payphone, when you are at one'], ['PHOTO', 'Take the picture at a photo spot'], ['FIRE', 'Punch or shoot'], ['SWAP', 'Switch weapon'], ['Pinch', 'Zoom the camera in and out'], ['BRAKE', 'Handbrake, when you are driving'], ['BOOST', 'Nitro, in a car that has it'], ['Map, Pause', 'Buttons at the top right']])
+        : keys([['W A S D', 'Walk. In a car or boat: throttle, brake and steer'], ['Mouse', 'Aim. Click to punch or fire'], ['E', 'Get in or out of a car. Tap it fast to pick the lock of a parked one'], ['X', 'The key. In a car that is off: once for the ignition and the radio, again for the engine. Standing still it switches the engine off. The engine goes off by itself after half a minute at a standstill, and holding the throttle starts it'], ['F', 'Talk, shop, go in, answer a payphone, take a picture: whatever the place is, on foot or in a car'], ['Space', 'Handbrake in a car, fire on foot'], ['Shift', 'Sprint. Nitro in a car that has it'], ['Q', 'Switch weapon'], ['Mouse wheel', 'Zoom in and out'], ['M', 'Map, districts and perks'], ['Esc', 'Pause']]))
         + (tc ? '' : '<p>Look for the button prompts near the bottom of the screen.</p>') },
     { title: 'Take any car. Or boat', sub: 'Everything with an engine is up for grabs.',
       body: '<p>Walk up to a car and press ' + use + '. A parked car is quieter than pulling a driver out, but it is locked: tap ' + use + ' fast to pick the lock, and you hotwire it. Its owner may see you and come running, and a driver you pull out may chase you: slow down near them and they drag you out. Boats wait at the piers. You can swim to one, but not far.</p>'
@@ -684,7 +692,7 @@ function tutorialPages() {
         + item(ico('chop'), 'Chop shop', 'Buys stolen cars, three a day. One model pays 2.5× each day.')
         + '<p>A burning car blows up a few seconds later, so get out. Cars sink in water.</p>' },
     { title: 'Run jobs', sub: 'Jobs are how you earn everything.',
-      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Use ' + use + ' to talk to a contact. Walk up to a payphone and ' + answer + ' for a gig. The radar shows the payphones of the districts you are working in and the next ones out.')
+      body: item(ico('contact'), 'Contacts and payphones', 'Yellow diamonds on the radar and map. Walk up to a contact and ' + talk + ', or to a payphone and ' + answer + '. A car beside you has a button of its own. The radar shows the payphones of the districts you are working in and the next ones out.')
         + '<p>Follow the GPS line to each marker. Some jobs run on a timer, some bring the police, and some send you to the next town. Every contact also has one job with no clock: it pays less, and builds pull and reputation the same.</p>'
         + label('Every job pays')
         + item('', 'Cash', 'Buys weapons and armour at Hardware, cars at the dealer, upgrades, healing, and safehouses.')
@@ -709,12 +717,11 @@ function tutorialPages() {
         + item(ico('event'), 'Landmark events', 'A runway dash, a rally at the quarry, a regatta at the lighthouse and a derby in the scrapyard. Each has bronze, silver and gold.')
         + item(ico('photo'), 'Photo spots', 'A camera on the map marks each landmark with a postcard. Slow down at its tripod and ' + sayFor('tap PHOTO', 'press F', 'press ' + pb('W')) + ' to take the picture. ' + cardsHere().length + ' in this county.') },
     { title: 'Take the coast', sub: nd + ' districts, each run by a gang. Hold them all to win.',
-      body: item(ico('contact'), 'District leads', 'The lead on the radar points at one district at a time: the demo taxi first, then Capital and the League, then the gangs’ districts nearest home. Open Districts to follow another one instead. Downtown opens when you own every other district.') + label('For a gang takeover')
-        + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job. The bar on the contact’s card has the four parts and names the one you are on.')
-        + item(num(2), 'Own its safehouse ' + ico('safehouse'), 'Yours in ' + home + ' is free. The farther from home, the more they cost.')
-        + item(num(3), 'Reach its rank', 'Each district asks for a rank, higher the farther it is from home. Work outward and you will mostly have it already.')
-        + item(num(4), 'Storm the gang HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves. The boss comes with the last one.')
-        + '<p>A district you hold pays you each morning, for the hours you spent on the street. Each kind also gives a standing advantage: a bigger garage, cheaper shops, a quieter harbour. You start in ' + home + ', the smallest. Downtown is the last.</p>' },
+      body: item(ico('contact'), 'District leads', 'You are offered a few at a time, the easiest first. The one you follow is your path: it leads the way on the radar and the road until you hold the district or choose another one under Districts. Any order works. Four districts have a story of their own in place of a takeover.') + label('For a gang takeover')
+        + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job. The bar on the contact’s card has the three parts and names the one you are on.')
+        + item(num(2), 'Own its safehouse ' + ico('safehouse'), 'Yours in ' + home + ' is free. The harder the district, the more they cost.')
+        + item(num(3), 'Storm the gang HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves, or two in an easy district. The boss comes with the last one.')
+        + '<p>A district you hold pays you each morning, for the hours you spent on the street. Each kind also gives a standing advantage: a bigger garage, cheaper shops, a quieter harbour. You start in ' + home + ', the smallest. Downtown is the hardest: the more of the coast you hold, the fewer cars come after you there.</p>' },
   ];
 }
 function drawBigMap() {
@@ -769,15 +776,15 @@ function panelAct(act, arg) {
     case 'status': openPanel('status', null, arg, pn.kind === 'pause' && arg === 'help' ? { then: () => openPanel('pause') } : null); return;   // Controls goes back to the pause menu
     case 'tutorial': openTutorial(pn.kind === 'pause' ? () => openPanel('pause') : null); return;
     case 'introstart': closePanel(); startIntro(pn.car); saveGame(); return;
-    case 'introskip': S.intro = 1; closePanel(); saveGame(); toast('Welcome to ' + dn(W.starter) + '. The grey Pip by your door is yours.', true); setTimeout(() => { if (G.state === 'play') toast('Yellow diamonds on the radar have work. The full guide is in the pause menu, under How to play.', true); }, 5000); return;
+    case 'introskip': S.intro = 1; closePanel(); askLead(1.5); saveGame(); toast('Welcome to ' + dn(W.starter) + '. The grey Pip by your door is yours.', true); setTimeout(() => { if (G.state === 'play') toast('Yellow diamonds on the radar have work. The full guide is in the pause menu, under How to play.', true); }, 5000); return;
     case 'look': { const i = arg.indexOf(':'), y = $('panel').querySelector('.body').scrollTop; S.look[arg.slice(0, i)] = arg.slice(i + 1); sfx('ui'); renderPanel(); $('panel').querySelector('.body').scrollTop = y; return; }
     case 'lookrnd': randomLook(); sfx('ui'); break;
     case 'wardrobe': { const back = pn.kind === 'intro' ? pn.car : null, was = pn.kind; pn.then = null; closePanel(); openLook(was === 'intro' ? () => openIntro(back) : null); return; }
     case 'retry': pn.then = null; closePanel(); retryQuest(); return;
     case 'introgo': closePanel(); introTake(); return;
-    case 'stepok': if (stepReady()) { closePanel(); UI.last.jobStep = null; } return;   // and the card at the top bounces again, where the step stays
+    case 'stepok': if (stepReady()) { const end = pn.c.end; closePanel(); UI.last.jobStep = null; if (end) askLead(0.3); } return;   // and the card at the top bounces again, where the step stays
     case 'stepskip': if (stepReady()) { closePanel(); if (G.quest && G.quest.type === 'intro') failQuest('', true); } return;
-    case 'steptut': if (stepReady()) { closePanel(); openTutorial(); } return;
+    case 'steptut': if (stepReady()) { closePanel(); openTutorial(); askLead(0.3); } return;
     case 'tpage': pn.page = +arg; renderPanel(); focusPanel(); sfx('ui'); return;
     case 'follow': S.campaign.focus = +arg; G.waypoint = null; G.leadT = 0; G.gpsT = 0; saveGame(); closePanel(); return;
     case 'deed': if (pn.kind === 'jobs' && poi?.type === 'contact' && W.districts[poi.d].campaign === 'capital') openPanel('deed', poi); return;
@@ -798,7 +805,7 @@ function panelAct(act, arg) {
     case 'takecar': { const car = takeCar(+arg, poi); if (car) { closePanel(); toast('The ' + car.t.name + ' is out front.'); return; } break; }
     case 'heal': if (spend(price(Math.ceil((P.maxHp - P.hp) * 1.2)))) P.hp = P.maxHp; break;
     case 'sell': if (v && S.chopN < chopMax()) { const val = chopValue(v); exitVehicle(); v.gone = true; S.chopN++; S.stats.sold++; addCash(val); addXp(5); sfx('cash'); closePanel(); toast('Sold for ' + fmtCash(val) + '.'); saveGame(); return; } break;
-    case 'buysafe': { const d = W.districts[poi.d]; if (spend(SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)])) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
+    case 'buysafe': { const d = W.districts[poi.d]; if (spend(safePrice(d))) { S.safe[d.id] = true; const s = S.districts[d.id]; if (!s.owned) s.inf = Math.min(100, s.inf + 10); toast('The ' + poi.name + ' is yours.'); saveGame(); } break; }
     case 'rest': { if (+arg && !spend(+arg)) break; P.hp = P.maxHp; G.heat.v = 0; G.heat.level = 0; const m = G.clock % 1440; G.clock += (m < 420 ? 420 - m : 1860 - m); const first = introRest(); closePanel(); toast('You slept. It is morning.'); if (first) finishQuest(); saveGame(); return; }
     case 'perk': buyPerk(arg); break;
     case 'set': {   // a setting: drawn again with the same button in focus, and the list where it was

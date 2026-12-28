@@ -48,7 +48,7 @@ function navPlay(dt) {
   if (c === null) return;   // still decoding
   const key = NAV.next; NAV.next = null;
   if (!c) return;   // not in the pack
-  if (!dsVoicePlay(c)) { const s = a.createBufferSource(); s.buffer = c.buf; s.connect(navOut()); s.start(a.currentTime + 0.12, c.off, c.dur); }   // from a PS5 controller's speaker, or the dashboard's
+  const s = a.createBufferSource(); s.buffer = c.buf; s.connect(navOut()); s.start(a.currentTime + 0.12, c.off, c.dur);
   NAV.endT = a.currentTime + 0.12 + c.dur + 0.15; NAV.ducked = true; radioDuck(NAV_DUCK);
   return key;
 }

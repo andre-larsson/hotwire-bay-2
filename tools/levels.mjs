@@ -12,7 +12,7 @@ export default async ({ evaluate, sleep, key }) => {
   const ev = s => evaluate(`(() => { const h = __hb, G = h.G, P = h.P, S = h.S; try { ${s} } catch (e) { return 'ERR ' + e.stack; } })()`);
   await evaluate('document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   await sleep(800);
-  await evaluate('if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
+  await evaluate('askLead = () => {}; if (!document.getElementById("overlay").hidden) document.querySelector("#panel [data-act=introskip], #panel .x").click()');
   await evaluate('__hb.weather(0)');
   const setup = await ev(`G.god = true; S.sound = true; S.music = true; auInit(); auMute(); talkLoad(); navLoad();
     const a = AU.ctx, sp = window.__sp = a.createScriptProcessor(4096, 1, 1), tap = AU.lim || AU.out;
@@ -64,6 +64,9 @@ export default async ({ evaluate, sleep, key }) => {
   // the sound effects, one by one
   for (const n of ['crash', 'shot', 'boom', 'horn', 'alarm', 'cash', 'win', 'splash'])
     await rec('sfx ' + n, 1.6, `G.state = 'play'; sfx('${n}')`);
+  // a phone, a contact's tune and the chime of a race, close by, and a voice of each kind (15-voices.js)
+  for (const t of ['phone', 'contact', 'race']) await rec('ring, ' + t, 2.6, `ringSound(W.pois.find(p => p.type === '${t}'), 1, { ctx: AU.ctx, fx: AU.fx })`);
+  for (const [n, p] of [['contact', 'W.districts[W.starter].pois.contact[0]'], ['fast talker', '(W.districts.find(d => d.key === "commercial") || W.districts[0]).pois.contact[0]'], ['payphone', 'W.pois.find(p => p.type === "phone")'], ['steward', 'W.pois.find(p => p.type === "race")']]) await rec('voice, ' + n, 3.6, `babble(voiceOf(${p}), { ctx: AU.ctx, fx: AU.fx })`);
   await rec('siren, close', 4, `const c = window.__cop = h.makeVehicle('police', P.x + 60, P.y, 0, {}); c.siren = true; c.npc = true; G.vehicles.push(c)`, `__cop.siren = false`);
   await rec('rain, downpour', 4, `__hb.weather(1)`, `__hb.weather(0)`);
   console.log(JSON.stringify(rows));

@@ -166,7 +166,7 @@ function stepAudio() {
   if (live) for (const c of G.vehicles) if (c.siren && !c.wreck) near = Math.max(near, clamp(1 - dist(c.x, c.y, P.x, P.y) / 900, 0, 1));
   AU.sirG.gain.setTargetAtTime(near * near * 0.07, t, 0.15);
   AU.sir.frequency.setTargetAtTime(Math.sin(G.time * 4.2) > 0 ? 930 : 690, t, 0.05);
-  dsRoad(live); talkWatch(); navUnduck();
+  dsRoad(live); stepRing(live); talkWatch(); navUnduck();
   // The radio plays on behind the pause menu, a panel or a hidden tab, like a car radio left on: only the game waits.
   // On the title card, the radio there (TR).
   stepRadio(t, G.state === 'title' ? (TR.on ? STATION[TR.key] || null : null) : RADIO.on && G.state === 'play' && S.sound && S.music && v && !v.t.pedal && keyOn(v) ? STATION[v.radio] || null : null);

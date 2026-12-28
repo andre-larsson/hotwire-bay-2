@@ -216,6 +216,13 @@ function genDetail(g) {
     const d = candidates.find(d => !d.campaign && d.key === preferred) || candidates.find(d => !d.campaign);
     d.campaign = role;
   }
+  // How hard each is to take (d.diff, 1 to 4: DIFF in 12-jobs.js) and the level of its jobs (d.lv). The user asked for
+  // districts that differ in difficulty and can be taken in any order (2026-12-28), so nothing else holds one back. The
+  // gangs' districts get harder with the way from home, over the whole range; the stories have theirs from what they ask.
+  const gangs = byTier.filter(d => !d.campaign && d !== startD);
+  startD.diff = 1; gangs.forEach((d, i) => { d.diff = Math.round(1 + 3 * i / Math.max(1, gangs.length - 1)); });
+  for (const d of districts) if (d.campaign) d.diff = { campus: 1, capital: 2, league: 2, exchange: 4 }[d.campaign];
+  for (const d of districts) d.lv = d === startD ? 0 : [0, 1, 3, 5, 7][d.diff];
 
   // ---- points of interest
   const pois = g.pois = [];

@@ -270,7 +270,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 #tbHb, #tbPhone { right: calc(var(--gr) + 8px); bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
 #touch #tbPhone { background: var(--sun); font-size: var(--t-cap); padding: 0 4px; }
 #touch #tbPhone.on { background: var(--paper); }
-#touch #tbPhone.up { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }   /* PHOTO in a car, over the handbrake */
+#touch #tbPhone.up { right: calc(var(--gr) + 176px); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }   /* in a car: left of SWAP, clear of the job card and of Pause */
 #tbWpn { right: calc(var(--gr) + 102px); bottom: calc(104px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 12px; }
 #tbNos { right: calc(var(--gr) + 96px); bottom: calc(182px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; font-size: 12px; background: rgba(23, 58, 120, .9); color: #fff; }
 
@@ -319,6 +319,8 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 .parts i.done b { width: 100%; }
 /* The lead's district, first on the Districts tab */
 .row.lead { background: var(--grain), #fff3c9; border: 2px solid var(--ink); border-radius: var(--corner); box-shadow: 4px 4px 0 var(--sun); padding: 13px 15px; margin: 2px 4px 10px 0; }
+.diff { display: inline-block; margin-left: 10px; font: 600 var(--t-cap)/1 var(--f-ui); white-space: nowrap; vertical-align: 2px; }
+.diff i { font-style: normal; letter-spacing: .06em; color: var(--coral); }
 .row p.next { color: var(--ink); font-weight: 600; }
 .row.lead .eyebrow { color: var(--coral); opacity: 1; margin-bottom: 3px; }
 .meter { display: block; height: 12px; border: 2px solid var(--ink); border-radius: var(--corner); background: var(--paper); overflow: hidden; margin-top: 5px; }
@@ -600,7 +602,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
   #tbFire { width: 74px; height: 74px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   #tbAct { right: calc(var(--gr) + 86px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   #tbHb, #tbPhone { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
-  #touch #tbPhone.up { bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
+  #touch #tbPhone.up { right: calc(var(--gr) + 152px); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   #tbWpn { right: calc(var(--gr) + 90px); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
   #tbNos { right: calc(var(--gr) + 176px); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   #style { bottom: 30%; }

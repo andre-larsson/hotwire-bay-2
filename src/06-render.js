@@ -769,6 +769,17 @@ function carSprite(type, color, wreck) {
   if (!cv) { cv = drawCarSprite(type, color, wreck, key); grainOver(cv, SPR); sprCache.set(key, cv); }
   return cv;
 }
+// Where a car's cabin is, in its own frame: the glass from x0 (the back) to x1 (the foot of the windscreen), hy to either
+// side. The roof ends GLASS_W short of x1, so the windscreen is the strip between them (w0 to x1). The sprite is drawn from
+// it and so is the damage (drawDamage in 07-scene.js), which keeps cracks on the glass and dents off it. Null: no cabin.
+const GLASS_W = 4.5;
+const CABINS = { pickup: [-0.1, 0.42], van: [0.18, 0.62], swat: [0.26, 0.68], tractor: [-0.7, 0.1], suv: [-0.66, 0.3], sports: [-0.5, 0.2], muscle: [-0.5, 0.12], super: [-0.42, 0.16], compact: [-0.62, 0.36], ecity: [-0.7, 0.44], epickup: [-0.12, 0.46], esedan: [-0.62, 0.32], buggy: [-0.5, 0.5] };
+function cabinOf(type) {
+  const t = VTYPES[type], hl = t.len / 2, k = CABINS[type] || [-0.56, 0.3];
+  if (t.bike || t.boat) return null;
+  const [x0, x1] = type === 'truck' ? [hl * 0.52, hl - 4] : type === 'bus' ? [hl - 10, hl - 4] : [hl * k[0], hl * k[1]];
+  return { x0, x1, hy: t.wid / 2 - 2.6, w0: type === 'buggy' ? null : type === 'bus' ? x0 : x1 - GLASS_W, bed: type === 'pickup' || type === 'epickup' };   // bed: an open one behind the cabin
+}
 function drawCarSprite(type, color, wreck, key) {
   let cv;
   const t = VTYPES[type], L = t.len, Wd = t.wid;
@@ -850,6 +861,7 @@ function drawCarSprite(type, color, wreck, key) {
   c.restore();
   c.fillStyle = COL.white + '80'; c.fillRect(-hl + tail + 2, -hw + 1.3, L - tail - nose - 4, 1);
   const lights = () => { c.fillStyle = '#fff2b3'; c.fillRect(hl - 3, -hw + 2.5, 2.4, 4.5); c.fillRect(hl - 3, hw - 7, 2.4, 4.5); c.fillStyle = '#d8362b'; c.fillRect(-hl + 0.8, -hw + 2.5, 2, 4.5); c.fillRect(-hl + 0.8, hw - 7, 2, 4.5); };
+  const cab = cabinOf(type);
   const cabin = (x0, x1, rear) => {
     paperPoly(c, glass, x0, -hw + 2.6, x1 - 1.5, -hw + 2.6, x1, hw - 2.6, x0 + 1, hw - 2.6);
     c.fillStyle = shade(color, 0.24); c.fillRect(x0 + (rear ? 4 : 1), -hw + 4.2, Math.max(1.7, x1 - x0 - (rear ? 8.5 : 5.5)), Wd - 8.4);
@@ -859,7 +871,7 @@ function drawCarSprite(type, color, wreck, key) {
     c.fillStyle = '#e4e0d4'; rr(c, -hl + 1, -hw + 0.5, L * 0.68, Wd - 1, 2); c.fill();
     c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 1; c.beginPath(); for (let i = -hl + 8; i < hl * 0.3; i += 8) { c.moveTo(i, -hw + 2); c.lineTo(i, hw - 2); } c.stroke();
     c.strokeStyle = shade(color, -0.2); c.lineWidth = 1.5; c.strokeRect(-hl + 2, -hw + 1.5, L * 0.68 - 2, Wd - 3);
-    cabin(hl * 0.52, hl - 4, false);
+    cabin(cab.x0, cab.x1, false);
   } else if (type === 'bus') {
     c.fillStyle = shade(color, 0.3); rr(c, -hl + 3, -hw + 3, L - 14, Wd - 6, 3); c.fill();
     c.fillStyle = glass; for (let i = -hl + 6; i < hl - 18; i += 11) { c.fillRect(i, -hw + 1.2, 8, 2.2); c.fillRect(i, hw - 3.4, 8, 2.2); }
@@ -868,38 +880,37 @@ function drawCarSprite(type, color, wreck, key) {
   } else if (type === 'pickup') {
     c.fillStyle = shade(color, -0.5); rr(c, -hl + 3, -hw + 3, L * 0.42, Wd - 6, 2); c.fill();
     c.fillStyle = '#2b2d33'; c.fillRect(-hl + 5, -hw + 5, L * 0.42 - 4, Wd - 10);
-    cabin(-hl * 0.1, hl * 0.42, true);
+    cabin(cab.x0, cab.x1, true);
   } else if (type === 'van') {
     c.fillStyle = shade(color, -0.1); rr(c, -hl + 3, -hw + 3, L * 0.62, Wd - 6, 2); c.fill();
-    cabin(hl * 0.18, hl * 0.62, false);
+    cabin(cab.x0, cab.x1, false);
   } else if (type === 'swat') {
     c.fillStyle = shade(color, 0.12); rr(c, -hl + 3, -hw + 3, L * 0.66, Wd - 6, 2); c.fill();
     c.strokeStyle = '#e8e8ee'; c.lineWidth = 2; c.beginPath(); c.moveTo(-hl + 10, -5); c.lineTo(-hl + 22, 5); c.moveTo(-hl + 22, -5); c.lineTo(-hl + 10, 5); c.stroke();
-    cabin(hl * 0.26, hl * 0.68, false);
+    cabin(cab.x0, cab.x1, false);
   } else if (type === 'tractor') {
     c.fillStyle = '#26282e'; c.fillRect(hl * 0.2, -hw + 5, hl * 0.7, Wd - 10);
     c.fillStyle = shade(color, 0.15); rr(c, hl * 0.15, -hw + 6, hl * 0.78, Wd - 12, 2); c.fill();
-    cabin(-hl * 0.7, hl * 0.1, true);
+    cabin(cab.x0, cab.x1, true);
     c.fillStyle = '#17181c'; c.beginPath(); c.arc(hl * 0.5, -hw + 4, 2, 0, TAU); c.fill();
   } else if (type === 'buggy') {
     c.fillStyle = '#23242b'; rr(c, -hl * 0.5, -hw + 3, L * 0.5, Wd - 6, 2); c.fill();
     c.strokeStyle = '#d8d4c8'; c.lineWidth = 1.6; c.strokeRect(-hl * 0.5, -hw + 3, L * 0.5, Wd - 6); c.beginPath(); c.moveTo(-hl * 0.5, -hw + 3); c.lineTo(hl * 0.5 - 0.5, hw - 3); c.moveTo(-hl * 0.5, hw - 3); c.lineTo(hl * 0.5 - 0.5, -hw + 3); c.stroke();
     c.fillStyle = '#3a3c44'; c.fillRect(-hl + 1, -4, 5, 8);
   } else if (t.ev) {   // one sheet of dark glass from screen to tail, and a light bar where the grille would be
-    const x0 = hl * (type === 'ecity' ? -0.7 : type === 'epickup' ? -0.12 : -0.62), x1 = hl * (type === 'ecity' ? 0.44 : type === 'epickup' ? 0.46 : 0.32);
+    const { x0, x1 } = cab;
     if (type === 'epickup') { c.fillStyle = shade(color, -0.5); rr(c, -hl + 3, -hw + 3, L * 0.4, Wd - 6, 2); c.fill(); c.fillStyle = shade(color, -0.28); rr(c, -hl + 4.5, -hw + 4.5, L * 0.4 - 3, Wd - 9, 1.5); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.beginPath(); for (let i = 1; i < 4; i++) { c.moveTo(-hl + 4.5 + i * L * 0.095, -hw + 5); c.lineTo(-hl + 4.5 + i * L * 0.095, hw - 5); } c.stroke(); }
     c.fillStyle = glass; rr(c, x0, -hw + 2.6, x1 - x0, Wd - 5.2, 4); c.fill();
     c.fillStyle = '#2c3f4f'; rr(c, x0 + 3.5, -hw + 4.4, x1 - x0 - 8, Wd - 8.8, 3); c.fill();
     c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x1 - 4, -hw + 4.5, 1.2, Wd - 9);
     c.fillStyle = '#bff3ff'; c.fillRect(hl - 2.6, -hw + 4, 1.3, Wd - 8); c.fillStyle = '#ff5a4d'; c.fillRect(-hl + 0.9, -hw + 4, 1.2, Wd - 8);
   } else if (type === 'suv') {
-    cabin(-hl * 0.66, hl * 0.3, true);
+    cabin(cab.x0, cab.x1, true);
     c.strokeStyle = '#17181c'; c.lineWidth = 1.2; c.beginPath(); for (const o of [-4, 0, 4]) { c.moveTo(-hl * 0.5, o); c.lineTo(hl * 0.12, o); } c.stroke();
   } else {
-    const back = type === 'sports' || type === 'muscle' ? -0.5 : type === 'super' ? -0.42 : type === 'compact' ? -0.62 : -0.56, front = type === 'sports' ? 0.2 : type === 'muscle' ? 0.12 : type === 'super' ? 0.16 : type === 'compact' ? 0.36 : 0.3;
-    cabin(hl * back, hl * front, true);
+    cabin(cab.x0, cab.x1, true);
     if (type === 'sports') { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(hl * 0.2, -3.2, hl * 0.72, 1.6); c.fillRect(hl * 0.2, 1.6, hl * 0.72, 1.6); c.fillStyle = '#17181c'; c.fillRect(-hl + 1.5, -hw + 1.5, 3, Wd - 3); }
-    if (type === 'muscle') { c.fillStyle = '#17181c'; c.fillRect(-hl + 2, -4.5, L - 4, 3); c.fillRect(-hl + 2, 1.5, L - 4, 3); cabin(hl * back, hl * front, true); c.fillStyle = '#2b2d33'; rr(c, hl * 0.34, -3.5, 7, 7, 1.5); c.fill(); }
+    if (type === 'muscle') { c.fillStyle = '#17181c'; c.fillRect(-hl + 2, -4.5, L - 4, 3); c.fillRect(-hl + 2, 1.5, L - 4, 3); cabin(cab.x0, cab.x1, true); c.fillStyle = '#2b2d33'; rr(c, hl * 0.34, -3.5, 7, 7, 1.5); c.fill(); }
     if (type === 'super') { c.fillStyle = '#17181c'; c.fillRect(-hl, -hw + 1, 3.5, Wd - 2); c.fillRect(-hl * 0.42, -hw + 1.2, 6, 2.4); c.fillRect(-hl * 0.42, hw - 3.6, 6, 2.4); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(hl * 0.2, -0.8, hl * 0.7, 1.6); }
     if (type === 'taxi') {
       c.fillStyle = '#17181c'; for (let i = -hl + 5; i < hl - 6; i += 6) { c.fillRect(i, -hw + 1, 3, 2); c.fillRect(i + 3, hw - 3, 3, 2); }

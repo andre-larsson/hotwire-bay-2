@@ -350,12 +350,12 @@ Suggested order: 15, 14, 12 with two or three missions of 13, the rest of 13, th
 ### First playable district stories (0.39.0)
 
 Each county now assigns the Campus, Capital and the League to three existing districts.
-The Downtown Exchange is the final district. The other districts keep their contact jobs and gang takeovers.
+The Downtown Exchange is the hardest district (the final one until 2026-12-28, when the user asked for any order). The other districts keep their contact jobs and gang takeovers.
 
 - The Campus offers a taxi rehearsal and a press demo. Delivering the cab or getting out for the photographers decides who runs dispatch.
-- Capital sells the district for $12,000. Its deed tracks the wallet alongside another job; buying it is optional until the finale.
+- Capital sells the district for $12,000. Its deed tracks the wallet alongside another job; buying it is optional.
 - The League offers a loaner, a practice swap and a championship on district roads. The two legs use the same course in opposite directions and both splits count.
-- Downtown offers the reserve run only once every other district is held. Bring the van to the Exchange or escort the champion driving it.
+- Downtown offers the reserve run from the start, with more cars after you the less you hold. Bring the van to the Exchange or escort the champion driving it.
 - After the first day or a reload, a lead appears in the HUD and on the radar. Manual waypoints, active jobs and retries take priority. Districts lets the player follow a different specialty.
 - A car the player only borrowed (the demo taxi, the champion's cars, the reserve van) goes back to its owner when the job ends, however it ends. The player keeps a car they brought, the club's loaner and the cab on the fleet ending.
 - A lead draws the route line and the radar mark, but the sat-nav voice stays quiet for it.

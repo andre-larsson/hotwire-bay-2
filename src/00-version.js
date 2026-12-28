@@ -9,10 +9,20 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.58.1';
+const VERSION = '0.59.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.59.0', date: '2026-12-28', items: [
+    'You choose your own path. The game offers a few districts to go for, the easiest first, and the one you follow stays your path until you hold it or pick another.',
+    'Districts differ in difficulty now, from Easy to Very hard, in what their jobs ask and pay, the price of the safehouse and the size of the last fight. You can take them in any order, Downtown too, and no longer need a rank.',
+    'Places and cars have a button each: F for the phone, contact or shop you are at, E for the car. A car parked at the door is no longer in the way, and you can use a garage or a payphone from the driver’s seat.',
+    'Payphones and contacts ring when you come near, and whoever answers has a voice of their own, in no known language. With a PS5 controller they can come from its speaker.',
+    'The sat-nav speaks from the car again, never from the controller. The road from the controller’s speaker is a little louder.',
+    'Controllers vibrate a little when you brake hard, get in and start the engine, and very faintly over the joints of the road at speed.',
+    'The yellow route starts on the road, with no line from your car across the grass.',
+    'Damage stays in its place: cracks on the windscreen, dents and scratches on the body.'
+  ] },
   { v: '0.58.1', date: '2026-12-28', items: [
     'The rival HQ is called Gang HQ now, on the map and in How to play. It is the base of the gang you take a district from.'
   ] },

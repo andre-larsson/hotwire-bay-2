@@ -420,4 +420,16 @@ function lanePts(pts) {
   }
   return out;
 }
+// A route as it is drawn: on the road only, from the point of it nearest to you. Its first point is you, or where you
+// were when it was made, and a line from there across the grass to the road is what the user asked to have removed.
+function routeAhead(pts) {
+  if (!pts || pts.length < 3) return null;
+  let at = 1, bx = pts[1].x, by = pts[1].y, bd = Infinity;
+  for (let i = 1, run = 0; i + 1 < pts.length && run < 420; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, k = l2 ? clamp(((P.x - a.x) * dx + (P.y - a.y) * dy) / l2, 0, 1) : 0, x = a.x + dx * k, y = a.y + dy * k, d = dist(P.x, P.y, x, y);
+    if (d < bd - 0.01) { bd = d; at = i; bx = x; by = y; }
+    run += Math.sqrt(l2);
+  }
+  return [{ x: bx, y: by }, ...pts.slice(at + 1)];
+}
 const roadDist = (ax, ay, bx, by) => { const r = routePts(ax, ay, bx, by); return r ? r.len + 200 : dist(ax, ay, bx, by) * 1.4; };

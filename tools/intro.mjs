@@ -69,7 +69,11 @@ export default async ({ evaluate, sleep, shot }) => {
   check('last card', await ev(`return { card: ${stepCard}, end: !!(UI.panel && UI.panel.c && UI.panel.c.end) }`), { card: { s: 7, obj: 'That is the loop', paused: true }, end: true });
   await snap('card-end');
   check('guide from it', await ev(`${answer('steptut')} return UI.panel && UI.panel.kind`), 'tutorial');
-  await ev(`closePanel(); return 1`);
+  // the leads come next, the easiest first, and the one you follow is your path
+  check('leads to choose from', await ev(`${run} closePanel(); run(1); const L = leads(), rows = [...document.querySelectorAll('#panel .drow h3')].map(e => e.textContent), b = document.querySelector('#panel .body'); return { kind: UI.panel && UI.panel.kind, n: rows.length, home: L[0].id === W.starter && rows[0].startsWith(L[0].name), easiest: L.every((d, i) => !i || L[i - 1].diff <= d.diff), hard: L[L.length - 1].diff >= 3, scrolls: b.scrollHeight > b.clientHeight + 1 }`), { kind: 'leads', n: 4, home: true, easiest: true, hard: true, scrolls: false });
+  await snap('leads');
+  check('none chosen', await ev(`${run} closePanel(); run(0.5); updateHud(0.1); return { lead: G.lead, obj: document.getElementById('jobObj').textContent, again: G.askLead }`), { lead: null, obj: 'Choose your next district', again: 0 });
+  check('one chosen', await ev(`${run} openPanel('leads'); const d = leads()[2]; document.querySelector('#panel [data-act=follow][data-arg="' + d.id + '"]').click(); run(0.5); updateHud(0.1); return { path: leadDistrict() === d, cap: document.getElementById('jobCap').textContent === 'Your path · ' + d.name, route: !!G.gps }`), { path: true, cap: true, route: true });
   check('board is back', await ev(`const w = W.districts[W.starter].pois.contact[0]; openPoi(w); const r = !!document.querySelector('#panel [data-act=take]'); closePanel(); return r`), true);
   // left half way: Continue offers it again, and it does not need the Pip
   check('offered again', await ev(`const sv = newSave('harbor'); startGame('harbor', sv); return { kind: UI.panel && UI.panel.kind, intro: S.intro }`), { kind: 'intro', intro: 0 });
@@ -79,5 +83,6 @@ export default async ({ evaluate, sleep, shot }) => {
   check('skip', await ev(`document.getElementById('btnNew') && toTitle(); document.getElementById('btnNew').click(); return 1`), 1);
   await sleep(600);
   check('skip answers the card', await ev(`document.querySelector('#panel [data-act=introskip]').click(); return { panel: !!UI.panel, quest: !!G.quest, intro: S.intro }`), { panel: false, quest: false, intro: 1 });
+  check('and the leads', await ev(`${run} run(2.2); return UI.panel && UI.panel.kind`), 'leads');
   console.log('errors:', await evaluate('JSON.stringify(window.__err || [])'), fails ? '· ' + fails + ' check(s) failed' : '· all checks pass');
 };

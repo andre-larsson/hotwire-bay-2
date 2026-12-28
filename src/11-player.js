@@ -149,7 +149,7 @@ function enterVehicle(v, how) {
   if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }
   if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }
   v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
-  P.veh = v; P.swim = false; P.inT = G.time; G.pick = null; sfx('door');
+  P.veh = v; P.swim = false; P.inT = G.time; G.pick = null; sfx('door'); if (!v.t.pedal) rumble(v.t.bike ? 0.16 : 0.32, 0.14, 110);   // the door, or the weight on a saddle
   const job = jobCar(v) && !(G.quest && G.quest.type === 'intro');
   if (how === 'pick' && off && !job) engineStart(v, true);
   else if (how === 'key' && off && !job && !v.t.pedal) { v.key = false; v.keyT = 0; tip('key', sayFor('The engine is off. Push the stick to start it.', 'The engine is off. X turns the key, and X again starts it. Holding W does both.', 'The engine is off. ' + pb('W') + ' turns the key, and ' + pb('W') + ' again starts it. Holding ' + pb('R2') + ' does both.')); }
@@ -188,17 +188,34 @@ function exitVehicle() {
   if (sp > 150) { hurtPlayer(6 + sp * 0.05); toast('You bailed at speed.'); }
   questEvent('exit', v);
 }
+// Two buttons, so that a car standing at a door, a contact or a payphone never gets in the way of it (the user asked for
+// "separate buttons to allow for interact with phone/location or car"): E is the car, in and out, and F is the place you
+// are at (placeHere) or the photo to take. With no car in reach E does the place too, as it did before F could.
 function doAction() {
   if (P.dead) return;
-  const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
     if (P.veh.eng === 2 || G.time - (P.inT || -9) < 0.5) return;   // still getting in or starting it: a mashed E does not throw you out again
-    if (poi && CAR_POI[poi.type] && Math.abs(P.veh.speed) < 70 && !P.veh.t.boat) { openPoi(poi); return; }
     exitVehicle(); return;
   }
   const v = nearVehicle();
-  if (poi && !P.swim && !carFirst(v, poi)) { openPoi(poi); return; }
-  if (v) { if (locked(v)) pickLock(v); else enterVehicle(v, 'key'); }
+  if (v) { if (locked(v)) pickLock(v); else enterVehicle(v, 'key'); return; }
+  const at = placeHere();
+  if (at) openPoi(at.poi);
+}
+// The place F answers: { poi, text, tb }, what it says after the button and on the button of a touch screen. On foot
+// anything with a marker; in a car, driving slowly, only what takes a car.
+function placeHere() {
+  if (P.dead || P.swim) return null;
+  if (P.veh) {
+    const poi = !P.veh.t.boat && Math.abs(P.veh.speed) < 70 ? nearPoi(58) : null;
+    if (!poi || !CAR_POI[poi.type]) return null;
+    return { poi, text: { garage: 'Paint & Plates', chop: 'Sell this car', modshop: 'Tune this car', race: 'Enter a race', event: poi.name, safehouse: S.safe[poi.d] ? 'Safehouse garage' : 'View safehouse for sale' }[poi.type], tb: { chop: 'SELL', modshop: 'TUNE', race: 'RACE', event: 'START' }[poi.type] || 'ENTER' };
+  }
+  const phone = nearPayphone();
+  if (phone) return { poi: phone, text: 'Answer the payphone', tb: 'ANSWER' };
+  const poi = nearPoi(40);
+  if (!poi) return null;
+  return { poi, text: { contact: 'Talk to ' + poi.name.split(' ')[0], hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type], tb: { contact: 'TALK', hardware: 'SHOP', dealer: 'SHOP' }[poi.type] || 'ENTER' };
 }
 
 // ---- the lock of a parked car -----------------------------------------------------------
@@ -268,22 +285,18 @@ function driveOff(p, v) {
   toTraffic(v);
   if (v.npc) floater(v.x, v.y - 26, 'Mine!', '#ffd27a', 14);
 }
-// A car parked beside a door: whichever you are standing closer to wins.
-const carFirst = (v, poi) => !!v && dist(P.x, P.y, v.x, v.y) - v.t.len / 2 < dist(P.x, P.y, poi.x, poi.y) - 10;
-function promptText() {
+// What E does, or the engine and the toll in a car; the place has a line of its own (placeHere, updateHud). at: you are
+// at one, so in a car the way out is named beside it.
+function promptText(at) {
   if (P.dead) return '';
   const key = sayFor('', 'E — ', pb('N') + ' ');
-  const poi = nearPoi(P.veh ? 58 : 40);
   if (P.veh) {
-    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.pad ? (photoSpot() ? pb('R2') : keyOn(P.veh) ? pb('R2') + ' or ' + pb('W') : pb('W') + ' Turn the key · ' + pb('R2')) + ' Start the engine' : IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';   // on a controller the key and the photo share a button: at a photo spot it is the photo's
+    if (P.veh.eng === 0 && !P.veh.t.pedal) return IN.pad ? (at || photoSpot() ? pb('R2') : keyOn(P.veh) ? pb('R2') + ' or ' + pb('W') : pb('W') + ' Turn the key · ' + pb('R2')) + ' Start the engine' : IN.touch ? '' : keyOn(P.veh) ? 'W or X — Start the engine' : 'X — Turn the key · W — Start the engine';   // on a controller the key and the photo share a button: at a photo spot it is the photo's
     const toll = tollPrompt();
     if (toll) return toll;
-    if (!poi || Math.abs(P.veh.speed) >= 70 || P.veh.t.boat) return '';
-    const t = { garage: 'Paint & Plates', chop: 'Sell this car', modshop: 'Tune this car', race: 'Enter a race', event: poi.name, safehouse: S.safe[poi.d] ? 'Safehouse garage' : '' }[poi.type];
-    return t ? key + t : '';
+    return at && !IN.touch ? key + 'Get out' : '';
   }
   const nv = nearVehicle();
-  if (poi && !P.swim && !carFirst(nv, poi)) return key + ({ contact: 'Talk to ' + poi.name.split(' ')[0], hardware: 'Shop at ' + poi.name, garage: 'Bring a car here to respray it', modshop: 'Bring a car here to tune it', dealer: 'Browse ' + poi.name, clinic: 'Get patched up', chop: 'Bring a car here to sell it', precinct: 'Central booking', motel: 'Take a room', race: 'Bring a car here to race', event: poi.name, safehouse: S.safe[poi.d] ? 'Enter safehouse' : 'View safehouse for sale' }[poi.type]);
   if (nv) return locked(nv) ? (G.pick && G.pick.v === nv ? sayFor('', 'E E E — ', (pb('N') + ' ').repeat(3)) + 'Picking the lock' : key + 'Pick the lock of the ' + nv.t.name) : key + (nv.npc ? 'Jack the ' : 'Take the ') + nv.t.name;
   return '';
 }
@@ -371,8 +384,8 @@ function stepPlayer(dt) {
   if (hitKey('KeyQ', 'tb_wpn')) cycleWeapon(1);
   for (let i = 0; i < WORDER.length; i++) if (hitKey('Digit' + (i + 1)) && (i === 0 || S.weapons[WORDER[i]])) P.weapon = WORDER[i];
   stepPick(dt);
-  const f = hitKey('KeyF', 'tb_phone'), phone = f ? nearPayphone() : null, shot = f && !phone ? photoSpot() : null;   // F: the payphone, else a photo spot (13-postcards.js)
-  if (phone) openPoi(phone);
+  const f = hitKey('KeyF', 'tb_phone'), at = f ? placeHere() : null, shot = f && !at ? photoSpot() : null;   // F: the place you are at, else a photo spot (13-postcards.js)
+  if (at) openPoi(at.poi);
   else if (shot) takePhoto(shot);
   else if (hitKey('KeyE', 'Enter', 'tb_act')) doAction();
 }

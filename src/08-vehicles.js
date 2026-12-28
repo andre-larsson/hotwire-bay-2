@@ -205,10 +205,10 @@ function turnKey(v) {
 function engineStart(v, hot) {
   if (v.eng !== 0 || v.t.pedal) return;
   v.key = true;
-  if (!combustion(v.t)) { v.eng = 1; if (v === P.veh) sfx('ready'); return; }
+  if (!combustion(v.t)) { v.eng = 1; if (v === P.veh) { sfx('ready'); rumble(0.12, 0.25, 130); } return; }
   v.eng = 2; v.hot = !!hot; v.idleT = 0;
   v.crankT = v.crankDur = (hot ? 0.95 : 0.45) + 0.6 * clamp(1 - v.hp / v.maxHp, 0, 1) + rnd() * 0.2;
-  if (v === P.veh) crankSound(v.crankDur);
+  if (v === P.veh) { crankSound(v.crankDur); rumble(0.36, 0.2, 110); }   // the starter bites
 }
 function engineStop(v) {
   if (v.eng === 0 || v.t.pedal) return;

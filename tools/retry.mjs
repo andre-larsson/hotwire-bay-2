@@ -8,7 +8,7 @@ export default async ({ evaluate, sleep }) => {
   const check = (name, r, ok) => { const good = !(typeof r === 'string' && r.startsWith('ERR')) && (ok ? ok(r) : true); if (!good) fails++; console.log((good ? 'ok   ' : 'FAIL ') + name.padEnd(20), typeof r === 'string' ? r : JSON.stringify(r)); };
   await evaluate('localStorage.clear(); document.getElementById("seedIn").value="harbor"; document.getElementById("btnNew").click()');
   for (let i = 0; i < 100 && !await evaluate('!!document.querySelector("#panel [data-act=introskip]")'); i++) await sleep(100);   // the county takes longer on a busy computer
-  await evaluate('document.querySelector("#panel [data-act=introskip]").click()');
+  await evaluate('askLead = () => {}; document.querySelector("#panel [data-act=introskip]").click()');
   await evaluate('__hb.weather(' + (+process.env.HB_RAIN || 0) + ')');   // fixed weather, so that runs can be compared: dry, or HB_RAIN=1 for a downpour
   await ev(`S.rank = 12; S.cash = 5000; S.ammo.pistol = 40; S.weapons.pistol = 1; window.__err = []; addEventListener('error', e => __err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); return 1`);
   const contact = `const poi = W.pois.find(p => p.type === 'contact' && W.towns[W.districts[p.d].town].metro); if (P.veh) exitVehicle(); P.x = poi.x; P.y = poi.y;`;

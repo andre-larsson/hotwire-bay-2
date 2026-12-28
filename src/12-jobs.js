@@ -201,14 +201,19 @@ function storyLine(d) {
   return who + ' ' + K.story[t];   // the next step and the pull are on the bar above it (takeoverNext in 14-ui.js)
 }
 
+// How hard a district is (d.diff, set in 05-world.js with d.lv, the level its jobs are made for). A harder one has tougher
+// jobs that pay more, a dearer safehouse, less pull for each job and more of the gang at the end. An easy one is short.
+const DIFF = ['', 'Easy', 'Medium', 'Hard', 'Very hard'], PULL = [[18, 25], [28, 36], [22, 29], [19, 26], [18, 24]];
+const SAFE_PRICE = [0, 2500, 6000, 11000, 18000];
+const safePrice = d => (d.id === W.starter ? 0 : SAFE_PRICE[d.diff]);
 function genOffer(type, poi, extra) {
-  const d = poiDistrict(poi), big = !!(extra && extra.big), lv = d.tier + (big ? 2 : 0), who = poi.type === 'contact' ? firstName(d) : poi.type === 'race' ? 'The steward' : 'The voice on the line';
+  const d = poiDistrict(poi), big = !!(extra && extra.big), lv = d.lv + (big ? 2 : 0), who = poi.type === 'contact' ? firstName(d) : poi.type === 'race' ? 'The steward' : 'The voice on the line';
   const o = Object.assign({ id: _id++, type, src: poi.id, d: d.id, tier: lv, phone: poi.type === 'phone', label: QT[type].label, mult: 1, travel: 0 }, extra);
   if (QGEN[type](o, poi, d, lv, who) === false) return null;
   o.own = poi.type === 'contact' && !big && DKIND[d.key].jobs.includes(type) ? 0.1 * (1 + trust(d)) : 0;
-  o.cash = Math.round((QT[type].base * (1 + Math.min(d.tier, 9) * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) * (1 + o.own) * (big ? 2.5 : 1) * (o.calm ? CALM_PAY : 1) / 10) * 10;
-  o.xp = Math.round(QT[type].xp * (1 + d.tier * 0.12) * (big ? 2 : 1));
-  o.inf = poi.type === 'race' || big ? 0 : o.phone ? 8 : rnd.int(18, 25);
+  o.cash = Math.round((QT[type].base * (1 + d.lv * 0.3) * o.mult + o.travel * 0.045) * (1 + 0.08 * S.perks.deep) * (o.phone ? 1.15 : 1) * (1 + o.own) * (big ? 2.5 : 1) * (o.calm ? CALM_PAY : 1) / 10) * 10;
+  o.xp = Math.round(QT[type].xp * (1 + d.lv * 0.12) * (big ? 2 : 1));
+  o.inf = poi.type === 'race' || big ? 0 : o.phone ? 8 : rnd.int(PULL[d.diff][0], PULL[d.diff][1]);
   if (type === 'circuit') { o.cash = Math.round(QT.circuit.base * o.mult / 10) * 10; o.xp = Math.round(QT.circuit.xp * (1 + o.cls)); }
   if (big) { const K = DKIND[d.key]; o.label = 'Big job'; o.title = K.bigTitle; o.text = K.bigText + ' ' + o.text; }
   return o;
@@ -241,13 +246,16 @@ function bigOffer(poi) {
 }
 function takeoverOffer(d) {
   if (d.campaign) return storyOffer(d);
-  return { id: _id++, type: 'takeover', src: -1, d: d.id, tier: d.tier, label: 'Takeover', title: 'Take ' + d.name, mult: 1,
+  return { id: _id++, type: 'takeover', src: -1, d: d.id, tier: d.lv, waves: takeoverWaves(d), label: 'Takeover', title: 'Take ' + d.name, mult: 1,
     text: 'Storm the HQ of ' + d.gang.name + ', break their crew and put down whoever is in charge. ' + d.name + ' pays you every morning after that.',
-    cash: 2000 + 1500 * d.tier, xp: 300, inf: 0, data: { hq: d.pois.hq[0] } };
+    cash: takeoverPay(d), xp: 300, inf: 0, data: { hq: d.pois.hq[0] } };
 }
+const takeoverPay = d => 2000 + 1500 * d.lv, takeoverWaves = d => (d.diff === 1 ? 2 : 3);
+// Three parts, and no rank to reach: a rank for each district, by how far it was from home, set the order they could be
+// taken in, and the user wants any order.
 function takeoverState(d) {
-  const s = S.districts[d.id], need = Math.min(RANKS.length - 1, d.tier + 1);
-  return { owned: s.owned, inf: s.inf >= 100, big: !!s.big, safe: !!S.safe[d.id], rank: S.rank >= need, need, ready: !s.owned && s.inf >= 100 && !!s.big && !!S.safe[d.id] && S.rank >= need };
+  const s = S.districts[d.id];
+  return { owned: s.owned, inf: s.inf >= 100, big: !!s.big, safe: !!S.safe[d.id], ready: !s.owned && s.inf >= 100 && !!s.big && !!S.safe[d.id] };
 }
 // A gang's HQ is where its takeover is fought, and nothing else. No map and no sign shows it once the district is
 // yours, nor in the four story districts, where no gang is fought and the place only serves the story.
@@ -308,7 +316,7 @@ function failQuest(why, final) {
   const q = G.quest;
   if (!q || q.over) return;
   q.over = true; cleanupQuest(q); G.quest = null; G.gps = null; if (q.type !== 'circuit') delete G.boards[q.src];
-  if (q.type === 'intro') { S.intro = 1; toast('First day skipped. The full guide is in the pause menu, under How to play.', true); saveGame(); return; }
+  if (q.type === 'intro') { S.intro = 1; askLead(1.5); toast('First day skipped. The full guide is in the pause menu, under How to play.', true); saveGame(); return; }
   if (q.type === 'cab') { if (!P.dead) banner('SHIFT OVER', q.fares + ' fare' + (q.fares === 1 ? '' : 's') + ' · ' + fmtCash(q.earned), q.fares ? 'caution' : 'stop'); return; }
   if (!q.ev) S.stats.failed++;
   if (!final && q.offer && q.ckpt) G.retry = { o: q.offer, cp: q.ckpt, title: q.title, why: why || '', ev: !!q.ev, t: 1.5 };
@@ -681,8 +689,8 @@ const QRUN = {
       const alive = q.gang.filter(p => !p.dead && !p.gone);
       if (!alive.length) {
         q.wave++;
-        if (q.wave === 2) { const a = rnd() * TAU, s = freeSpotNear(h.x + Math.cos(a) * 320, h.y + Math.sin(a) * 320, 80); q.gang = spawnGang(4 + lv, s.x, s.y, q.d, q, lv + 1, { hostile: true }); q.ents.push(...q.gang); toast('Reinforcements.'); if (q.tier >= 4) spawnChasers(q, 1 + (q.tier >= 8 ? 1 : 0), q.tier); }
-        else if (q.wave === 3) {
+        if (q.wave === 2 && q.waves > 2) { const a = rnd() * TAU, s = freeSpotNear(h.x + Math.cos(a) * 320, h.y + Math.sin(a) * 320, 80); q.gang = spawnGang(4 + lv, s.x, s.y, q.d, q, lv + 1, { hostile: true }); q.ents.push(...q.gang); toast('Reinforcements.'); if (q.tier >= 4) spawnChasers(q, 1 + (q.tier >= 7 ? 1 : 0), q.tier); }
+        else if (!q.boss) {
           const s = freeSpotNear(h.x, h.y, 60);
           q.boss = makePed('target', s.x, s.y, { q, hostile: true, state: 'guard', boss: true, hp: 260 + 70 * lv, weapon: lv >= 2 ? 'smg' : 'shotgun', shirt: W.districts[q.d].gang.color, hat: '#e8c860', pref: 130, rateK: 1.5 });
           q.gang = [q.boss, ...spawnGang(2, s.x, s.y, q.d, q, lv + 1, { hostile: true })]; q.ents.push(...q.gang); toast('The boss came out to settle it.');
@@ -690,7 +698,7 @@ const QRUN = {
         return;
       }
       q.markers = alive.map(p => mk(p.x, p.y, 'target', 20, p));
-      q.obj = (q.wave === 3 ? 'Finish the boss' : 'Wave ' + q.wave + ' of 3') + ': ' + alive.length + ' left';
+      q.obj = (q.boss ? 'Finish the boss' : 'Wave ' + q.wave + ' of ' + q.waves) + ': ' + alive.length + ' left';
     },
   },
 };
@@ -797,7 +805,7 @@ Object.assign(QRUN, {
 function startCab() {
   if (G.quest || !P.veh || P.veh.type !== 'taxi') return;
   const d = poiDistrict({ d: W.districtAt(P.x, P.y), x: P.x, y: P.y });
-  startQuest({ id: _id++, type: 'cab', src: -1, d: d.id, tier: d.tier, label: 'Cab shift', title: 'Cab shift', mult: 1, cash: 0, xp: 0, inf: 0, data: {} });
+  startQuest({ id: _id++, type: 'cab', src: -1, d: d.id, tier: d.lv, label: 'Cab shift', title: 'Cab shift', mult: 1, cash: 0, xp: 0, inf: 0, data: {} });
 }
 
 // ---- the first day --------------------------------------------------------------
@@ -830,7 +838,7 @@ function introStage(q, s) {
 // The card of one step (panel kind 'step'): what to do, how, why, and the controls it needs.
 // The HUD card says the same in short while the step runs (QRUN.intro.update).
 function introCard(q, s) {
-  const D = q.data, tc = IN.touch, pad = IN.pad, E = sayFor('USE', 'E', pb('N')), press = sayFor('tap USE', 'press E', 'press ' + pb('N')), car = introCar(q), v = P.veh, name = D.name;
+  const D = q.data, tc = IN.touch, pad = IN.pad, E = sayFor('USE', 'E', pb('N')), press = sayFor('tap USE', 'press E', 'press ' + pb('N')), F = t => sayFor(t, 'F', pb('W')), pressF = t => sayFor('tap ', 'press ', 'press ') + F(t), car = introCar(q), v = P.veh, name = D.name;
   const c = { cap: 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS, s, n: INTRO_STEPS };
   if (s === 0) Object.assign(c, { obj: 'Walk to the grey Pip by your door', how: 'The yellow ring on the street marks it. The radar, top left, shows it too.',
     why: 'The Pip is yours. Slow, but it runs.', keys: pad ? [[[pb('ls')], 'Walk'], [[pb('S')], 'Hold it: run']] : tc ? [[['Drag the left side'], 'Walk the way you drag']] : [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run']] });
@@ -842,19 +850,19 @@ function introCard(q, s) {
   else if (s === 3) Object.assign(c, { obj: 'Drive to ' + name + ', the yellow diamond', how: 'Follow the yellow line on the road. It is the way the GPS takes.',
     why: name + ' is a contact. Contacts and payphones hand out the jobs, and jobs pay for everything.',
     keys: pad ? [[[pb('R2')], 'Throttle'], [[pb('L2')], 'Brake, then reverse'], [[pb('ls')], 'Steer'], [[pb('R1')], 'Handbrake']] : tc ? [[['Stick'], 'Point it where you want to go'], [['BRAKE'], 'Handbrake']] : [[['W'], 'Throttle'], [['S'], 'Brake, then reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake']] });
-  else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + press + ' again.' : 'Walk to the yellow diamond and ' + press + '.',
-    why: 'Contacts talk face to face, never through a car window.', keys: [[[E], v ? 'Get out, then talk' : 'Talk']] });
+  else if (s === 4) Object.assign(c, { obj: 'Talk to ' + name, how: v ? 'Stop, ' + press + ' to get out, and walk to the yellow diamond. Then ' + pressF('TALK') + '.' : 'Walk to the yellow diamond and ' + pressF('TALK') + '.',
+    why: 'Contacts talk face to face, never through a car window. One button is for cars and the other for people and places, so a car parked beside them is never in the way.', keys: (v ? [[[E], 'Get out']] : []).concat([[[F('TALK')], 'Talk']]) });
   else if (s === 5) Object.assign(c, { obj: 'Take the parcel to the yellow marker', how: 'The parcel is warm, so one heat light is on, top right. Police who see you while it is on give chase.',
     why: 'The drop counts only once the light is out. Keep out of their sight until it fades, then stop on the marker.', heat: 1 });
-  else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the yellow marker. Stop there and get out, then ' + press + ' at the door and choose Rest.' : 'Home is the yellow marker. At the door, ' + press + ' and choose Rest.',
-    why: 'Rest heals you, clears your heat, saves the game and sleeps until morning.', keys: [[[E], 'At the door: Rest']] });
+  else Object.assign(c, { obj: 'Go home and rest', how: v ? 'Home is the yellow marker. Stop there and get out, then ' + pressF('ENTER') + ' at the door and choose Rest.' : 'Home is the yellow marker. At the door, ' + pressF('ENTER') + ' and choose Rest.',
+    why: 'Rest heals you, clears your heat, saves the game and sleeps until morning.', keys: [[[F('ENTER')], 'At the door: Rest']] });
   return c;
 }
 // The last card, after the payout: the loop the first day was a small copy of.
 // It asks whether to keep the sat-nav voice, which the player has just heard all day (S.satnav, on in a new save).
 const introEnd = () => ({ cap: 'First day · done', obj: 'That is the loop', end: true, ask: true, s: INTRO_STEPS, n: INTRO_STEPS,
   rows: [['Jobs', 'Yellow diamonds on the radar are contacts and payphones. Every job pays cash and reputation, and builds pull in its district.'],
-    ['Districts', 'The Campus needs a driver. Follow the lead on your radar, or pick another district on the map. Any money you earn can go toward buying Capital. Downtown opens last.'],
+    ['Districts', 'Next you choose which one to go for: there are leads for a few, the easiest first. You can take them in any order, and change your mind on the Districts page.'],
     ['The map', sayFor('The Map button', 'M', pb('map')) + ' opens it. Places you have not been yet are faded. The full guide is in the pause menu.']] });
 function introTake() {
   const q = G.quest;
@@ -887,13 +895,13 @@ QRUN.intro = {
 };
 // The HUD card's lines for the current step. Also set when a step begins, so the card behind its step card is not blank.
 function introText(q) {
-  const D = q.data, use = sayFor('USE', 'E', pb('N')), press = sayFor('tap USE', 'press E', 'press ' + pb('N')), car = introCar(q), s = q.stage, v = P.veh;
+  const D = q.data, press = sayFor('tap USE', 'press E', 'press ' + pb('N')), pressF = t => sayFor('tap ' + t, 'press F', 'press ' + pb('W')), car = introCar(q), s = q.stage, v = P.veh;
   q.cap = 'First day · step ' + (s + 1) + ' of ' + INTRO_STEPS;
   if (s === 0) { q.obj = 'Walk to the grey Pip by your door'; q.hud = sayFor('Drag on the left side of the screen to walk', 'W A S D to walk', 'The left stick walks'); }
   else if (s === 1) { q.obj = car ? 'Get in the Pip' : 'Take a car'; q.hud = car ? press[0].toUpperCase() + press.slice(1) : 'Walk up to any car and ' + press; }
   else if (s === 2) { q.obj = 'Start the engine'; const on = v && keyOn(v), W1 = pb('W'); q.hud = sayFor('Push the stick', on ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again', on ? 'The key is on. Press ' + W1 + ' again, or ' + pb('R2') : 'Press ' + W1 + ' to turn the key, then ' + W1 + ' again'); }
   else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : sayFor('Point the stick where you want to go', 'W throttle · S brake · A D steer', pb('R2') + ' throttle · ' + pb('L2') + ' brake · left stick to steer') + '. The yellow line is the way'; }
-  else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? use + ' gets you out. Then ' + use + ' again at the yellow diamond' : 'Walk to the yellow diamond and ' + press; }
+  else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? sayFor('EXIT', 'E', pb('N')) + ' gets you out. Then ' + pressF('TALK') + ' at the yellow diamond' : 'Walk to the yellow diamond and ' + pressF('TALK'); }
   else if (s === 5) { q.obj = 'Take the parcel to the yellow marker'; q.hud = G.heat.seen ? 'The police can see you. Get out of their sight' : G.heat.level ? 'It is hot: one light is on, top right. Stay out of police sight until it goes out' : v ? 'Heat gone. Stop on the marker' : 'Heat gone. Walk onto the marker'; }
-  else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the yellow marker and get out with ' + use : 'At the door, ' + press + ' and choose Rest. It heals you, clears heat and saves'; }
+  else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the yellow marker and get out with ' + sayFor('EXIT', 'E', pb('N')) : 'At the door, ' + pressF('ENTER') + ' and choose Rest. It heals you, clears heat and saves'; }
 }

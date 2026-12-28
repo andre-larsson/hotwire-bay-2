@@ -187,14 +187,9 @@ function drawVehicle(c, v) {
 // (v.dents, from dentAt in 08-vehicles.js; a car that was never seen hit, out of the garage say, gets them from its
 // id), bare primer, a cracked windscreen, a headlight out and at last a bumper hanging off one corner, which
 // scrapes sparks at speed (stepVehicle). Bikes only scratch; boats and bicycles show nothing. Drawn every frame
-// over the cached sprite, in the car's own frame, and only for a car that has lost some health.
-function glassAt(v) {   // where the windscreen is, from the cabins of drawCarSprite
-  const t = v.t, hl = t.len / 2, ty = v.type;
-  if (ty === 'truck') return hl - 6; if (ty === 'bus') return hl - 8; if (ty === 'van') return hl * 0.6; if (ty === 'swat') return hl * 0.66;
-  if (ty === 'pickup') return hl * 0.4; if (ty === 'suv') return hl * 0.28; if (ty === 'tractor') return hl * 0.08; if (ty === 'buggy') return null;
-  if (t.ev) return hl * (ty === 'ecity' ? 0.44 : ty === 'epickup' ? 0.46 : 0.32) - 2;
-  return hl * (ty === 'sports' ? 0.2 : ty === 'muscle' ? 0.12 : ty === 'super' ? 0.16 : ty === 'compact' ? 0.36 : 0.3) - 2;
-}
+// over the cached sprite, in the car's own frame, and only for a car that has lost some health. What happens to the
+// body stays on the body and what happens to the glass on the glass (cabinOf): cracks used to run over the hood and
+// the roof, and dents and scratches over the windows, which the user found off.
 const HANG_K = 0.62;   // past this much damage a bumper hangs off
 // The end a loose bumper hangs from: the one that took the harder blows, else the back.
 const bumperEnd = v => { let f = 0, r = 0; for (const d of v.dents || []) if (d.x > v.t.len * 0.3) f += d.s; else if (d.x < -v.t.len * 0.3) r += d.s; return f > r ? 1 : -1; };
@@ -202,17 +197,24 @@ function drawDamage(c, v) {
   const t = v.t;
   if (t.pedal || t.boat) return;
   const k = clamp(1 - v.hp / v.maxHp, 0, 1), hl = t.len / 2, hw = t.wid / 2, H = n => thash(v.id, n), u = (h, a, b) => a + (b - a) * (h % 1000) / 1000;
-  c.save(); rr(c, -hl, -hw, t.len, t.wid, 4); c.clip();
+  const cab = cabinOf(v.type), in0 = cab && (cab.bed ? -hl + 3 : cab.x0), nose = v.type === 'super' || t.ev ? 7 : 4, tail = t.ev ? 4.5 : 2.4;
+  c.save(); c.beginPath();
+  if (cab) {   // the body with its cut corners (paperBody), without the cabin and the bed of a pickup
+    c.moveTo(-hl + tail, -hw); c.lineTo(hl - nose, -hw); c.lineTo(hl, -hw * 0.6); c.lineTo(hl, hw * 0.6); c.lineTo(hl - nose, hw); c.lineTo(-hl + tail, hw); c.lineTo(-hl, hw * 0.71); c.lineTo(-hl, -hw * 0.71); c.closePath();
+    c.rect(in0, -cab.hy, cab.x1 - in0, cab.hy * 2); c.clip('evenodd');
+  } else { c.rect(-hl, -hw, t.len, t.wid); c.clip(); }
   // scratches along the sides: bare metal with a dark edge
   c.lineCap = 'round';
   for (let i = 0, n = Math.floor(k * 10); i < n; i++) {
-    const h = H(i + 11), side = h & 1 ? 1 : -1, x0 = u(h >>> 3, -hl + 4, hl - 12), y0 = side * u(h >>> 13, hw * 0.55, hw - 1), l = u(h >>> 7, 5, 14), dy = u(h >>> 17, -1.6, 1.6);
+    const h = H(i + 11), side = h & 1 ? 1 : -1, x0 = u(h >>> 3, -hl + 4, hl - 12), l = u(h >>> 7, 5, 14), door = cab && x0 + l > in0 && x0 < cab.x1;
+    const y0 = side * (door ? u(h >>> 13, hw - 2, hw - 0.9) : u(h >>> 13, hw * 0.4, hw - 1)), dy = u(h >>> 17, -1.6, 1.6) * (door ? 0.3 : 1);
     c.strokeStyle = 'rgba(30,28,36,.3)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x0, y0 + 0.5); c.lineTo(x0 + l, y0 + dy + 0.5); c.stroke();
     c.strokeStyle = 'rgba(255,250,236,.62)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + l, y0 + dy); c.stroke();
   }
   if (t.bike) { c.restore(); return; }
   if (k > 0.4) for (let i = 0; i < (k > 0.7 ? 3 : 1); i++) {   // bare primer where the paint came off
-    const h = H(i + 41), x = u(h, -hl * 0.7, hl * 0.6), y = u(h >>> 11, -hw * 0.6, hw * 0.6), r = u(h >>> 5, 2, 3.6);
+    const h = H(i + 41), y = u(h >>> 11, -hw * 0.6, hw * 0.6), r = u(h >>> 5, 2, 3.6);
+    const hood = cab ? hl - cab.x1 - 8 : 0, boot = cab ? in0 + hl - 7 : hl * 1.3, x = u(h, 0, 1) * (Math.max(0, hood) + Math.max(0, boot)) < hood ? u(h >>> 3, cab.x1 + 3, hl - 5) : u(h >>> 3, -hl + 4, -hl + 4 + Math.max(0, boot));   // on the hood or the boot, by their length
     c.fillStyle = 'rgba(150,152,158,.55)'; c.beginPath();
     for (let j = 0; j < 6; j++) { const a = j * TAU / 6, q = r * (0.7 + ((h >>> (j * 3)) & 7) / 14); if (j) c.lineTo(x + Math.cos(a) * q * 1.4, y + Math.sin(a) * q); else c.moveTo(x + Math.cos(a) * q * 1.4, y + Math.sin(a) * q); }
     c.closePath(); c.fill();
@@ -238,20 +240,26 @@ function drawDamage(c, v) {
     for (let j = -2; j <= 2; j++) { const o = j * r * 0.45, z = ((h >>> (j + 8)) & 1) * 1.2 + 0.6; const x = along ? d.x - Math.sign(d.x) * z : d.x + o, y = along ? d.y + o : d.y - Math.sign(d.y) * z; if (j === -2) c.moveTo(x, y); else c.lineTo(x, y); }
     c.stroke();
   }
-  const sx = glassAt(v);
-  if (k > 0.35 && sx != null) {   // a stone through the windscreen: a star of cracks
-    const h = H(81), y = u(h, -hw * 0.45, hw * 0.45), x = sx - 1.2;
-    c.strokeStyle = 'rgba(236,246,255,.85)'; c.lineWidth = 0.55; c.beginPath();
-    for (let j = 0; j < 6; j++) { const a = j * TAU / 6 + (h & 15) * 0.2, l = 2 + ((h >>> (j * 2)) & 3) * 1.1 + k * 2; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l * 0.6, y + Math.sin(a) * l); }
-    c.stroke(); c.fillStyle = 'rgba(236,246,255,.9)'; c.beginPath(); c.arc(x, y, 0.8, 0, TAU); c.fill();
-  }
+  c.restore();
   if (k > 0.5) {   // a headlight out, on the side that hit something if the front did
     let side = H(91) & 1 ? 1 : -1;
     for (const d of D) if (d.x > hl * 0.5 && d.s >= 5) { side = Math.sign(d.y) || side; break; }
     c.fillStyle = '#2b2620'; c.fillRect(hl - 3.2, side > 0 ? hw - 7.2 : -hw + 2.3, 2.8, 4.9);
     c.fillStyle = 'rgba(255,242,179,.7)'; c.fillRect(hl - 2.6, side > 0 ? hw - 6 : -hw + 3, 0.8, 0.8); c.fillRect(hl - 1.6, side > 0 ? hw - 4.2 : -hw + 4.6, 0.7, 0.7);
   }
-  c.restore();
+  if (k > 0.35 && cab && cab.w0 != null) {   // stones through the windscreen: stars of cracks, cut to the glass
+    c.save(); c.beginPath(); c.moveTo(cab.w0, -cab.hy); c.lineTo(cab.x1 - 1.5, -cab.hy); c.lineTo(cab.x1, cab.hy); c.lineTo(cab.w0, cab.hy); c.closePath(); c.clip();
+    for (let i = 0; i < (k > 0.68 ? 2 : 1); i++) {
+      const h = H(81 + i * 7), y = (i ? -1 : 1) * (H(79) & 1 ? 1 : -1) * u(h, 0.12, 0.7) * cab.hy, x = (cab.w0 + cab.x1) / 2 - 0.4;
+      c.strokeStyle = 'rgba(236,246,255,.8)'; c.lineWidth = 0.45; c.beginPath();
+      for (let j = 0; j < 7; j++) {   // longest across the car, as the glass is, and each with a kink in it
+        const a = j * TAU / 7 + (h & 15) * 0.2, l = 2.2 + ((h >>> (j * 2)) & 3) * 0.9 + k * 2.4, q = a + (((h >>> (j + 9)) & 3) - 1.5) * 0.22;
+        c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l * 0.4, y + Math.sin(a) * l * 0.55); c.lineTo(x + Math.cos(q) * l * 0.7, y + Math.sin(q) * l);
+      }
+      c.stroke(); c.fillStyle = 'rgba(236,246,255,.9)'; c.beginPath(); c.arc(x, y, 0.75, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
   if (k > HANG_K) {   // the bumper, off at one corner, swinging as the car moves
     const e = bumperEnd(v), cs = H(97) & 1 ? 1 : -1, x = e * (hl - 0.5), y = cs * (hw - 1.5), sw = clamp(Math.abs(v.speed) / 200, 0, 1);
     const a = 0.14 + 0.25 * (k - HANG_K) + sw * 0.07 * Math.sin(G.time * 19 + v.id);
@@ -665,7 +673,7 @@ function render() {
     lc.globalCompositeOperation = 'destination-out';
     lc.translate(lw / 2, lh / 2); lc.scale(z * ls, z * ls); lc.translate(-cam.x + G.shx, -cam.y + G.shy);
     // Let the reflective strip keep some of its colour through the darkness.
-    const lane = G.gps && G.gps.lane;
+    const lane = G.gps && routeAhead(G.gps.lane);
     if (lane && lane.length > 1) {
       lc.globalAlpha = 0.58; lc.strokeStyle = '#fff'; lc.lineWidth = 7; lc.lineJoin = lc.lineCap = 'round';
       pathPts(lc, lane); lc.stroke();
@@ -1242,9 +1250,9 @@ function saltLamp(sm) {
   return { x: gx + (gx - G.cam.x) * 0.2 * G.depthK, y: gy + (gy - G.cam.y) * 0.2 * G.depthK };
 }
 
-// The route on the road, in the lane you drive in (G.gps.lane, made in stepGps).
+// The route on the road, in the lane you drive in (G.gps.lane, made in stepGps), from beside you on (routeAhead).
 function drawGps(c) {
-  const g = G.gps, l = g && g.lane;
+  const l = G.gps && routeAhead(G.gps.lane);
   if (!l || l.length < 2) return;
   c.save();
   c.lineJoin = 'round'; c.lineCap = 'round';

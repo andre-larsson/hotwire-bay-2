@@ -70,7 +70,7 @@ export default async ({ evaluate, sleep, shot, key }) => {
   check('the key', await ev(`settle(); tap('S'); G.time += 1; updateHud(0.1); const says = document.getElementById('prompt').textContent; Object.assign(IN.hit, tap('W')); step(1 / 60); IN.hit = {}; const key = keyOn(P.veh) && P.veh.eng === 0; run(0.5); Object.assign(IN.hit, tap('W')); step(1 / 60); IN.hit = {}; const eng = P.veh.eng; return { says, key, eng }`), r => r.says === '□ Turn the key · R2 Start the engine' && r.key && r.eng === 2);
   await sleep(150);   // real frames, with the starter turning
   check('the starter shakes', await ev(`return __fx.length > 0 && __fx.every(f => f.k === 'dual-rumble' && f.s >= 0 && f.s <= 1 && f.w >= 0 && f.w <= 1)`));
-  await ev(`run(2.5); if (UI.panel) { settle(); tap('S'); } if (G.quest) failQuest('', true); S.intro = 1; S.rank = 12; S.cash = 1e6; closeAll = () => { for (let i = 0; i < 5 && UI.panel; i++) { UI.panel.then = null; closePanel(); } }; closeAll(); return 1`);
+  await ev(`run(2.5); if (UI.panel) { settle(); tap('S'); } if (G.quest) failQuest('', true); askLead = () => {}; G.askLead = 0; S.intro = 1; S.rank = 12; S.cash = 1e6; closeAll = () => { for (let i = 0; i < 5 && UI.panel; i++) { UI.panel.then = null; closePanel(); } }; closeAll(); return 1`);
 
   // ---- driving ------------------------------------------------------------------------
   check('pedals and wheel', await ev(`const v = P.veh, i = v.in, o = {}, read = () => { run(0.05); return [+i.thr.toFixed(2), +i.steer.toFixed(2), i.hb, i.nos]; };
@@ -84,6 +84,13 @@ export default async ({ evaluate, sleep, shot, key }) => {
   // rough ground is felt and a panel is not; Light is half of Full and Off is nothing; the jolt of the setting itself is felt
   check('vibration', await ev(`const o = {}, v = P.veh, sample = () => { RUM.list.length = 0; G.shake = 11; rumbleNow(performance.now()); return +RUM.s.toFixed(2); };
     S.rumble = 2; o.full = sample(); S.rumble = 1; o.light = sample(); S.rumble = 0; o.off = sample(); S.rumble = 2; G.paused = true; o.paused = sample(); G.paused = false; G.shake = 0; return o`), r => r.full === 1 && r.light === 0.5 && r.off === 0 && r.paused === 0);
+
+  // getting in, the starter, hard braking and a fast road are felt, each a little; a light foot and a slow road are not
+  check('small vibrations', await ev(`const v = P.veh, o = {}, felt = (sp, thr, set) => { let s = 0, w = 0, n = 0; for (let i = 0; i < 80; i++) { RUM.list.length = 0; G.shake = 0; v.speed = sp; v.vx = sp * Math.cos(v.a); v.vy = sp * Math.sin(v.a); v.in.thr = thr; if (set) set(i); rumbleNow(1e6 + i * 50); s = Math.max(s, RUM.s); w = Math.max(w, RUM.w); if (RUM.w > 0.02) n++; } return [+s.toFixed(2), +w.toFixed(2), n]; };
+    const e = W.edges.filter(e => e.kind === 'highway').sort((a, b) => b.len - a.len)[0], q = edgeAt(e, e.len / 2), x = v.x, y = v.y, d0 = S.stats.dist, a = v.a; v.x = q.x; v.y = q.y; v.eng = 1; v.slip = 0; v.boost = 0;
+    S.stats.dist = 200; o.brake = felt(330, -1); o.ease = felt(330, -0.4); o.slow = felt(120, 0.5); o.fast = felt(400, 0.5, i => { S.stats.dist = i * 20; });
+    v.x = x; v.y = y; v.speed = v.vx = v.vy = 0; v.in.thr = 0; S.stats.dist = d0; const jolt = f => { RUM.list.length = 0; f(); return RUM.list.reduce((m, r) => Math.max(m, r.s, r.w), 0); };
+    exitVehicle(); o.enter = jolt(() => enterVehicle(v, 'key')); v.eng = 0; v.key = true; o.starter = jolt(() => engineStart(v)); v.eng = 1; RUM.list.length = 0; return o`), r => r.brake[1] > 0.1 && r.brake[1] <= 0.3 && r.brake[0] <= 0.15 && r.ease[2] === 0 && r.slow[2] === 0 && r.fast[1] > 0.05 && r.fast[1] <= 0.12 && r.fast[2] > 2 && r.fast[2] < 20 && r.enter > 0.1 && r.enter <= 0.35 && r.starter > 0.1 && r.starter <= 0.4);
 
   // ---- the panels -----------------------------------------------------------------------
   check('pause', await ev(`tap('menu'); stepPad(); settle(); return { kind: UI.panel && UI.panel.kind, foc: foc(), vib: !!document.querySelector('#panel [data-arg="rumble:1"]'), scrolls: document.querySelector('#panel .body').scrollHeight > document.querySelector('#panel .body').clientHeight + 1 }`), r => r.kind === 'pause' && r.foc === 'close:' && r.vib && !(wide && r.scrolls));
@@ -109,6 +116,10 @@ export default async ({ evaluate, sleep, shot, key }) => {
     await reach(t);
     check('  back from ' + t, await ev(`stepPad(); settle(); tap('E'); return !UI.panel`));
   }
+  // at a door in a car: the place is square, and the car is still the triangle
+  check('place or car', await ev(`closeAll(); if (P.veh) exitVehicle(); const p = ${poi('garage')}, v = makeVehicle('sedan', p.x, p.y, 0, { owned: true }); G.vehicles = G.vehicles.filter(u => u === v || dist(u.x, u.y, p.x, p.y) > 200); P.x = p.x; P.y = p.y; enterVehicle(v); P.inT = -9; updateHud(0.1); const o = { says: document.getElementById('prompt').textContent }; tap('W'); run(0.05); o.place = UI.panel && UI.panel.kind; stepPad(); settle(); closeAll(); P.inT = -9; tap('N'); run(0.05); o.out = !P.veh; closeAll(); return o`), r => r.says === '□ Paint & Plates\n△ Get out' && r.place === 'garage' && r.out);
+  check('leads', await ev(`openPanel('leads'); stepPad(); settle(); return { n: document.querySelectorAll('#panel [data-act=follow]').length, foc: foc() }`), r => r.n >= 1 && r.foc.startsWith('follow:'));
+  await reach('leads');
   check('wardrobe', await ev(`openLook(); stepPad(); settle(); const b = document.querySelector('#panel [data-act=look][data-arg="hat:beanie"]'); b.focus(); tap('S'); stepPad(); return S.look.hat === 'beanie' && foc() === 'look:hat:beanie'`));
   await reach('wardrobe'); await snap('look');
   check('guide', await ev(`closeAll(); openTutorial(); stepPad(); settle(); const t = document.querySelector('#panel .keys').textContent; tap('R1'); const p1 = UI.panel.page; for (let i = 0; i < 9; i++) tap('R1'); const last = !!UI.panel && UI.panel.page; tap('L1'); return { pad: t.includes('Right stick'), p1, last, back: UI.panel.page }`), r => r.pad && r.p1 === 1 && r.last === 5 && r.back === 4);

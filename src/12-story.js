@@ -18,7 +18,8 @@ function claimDistrict(d) {
   if (s.owned) return;
   s.owned = true; s.inf = 100; S.perkPts++; countHolds(); dsGlow('district');
   for (const p of G.peds) if (p.kind === 'gang') p.hostile = false;
-  S.campaign.focus = null;
+  if (S.campaign.focus === d.id) S.campaign.focus = null;   // the path is walked: choose the next
+  if (!leadDistrict()) askLead(5.5);
   if (d.campaign !== 'exchange' && !districtsRemaining() && !S.districts[W.story.exchange.id].owned)
     toast(firstName(W.story.exchange) + ' at the Exchange wants to see you. The rest of the coast is yours.', true);
 }
@@ -36,7 +37,7 @@ function nextStoryJob(d) {
   switch (d.campaign) {
     case 'campus': return S.campaign.rehearsed ? 'demo' : 'rehearsal';
     case 'league': return S.campaign.qualified ? 'switchback' : 'qualifier';
-    case 'exchange': return districtsRemaining() === 0 ? 'reserve' : null;
+    case 'exchange': return 'reserve';
     default: return null;
   }
 }
@@ -50,8 +51,7 @@ function storyDescription(d) {
     return 'Yours. Pays ' + fmtCash(takeOf(d)) + ' each morning.';
   }
   if (d.campaign === 'capital') return 'The whole district costs ' + fmtCash(DEED_PRICE) + '. ' + deedBalance() + '.';
-  const type = nextStoryJob(d);
-  return type ? STORY_JOBS[type][1] : 'The Exchange opens when you hold the other districts. Still to take: ' + districtsRemaining() + '.';
+  return STORY_JOBS[nextStoryJob(d)][1] + (d.campaign === 'exchange' && districtsRemaining() ? ' The more of the coast you hold, the fewer cars the chairman can send after you.' : '');
 }
 function campaignVoice(d) {
   switch (d.campaign) {
@@ -62,7 +62,7 @@ function campaignVoice(d) {
       return '“Price is on the sign. Includes the parking meters. They’re the good part.”';
     case 'campus': return S.districts[d.id].owned ? storyDescription(d) : '“The cab drives itself. You start Monday.”';
     case 'league': return '“I take your car at the turn. You take mine. Bring something interesting.”';
-    case 'exchange': return districtsRemaining() ? '“Come back when I’m the last name on your list.”' : '“They loaded the reserve this morning. They usually wait for Friday.”';
+    case 'exchange': return districtsRemaining() ? '“They loaded the reserve this morning. Half the coast still works for the chairman, so expect company.”' : '“They loaded the reserve this morning. They usually wait for Friday.”';
   }
 }
 function buyDistrict(d) {
@@ -73,28 +73,40 @@ function buyDistrict(d) {
   checkCountyWin(); saveGame(); return true;
 }
 function visibleLead() { return !G.quest && !G.waypoint && !G.retry && !P.dead && !G.heat.level && G.lead; }
-// The district a lead is about: the one followed on the Districts tab (S.campaign.focus, any district) while it is
-// still to be taken, else the Campus, Capital (before you have met its owner, or once you can pay), the League,
-// the gangs' districts nearest home first, and the finale. Null when every district is held.
+// Your path: the district whose lead you follow (S.campaign.focus), until you hold it or choose another. The user asked
+// to be given several leads, "with the easiest first", and to choose one (2026-12-28), so the game never picks one
+// itself: with none chosen the HUD card says to choose, and nothing is drawn on the road.
 function leadDistrict() {
-  const roles = W.story, c = S.campaign, free = d => d && !S.districts[d.id].owned;
-  let d = W.districts[c.focus];
-  if (!free(d) || (d.campaign === 'exchange' && districtsRemaining())) d = null;
-  if (!d && free(roles.campus)) d = roles.campus;
-  if (!d && free(roles.capital) && (!c.listed || S.cash >= DEED_PRICE)) d = roles.capital;
-  if (!d && free(roles.league)) d = roles.league;
-  if (!d) for (const other of W.districts) if (free(other) && !other.campaign && (!d || other.tier < d.tier)) d = other;
-  if (!d) d = free(roles.capital) ? roles.capital : roles.exchange;
-  return free(d) ? d : null;
+  const d = W.districts[S.campaign.focus];
+  return d && !S.districts[d.id].owned ? d : null;
 }
-// The districts in play: those held or started (pull, or a safehouse bought: home's is free), the lead's, and the
-// two gang districts nearest home that are still to be taken. Only their payphones are on the radar (`G.open`, made
+const noLead = () => !!S.intro && !leadDistrict() && !S.won && S.districts.some(s => !s.owned);
+// The leads to choose from, easiest first: the two easiest districts still to take, the one you have done most in, and
+// one of each difficulty not among them yet. The rest are on the Districts tab.
+const LEADS = 4, byEase = (a, b) => a.diff - b.diff || a.tier - b.tier;
+function leads() {
+  const free = W.districts.filter(d => !S.districts[d.id].owned).sort(byEase), pick = free.slice(0, 2), add = d => { if (d && pick.length < LEADS && !pick.includes(d)) pick.push(d); };
+  add(free.filter(d => S.districts[d.id].inf > 0).sort((a, b) => S.districts[b.id].inf - S.districts[a.id].inf)[0]);
+  for (const d of free) if (!pick.some(p => p.diff === d.diff)) add(d);
+  free.forEach(add);
+  return pick.sort(byEase);
+}
+// Opens the leads by itself (panel kind 'leads') t seconds from now: after the first day, when a district is taken and
+// when a save with no path is loaded. It waits for a calm moment (stepGps).
+function askLead(t) { G.askLead = G.time + t; }
+function stepAskLead() {
+  if (!G.askLead || G.time < G.askLead || UI.panel || G.quest || G.retry || P.dead || G.heat.level || (P.veh && Math.abs(P.veh.speed) > 40)) return;
+  G.askLead = 0;
+  if (noLead()) openPanel('leads');
+}
+// The districts in play: those held or started (pull, or a safehouse bought: home's is free), your path's, and the
+// two easiest gang districts that are still to be taken. Only their payphones are on the radar (`G.open`, made
 // with the lead in stepGps), so it shows the work near what you are doing; any payphone still answers.
 function openDistricts() {
   const open = new Set(), lead = leadDistrict();
   if (lead) open.add(lead.id);
   for (const d of W.districts) { const s = S.districts[d.id]; if (s.owned || s.inf > 0 || S.safe[d.id]) open.add(d.id); }
-  W.districts.filter(d => !d.campaign && !S.districts[d.id].owned).sort((a, b) => a.tier - b.tier).slice(0, 2).forEach(d => open.add(d.id));
+  W.districts.filter(d => !d.campaign && !S.districts[d.id].owned).sort(byEase).slice(0, 2).forEach(d => open.add(d.id));
   return open;
 }
 function campaignLead() {
@@ -105,11 +117,11 @@ function campaignLead() {
   if (d.campaign === 'capital') text = S.cash >= DEED_PRICE ? 'Sign the deed' : c.listed ? 'Take a paying job at the sales office' : 'Meet the district owner';
   else if (d.campaign) text = STORY_JOBS[nextStoryJob(d)][0];
   else {
-    const t = takeoverState(d), cost = SAFE_PRICE[Math.min(d.tier, SAFE_PRICE.length - 1)];
+    const t = takeoverState(d), cost = safePrice(d);
     if (!t.inf) text = 'Take a job for ' + firstName(d);
     else if (!t.big) text = DKIND[d.key].bigTitle;
     else if (!t.safe && S.cash >= cost) { text = 'Buy the safehouse'; poi = d.pois.safehouse[0]; }
-    else text = t.ready ? 'Launch the takeover' : 'Earn ' + (!t.safe ? 'cash for the safehouse' : 'rep for rank ' + t.need);
+    else text = t.ready ? 'Launch the takeover' : 'Earn cash for the safehouse';
   }
   return { d, poi, text };
 }
@@ -117,8 +129,8 @@ function storyOffer(d) {
   const type = nextStoryJob(d);
   if (!type) return null;
   const [title, text] = STORY_JOBS[type], captures = ['demo', 'switchback', 'reserve'].includes(type);
-  return { type, title, text, id: _id++, story: true, captures, d: d.id, src: d.pois.contact[0].id, tier: d.tier,
-    label: DISTRICT_STORY[d.campaign], xp: captures ? 300 : 60, cash: captures ? 2500 : 350, inf: 0, data: {} };
+  return { type, title, text, id: _id++, story: true, captures, d: d.id, src: d.pois.contact[0].id, tier: d.lv,
+    label: DISTRICT_STORY[d.campaign], xp: captures ? 300 : 60, cash: captures ? [0, 2500, 3500, 5000, 8000][d.diff] : 350, inf: 0, data: {} };
 }
 function storyCompleted(q) {
   if (q.type === 'rehearsal') S.campaign.rehearsed = true;
@@ -130,7 +142,6 @@ function storyCompleted(q) {
     const line = q.contract === 'press' ? 'Dispatch is yours. Every camera caught you climbing out.' : 'The cheque cleared. The founder hands you the fleet keys.';
     toast(line + (seller ? ' The owner of ' + W.story.capital.name + ' wants to meet you.' : ''), true);
   }
-  S.campaign.focus = q.captures ? null : q.d;
 }
 // lent: the car goes back to its owner when the job ends, however it ends (releaseStoryCars).
 function storyCar(q, type, p, tag, color, lent) {
@@ -178,7 +189,7 @@ const taxiDemo = {
         q.type === 'demo' ? 'Get out at the cameras to expose the driver.' : 'Stop smoothly for the photographer.');
     } else if (q.stage === 1 && P.veh === q.car && reach(q.markers[0], true)) {
       if (q.type === 'rehearsal') { finishQuest(); return; }
-      q.stage = 2; storyMark(q, depot, 'Drive to dispatch, or step out here', sayFor('Tap USE', 'Press E', 'Press ' + pb('N')) + ' at the cameras to give dispatch to the drivers.');
+      q.stage = 2; storyMark(q, depot, 'Drive to dispatch, or step out here', sayFor('Tap EXIT', 'Press E', 'Press ' + pb('N')) + ' at the cameras to give dispatch to the drivers.');
     } else if (q.stage === 2 && P.veh === q.car && reach(q.markers[0], true)) {
       q.contract = 'fleet'; q.car.lent = false; finishQuest();   // the founder hands you the fleet keys: this cab is yours
     } else if (q.stage && P.veh !== q.car) q.hud = 'Get back into the silver demo taxi.';
@@ -284,10 +295,11 @@ QRUN.reserve = {
     const d = W.districts[q.d], bay = W.story.capital.pois.hq[0];
     q.car = storyCar(q, 'van', bay, 'County reserve', '#b9bcc4', true);
     const kerb = { ...bay, rx: bay.rx + bay.ny * 85, ry: bay.ry - bay.nx * 85 };
-    q.cover = storyCar(q, 'sports', kerb, 'League champion', '#e2574c', true);
+    const champ = S.districts[W.story.league.id].owned, mine = S.districts[W.story.capital.id].owned ? 'your' : 'the';
+    q.cover = storyCar(q, 'sports', kerb, champ ? 'League champion' : 'Escort car', '#e2574c', true);
     q.car.vip = true;
-    const tip = S.campaign.contract === 'press' ? 'Dispatch saw the van at your Capital loading bay.' : S.campaign.contract === 'fleet' ? 'Your fleet logged the van in the Capital loading bay.' : 'A cab driver spotted the van in the Capital loading bay.';
-    markCar(q, q.car, 'Take the van or the champion’s car', tip);
+    const tip = S.campaign.contract === 'press' ? 'Dispatch saw the van at ' + mine + ' Capital loading bay.' : S.campaign.contract === 'fleet' ? 'Your fleet logged the van in ' + mine + ' Capital loading bay.' : 'A cab driver spotted the van in ' + mine + ' Capital loading bay.';
+    markCar(q, q.car, champ ? 'Take the van or the champion’s car' : 'Take the van, or the red car to escort it', tip);
     q.exchange = d.pois.hq[0];
   },
   update(q) {
@@ -299,7 +311,7 @@ QRUN.reserve = {
         if (path) { q.car.parked = false; q.car.eng = 1; startRacer(q.car, path.pts, false, 0.8); q.car.ai.go = true; }
       }
       storyMark(q, q.exchange, 'Bring the reserve to the Exchange', 'The chairman sent company cars.');
-      spawnChasers(q, 2, 4);
+      spawnChasers(q, 2 + Math.min(3, Math.ceil(districtsRemaining() / 3)), 4);   // 2 with the rest of the coast yours, 5 with none of it
     } else if (q.stage === 1) {
       const loaded = dist(q.car.x, q.car.y, q.exchange.rx, q.exchange.ry) < 140;
       if (P.veh === q.car) {

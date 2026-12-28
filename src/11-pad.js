@@ -175,7 +175,7 @@ function stepPad() {
     const h = IN.hit, v = P.veh;
     if (hit.N) h.tb_act = true;
     if (hit.E) h.KeyQ = true;
-    if (hit.W) h[v && !photoSpot() ? 'KeyX' : 'KeyF'] = true;   // in a car the key, or the picture where there is one to take
+    if (hit.W) h[v && !placeHere() && !photoSpot() ? 'KeyX' : 'KeyF'] = true;   // the place or the picture where there is one, else in a car the key
     if (hit.L3 && v) h.KeyH = true;
     if (hit.left || hit.right) padSide(hit.right ? 1 : -1);
     if (hit.menu) { padRest(); openPanel('pause'); }
@@ -310,8 +310,8 @@ function padHint(now) {
 
 // ---- what the buttons do, for the Controls tab and the guide ----------------------------
 const padKeys = () => [[pb('ls'), 'Walk or swim. In a car or boat: steer'], [pb('R2') + ' ' + pb('L2'), 'Throttle, and brake and reverse. On foot ' + pb('R2') + ' punches or fires'], [pb('rs'), 'Aim. Left alone, you aim at whoever is after you'],
-  [pb('N'), 'Get in or out, talk, shop. Tap it fast to pick the lock of a parked car'], [pb('S'), 'Hold it to sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'],
-  [pb('W'), 'On foot, answer a payphone. At a photo spot, take its picture. In a car, the key: once for the ignition and the radio, again for the engine. Standing still it switches the engine off'],
+  [pb('N'), 'Get in or out of a car. Tap it fast to pick the lock of a parked one'], [pb('S'), 'Hold it to sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'],
+  [pb('W'), 'Talk, shop, go in, answer a payphone, take a picture: whatever the place is, on foot or in a car. Anywhere else in a car it is the key: once for the ignition and the radio, again for the engine. Standing still it switches the engine off'],
   [pb('E'), 'Switch weapon'], [pb('R1'), 'Handbrake'], [pb('L1'), 'Fire, from a car too'], [pb('lr'), 'Radio station in a car, weapon on foot'], [pb('ud'), 'Zoom the camera in and out'], [pb('L3'), 'Press the left stick in: horn, or the bell on a bicycle'],
   ...(DS.dev ? [['Touchpad', 'Swipe it to the side for the radio station in a car, or your weapon on foot. Press it for the map. There it moves the pointer, and a press sets a waypoint']] : []),
   ...(DS.dev && S.tilt ? [['Tilt', 'Tilt the controller like a wheel to steer']] : []),
@@ -343,10 +343,10 @@ function drawPadAim(c) {
 // ---- vibration ---------------------------------------------------------------------
 // Two motors: a strong, slow one and a weak, fast one. rumble() adds a jolt that dies away over `ms`, from the
 // places where things happen (a shot, a crash, a tick of the lock), and what goes on for as long as it lasts is
-// worked out here from the car: the starter, rough ground, a slide, nitro. The shake of the camera (G.shake) is
+// worked out here from the car: the starter, the brakes, the road, rough ground, a slide, nitro. The shake of the camera (G.shake) is
 // the strong motor, so whatever shakes the screen is felt. The strongest of them all is sent every RUM_EVERY ms,
 // each time for a little longer than that, so it stops by itself if the frames do. `ui`: also felt behind a panel.
-const RUM = { list: [], sent: 0, on: false, s: 0, w: 0 }, RUM_EVERY = 50, RUM_K = [0, 0.5, 1];
+const RUM = { list: [], sent: 0, on: false, s: 0, w: 0 }, RUM_EVERY = 50, RUM_K = [0, 0.5, 1], RUM_JOINT = 330;
 function rumble(strong, weak, ms, ui) {
   if (!IN.pad || !PAD.hap || !S.rumble) return;
   if (RUM.list.length > 12) RUM.list.shift();
@@ -362,6 +362,12 @@ function rumbleNow(now) {
     const v = P.veh;
     if (v && !v.wreck && !(v.z > 0)) {
       const sp = Math.abs(v.speed), boat = v.t.boat;
+      // Braking hard: the pulse of the brakes, ten times a second, while there is speed to lose. Fast on a good road: a faint
+      // tick at every joint in it, RUM_JOINT px apart, so they come quicker the faster you go (the user asked for both,
+      // and for no more than a little of them).
+      const brk = -v.in.thr;
+      if (!boat && !v.t.pedal && brk > 0.6 && v.speed > 90 && Math.floor(now / 50) % 2) { const k = clamp((v.speed - 90) / 260, 0.25, 1) * brk; w = Math.max(w, 0.1 + 0.16 * k); s = Math.max(s, 0.1 * k); }
+      if (!boat && !v.t.pedal && sp > 210 && surfaceAt(v.x, v.y) === 0 && W.roadAt(v.x, v.y) !== RMAP.dirt && S.stats.dist % RUM_JOINT < sp * 0.055) w = Math.max(w, 0.07 + 0.05 * clamp((sp - 210) / 250, 0, 1));
       if (v.eng === 2) { const q = 0.5 + 0.5 * Math.sin(now * 0.055); s = Math.max(s, 0.1 + 0.16 * q); w = Math.max(w, 0.16 + 0.18 * q); }   // turning over
       if (v.boost) w = Math.max(w, 0.3);
       if (!boat && surfaceAt(v.x, v.y) > 0 && sp > 40) { const k = clamp((sp - 40) / 320, 0, 1), q = 0.65 + 0.35 * Math.sin(now * 0.021) * Math.sin(now * 0.0137 + 1); s = Math.max(s, 0.16 * k * q); w = Math.max(w, (0.07 + 0.2 * k) * q); }   // rough ground

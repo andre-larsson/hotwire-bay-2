@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // A PS5 controller (DualSense) past what the Gamepad API gives: the triggers that push back, the light bar and the
-// five small lights, the touchpad, tilting it to steer, and its speaker: the sat-nav's voice, small sounds and the road.
+// five small lights, the touchpad, tilting it to steer, and its speaker: small sounds, phones and people, and the road.
 //
 // The player connects it once, in the panel of kind `ps5` (from the pause menu). The browser's WebHID opens it, in
 // Chrome, Edge and Opera on a computer. From then on this file reads all of it (dsInput) and stands in for the
@@ -242,14 +242,16 @@ function dsRumble(s, w) { DS.rl = Math.round(s * 255); DS.rr = Math.round(w * 25
 // Over a USB cable the controller is a sound card, whose right channel is the speaker. (Its vibration motors play
 // channels 3 and 4, but Chrome on Linux gives a page no more channels than the computer's own speakers have.) A browser
 // names the sound outputs only to a page that may use the microphone, so it has to ask for that: the microphone is
-// closed again at once and nothing is taken from it. The speaker has an AudioContext of its own (DS.voice: g for the
-// sat-nav's voice, hand and way for the sounds), on that output. Not on a Mac: Sony says the speaker does not work there.
-// S.navPad sends it the sat-nav, S.padFx the sounds: 1 what is in your hands (dsHand), 2 the road as well (dsRoad).
-const DS_VOICE = 0.9, DS_FX = 5;
-// Its own volume (S.padVol, 1 to 4, the steps of the pause menu's two), for the voice and the sounds alike.
+// closed again at once and nothing is taken from it. The speaker has an AudioContext of its own (DS.voice: hand and way
+// for the sounds), on that output. Not on a Mac: Sony says the speaker does not work there.
+// S.padFx sends it the sounds: 1 what is in your hands (dsHand) and the phones and people you walk up to (dsPlace),
+// 2 the road as well (dsRoad). The sat-nav could speak from it too until the user had it moved to the normal speakers
+// (2026-12-28).
+const DS_FX = 5;
+// Its own volume (S.padVol, 1 to 4, the steps of the pause menu's two).
 const dsLevel = () => VOL[S.padVol] || 1;
 function dsVol() { if (DS.voice) DS.voice.vol.gain.setTargetAtTime(dsLevel(), DS.voice.a.currentTime, 0.02); }
-const dsWants = () => (S.navPad && S.satnav) || S.padFx > 0;
+const dsWants = () => S.padFx > 0;
 const dsVoiceCan = () => dsOs() !== 'mac' && !!(navigator.mediaDevices && window.AudioContext && AudioContext.prototype.setSinkId);
 async function dsVoiceOn(ask) {
   if (DS.voice || DS.voiceBusy || !dsVoiceCan()) return;
@@ -261,11 +263,11 @@ async function dsVoiceOn(ask) {
     if (!out && ask) { const s = await md.getUserMedia({ audio: true }); for (const t of s.getTracks()) t.stop(); out = await find(); }
     if (!out) DS.voiceErr = ask ? 'none' : 'ask';
     else {
-      const a = new AudioContext(), hp = a.createBiquadFilter(), g = a.createGain(), hand = a.createGain(), way = a.createGain(), vol = a.createGain(), lim = a.createDynamicsCompressor();
+      const a = new AudioContext(), hp = a.createBiquadFilter(), hand = a.createGain(), way = a.createGain(), vol = a.createGain(), lim = a.createDynamicsCompressor();
       await a.setSinkId(out.deviceId);
-      hp.type = 'highpass'; hp.frequency.value = 260; g.gain.value = DS_VOICE; g.connect(hp); hp.connect(vol); vol.gain.value = dsLevel(); vol.connect(a.destination); way.gain.value = DS_FX;
+      hp.type = 'highpass'; hp.frequency.value = 260; hp.connect(vol); vol.gain.value = dsLevel(); vol.connect(a.destination); way.gain.value = DS_FX;
       lim.threshold.value = -6; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; hand.connect(lim); way.connect(lim); lim.connect(hp);
-      if (dsWants() && DS.dev) DS.voice = { a, g, vol, lim, hand: { ctx: a, fx: hand }, way: { ctx: a, fx: way }, road: null, endT: 0 }; else a.close();
+      if (dsWants() && DS.dev) DS.voice = { a, vol, lim, hand: { ctx: a, fx: hand }, way: { ctx: a, fx: way }, road: null }; else a.close();
     }
   } catch (e) { DS.voiceErr = e.name === 'NotAllowedError' ? 'no' : 'none'; }
   DS.voiceBusy = false;
@@ -279,30 +281,14 @@ function dsSpeaker(on) {
   else if (on && !DS.voice) dsVoiceOn(true);
   else if (on) dsTry();
 }
-// To hear that it works: "Recalculating", or without the sat-nav a lock that gives.
+// To hear that it works, and how loud: a lock that gives.
 function dsTry() {
-  if (S.navPad && S.satnav) { dsVoiceTry(0); return; }
   auInit(); DS.tryT = performance.now() + 1000;   // from the controller, even if the setting was picked with the mouse
   for (let i = 0; i < 5; i++) setTimeout(() => sfx(i < 4 ? 'lock' : 'unlock'), 120 + i * 130);
 }
-function dsVoiceTry(n) {   // as soon as the voice has loaded
-  if (!DS.voice || n > 20) return;
-  navLoad(); auInit();
-  const c = clipOf('nav', 'recalc', 0);
-  if (c) dsVoicePlay(c); else setTimeout(dsVoiceTry, 200, n + 1);
-}
-// Plays a line of the sat-nav there; false if it cannot, and then the car's own speaker does (navPlay in 15-satnav.js).
-function dsVoicePlay(c) {
-  const v = DS.voice;
-  if (!v || !S.navPad) return false;
-  if (v.a.state === 'suspended') v.a.resume();
-  const s = v.a.createBufferSource(); s.buffer = c.buf; s.connect(v.g); s.start(v.a.currentTime + 0.05, c.off, c.dur);
-  v.endT = v.a.currentTime + 0.05 + c.dur;
-  return true;
-}
 // The small things you hold: the lock you pick, the key, the camera, a gun with nothing in it. While you play with the
 // controller they come from it and not from the speakers. sfx asks for each sound; null is the game's own mix.
-// The numbers are levels: they set the sounds about 6 to 9 dB under the voice, measured as they leave.
+// The numbers are levels: they set the sounds alike, measured as they leave.
 const DS_HAND = { lock: 2.2, unlock: 1.2, key: 1.6, shutter: 1, dry: 0.7, ratchet: 0.9 };
 function dsHand(name) {
   const v = DS.voice;
@@ -311,9 +297,16 @@ function dsHand(name) {
   v.hand.fx.gain.value = DS_FX * DS_HAND[name];
   return v.hand;
 }
+// The phone that rings beside you, and whoever answers (15-voices.js): from the controller too, or null.
+function dsPlace() {
+  const v = DS.voice;
+  if (!v || !S.padFx || !IN.pad) return null;
+  if (v.a.state !== 'running') { v.a.resume(); return null; }
+  return v.way;
+}
 // The road under the car, from the controller only, once a frame (stepAudio): tyres on tarmac, a hiss when it is wet, a
 // deeper rush off the road and on dirt with stones flying up, a squeal in a slide, water along a boat, the ratchet of the
-// handbrake. Kept low, since it lasts, and lower still while the sat-nav speaks.
+// handbrake. Kept low, since it lasts; the user asked for it "a bit louder" (2026-12-28), and it went up about 4 dB.
 function dsRoad(live) {
   const sp = DS.voice;
   if (!sp || !AU.noise || (S.padFx < 2 && !sp.road)) return;
@@ -326,16 +319,16 @@ function dsRoad(live) {
   }
   const r = sp.road, v = P.veh, on = live && S.padFx > 1 && IN.pad && !!v && !v.wreck && !v.t.pedal && !(v.z > 0) && document.hasFocus();
   if (!on) { r.g.gain.setTargetAtTime(0, t, 0.05); r.sg.gain.setTargetAtTime(0, t, 0.03); r.hb = !!v && v.in.hb; return; }
-  const s = Math.abs(v.speed), k = clamp(s / 380, 0, 1), boat = v.t.boat, off = !boat && surfaceAt(v.x, v.y) > 0, dirt = off || (!boat && W.roadAt(v.x, v.y) === RMAP.dirt), low = t < sp.endT ? 0.3 : 1;
+  const s = Math.abs(v.speed), k = clamp(s / 380, 0, 1), boat = v.t.boat, off = !boat && surfaceAt(v.x, v.y) > 0, dirt = off || (!boat && W.roadAt(v.x, v.y) === RMAP.dirt);
   r.f.frequency.setTargetAtTime(boat ? 700 + 500 * k : dirt ? 520 + 380 * k : 1100 + 900 * k + 1500 * G.wet, t, 0.12);
-  r.g.gain.setTargetAtTime(low * (s < 12 ? 0 : Math.pow(k, 1.3) * (boat ? 0.05 : dirt ? 0.065 : 0.017 + 0.02 * G.wet)), t, 0.09);
+  r.g.gain.setTargetAtTime(s < 12 ? 0 : Math.pow(k, 1.3) * (boat ? 0.08 : dirt ? 0.104 : 0.028 + 0.032 * G.wet), t, 0.09);
   const slide = !boat && !dirt && v.slip > 110 && s > 60 ? clamp((v.slip - 110) / 320, 0.2, 1) * (1 - 0.7 * G.wet) : 0;
-  r.sf.frequency.setTargetAtTime(880 + 260 * slide + 50 * Math.sin(t * 23), t, 0.04); r.sg.gain.setTargetAtTime(low * slide * 0.42, t, slide ? 0.03 : 0.08);
+  r.sf.frequency.setTargetAtTime(880 + 260 * slide + 50 * Math.sin(t * 23), t, 0.04); r.sg.gain.setTargetAtTime(slide * 0.46, t, slide ? 0.03 : 0.08);
   if (v.in.hb && !r.hb && s > 25 && !boat && !v.t.bike) sfx('ratchet');
   r.hb = v.in.hb;
   if (dirt && s > 45 && t > r.next) {   // a stone against the underside, more of them the faster you go
     r.next = t + (0.05 + Math.random() * 0.3) / (0.35 + 1.4 * k);
-    AU.to = sp.way; burst(0.012 + Math.random() * 0.02, low * (0.04 + Math.random() * 0.16) * (0.4 + 0.6 * k), 1700 + Math.random() * 3200, 2.5); AU.to = null;
+    AU.to = sp.way; burst(0.012 + Math.random() * 0.02, (0.06 + Math.random() * 0.22) * (0.4 + 0.6 * k), 1700 + Math.random() * 3200, 2.5); AU.to = null;
   }
 }
 
@@ -349,18 +342,18 @@ const DS_WHY = {
   open: '<b>The browser could not open the controller.</b> Another program may be using it. Close Steam and DS4Windows, and press Connect again.',
   linux: '<b>Linux did not let the browser open the controller.</b> Do steps 1 and 2, and press Connect again.',
 };
-const DS_NAVWHY = { none: 'No speaker found. It needs a USB cable: over Bluetooth the controller has no sound.', no: 'The browser was not allowed to look for the speaker, so the sound stays where it was.', ask: 'The browser wants to be asked again. Choose the speaker once more.' };
+const DS_SPKWHY = { none: 'No speaker found. It needs a USB cable: over Bluetooth the controller has no sound.', no: 'The browser was not allowed to look for the speaker, so the sounds stay where they were.', ask: 'The browser wants to be asked again. Choose the speaker once more.' };
 const dsOs = () => { const u = navigator.userAgent; return /mac os/i.test(u) ? 'mac' : /linux/i.test(u) && !/android/i.test(u) ? 'linux' : 'win'; };   // a Chromebook (CrOS) connects as Windows does
 const dsPhone = () => /android|iphone|ipad/i.test(navigator.userAgent) || (dsOs() === 'mac' && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
 const DS_CABLE = 'Plug the controller in with a USB cable.', DS_PICK = 'Press Connect, and pick the controller in your browser’s list with the mouse.';
 const DS_NEEDS = 'You need Chrome, Edge or Opera. Firefox and Safari can only use its basic controls.';
-const DS_NAV = 'Its speaker works by cable only, and the browser asks for the microphone.';
+const DS_SPK = 'Its speaker works by cable only, and the browser asks for the microphone.';
 const DS_BLUE = 'Bluetooth should work but is untested. [Sony explains how to pair it](https://www.playstation.com/en-us/support/hardware/pair-dualsense-controller-bluetooth/).';
 // For each system: the steps, and what to know, a line each. What was tried where is in AGENTS.md: change it here when more has been.
 const DS_HELP = {
-  win: ['Windows', [DS_CABLE, DS_PICK], [DS_NEEDS, 'If it does not connect, close Steam and DS4Windows and try again.', DS_NAV, DS_BLUE, 'Not tested on Windows yet. It should work.']],
+  win: ['Windows', [DS_CABLE, DS_PICK], [DS_NEEDS, 'If it does not connect, close Steam and DS4Windows and try again.', DS_SPK, DS_BLUE, 'Not tested on Windows yet. It should work.']],
   mac: ['Mac', [DS_CABLE, DS_PICK], [DS_NEEDS, 'No sound from the controller: Sony says its speaker does not work with a Mac.', 'Sony asks for macOS 11.3 or later.', DS_BLUE, 'Not tested on a Mac yet. It should work.']],
-  linux: ['Linux', ['<b>First time only:</b> run this in a terminal, so that the browser may open the controller.<pre>{rule}</pre>{copy}', 'Unplug the controller, and plug it in again with a USB cable.', DS_PICK], [DS_NEEDS, 'Chromium from the Snap store may not be able to open it. Google Chrome can.', DS_NAV, DS_BLUE, 'Tested with Chrome on Ubuntu, by cable.']],
+  linux: ['Linux', ['<b>First time only:</b> run this in a terminal, so that the browser may open the controller.<pre>{rule}</pre>{copy}', 'Unplug the controller, and plug it in again with a USB cable.', DS_PICK], [DS_NEEDS, 'Chromium from the Snap store may not be able to open it. Google Chrome can.', DS_SPK, DS_BLUE, 'Tested with Chrome on Ubuntu, by cable.']],
 };
 function openPs5(back) { openPanel('ps5', null, dsOs(), { then: back || null }); }
 function ps5Html(pn) {
@@ -379,10 +372,9 @@ function ps5Html(pn) {
     + set('Triggers', 'The brake, the gears and guns push back', seg('trig', [['0', 'Off'], ['1', 'Light'], ['2', 'Full']], String(S.trig), 'Triggers'))
     + set('Lights', 'Your car, your health, locks and medals, and the police', onOff('lights', S.lights, 'Lights'))
     + set('Tilt to steer', 'Hold it like a wheel. The left stick still works', onOff('tilt', S.tilt, 'Tilt to steer'))
-    + (dsVoiceCan() ? set('Sat-nav voice', 'From the car or from the controller', seg('navout', [['off', 'Off'], ['car', 'Car'], ['pad', 'Controller']], !S.satnav ? 'off' : S.navPad ? 'pad' : 'car', 'Sat-nav voice'))
-      + set('Controller sounds', 'Lock clicks, the key and the camera come from its speaker', seg('padfx', [['0', 'Off'], ['1', 'On'], ['2', 'With the road']], String(S.padFx), 'Controller sounds'))
-      + (dsWants() ? set('Speaker volume', 'The voice and the sounds from the controller', seg('padvol', levels().slice(1), String(S.padVol), 'Speaker volume')) : '')
-      + (dsWants() && DS.voiceErr ? '<div class="note">' + DS_NAVWHY[DS.voiceErr] + '</div>' : '')
+    + (dsVoiceCan() ? set('Controller sounds', 'Lock clicks, phones, people and the key come from its speaker', seg('padfx', [['0', 'Off'], ['1', 'On'], ['2', 'With the road']], String(S.padFx), 'Controller sounds'))
+      + (dsWants() ? set('Speaker volume', 'How loud the controller is', seg('padvol', levels().slice(1), String(S.padVol), 'Speaker volume')) : '')
+      + (dsWants() && DS.voiceErr ? '<div class="note">' + DS_SPKWHY[DS.voiceErr] + '</div>' : '')
       + '<p class="dim">The speaker needs a USB cable, and your browser asks to use the microphone: it has no other way to let a game pick a speaker. The game closes the microphone at once and records nothing.</p>' : '')
     + '<div class="menu">' + btn('Disconnect', 'ps5off', '', false, 'ghost') + '</div></div>';
 }

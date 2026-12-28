@@ -56,7 +56,15 @@ export default async ({ evaluate, logs }) => {
       }
       check(legs[1] === q.champ && q.first === legs[0], q.title + ' · cars traded');
     }
-    check(campaignLead().d === campus && !storyOffer(exchange), 'Fresh lead and locked finale');
+    // no path until you choose one: a few leads, the easiest first, of several difficulties; and every district can be
+    // taken from the start, Downtown too
+    const ease = leads();
+    check(!campaignLead() && noLead() && ease.length === 4 && ease[0].id === W.starter && ease.every((d, i) => !i || ease[i - 1].diff <= d.diff) && new Set(ease.map(d => d.diff)).size >= 3, 'Four leads to choose from, the easiest first (' + ease.map(d => d.name + ' ' + d.diff).join(', ') + ')');
+    updateHud(0.1); check(document.getElementById('jobObj').textContent === 'Choose your next district', 'The card says to choose');
+    {
+      const q = offer(exchange); check(q.type === 'reserve' && q.cover.tag === 'Escort car', 'Downtown can be tried first'); enterVehicle(q.car); stepQuest(0.1);
+      const n = q.ents.filter(e => e.ai && e.ai.kind === 'chaser').length; check(n === 5, 'with five cars after you (' + n + ')'); failQuest('', true); if (P.veh) exitVehicle(); G.heat.v = G.heat.level = 0; P.x = W.home.x; P.y = W.home.y;
+    }
     {
       // any district can be followed, and comes first on the Districts tab; its contact's card names one step of the
       // takeover and shows the takeover only once it can be launched; the radar's payphones are the districts in play
@@ -69,12 +77,12 @@ export default async ({ evaluate, logs }) => {
       check(G.open.has(gang.id) && G.open.has(W.starter) && W.pois.some(p => p.type === 'phone' && !phoneOpen(p)), 'Payphones of the districts in play');
       UI.mapMode = 'local'; openPanel('status', null, 'map'); drawBigMap(); closePanel(); UI.mapMode = 'region';
       let c = card(); check(/^Next: Run jobs for /.test(c.next) && !c.launch, 'One step, no takeover yet');
-      const was = { safe: S.safe[gang.id], rank: S.rank, xp: S.xp };
-      Object.assign(s, { inf: 100, big: 1 }); S.safe[gang.id] = true; S.rank = 1; S.xp = 0;
-      c = card(); check(/^Next: Reach rank \d+ · \d+ rep to go$/.test(c.next) && !c.launch, 'The rank step');
-      S.rank = RANKS.length; c = card(); check(/^Next: Launch the takeover/.test(c.next) && c.launch, 'The takeover, once it can be launched');
-      Object.assign(s, { inf: 0, big: 0 }); S.safe[gang.id] = was.safe; S.rank = was.rank; S.xp = was.xp; S.campaign.focus = null; G.leadT = 0;
-      check(campaignLead().d === campus, 'Lead back to the Campus');
+      const was = { safe: S.safe[gang.id] };
+      Object.assign(s, { inf: 100, big: 1 }); S.safe[gang.id] = false; c = card(); check(/^Next: Buy the safehouse/.test(c.next) && !c.launch, 'The safehouse step');
+      S.safe[gang.id] = true; c = card(); check(/^Next: Launch the takeover/.test(c.next) && c.launch, 'The takeover, at rank 1, once it can be launched');
+      Object.assign(s, { inf: 0, big: 0 }); S.safe[gang.id] = was.safe;
+      openPoi(capital.pois.contact[0]); closePanel(); check(S.campaign.listed && S.campaign.focus === gang.id, 'Meeting another contact keeps your path'); S.campaign.listed = false;
+      S.campaign.focus = null; G.leadT = 0; check(!campaignLead(), 'No path again');
     }
     {
       // the sign over a gang's HQ says whose it is, and a line below names the next step; nothing marks one in a story
@@ -106,6 +114,7 @@ export default async ({ evaluate, logs }) => {
       s.owned = true; check(marks(gang) === '' && !hqText(), 'No HQ in a district you hold');
       W.pois = pois; Object.assign(s, { inf: 0, big: 0, owned: false }); S.safe[gang.id] = was.safe; S.rank = was.rank; P.x = was.x; P.y = was.y; FOG.seen.set(was.fog); updateHud(0.1);
     }
+    S.campaign.focus = campus.id;
     offer(campus); let q = retry();
     enterVehicle(q.car); stepQuest(0.1); arrive(q);
     check(S.campaign.rehearsed && !S.districts[campus.id].owned, 'Rehearsal checkpoint');
@@ -115,6 +124,8 @@ export default async ({ evaluate, logs }) => {
     demo('press');
     startGame(S.seed, JSON.parse(saved));
     demo('fleet');
+    check(!campaignLead() && G.askLead > G.time, 'A district taken: the next leads are on their way');
+    S.campaign.focus = league.id;
     G.waypoint = { x: P.x + 500, y: P.y }; check(!campaignLead(), 'Manual waypoint wins'); G.waypoint = null;
     // a lead gets the route line and the pointer, but the sat-nav voice only speaks for a job marker or a waypoint
     G.leadT = 0; G.gpsT = 0; stepGps(1 / 60); stepSatnav(1 / 60);
@@ -133,6 +144,7 @@ export default async ({ evaluate, logs }) => {
     check(P.veh === q.first && q.champ.ai?.kind === 'traffic', 'After a loss the champion takes their car home');
     openRetry(); click('retry'); q = G.quest;
     const own = makeVehicle('pickup', P.x, P.y, 0, { owned: true }); race(q, false, own);
+    check(!leadDistrict(), 'The path ends with the district');
     check(S.districts[league.id].owned && P.veh === own && S.cash === before + prize, 'Won league, kept own car and purse');
     const ordinary = W.districts[W.starter], job = genOffer('courier', ordinary.pois.contact[0]); startQuest(job);
     S.cash = DEED_PRICE + 17; openPoi(capital.pois.contact[0]); click('deed');
@@ -141,9 +153,10 @@ export default async ({ evaluate, logs }) => {
     check(S.cash === 17 && G.quest.id === job.id && S.districts[capital.id].owned && !buyDistrict(capital), 'Cash debited once during another job');
     failQuest('', true);
     for (const d of W.districts) if (d !== exchange && d !== ordinary && !S.districts[d.id].owned) claimDistrict(d);
-    check(!storyOffer(exchange), 'One ordinary district still locks Downtown'); claimDistrict(ordinary);
-    check(campaignLead().d === exchange, 'Last capture immediately points to Downtown');
+    claimDistrict(ordinary);
+    check(leads().length === 1 && leads()[0] === exchange, 'Only Downtown is left to choose'); S.campaign.focus = exchange.id;
     q = offer(exchange); q = retry(); enterVehicle(q.cover); stepQuest(0.1);
+    check(q.cover.tag === 'League champion' && q.ents.filter(e => e.ai && e.ai.kind === 'chaser').length === 2, 'The champion helps, and two cars come');
     check(q.car.ai?.go && P.veh === q.cover, 'Champion drives reserve van when player takes escort car');
     q.car.x = q.exchange.rx; q.car.y = q.exchange.ry; arrive(q);
     check(S.won && !G.quest && S.districts[exchange.id].owned && readSave().won, 'Reserve delivered and county win saved');
@@ -156,8 +169,9 @@ export default async ({ evaluate, logs }) => {
   function county(seed) {
     try {
       startGame(seed); closePanel(); S.intro = 1; G.god = true;
-      const { campus, league, exchange } = W.story, out = { seed }, bad = [];
+      const { campus, league, exchange } = W.story, out = { seed, diff: W.districts.slice().sort(byEase).map(d => d.diff).join('') }, bad = [];
       const need = (ok, what) => { if (!ok) bad.push(what); };
+      need(/^1+2+3+4+$/.test(out.diff) && W.districts[W.starter].diff === 1, 'districts of every difficulty');
       const m10 = v => Math.round(v / 10);
       const lead = routePts(W.home.x, W.home.y, campus.pois.contact[0].x, campus.pois.contact[0].y);
       out.lead = lead ? m10(lead.len) : -1; need(lead, 'no road to the Campus');

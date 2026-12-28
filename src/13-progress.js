@@ -22,7 +22,6 @@ const UPGRADES = {
   nos:  { name: 'Nitro',   desc: 'A boost on Shift. Style chains refill it. More levels, bigger tank', price: 1500 },
 };
 const DEALER_STOCK = [['scooter', 1], ['compact', 1], ['sedan', 1], ['pickup', 1], ['ecity', 2], ['suv', 2], ['dirtbike', 2], ['buggy', 3], ['muscle', 3], ['epickup', 3], ['cruiser', 4], ['bike', 4], ['sports', 5], ['esedan', 6], ['super', 8]];
-const SAFE_PRICE = [0, 2500, 5000, 8000, 12000, 16000, 21000, 27000, 34000, 42000, 50000, 60000];
 const GARAGE_MAX = 8;
 const FULL_DAY = 900;   // game minutes on the street that earn the whole morning take
 const MEDALS = [null, { name: 'Bronze', cash: 500, xp: 30 }, { name: 'Silver', cash: 1500, xp: 60 }, { name: 'Gold', cash: 4000, xp: 120 }];
@@ -40,7 +39,7 @@ function newSave(seedText, grain = 'full') {
   return { v: 1, seed: seedText, cash: 200, xp: 0, rank: 1, perkPts: 0, perks: { tough: 0, lead: 0, gear: 0, sharp: 0, deep: 0, low: 0, run: 0, talk: 0, show: 0 },
     weapons: {}, ammo: { pistol: 0, smg: 0, shotgun: 0, grenade: 0, rifle: 0, launcher: 0 }, hp: 100, armor: 0, weapon: 'fist', districts: [], safe: [], garage: [], tapes: [], jumps: [], medals: {}, champ: false, clock: 480, day: 1, awake: 0,
     stats: { jobs: 0, failed: 0, kills: 0, stolen: 0, jacked: 0, sold: 0, dist: 0, sea: 0, kos: 0, busts: 0, escapes: 0, earned: 0, wrecked: 0, smashed: 0, style: 0, bestChain: 0, air: 0, helis: 0, wins: 0, heists: 0, fares: 0, events: 0 },
-    campaign: { rehearsed: false, qualified: false, listed: false, contract: null, focus: null }, tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, radioVol: 4, fxVol: 4, satnav: true, rumble: 2, trig: 2, lights: true, tilt: false, navPad: false, padFx: 0, padVol: 4, depth: true, zoom: 1, grain, fog: '', saltmere: 0, cards: {}, cardNew: {},
+    campaign: { rehearsed: false, qualified: false, listed: false, contract: null, focus: null }, tips: {}, intro: 0, look: null, won: false, chopN: 0, sound: true, music: true, radioVol: 4, fxVol: 4, satnav: true, rumble: 2, trig: 2, lights: true, tilt: false, padFx: 0, padVol: 4, depth: true, zoom: 1, grain, fog: '', saltmere: 0, cards: {}, cardNew: {},
     talk: { ep: {}, heard: {}, breaks: 0, owe: false } };   // Bay Talk's long-form pieces: the part of each serial heard last, and how often each piece was heard; the ad breaks heard, and whether the small print is owed
 }
 let S = newSave('');
@@ -97,7 +96,7 @@ function countHolds() { HOLD = {}; for (const d of W.districts) if (S.districts[
 const holds = key => HOLD[key] || 0;
 const garageMax = () => GARAGE_MAX + 4 * holds('farm');
 const chopMax = () => 3 + 3 * holds('industrial');
-const takeOf = d => 350 + 250 * d.tier;
+const takeOf = d => 350 + 300 * d.lv;
 const price = n => Math.max(0, Math.round(n * Math.max(0.4, 1 - 0.1 * S.perks.talk - 0.1 * holds('commercial')) / 5) * 5);
 // Hardware prices: the quarry town sells anything that goes bang, and armour, at half price.
 const gearPrice = (id, n) => price(n * ((id === 'grenade' || id === 'launcher' || id === 'armor') && holds('mining') ? 0.5 : 1));
