@@ -71,9 +71,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Harder police.** Interceptors on the highways, roadblocks, harbour patrol
   boats, and a helicopter at high heat. Trees hide you from the helicopter.
   Patrols are rare until you give them a reason.
-- **Police you can read.** They know only what they have seen, and a wedge on
-  the street shows what each of them can see. When they lose you they search a
-  ring round the place, and one who half saw you comes to look. Slip out of
+- **Police you can read.** They know only what they have seen, and once you are
+  wanted a wedge on the street shows what each of them can see. When they lose
+  you they search a wide ring round the place, and one who half saw you comes to look. Slip out of
   the ring, or change cars where nobody sees it.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.

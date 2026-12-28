@@ -354,7 +354,7 @@ function stepHeli(dt) {
   const d = dist(hl.x, hl.y, P.x, P.y);
   let gx, gy;
   if (hl.leave) { const a = Math.atan2(hl.y - P.y, hl.x - P.x); gx = hl.x + Math.cos(a) * 900; gy = hl.y + Math.sin(a) * 900; if (d > G.viewR + 700) { G.heli = null; G.heliT = 20; return; } }
-  else { const tx = h.seen ? P.x : h.lastX, ty = h.seen ? P.y : h.lastY, o = hl.t * 0.5, r = h.seen ? 170 : lerp(170, h.r * 0.6, clamp((h.sT - 3) / 8, 0, 1)); gx = tx + Math.cos(o) * r; gy = ty + Math.sin(o) * r; }   // wider and wider round the place while they search
+  else { const tx = h.seen ? P.x : h.lastX, ty = h.seen ? P.y : h.lastY, o = hl.t * 0.5, r = h.seen ? 170 : lerp(170, h.r * 0.35, clamp((h.sT - 3) / 8, 0, 1)); gx = tx + Math.cos(o) * r; gy = ty + Math.sin(o) * r; }   // wider and wider round the place while they search
   const ax = (gx - hl.x) * 1.6 - hl.vx * 1.8, ay = (gy - hl.y) * 1.6 - hl.vy * 1.8, am = Math.hypot(ax, ay), mk = am > 900 ? 900 / am : 1;
   hl.vx += ax * mk * dt; hl.vy += ay * mk * dt;
   const sp = Math.hypot(hl.vx, hl.vy); if (sp > 640) { hl.vx *= 640 / sp; hl.vy *= 640 / sp; }

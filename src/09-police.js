@@ -23,7 +23,8 @@ const OTHER_CAR = 0.4, OUT_OF_CAR = 0.7, COVER = 0.35;
 const EYE_NEAR = 0.3, EYE_FAR = 1.4;   // the seconds it takes to be sure of you, close by and at the end of the wedge
 const EYE_FADE = 1.2, HOLD_T = 0.7;    // the seconds until a look is forgotten, and that a chase holds after the last look
 const CHECK = [1, 0.65, 0.5, 0.4, 0.35, 0.35];   // by heat: how sure one of them must be to come and look (checkOut)
-const HOME_IN = 1, SLIP_OUT = 1.3;     // how fast the lights fade inside the circle they search, and outside it
+const WAIT = [0, 12, 17, 20, 22, 25];   // by heat: the seconds out of sight until the lights go out
+const HOME_IN = 1, SLIP_OUT = 1.6;     // how fast the lights fade inside the circle they search, and outside it
 
 const eyesOf = u => (u.t && u.t.len ? (u.t.boat ? EYES.boat : EYES.car) : EYES.foot);
 const lookOf = u => (u.ai && u.ai.block > 0 && u.ai.look != null ? u.ai.look : u.a);   // a roadblock stands across the road and looks along it
@@ -80,7 +81,7 @@ function crime(amt, phoneIn, minLevel, loud) {
 }
 function resetHunt() {
   const h = G.heat;
-  Object.assign(h, { seen: false, hold: 0, eye: 0, unseen: 0, evade: 0, desc: null, search: false, sT: 0, r: 0, cap: 0, out: false, dir: null, first: false, combed: false, netT: 0, done: [] });
+  Object.assign(h, { seen: false, hold: 0, eye: 0, unseen: 0, evade: 0, desc: null, search: false, sT: 0, r: 0, cap: 0, out: false, dir: null, first: false, combed: false, netT: 0, net: [], done: [] });
 }
 // Every rise of heat tells them where you are at that moment. w: the officer who saw it, if one did.
 function addHeat(amt, minLevel, w) {
@@ -136,7 +137,7 @@ function stepHeat(dt) {
   if (h.seen) sighted(); else if (h.search) stepSearch(dt);
   else { startSearch(); if (was && S.intro) tip('search', 'They lost you. The ring on the radar is where they look for you. Get out of it, or stay clear of the wedges.'); }
   // the lights fade while nobody sees you, faster once you are out of the circle; a look costs a little of it, a chase all of it
-  const need = 7 + h.level * 5;
+  const need = WAIT[h.level];
   if (h.seen) h.unseen = Math.max(0, h.unseen - dt * need / 1.5);
   else if (top > 0.05) h.unseen = Math.max(0, h.unseen - dt * need * 0.12);
   else h.unseen += dt * (h.out ? SLIP_OUT : HOME_IN) * (1 + 0.2 * S.perks.low + 0.25 * holds('oldtown'));
@@ -149,13 +150,14 @@ function stepHeat(dt) {
 }
 
 // ---- the search -------------------------------------------------------------
-// When they lose you they search a circle round the place, which grows for SEARCH_GROW s to the size a car (or
-// somebody on foot) could have got to: one car drives to the place itself, the others each to a part of the circle
-// nobody has looked at, the way you were going first. From heat 3 roadblocks close the roads out of it (placeNet).
-const SEARCH_R = [0, 700, 880, 1050, 1200, 1300], ON_FOOT_R = 0.6, SEARCH_GROW = 5, SEARCH_SPEED = [0, 230, 260, 300, 300, 300], CREEP = 150;
+// When they lose you they search a circle round the place (h.cap, smaller on foot): one car drives to the place itself,
+// the others each to a part of the circle nobody has looked at, the way you were going first. They work outwards: h.r,
+// how far out they look, grows to the whole circle in SEARCH_GROW s. The ring you see is the whole circle from the
+// start and stands still, and you are out of it or in it by that. From heat 3 roadblocks close the roads out (planNet).
+const SEARCH_R = [0, 1400, 1760, 2100, 2400, 2600], ON_FOOT_R = 0.6, SEARCH_GROW = 8, SEARCH_SPEED = [0, 230, 260, 300, 300, 300], CREEP = 150;
 function startSearch() {
   const h = G.heat;
-  Object.assign(h, { search: true, sT: 0, cap: SEARCH_R[h.level] * (h.desc && h.desc.foot ? ON_FOOT_R : 1), done: [], first: true, combed: false, netT: h.level >= 3 ? 1.2 : 0 });
+  Object.assign(h, { search: true, sT: 0, cap: SEARCH_R[h.level] * (h.desc && h.desc.foot ? ON_FOOT_R : 1), done: [], first: true, combed: false, netT: h.level >= 3 ? 1.2 : 0, net: [] });
   h.r = h.cap / 2; h.out = false;
   let near = null, bd = Infinity;
   for (const v of G.vehicles) {
@@ -182,8 +184,9 @@ const checking = u => { const g = isLaw(u) ? !(u.scan > 0) && u.sg : u.ai && u.a
 function stepSearch(dt) {
   const h = G.heat;
   h.sT += dt; h.r = h.cap * (0.5 + 0.5 * Math.min(1, h.sT / SEARCH_GROW));
-  h.out = dist(P.x, P.y, h.lastX, h.lastY) > h.r;
-  if (h.netT > 0 && (h.netT -= dt) <= 0) placeNet();
+  h.out = dist(P.x, P.y, h.lastX, h.lastY) > h.cap;
+  if (h.netT > 0 && (h.netT -= dt) <= 0) planNet();
+  if (h.net.length) placeNet();
 }
 // Where a car looks next: a place on a road in the circle, away from where the others go and where somebody has been.
 function searchPoint(v) {
@@ -210,26 +213,32 @@ function blockRoad(x, y, tx, ty, hw, type, secs, look, net) {
   for (const o of net && hw > 1 ? [-0.66, 0, 0.66] : [-0.55, 0.55]) { const v = makeVehicle(type, x + nx * hw * TILE * o, y + ny * hw * TILE * o, ang + (o > 0 ? 0 : Math.PI)); startPolice(v); v.ai.block = secs; v.ai.look = look; v.ai.net = net; }
   return true;
 }
+// Which roads out they close is settled when the search begins, from what they know (planNet). The circle is wider than
+// the part of the county that is kept going round you, so each roadblock is set up as you come near it, off the screen.
 const NET_N = [0, 0, 0, 2, 3, 4];
-function placeNet() {
+function planNet() {
   const h = G.heat, opts = [], got = [];
   for (const v of G.vehicles) if (v.ai && v.ai.net) { if (Math.abs(dist(v.x, v.y, h.lastX, h.lastY) - h.cap) > 400 && !onScreen(v.x, v.y, 60)) v.gone = true; else got.push(v); }   // left over from the last search
-  for (let i = 0; i < 48; i++) {
-    const a = i / 48 * TAU, ne = nearestEdge(h.lastX + Math.cos(a) * h.cap, h.lastY + Math.sin(a) * h.cap, 90, true);
+  for (let i = 0; i < 96; i++) {
+    const a = i / 96 * TAU, ne = nearestEdge(h.lastX + Math.cos(a) * h.cap, h.lastY + Math.sin(a) * h.cap, 90, true);
     if (!ne || ne.e.kind === 'dirt' || ne.s < 90 || ne.s > ne.e.len - 90) continue;   // a dirt track is a way out that they forget
-    const q = edgeAt(ne.e, ne.s), x = q.x, y = q.y, d = dist(x, y, h.lastX, h.lastY);
-    if (Math.abs(d - h.cap) > 130 || onScreen(x, y, 200) || dist(x, y, P.x, P.y) > G.viewR + 1250 || (W.toll && dist(x, y, W.toll.x, W.toll.y) < 420)) continue;
-    const dir = Math.atan2(y - h.lastY, x - h.lastX);
-    opts.push({ x, y, tx: q.tx, ty: q.ty, hw: ne.e.hw, w: (h.dir == null ? 0 : Math.cos(dir - h.dir)) + rnd() * 0.5 });
+    const q = edgeAt(ne.e, ne.s), x = q.x, y = q.y;
+    if (Math.abs(dist(x, y, h.lastX, h.lastY) - h.cap) > 130 || (W.toll && dist(x, y, W.toll.x, W.toll.y) < 420)) continue;
+    const dir = Math.atan2(y - h.lastY, x - h.lastX), s = (h.lastX - x) * q.tx + (h.lastY - y) * q.ty >= 0 ? 1 : -1;
+    opts.push({ x, y, tx: q.tx, ty: q.ty, hw: ne.e.hw, look: Math.atan2(q.ty * s, q.tx * s), w: (h.dir == null ? 0 : Math.cos(dir - h.dir)) + rnd() * 0.5 });
   }
   opts.sort((a, b) => b.w - a.w);
+  h.net = [];
   let n = new Set(got.map(v => v.ai.net)).size;
   for (const o of opts) {
     if (n >= NET_N[h.level]) break;
     if (got.some(g => dist(g.x, g.y, o.x, o.y) < 450)) continue;
-    const s = (h.lastX - o.x) * o.tx + (h.lastY - o.y) * o.ty >= 0 ? 1 : -1;
-    if (blockRoad(o.x, o.y, o.tx, o.ty, o.hw, h.level >= 5 ? 'swat' : 'police', 45, Math.atan2(o.ty * s, o.tx * s), ++G.nets)) { got.push(o); n++; }
+    got.push(o); h.net.push(o); n++;
   }
+}
+function placeNet() {
+  const h = G.heat;
+  h.net = h.net.filter(o => dist(o.x, o.y, P.x, P.y) > G.viewR + 1250 || onScreen(o.x, o.y, 200) || !blockRoad(o.x, o.y, o.tx, o.ty, o.hw, h.level >= 5 ? 'swat' : 'police', 45, o.look, ++G.nets));
 }
 
 // ---- patrol cars ------------------------------------------------------------
@@ -361,22 +370,32 @@ function footPoint(p) {
 }
 
 // ---- drawing -----------------------------------------------------------------
-// On the street: a wedge of thin paper for what each of them sees, pale while they are calm, blue while they search,
-// a faint red while they have you, and filling up with yellow as one makes sure of you; and the edge of the circle.
-const EYE_COL = { calm: '#f4f8ff', search: '#5aa2ff', seen: '#ff5a4d', fill: '#ffdc56' };
+// On the street, once you are wanted: a wedge of thin paper for what each of them sees, blue while they search, a faint
+// red while they have you, and filling up with yellow as one makes sure of you; and the edge of the circle.
+const EYE_COL = { search: '#5aa2ff', seen: '#ff5a4d', fill: '#ffdc56' };
 function fanPath(c, u, f, k) { c.beginPath(); for (let i = 0; i < f.length; i += 2) c.lineTo(u.x + (f[i] - u.x) * k, u.y + (f[i + 1] - u.y) * k); c.closePath(); }
+// The ring as it is drawn. It never moves or grows: it fades in where it stands, and out when they see you again. Its
+// dashes are cut by angle, so they stay where they are on the ground whatever the zoom.
+const AREA = { x: 0, y: 0, r: 0, a: 0, t: 0 }, AREA_COL = '#ff8a5c';
+function fadeArea() {
+  const h = G.heat, R = AREA, on = h.level > 0 && h.search && !h.seen, dt = clamp(G.time - R.t, 0, 0.1);
+  R.t = G.time;
+  if (on && R.a <= 0) { R.x = h.lastX; R.y = h.lastY; R.r = h.cap; }
+  R.a = clamp(R.a + (on && R.x === h.lastX && R.y === h.lastY && R.r === h.cap ? dt / 0.8 : -dt / 0.4), 0, 1);
+}
+function areaPath(c, x, y, r, n) { const p = TAU * r / n; c.setLineDash([p * 0.55, p * 0.45]); c.beginPath(); c.arc(x, y, r, 0, TAU); }
 function drawEyes(c, vis) {
+  fadeArea();
+  const h = G.heat;
   if (G.state !== 'play') return;
-  const h = G.heat, hot = h.level > 0, k = sightK(), col = !hot ? EYE_COL.calm : h.seen ? EYE_COL.seen : EYE_COL.search, a = !hot ? 0.13 : h.seen ? 0.07 : 0.22;
+  if (AREA.a > 0) { c.save(); areaPath(c, AREA.x, AREA.y, AREA.r, Math.round(AREA.r / 14)); c.globalAlpha = 0.75 * AREA.a; c.strokeStyle = AREA_COL; c.lineWidth = 4; c.stroke(); c.restore(); }
+  if (h.level < 1) return;
+  const k = sightK(), col = h.seen ? EYE_COL.seen : EYE_COL.search, a = h.seen ? 0.07 : 0.22;
   const paint = (u, path) => {
     path(1); c.globalAlpha = a; c.fillStyle = col; c.fill(); c.globalAlpha = Math.min(1, a * 2.6); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke();
-    if (hot && !h.seen && u.eye > 0.02) { path(u.eye); c.globalAlpha = 0.5; c.fillStyle = EYE_COL.fill; c.fill(); }
+    if (!h.seen && u.eye > 0.02) { path(u.eye); c.globalAlpha = 0.5; c.fillStyle = EYE_COL.fill; c.fill(); }
   };
   c.save(); c.lineJoin = 'round';
-  if (hot && h.search && !h.seen) {
-    c.beginPath(); c.arc(h.lastX, h.lastY, h.r, 0, TAU); c.setLineDash([26, 18]);
-    c.globalAlpha = 0.5; c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.globalAlpha = 0.95; c.strokeStyle = '#ff8a5c'; c.lineWidth = 4; c.stroke(); c.setLineDash([]);
-  }
   eachEye(u => { if (vis(u.x, u.y, eyesOf(u).r * k)) { const f = eyeFan(u, k); paint(u, s => fanPath(c, u, f, s)); } });
   const hl = G.heli;
   if (hl && !hl.leave && vis(hl.x, hl.y, HELI_R * k)) paint(hl, s => { c.beginPath(); c.arc(hl.x, hl.y, HELI_R * k * s, 0, TAU); });
@@ -397,20 +416,19 @@ function drawNoticed(c, vis) {
   };
   eachEye(mark); if (G.heli) mark(G.heli);
 }
-// On the radar and the map: the circle, and each of them with the way they look. Before you are wanted too, so that
-// you can see whether there is an officer near.
+// On the radar and the map: the circle, and each of them, with what they see once you are wanted. A dot before that
+// too, so that you can see whether there is an officer near.
 function mapSearch(c, X, Y, m, lw) {
-  const h = G.heat;
-  if (h.level < 1 || h.seen || !h.search) return;
-  c.save(); c.beginPath(); c.arc(X(h.lastX), Y(h.lastY), h.r * m, 0, TAU); c.fillStyle = '#ff6a4d'; c.globalAlpha = 0.2; c.fill();
-  c.globalAlpha = 1; c.strokeStyle = INK; c.lineWidth = lw + 2; c.stroke(); c.setLineDash([lw * 3, lw * 2]); c.strokeStyle = '#ff8a5c'; c.lineWidth = lw; c.stroke(); c.restore();
+  const R = AREA, x = X(R.x), y = Y(R.y);
+  if (R.a <= 0) return;
+  c.save(); c.beginPath(); c.arc(x, y, R.r * m, 0, TAU); c.fillStyle = '#ff6a4d'; c.globalAlpha = 0.13 * R.a; c.fill();
+  areaPath(c, x, y, R.r * m, 48); c.globalAlpha = 0.85 * R.a; c.strokeStyle = AREA_COL; c.lineWidth = lw; c.stroke(); c.restore();
 }
 function mapPolice(c, X, Y, m, s) {
   const h = G.heat, hot = h.level > 0, on = Math.floor(G.time * 5) % 2, k = sightK();
   eachEye(u => {
     const E = eyesOf(u), x = X(u.x), y = Y(u.y), r = E.r * k * m, a = lookOf(u), car = !!u.t && !!u.t.len;
-    c.globalAlpha = hot ? 0.4 : 0.3; c.fillStyle = !hot ? EYE_COL.calm : h.seen ? EYE_COL.seen : EYE_COL.search;
-    c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a - E.a, a + E.a); c.closePath(); c.fill(); c.globalAlpha = 1;
+    if (hot) { c.globalAlpha = 0.4; c.fillStyle = h.seen ? EYE_COL.seen : EYE_COL.search; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a - E.a, a + E.a); c.closePath(); c.fill(); c.globalAlpha = 1; }
     if (car && u.ai && u.ai.block > 0) { c.save(); c.translate(x, y); c.rotate(u.a); c.fillStyle = INK; c.fillRect(-s * 1.5, -s * 0.8, s * 3, s * 1.6); c.fillStyle = '#ff5a4d'; c.fillRect(-s * 1.1, -s * 0.4, s * 2.2, s * 0.8); c.restore(); return; }
     c.fillStyle = INK; c.beginPath(); c.arc(x, y, (car ? s : s * 0.7) + 1.5, 0, TAU); c.fill();
     c.fillStyle = !hot ? '#8fc0ff' : (on === 1) === car ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(x, y, car ? s : s * 0.7, 0, TAU); c.fill();

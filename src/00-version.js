@@ -9,10 +9,15 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.61.1';
+const VERSION = '0.62.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.62.0', date: '2026-12-28', items: [
+    'The ring the police search is twice as wide, so slipping out of it takes real driving. To make up for some of that, the lights go out sooner from three lights on, and being outside the ring helps more.',
+    'The edge of the ring is a calmer line. It stays where it is and fades in and out, where it used to grow and its dashes crawled. The radar zooms out to show the ring.',
+    'The police no longer show what they can see before you are wanted. They are still on the radar, and the wedges appear as soon as they are after you.'
+  ] },
   { v: '0.61.1', date: '2026-12-28', items: [
     'A Hot parcel can no longer be delivered with the police behind you. Lose them first: only then do the marker, the route and the clock start. If they come after you again on the way, the clock waits until you have lost them.'
   ] },
