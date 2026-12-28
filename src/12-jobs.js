@@ -72,7 +72,7 @@ const QGEN = {
     o.data = { a, b, variant, item, time: Math.round((rd / (variant === 'fragile' ? 190 : 225) + 24) * CLOCK) };
     o.travel = rd + dist(poi.x, poi.y, a.x, a.y); o.mult = variant === 'plain' ? 1 : 1.35;
     o.title = variant === 'hot' ? 'Hot parcel' : variant === 'fragile' ? 'Handle with care' : far ? 'Out-of-town delivery' : 'Courier run';
-    o.text = who + ' needs ' + item + ' moved from ' + dn(a.d) + ' to ' + dn(b.d) + '.' + (variant === 'hot' ? ' The cops are watching the pickup.' : variant === 'fragile' ? ' Every dent comes out of your cut.' : ' The clock starts at pickup.');
+    o.text = who + ' needs ' + item + ' moved from ' + dn(a.d) + ' to ' + dn(b.d) + '.' + (variant === 'hot' ? ' The police are watching the pickup, so lose them first. The clock starts once you have.' : variant === 'fragile' ? ' Every dent comes out of your cut.' : ' The clock starts at pickup.');
     if (o.calm) { o.label = 'Errand'; o.title = 'No rush'; o.text = who + ' needs ' + item + ' taken ' + fromTo(a, b) + '. No clock: drive it, walk it, stop on the way.'; }
   },
   sprint(o, poi, d, lv) {
@@ -391,6 +391,28 @@ function racePlace(q, mine, total) {
   return place;
 }
 
+// What to do about the police, for the line under a job's goal while they are after you (a hot parcel, the first day).
+function fleeHud() {
+  const h = G.heat, v = P.veh;
+  return h.seen ? 'They can see you. ' + (v ? 'Speed up and turn a corner' : 'Get in a car and get away')
+    : h.out ? 'You are out of the ring. Stay out of sight until your heat ' + (h.level > 1 ? 'lights go out' : 'light goes out')
+    : v ? 'Drive out of the dashed ring, clear of the wedges' : 'They are on their way. Get in your car and drive out of the dashed ring';
+}
+// A hot parcel is not delivered with the police behind it: while they are after you there is no marker, no route and
+// no clock. The clock starts when you have lost them, with the time it takes from there, and waits if they come back.
+// True while they are after you.
+function hotParcel(q) {
+  const b = q.data.b, on = G.heat.level > 0;
+  if (on !== q.hunted) {
+    if (on && q.hunted === false) toast('The police are after you again. Lose them first: the clock waits.');
+    q.hunted = on; q.timed = !on; G.gpsT = 0;
+    if (on) { q.markers = []; q.obj = 'Lose the police'; }
+    else { q.timer = Math.max(q.timer, Math.round((roadDist(P.x, P.y, b.x, b.y) / 225 + 24) * CLOCK)); q.markers = [mk(b.x, b.y, 'goal')]; q.obj = 'Now deliver to ' + dn(b.d); }
+  }
+  q.hud = on ? fleeHud() : '';
+  return on;
+}
+
 const QRUN = {
   courier: {
     start(q) { const D = q.data; q.markers = [mk(D.a.x, D.a.y, 'pickup')]; q.obj = 'Pick up the goods in ' + dn(D.a.d); },
@@ -398,11 +420,13 @@ const QRUN = {
       const D = q.data;
       if (q.stage === 0) {
         if (!reach(q.markers[0])) return;
-        q.stage = 1; if (!q.calm) { q.timer = D.time; q.timed = true; } q.markers = [mk(D.b.x, D.b.y, 'goal')]; q.obj = 'Deliver to ' + dn(D.b.d); sfx('pick'); G.gpsT = 0;
-        if (D.variant === 'hot') { addHeat(2, 2); toast('That parcel is hot. Lose them and deliver.'); }
+        q.stage = 1; sfx('pick');
+        if (D.variant === 'hot') { checkpoint(q); q.ckpt.timed = q.ckpt.hot = true; addHeat(2, 2); toast('That parcel is hot. Lose the police first.'); hotParcel(q); return; }   // a retry starts here, not where you lost them
+        if (!q.calm) { q.timer = D.time; q.timed = true; } q.markers = [mk(D.b.x, D.b.y, 'goal')]; q.obj = 'Deliver to ' + dn(D.b.d); G.gpsT = 0;
         if (D.variant === 'fragile') q.cargo = 100;
       } else {
         if (D.variant === 'fragile') q.hud = 'Cargo ' + Math.ceil(q.cargo) + '%';
+        if (D.variant === 'hot' && hotParcel(q)) return;
         if (reach(q.markers[0])) finishQuest(D.variant === 'fragile' ? 0.5 + q.cargo / 200 : 1);
       }
     },
@@ -906,7 +930,7 @@ function introText(q) {
   else if (s === 2) { q.obj = 'Start the engine'; const on = v && keyOn(v), W1 = pb('W'); q.hud = sayFor('Push the stick', on ? 'The key is on. Press X again, or W' : 'Press X to turn the key, then X again', on ? 'The key is on. Press ' + W1 + ' again, or ' + pb('R2') : 'Press ' + W1 + ' to turn the key, then ' + W1 + ' again'); }
   else if (s === 3) { q.obj = 'Drive to ' + D.name + ', the yellow diamond'; q.hud = !v ? 'Walk up to a car and ' + press + ' to get in' : sayFor('Point the stick where you want to go', 'W throttle · S brake · A D steer', pb('R2') + ' throttle · ' + pb('L2') + ' brake · left stick to steer') + '. The yellow line is the way'; }
   else if (s === 4) { q.obj = 'Talk to ' + D.name; q.hud = v ? sayFor('EXIT', 'E', pb('N')) + ' gets you out. Then ' + pressF('TALK') + ' at the yellow diamond' : 'Walk to the yellow diamond and ' + pressF('TALK'); }
-  else if (s === 5) { const h = G.heat; q.obj = 'Lose the police'; q.hud = h.seen ? 'They can see you. ' + (v ? 'Speed up and turn a corner' : 'Get in a car and get away') : h.out ? 'You are out of the ring. Stay out of sight until your heat light goes out' : v ? 'Drive out of the dashed ring, clear of the wedges' : 'They are on their way. Get in your car and drive out of the dashed ring'; }
+  else if (s === 5) { q.obj = 'Lose the police'; q.hud = fleeHud(); }
   else if (s === 6) { q.obj = 'Now deliver the parcel'; q.hud = 'The police are off you. ' + (v ? 'Follow the yellow line and stop on the marker' : 'Follow the yellow line to the marker'); }
   else { q.obj = 'Go home and rest'; q.hud = v ? 'Stop at the yellow marker and get out with ' + sayFor('EXIT', 'E', pb('N')) : 'At the door, ' + pressF('ENTER') + ' and choose Rest. It heals you, clears heat and saves'; }
 }

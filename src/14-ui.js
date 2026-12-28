@@ -555,7 +555,7 @@ function renderPanel() {
   } else if (pn.kind === 'retry') {
     const r = G.retry, cp = r.cp, car = cp.car ? VTYPES[cp.car.type].name : '', down = P.dead;
     h += head(r.ev ? 'Event over' : 'Job failed', r.title, r.why || (down ? (P.deadKind === 'ko' ? 'You went down.' : 'You got booked.') : '')) + '<div class="body">'
-      + row('Try again', 'Back to ' + (cp.timed ? 'where the clock started' : 'where you took it') + (car ? ', in the ' + esc(car) : '') + ', with the health and ammo you had there. The police forget you.', btn('Retry', 'retry', '', false, 'primary go'))
+      + row('Try again', 'Back to ' + (cp.hot ? 'the pickup' : cp.timed ? 'where the clock started' : 'where you took it') + (car ? ', in the ' + esc(car) : '') + ', with the health and ammo you had there. ' + (cp.hot ? 'The police will be after you again.' : 'The police forget you.'), btn('Retry', 'retry', '', false, 'primary go'))
       + row('Let it go', down ? (P.deadKind === 'ko' ? 'Wake up at the clinic and pay the bill.' : 'Pay the fine at the precinct. They keep your ammo and armour.') : 'The job is gone. There is always more work.', btn(down ? 'Give up' : 'Let it go', 'close', '', false, 'ghost')) + '</div>';
   } else if (pn.kind === 'intro') {
     // The opening card. It has no close button: it goes away with one of its two answers. The face is yours,

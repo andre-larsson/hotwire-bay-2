@@ -1,5 +1,5 @@
 // Retry: fails every job type and runs it again from its checkpoint. Also checks the timed checkpoint
-// (a courier run restarts at the pickup), the knocked-out flow (retry instead of the clinic, or the clinic
+// (a courier run restarts at the pickup), that a hot parcel waits until the police are lost, the knocked-out flow (retry instead of the clinic, or the clinic
 // when the offer is turned down) and that walking away from a job offers nothing.
 //   node tools/drive.mjs tools/retry.mjs
 export default async ({ evaluate, sleep }) => {
@@ -59,6 +59,18 @@ export default async ({ evaluate, sleep }) => {
     const txt = document.querySelector('#panel .row p').textContent; document.querySelector('#panel [data-act=retry]').click(); run(0.5);
     const q = G.quest; return { atPickup: Math.round(dist(P.x, P.y, a.x, a.y)), stage: q.stage, timer: Math.round(q.timer), full: o.data.time, text: txt.slice(0, 40) }`), o => o.atPickup < 60 && o.stage === 1 && o.timer >= o.full - 2);
   await ev(`failQuest('', true); return 1`);
+  // a hot parcel: no marker, route or clock while the police are after you, and the drop does not take it
+  check('hot parcel', await ev(`${contact} G.god = true; G.heat.v = G.heat.level = 0; const real = stepPolice, eyes = eachEye; stepPolice = () => {}; eachEye = () => {}; const car = makeVehicle('sedan', P.x, P.y, 0, { owned: true }); enterVehicle(car); const o = genOffer('courier', poi); o.data.variant = 'hot'; startQuest(o);
+    try {
+      const q = G.quest, a = o.data.a, b = o.data.b, go = (x, y) => { car.x = P.x = x; car.y = P.y = y; car.vx = car.vy = car.speed = 0; }, at = () => { updateHud(0.1); return { obj: q.obj, heat: G.heat.level, marks: q.markers.length, timed: q.timed, clock: document.getElementById('jobTime').textContent, says: !!q.hud }; }, lose = () => { G.heat.unseen = 1e3; run(0.2); };
+      go(a.x, a.y); run(0.2); const out = { taken: at() }; go(b.x, b.y); run(1); out.atDrop = { open: G.quest === q, heat: G.heat.level, marks: q.markers.length };
+      go(a.x + 500, a.y); run(0.2); lose(); out.lost = at(); out.enough = q.timer >= roadDist(P.x, P.y, b.x, b.y) / 225; run(3); const t = q.timer; addHeat(1, 1); run(2); out.again = at(); out.waits = q.timer === t || t - q.timer < 0.05; lose(); out.lost2 = at(); out.kept = q.timer >= t - 0.5;
+      q.timer = 0.01; run(2.2); if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel after time ran out'; out.text = document.querySelector('#panel .row p').textContent; document.querySelector('#panel [data-act=retry]').click(); run(0.3);
+      const r = G.quest; out.retry = { back: Math.round(dist(P.x, P.y, a.x, a.y)), obj: r.obj, heat: G.heat.level, timed: r.timed }; const c0 = S.cash; G.heat.unseen = 1e3; run(0.2); const v = P.veh; v.x = P.x = b.x; v.y = P.y = b.y; v.vx = v.vy = v.speed = 0; run(1); out.paid = !G.quest && S.cash > c0; return out;
+    } finally { stepPolice = real; eachEye = eyes; }`), o => o.taken.obj === 'Lose the police' && o.taken.heat === 2 && !o.taken.marks && !o.taken.timed && !o.taken.clock && o.taken.says && o.atDrop.open && o.atDrop.heat > 0 && !o.atDrop.marks
+      && o.lost.obj.startsWith('Now deliver to ') && o.lost.marks === 1 && o.lost.timed && !!o.lost.clock && o.enough && o.again.obj === 'Lose the police' && !o.again.marks && !o.again.clock && o.waits && o.lost2.marks === 1 && o.kept
+      && /^Back to the pickup/.test(o.text) && o.retry.back < 60 && o.retry.obj === 'Lose the police' && o.retry.heat === 2 && o.paid);
+  await ev(`if (G.quest) failQuest('', true); G.god = false; G.heat.v = G.heat.level = 0; clearStreets(); if (P.veh) exitVehicle(); return 1`);
   check('down, then retry', await ev(`${contact} G.god = false; P.hp = 80; S.ammo.pistol = 40; const c0 = S.cash, o = genOffer('courier', poi); startQuest(o); const x0 = P.x, y0 = P.y; P.x += 400; S.ammo.pistol = 3;
     playerDown('bust'); run(3.6); if (!UI.panel || UI.panel.kind !== 'retry') return 'ERR no retry panel when down';
     document.querySelector('#panel [data-act=retry]').click(); run(0.5);
