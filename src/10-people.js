@@ -268,10 +268,7 @@ function stepPed(p, dt) {
   }
   switch (p.kind) {
     case 'cop': case 'swat': {
-      const h = G.heat;
-      if (h.level < 1 || P.dead || (d > 640 && !p.home)) { if (p.home && h.level < 1 && !onScreen(p.x, p.y, 40)) p.gone = true; pedWander(p, dt); return; }
-      if (h.level >= 2 || p.kind === 'swat') pedCombat(p, dt); else pedMove(p, P.x, P.y, p.run, dt);
-      if (h.level <= 2 && !P.swim && (P.veh ? d < 42 && Math.abs(P.veh.speed) < 45 && !P.veh.t.boat : d < 25)) G.arrest += dt * 1.6;
+      lawOnFoot(p, dt, d);   // 09-police.js
       return;
     }
     case 'gang': case 'target': {

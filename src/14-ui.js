@@ -42,14 +42,21 @@ function updateHud(dt) {
   const nx = S.rank < RANKS.length ? RANKS[S.rank][0] : null, pv = RANKS[S.rank - 1][0];
   setTxt('rankTxt', 'Rank ' + S.rank + ' · ' + rankName() + (S.perkPts ? ' · ' + S.perkPts + ' perk point' + (S.perkPts > 1 ? 's' : '') : ''));
   setW('xpBar', nx ? (S.xp - pv) / (nx - pv) * 100 : 100);
-  const hk = h.level + (h.seen ? 's' : 'u') + Math.round(h.evade * 20);
+  const eyes = !h.seen && h.eye > 0.05, hk = h.level + (h.seen ? 's' : eyes ? 'e' : h.out ? 'o' : 'u') + Math.round(h.evade * 20);
   if (UI.last.heat !== hk) {
     UI.last.heat = hk; const el = $('heat');
-    el.className = h.level ? (h.seen ? 'hot' : 'cool') : '';
+    el.className = h.level ? (h.seen ? 'hot' : 'cool') : ''; $('heatTxt').className = h.seen ? '' : eyes ? 'eyes' : h.out ? 'out' : 'search';
     [...el.querySelectorAll('i')].forEach((l, i) => l.classList.toggle('on', i < h.level));
     el.style.setProperty('--ev', (h.level && !h.seen ? h.evade * 100 : 0) + '%');
-    const word = h.level ? (h.seen ? 'Wanted' : 'Losing them') : '';
+    const word = !h.level ? '' : h.seen ? 'Wanted' : eyes ? 'Eyes on you' : h.out ? 'Losing them' : 'Searching';
     if (UI.last.heatTxt !== word) { setTxt('heatTxt', word); toastsClear(); }
+  }
+  // what they are looking for, once they have lost sight of you: struck out when it is not what you are in any more
+  const D = h.level && !h.seen ? h.desc : null, dk = D ? descName(D) + (fitsDesc() ? '' : ' x') : '';
+  if (UI.last.desc !== dk) {
+    UI.last.desc = dk; const el = $('wantedFor'); el.hidden = !D;
+    if (D) { el.className = fitsDesc() ? '' : 'other'; el.querySelector('i').style.background = D.foot ? 'transparent' : D.color; el.querySelector('i').hidden = !!D.foot; el.querySelector('b').textContent = descName(D); }
+    toastsClear();
   }
   const d = W.districtAt(P.x, P.y), mins = Math.floor(G.clock) % 1440;
   UI.placeT = (UI.placeT || 0) - dt;
@@ -200,16 +207,16 @@ function drawRadar() {
   c.save(); c.translate(R, R); c.scale(sc / mk2, sc / mk2); c.translate(-P.x * mk2, -P.y * mk2); c.imageSmoothingEnabled = true; c.drawImage(mapCv, 0, 0); c.drawImage(fogLayer(), 0, 0); c.restore();
   const X = x => R + (x - P.x) * sc, Y = y => R + (y - P.y) * sc;
   for (const d of W.districts) if (S.districts[d.id].owned) { c.fillStyle = ROUTE + '57'; districtPath(c, d, X, Y); c.fill(); }
+  mapSearch(c, X, Y, sc, 4);
   drawMapRoute(c, X, Y, 5);
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
   for (const p of W.pois) { if (hqHidden(p) || !phoneOpen(p)) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
   for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); paperPoly(c, INK, 8, 0, -6, -7, -6, 7); paperPoly(c, RAMP_INK, 5, 0, -4, -4.5, -4, 4.5); c.restore(); }
   if (spotsOn()) for (const e of cardsHere()) { if (!e.spot || S.cards[e.c.id]) continue; const px = X(e.spot.x), py = Y(e.spot.y); if (px > -10 && py > -10 && px < s + 10 && py < s + 10) poiIcon(c, 'photo', px, py, is); }   // over the fog too
+  mapPolice(c, X, Y, sc, 6);   // before you are wanted too (09-police.js)
   if (G.heat.level > 0) {
     const on = Math.floor(G.time * 5) % 2;
-    for (const u of G.vehicles) if (u.npc && !u.wreck && isCop(u)) { c.fillStyle = on ? '#ff3b30' : '#4d8dff'; c.beginPath(); c.arc(X(u.x), Y(u.y), 6, 0, TAU); c.fill(); }
-    for (const p of G.peds) if (!p.dead && isLaw(p)) { c.fillStyle = on ? '#4d8dff' : '#ff3b30'; c.beginPath(); c.arc(X(p.x), Y(p.y), 4, 0, TAU); c.fill(); }
     if (G.heli) { const [hx, hy] = edge(G.heli.x, G.heli.y); c.strokeStyle = on ? '#ff3b30' : '#4d8dff'; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy, 8, 0, TAU); c.moveTo(hx - 11, hy); c.lineTo(hx + 11, hy); c.moveTo(hx, hy - 11); c.lineTo(hx, hy + 11); c.stroke(); }
   }
   for (const u of G.vehicles) if (u.npc && u.ai && (u.ai.kind === 'racer' || u.ai.kind === 'chaser') && !u.wreck) { c.fillStyle = INK; c.beginPath(); c.arc(X(u.x), Y(u.y), 6.5, 0, TAU); c.fill(); c.fillStyle = u.ai.kind === 'racer' ? '#7fd4ff' : '#ff5a4d'; c.beginPath(); c.arc(X(u.x), Y(u.y), 4.5, 0, TAU); c.fill(); }
@@ -614,7 +621,7 @@ function helpHtml() {
     + '<p>On a touch screen, drag the left half of the screen to move or steer. At a person, a place, a payphone or a photo spot a second button comes up: TALK, ENTER, ANSWER or PHOTO. Hold BRAKE for the handbrake. Tap PICK fast to open a locked car. A car you get into has its engine off: push the stick, and the key turns, then the starter runs. Left standing, the engine goes off again by itself.</p>'
     + '<p><b>Jobs</b> come from contacts (yellow diamonds) and payphones. Each one pays cash and reputation, and builds your pull in that contact’s district. Every contact also has one job with no clock: an errand, an easy ride or a car delivery, with nothing counting down. You can get out on the way, and it waits. It pays less.</p>'
     + '<p><b>When a job fails</b> you can run it again from its checkpoint: where you took it, or where its clock started. You get back the car, health and ammo you had there.</p>'
-    + '<p><b>Heat</b> is the light bar. Crimes near police raise it. Stay out of sight until it fades, or respray the car at Paint & Plates. The helicopter cannot see you under trees.</p>'
+    + '<p><b>Heat</b> is the light bar. A crime that the police see raises it, and now and then somebody phones one in. The wedges on the street and the radar are what each of them can see, and walls cut them short. A question mark fills up as an officer makes sure of you.</p><p><b>When they lose you</b> they search a ring round the place where they last saw you. Stay out of the wedges until the lights go out, which goes faster outside the ring. From three lights on, roadblocks stand on the roads out of it, but not on dirt tracks. They look for the car they saw you in: in another one they know you only from close by. Or respray at Paint & Plates. The helicopter cannot see you under trees.</p>'
     + '<p><b>Weather:</b> showers come and go. A wet road grips less until it dries, about a minute and a half after the rain stops. The landmark events are run dry.</p>'
     + '<p><b>Style:</b> drifts, near misses, jumps and flat-out runs build a chain. Stop showing off for a moment and it pays out. Crash and it is gone.</p>'
     + '<p><b>What you drive:</b> petrol cars and motorbikes change gear by themselves: the pull sags for a moment at each change, and the band round the dial shows where you are in the gear. Electric cars have no gears. They pull hardest from a standstill and slow themselves when you lift off. A bicycle runs on your legs: hold ' + sayFor('BOOST', 'Shift', pb('S')) + ' to sprint until they give out.</p>'
@@ -699,9 +706,10 @@ function tutorialPages() {
         + item('', 'Reputation', 'Raises your rank. Each rank gives a perk point and can unlock new jobs, weapons and cars.')
         + item('', 'Pull', 'Your hold on the contact’s district. It counts toward taking the district over.') },
     { title: 'Watch your heat', sub: 'The five lights under your cash, top right.',
-      body: '<p>Crimes near the police light them up. More lights bring more police: patrol cars, officers on foot, interceptors and roadblocks, armoured vans, a helicopter. On the water, the harbour patrol.</p>'
+      body: '<p>A crime the police see lights them up. More lights bring more police: patrol cars, officers on foot, interceptors and roadblocks, armoured vans, a helicopter. On the water, the harbour patrol.</p>'
         + label('To lose them')
-        + item(blank, 'Hide', 'Get out of their sight and stay there until the lights go out. Trees hide you from the helicopter.')
+        + item(blank, 'Slip away', 'The wedges are what they see. Out of sight, get out of the ring they search, or lie low in it until the lights go out. Trees hide you from the helicopter.')
+        + item(blank, 'Change cars', 'They look for the car they saw you in. In another they know you only from close by, if nobody sees you change.')
         + item(ico('garage'), 'Respray', 'Drive into Paint &amp; Plates while nobody is watching.')
         + item(ico('safehouse'), 'Rest', 'Sleep at a safehouse you own, or at the motel. It also heals you and saves the game.')
         + label('If it goes wrong, you can retry the job or let it go')
@@ -743,6 +751,7 @@ function drawBigMap() {
     c.strokeStyle = own ? ROUTE : INK + '8c'; c.lineWidth = own ? 2.5 : 1; c.stroke();
   }
   c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
+  mapSearch(c, X, Y, m, 2);
   drawMapRoute(c, X, Y, local ? 3 : 2);
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
   for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || hqHidden(p) || !phoneOpen(p) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
@@ -758,6 +767,7 @@ function drawBigMap() {
   if (G.quest) for (const q of G.quest.markers) { const x = X(q.e ? q.e.x : q.x), y = Y(q.e ? q.e.y : q.y); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = jobMarkerColor(q.k); c.beginPath(); c.arc(x, y, 5.5, 0, TAU); c.fill(); }
   const lead = visibleLead(); if (lead) poiIcon(c, lead.poi.type, X(lead.poi.x), Y(lead.poi.y), 10);
   if (G.waypoint) { c.beginPath(); c.arc(X(G.waypoint.x), Y(G.waypoint.y), 7, 0, TAU); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = COL.white; c.lineWidth = 3; c.stroke(); }
+  if (local || G.heat.level) mapPolice(c, X, Y, m, local ? 4 : 2.5);
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(P.a); c.fillStyle = INK; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -6); c.lineTo(-2, 0); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
   cvs.onclick = e => {
     const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / m + ox, y = (e.clientY - r.top) / m + oy;

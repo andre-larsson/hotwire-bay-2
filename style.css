@@ -199,6 +199,11 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 #heatWrap { display: flex; align-items: center; gap: 8px; }
 #heatTxt { font: 700 var(--t-cap)/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--stop); border: var(--edge); border-radius: var(--corner); padding: 5px 8px; }
 #heatTxt:empty { display: none; }
+#heatTxt.search { background: var(--sky); } #heatTxt.eyes { background: var(--sun); color: var(--ink); } #heatTxt.out { background: var(--leaf); }
+/* what the police are looking for while they do not see you: struck out once you are in something else */
+#wantedFor { display: flex; align-items: center; gap: 6px; background: var(--grain), var(--paper); border: var(--edge); border-radius: var(--corner); padding: 4px 8px 5px; font: 600 var(--t-cap)/1.1 var(--f-ui); }
+#wantedFor small { font: inherit; font-weight: 400; color: var(--dim); } #wantedFor i { width: 13px; height: 9px; border: 1px solid var(--ink); border-radius: 1px; }
+#wantedFor.other b { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: var(--dim); color: var(--dim); }
 #heat { position: relative; display: flex; gap: 4px; padding: 5px 7px 7px; background: var(--grain), var(--paper); border: var(--edge); border-radius: var(--corner); --ev: 0%; }
 #heat i { width: 20px; height: 8px; border-radius: var(--corner); background: var(--paper-3); }
 #heat i.on:nth-child(odd) { background: var(--stop); }
@@ -537,6 +542,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 @media (max-width: 760px) {
   #sign { display: none; }
   #heatWrap { flex-direction: column; align-items: flex-end; gap: 4px; }
+  #wantedFor small { display: none; }
   body.touching #radioBtn { position: relative; z-index: 1; min-height: 44px; padding-block: 4px; }
   body.touching #radioTxt { white-space: normal; }
   #prompt { bottom: 22%; }

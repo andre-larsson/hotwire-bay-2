@@ -9,10 +9,18 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.59.0';
+const VERSION = '0.60.0';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.60.0', date: '2026-12-28', items: [
+    'The police know only what they have seen. Officers on foot no longer walk straight to where you hide, and new patrol cars go to the place where you were last seen.',
+    'You can see what they see: every officer, patrol car and helicopter has a wedge or a ring on the street, cut short by walls. Being spotted takes a moment, and a question mark over the officer fills up as it happens. A quick look costs you a little time and no longer all of it.',
+    'When they lose you they search a ring round that place, on the street, the radar and the map. The cars share it out between them. Get out of it and the lights fade faster, or lie low inside.',
+    'From three lights on, roadblocks close the paved roads out of the ring. Dirt tracks and open ground stay open.',
+    'They look for the car they saw you in, named under the lights. Change cars where nobody sees it, and they know you only from close by.',
+    'Police are on the radar before you are wanted, with the way they look. A crime counts as seen only if one of them really sees it, though a shot or a car alarm can be heard.'
+  ] },
   { v: '0.59.0', date: '2026-12-28', items: [
     'You choose your own path. The game offers a few districts to go for, the easiest first, and the one you follow stays your path until you hold it or pick another.',
     'Districts differ in difficulty now, from Easy to Very hard, in what their jobs ask and pay, the price of the safehouse and the size of the last fight. You can take them in any order, Downtown too, and no longer need a rank.',

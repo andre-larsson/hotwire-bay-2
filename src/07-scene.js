@@ -562,6 +562,7 @@ function render() {
     c.globalAlpha = 0.9; c.strokeStyle = POI[p.type].c; c.lineWidth = 2.5; c.setLineDash([7, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(p.x, p.y, 24, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
   }
   drawPhotoSpots(c, vis, sun, shK, day, pulse);
+  drawEyes(c, vis);
   eachChunk(W.cR, r => { if (S.jumps[r.id] && vis(r.x, r.y, 40)) { c.fillStyle = '#9be7ad'; c.beginPath(); c.arc(r.x, r.y, 7, 0, TAU); c.fill(); c.strokeStyle = '#2a2740'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(r.x - 3.5, r.y); c.lineTo(r.x - 1, r.y + 3); c.lineTo(r.x + 4, r.y - 3); c.stroke(); } });
   if (G.quest) for (const m of G.quest.markers) {
     const mx = m.e ? m.e.x : m.x, my = m.e ? m.e.y : m.y;
@@ -769,7 +770,7 @@ function render() {
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
-  worldView(); drawWorldLabels(c, vis);
+  worldView(); drawWorldLabels(c, vis); drawNoticed(c, vis);
   if (G.rain > 0.02) drawRain(c, vw, vh, G.rain, sun.night);
 
   // screen-space: objective pointer and damage vignette

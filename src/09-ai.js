@@ -1,8 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Drivers that are not you: traffic that follows the lanes of straight and
-// curved roads, police pursuit, gang chase cars, rival racers, boats and the
-// police helicopter.
+// curved roads, the driving of a pursuit, gang chase cars, rival racers, boats
+// and the police helicopter. What the police know and do is in 09-police.js.
 // ---------------------------------------------------------------------------
 const _lp = { x: 0, y: 0, tx: 1, ty: 0 };
 // A point in a lane: edge e, travelled from a to b (fwd) or back, u px from the start of the trip.
@@ -245,8 +245,7 @@ function chaseDrive(v, dt, tx, ty, d, seen) {
     while (ai.pi < pts.length - 1 && dist(v.x, v.y, pts[ai.pi].x, pts[ai.pi].y) < 80) ai.pi++;
     const n = pts[Math.min(ai.pi, pts.length - 1)];
     gx = n.x; gy = n.y;
-    if (ai.pi >= pts.length - 1 && !seen && d < 150 && v.ai.kind === 'police') { const nn = nearestNode(v.x, v.y), e = rnd.pick(nn.adj), to = W.nodes[e.to]; G.heat.lastX = to.x; G.heat.lastY = to.y; }
-  } else if (pv) { const lead = clamp(d / 520, 0, 0.6); gx = tx + pv.vx * lead; gy = ty + pv.vy * lead; }
+  } else if (pv && seen) { const lead = clamp(d / 520, 0, 0.6); gx = tx + pv.vx * lead; gy = ty + pv.vy * lead; }
   if (W.toll) { const t = tollAvoid(v, gx, gy); gx = t.x; gy = t.y; }
   const df = steerTo(v, gx, gy, 3);
   i.hb = Math.abs(df) > 1.3 && v.speed > 170;
@@ -254,29 +253,6 @@ function chaseDrive(v, dt, tx, ty, d, seen) {
   if (i.thr > 0 && Math.abs(v.speed) < 18) { ai.stuckT += dt; if (ai.stuckT > 0.9) { ai.stuckT = 0; ai.rev = 0.85; ai.revSteer = Math.sign(df) || 1; } } else ai.stuckT = 0;
   return direct ? df : 9;
 }
-function policeAI(v, dt) {
-  const ai = v.ai, i = v.in, h = G.heat;
-  if (h.level < 1 || P.dead) { toTraffic(v); return; }
-  v.siren = true;
-  const tx = h.seen ? P.x : h.lastX, ty = h.seen ? P.y : h.lastY, d = dist(v.x, v.y, tx, ty);
-  const pv = P.veh, psp = pv ? Math.abs(pv.speed) : 0;
-  if (ai.deployed) {
-    i.thr = 0; i.hb = true; i.steer = 0;
-    if (d > 460 && (pv || d > 800)) { for (const p of G.peds) if (p.home === v && !p.dead && dist(p.x, p.y, v.x, v.y) < 420) p.gone = true; ai.deployed = false; }
-    return;
-  }
-  if (ai.block) { i.thr = 0; i.hb = true; i.steer = 0; ai.block -= dt; if (ai.block <= 0 || d < 240) { ai.block = 0; } else return; }
-  const direct = chaseDrive(v, dt, tx, ty, d, h.seen) !== 9;
-  if (direct && d < 170 && (!pv || psp < 60)) {
-    i.thr = v.speed > 40 ? -1 : 0;
-    if (Math.abs(v.speed) < 70 && ai.crew > 0) {
-      ai.deployed = true;
-      for (let k = 0; k < ai.crew; k++) { const s = sidePos(v, k % 2 ? 1 : -1); const f = freeSpotNear(s.x, s.y, 14); makePed(v.type === 'swat' ? 'swat' : 'cop', f.x, f.y, { home: v, state: 'chase' }); }
-      sfxAt('door', v.x, v.y);
-    }
-  }
-}
-function startPolice(v) { v.npc = true; v.siren = true; v.ai = { kind: 'police', pts: null, pathT: 0, pi: 0, stuckT: 0, rev: 0, revSteer: 1, deployed: false, block: 0, crew: v.type === 'swat' ? 3 : 2 }; }
 // Gang cars: they ram, and the passenger shoots.
 function chaserAI(v, dt) {
   const ai = v.ai, d = dist(v.x, v.y, P.x, P.y), g = ai.guard && !ai.angry && !ai.guard.wreck && !ai.guard.gone && !(v.q && v.q.over) ? ai.guard : null;
@@ -347,8 +323,10 @@ function boatAI(v, dt) {
   const h = G.heat, d = dist(v.x, v.y, P.x, P.y);
   if (h.level < 1 || P.dead) { v.siren = false; v.ai = { kind: 'sail', t: 0, tx: v.x, ty: v.y, avT: 0, av: 0, panic: 0 }; return; }
   v.siren = true;
-  const tx = h.seen ? P.x : h.lastX, ty = h.seen ? P.y : h.lastY;
-  boatSteer(v, tx, ty, dt);
+  if (h.seen) ai.goal = null;
+  else if (!ai.goal || (ai.goalT += dt) > 14 || dist(v.x, v.y, ai.goal.x, ai.goal.y) < 130) { ai.goal = h.first ? { x: h.lastX, y: h.lastY } : waterPoint(); ai.goalT = 0; h.first = false; }
+  boatSteer(v, h.seen ? P.x : ai.goal.x, h.seen ? P.y : ai.goal.y, dt);
+  if (!h.seen) { if (v.speed > 200) v.in.thr = 0; return; }
   if (d < 90 && (!P.veh || Math.abs(P.veh.speed) < 60)) v.in.thr = v.speed > 30 ? -1 : 0;
   ai.cd -= dt;
   if (h.level >= 2 && ai.cd <= 0 && d < 330 && losClear(v.x, v.y, P.x, P.y)) { ai.cd = rnd.range(0.7, 1.4); fire(v, WEAPONS.pistol, Math.atan2(P.y - v.y, P.x - v.x) + (rnd() - 0.5) * 0.24, 'cop'); }
@@ -356,23 +334,27 @@ function boatAI(v, dt) {
 }
 
 // ---- the helicopter: it sees you unless you are under trees or a bridge ------
+// How far off it sees you, or -1, with k from sightK. Like every other eye it takes a moment to be sure (stepHeat,
+// which sets hl.eye and hl.sees), and a car they are not looking for it knows only from close by.
+function heliView(hl, k) {
+  const cover = P.swim || (P.veh && P.veh.t.boat) ? deckAt(P.x, P.y) : W.tileAt(P.x, P.y) === T.FOREST, d = dist(hl.x, hl.y, P.x, P.y);   // trees, or the deck of a bridge over you
+  return hl.leave || cover || d > HELI_R * k ? -1 : d;
+}
 function stepHeli(dt) {
   const h = G.heat;
   G.heliT -= dt;
   let hl = G.heli;
   const wet = P.swim || (P.veh && P.veh.t.boat);
   if (!hl) {
-    if (!P.dead && G.heliT <= 0 && (h.level >= 4 || (h.level >= 3 && wet))) { const a = rnd() * TAU; hl = G.heli = { x: P.x + Math.cos(a) * (G.viewR + 500), y: P.y + Math.sin(a) * (G.viewR + 500), vx: 0, vy: 0, a, hp: 260, sx: P.x, sy: P.y, lx: h.seen ? P.x : h.lastX, ly: h.seen ? P.y : h.lastY, cd: 2, burst: 0, sees: false, leave: false, t: 0 }; toast('Helicopter. Get under the trees or keep moving.'); }
+    if (!P.dead && G.heliT <= 0 && (h.level >= 4 || (h.level >= 3 && wet))) { const K = h.seen ? P : { x: h.lastX, y: h.lastY }; let a = 0, x = 0, y = 0; for (let i = 0; i < 12 && (!i || onScreen(x, y, 150)); i++) { a = rnd() * TAU; x = K.x + Math.cos(a) * (G.viewR + 500); y = K.y + Math.sin(a) * (G.viewR + 500); } hl = G.heli = { x, y, eye: 0, vx: 0, vy: 0, a, hp: 260, sx: P.x, sy: P.y, lx: h.seen ? P.x : h.lastX, ly: h.seen ? P.y : h.lastY, cd: 2, burst: 0, sees: false, leave: false, t: 0 }; toast('Helicopter. Get under the trees or keep moving.'); }
     else return;
   }
   hl.t += dt;
   if (h.level < 3 || P.dead) hl.leave = true;
-  const tl = W.tileAt(P.x, P.y), cover = P.swim || (P.veh && P.veh.t.boat) ? deckAt(P.x, P.y) : tl === T.FOREST;   // trees, or the deck of a bridge over you
   const d = dist(hl.x, hl.y, P.x, P.y);
-  hl.sees = !hl.leave && !cover && d < 520;
   let gx, gy;
   if (hl.leave) { const a = Math.atan2(hl.y - P.y, hl.x - P.x); gx = hl.x + Math.cos(a) * 900; gy = hl.y + Math.sin(a) * 900; if (d > G.viewR + 700) { G.heli = null; G.heliT = 20; return; } }
-  else { const tx = h.seen || hl.sees ? P.x : h.lastX, ty = h.seen || hl.sees ? P.y : h.lastY, o = hl.t * 0.5; gx = tx + Math.cos(o) * 170; gy = ty + Math.sin(o) * 170; }
+  else { const tx = h.seen ? P.x : h.lastX, ty = h.seen ? P.y : h.lastY, o = hl.t * 0.5, r = h.seen ? 170 : lerp(170, h.r * 0.6, clamp((h.sT - 3) / 8, 0, 1)); gx = tx + Math.cos(o) * r; gy = ty + Math.sin(o) * r; }   // wider and wider round the place while they search
   const ax = (gx - hl.x) * 1.6 - hl.vx * 1.8, ay = (gy - hl.y) * 1.6 - hl.vy * 1.8, am = Math.hypot(ax, ay), mk = am > 900 ? 900 / am : 1;
   hl.vx += ax * mk * dt; hl.vy += ay * mk * dt;
   const sp = Math.hypot(hl.vx, hl.vy); if (sp > 640) { hl.vx *= 640 / sp; hl.vy *= 640 / sp; }

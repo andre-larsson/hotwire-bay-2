@@ -71,6 +71,9 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
 - **Harder police.** Interceptors on the highways, roadblocks, harbour patrol
   boats, and a helicopter at high heat. Trees hide you from the helicopter.
   Patrols are rare until you give them a reason.
+- **Police you can read.** They know only what they have seen, and a wedge on
+  the street shows what each of them can see. When they lose you they search a
+  ring round the place. Slip out of it, or change cars where nobody sees it.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
 - **Car radio.** Nine stations, and every vehicle has its own on, picked by
@@ -196,11 +199,12 @@ They share one global scope, so there are no imports.
 | `06-render.js` | The palette, ground chunks, roofs, sprites, the map image |
 | `07-scene.js` | Drawing a frame: world, vehicles, people, lighting, rain |
 | `08-vehicles.js` | Vehicle types, physics, the gearbox, collisions, effects |
-| `09-ai.js` | Traffic, police, chasers, racers, boats, the helicopter |
+| `09-ai.js` | Traffic, chasers, racers, boats, the helicopter |
+| `09-police.js` | Heat, what the police see and know, the search, roadblocks |
 | `10-people.js` | Pedestrians, gangs, weapons, bullets, pickups |
 | `11-pad.js` | Controllers: reading them, moving through the menus, aiming, vibration |
 | `11-ps5.js` | A PS5 controller through WebHID: triggers, lights, touchpad, tilt, the sat-nav and sounds from its speaker |
-| `11-player.js` | Input, the player, style chains, heat, police spawning |
+| `11-player.js` | Input, the player, style chains |
 | `12-jobs.js` | Job generators and their state machines, contact storylines, landmark events |
 | `13-progress.js` | Ranks, perks, district bonuses, garage, upgrades, medals, saving |
 | `14-ui.js` | HUD, the dashboard dial, radar, panels, faces, map, first-day card, job card, guide |
@@ -224,6 +228,7 @@ node tools/drive.mjs tools/pad.mjs               # plays with a stand-in control
 node tools/drive.mjs tools/ps5.mjs               # the same for a connected PS5 controller: triggers, lights, touchpad, tilt, speaker
 node tools/drive.mjs tools/retry.mjs             # fails every job type and retries it from its checkpoint
 node tools/drive.mjs tools/events.mjs           # drives the landmark events with a bot, in several vehicles
+node tools/drive.mjs tools/police.mjs           # what the police may know, and the odds of getting away
 node tools/drive.mjs tools/soak.mjs             # watches traffic at seven places
 HB_RAIN=1 node tools/drive.mjs tools/soak.mjs   # the same in a downpour (the tools run dry otherwise)
 node tools/serve.mjs                            # serves the folder at http://localhost:8080/

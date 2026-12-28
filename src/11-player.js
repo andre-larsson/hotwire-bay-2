@@ -97,7 +97,7 @@ function tryFire(ang) {
   S.ammo[id]--; P.cd = wd.rate;
   fire(P, wd, ang, 'player');
   if (wd.pellets) rumble(0.85, 0.6, 190); else if (wd.rocket) rumble(1, 0.8, 320); else if (wd.nade) rumble(0.2, 0.3, 90); else rumble(id === 'rifle' ? 0.4 : 0.22, id === 'smg' ? 0.45 : 0.55, id === 'pistol' ? 110 : 75);
-  if (!wd.nade) { G.shake = Math.min(6, G.shake + (wd.pellets ? 4 : wd.rocket ? 5 : 1.2)); crime(0.3, 0.1); }
+  if (!wd.nade) { G.shake = Math.min(6, G.shake + (wd.pellets ? 4 : wd.rocket ? 5 : 1.2)); crime(0.3, 0.1, 0, true); }
 }
 
 function nearPoi(rad, phone = false) {
@@ -126,9 +126,10 @@ function nearVehicle() {
 // a job's checkpoint).
 function enterVehicle(v, how) {
   const off = v.eng === 0;
+  let known = false;   // the police hear of it: then they look for this car
   if (v.npc) {
     if (isCop(v)) {
-      crime(1.5, 1);
+      known = crime(1.5, 1);
       if (v.ai && !v.ai.deployed && !v.t.boat) { const s = sidePos(v, 1); makePed('cop', s.x, s.y, { home: v, state: 'chase' }); }
     } else if (!v.vip && !v.t.boat) {
       const s = sidePos(v, 1), d = makePed('civ', s.x, s.y, { outOf: v });   // outOf: a fight about this car waits for you while you sit in it (brawl)
@@ -138,18 +139,23 @@ function enterVehicle(v, how) {
       if (theirs) v.taken = true;
       if (theirs && ownersAllowed(v.x, v.y) && rnd.chance(JACK_CHASE)) { ownerOf(d, v, rnd.pick(['Hey! Give it back!', 'That\'s my car!', 'Oi! Get out!'])); d.downT = rnd.range(0.9, 1.4); }   // up off the road, then after it
       else if (rnd.chance(0.2)) { d.state = 'brawl'; d.fleeT = 8; } else { d.state = 'flee'; d.fleeT = 8; d.fx = v.x; d.fy = v.y; }
-      crime(0.5, 0.3);
-    } else if (!v.vip) crime(0.4, 0.2);
+      known = crime(0.5, 0.3);
+    } else if (!v.vip) known = crime(0.4, 0.2);
     S.stats.jacked++;
   } else if (!v.owned) {
     S.stats.stolen++;
-    if (isCop(v)) crime(1, 1);
-    else { crime(0.3, 0.06); if (hasAlarm(v) && !calmAt(v.x, v.y, W.districtAt(v.x, v.y))) carAlarm(v); if (!jobCar(v)) v.taken = true; }
+    if (isCop(v)) known = crime(1, 1);
+    else { known = crime(0.3, 0.06); if (hasAlarm(v) && !calmAt(v.x, v.y, W.districtAt(v.x, v.y))) known = carAlarm(v) || known; if (!jobCar(v)) v.taken = true; }
   }
   if (v.spot >= 0) { W.spots[v.spot].taken = true; W.spots[v.spot].v = null; v.spot = -1; }
   if (v.moor >= 0) { W.moor[v.moor].taken = true; W.moor[v.moor].v = null; v.moor = -1; }
   v.npc = false; v.ai = null; v.parked = false; v.siren = false; v.owned = true;
-  P.veh = v; P.swim = false; P.inT = G.time; G.pick = null; sfx('door'); if (!v.t.pedal) rumble(v.t.bike ? 0.16 : 0.32, 0.14, 110);   // the door, or the weight on a saddle
+  P.veh = v; P.swim = false; P.inT = G.time; G.pick = null;
+  if (G.heat.level > 0) {
+    if (known) describe();
+    else if (!G.heat.seen && !fitsDesc()) tip('swap', 'They are still looking for ' + (G.heat.desc.foot ? '' : 'the ') + descName(G.heat.desc) + '. In this one they know you only from close by.');
+  }
+  sfx('door'); if (!v.t.pedal) rumble(v.t.bike ? 0.16 : 0.32, 0.14, 110);   // the door, or the weight on a saddle
   const job = jobCar(v) && !(G.quest && G.quest.type === 'intro');
   if (how === 'pick' && off && !job) engineStart(v, true);
   else if (how === 'key' && off && !job && !v.t.pedal) { v.key = false; v.keyT = 0; tip('key', sayFor('The engine is off. Push the stick to start it.', 'The engine is off. X turns the key, and X again starts it. Holding W does both.', 'The engine is off. ' + pb('W') + ' turns the key, and ' + pb('W') + ' again starts it. Holding ' + pb('R2') + ' does both.')); }
@@ -480,96 +486,6 @@ function collectTape(t) {
   banner('TAPE FOUND', n + ' of ' + W.tapes.length + ' · ' + fmtCash(big ? 2000 : 250) + (big ? ' · +1 perk point' : ''), 'caution');
   if (big) S.perkPts++;
   saveGame();
-}
-
-// ---- heat: how badly the police want you ----------------------------------
-function copNear(rad) {
-  for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < rad) return true;
-  for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < rad) return true;
-  return false;
-}
-// A crime raises heat if an officer is close; otherwise only sometimes (someone phones it in).
-// The alarm of a parked car (hasAlarm in 08-vehicles.js). Police who are near enough to hear it come to look.
-// Not in the starter village and the roads round it (calmAt), so the first day stays calm.
-function carAlarm(v) {
-  v.alarmT = ALARM_T; v.alarmPh = 0.5; v.alarmed = true;
-  if (copNear(400)) crime(0.9, 0);
-}
-function crime(amt, unseenChance, minLevel) {
-  if (P.dead || G.state !== 'play') return;
-  const rural = W.districtAt(P.x, P.y) < 0;
-  if (!copNear(480) && rnd() > unseenChance * (rural ? 0.4 : 1) * Math.pow(0.67, holds('residential'))) return;
-  addHeat(amt, minLevel);
-}
-function addHeat(amt, minLevel) {
-  const h = G.heat, before = h.level;
-  if (h.v <= 0) { h.lastX = P.x; h.lastY = P.y; }
-  h.v = clamp(Math.max(h.v + amt, minLevel ? minLevel - 0.5 : 0), 0, 5);
-  h.level = Math.min(5, Math.ceil(h.v)); h.unseen = Math.min(h.unseen, 2);
-  if (h.level > before) { sfx('heat'); if (before === 0) tip('heat', 'The light bar shows your heat. Break line of sight until it fades, or respray at Paint & Plates.'); }
-}
-function stepHeat(dt) {
-  const h = G.heat;
-  G.arrest = Math.max(0, G.arrest - dt * 0.6);
-  if (h.v <= 0) { h.level = 0; h.seen = false; return; }
-  h.level = Math.min(5, Math.ceil(h.v));
-  const hidden = !P.veh && (P.swim ? deckAt(P.x, P.y) : W.tileAt(P.x, P.y) === T.FOREST), eye = hidden ? 150 : 430;   // under trees, or swimming under a bridge
-  let seen = !!(G.heli && G.heli.sees);
-  if (!seen) for (const p of G.peds) if (!p.dead && isLaw(p) && dist(p.x, p.y, P.x, P.y) < eye && losClear(p.x, p.y, P.x, P.y)) { seen = true; break; }
-  if (!seen) for (const v of G.vehicles) if (v.npc && !v.wreck && isCop(v) && dist(v.x, v.y, P.x, P.y) < eye - 30 && losClear(v.x, v.y, P.x, P.y)) { seen = true; break; }
-  h.seen = seen;
-  if (seen) { h.lastX = P.x; h.lastY = P.y; h.unseen = 0; } else h.unseen += dt * (1 + 0.2 * S.perks.low + 0.25 * holds('oldtown'));
-  const need = 7 + h.level * 4.5;
-  h.evade = clamp(h.unseen / need, 0, 1);
-  if (h.unseen >= need) {
-    const lv = h.level; h.v = 0; h.level = 0; h.unseen = 0; h.evade = 0;
-    addXp(6 * lv); S.stats.escapes++; toast('You lost them.'); sfx('pick'); if (P.veh) style('Clean getaway', 60 * lv);
-  }
-  if (G.arrest >= 1.3) playerDown('bust');
-}
-function stepPolice(dt) {
-  const h = G.heat;
-  G.polT -= dt; G.blockT -= dt;
-  if (h.level < 1 || G.polT > 0 || P.dead) return;
-  G.polT = 0.6;
-  const wet = P.swim || (P.veh && P.veh.t.boat);
-  let n = 0, nb = 0;
-  for (const v of G.vehicles) if (v.npc && v.ai) { if (v.ai.kind === 'police') n++; else if (v.ai.kind === 'pboat') nb++; }
-  // patrol cars already nearby join in first
-  for (const v of G.vehicles) if (n < 7 && v.npc && v.ai && v.ai.kind === 'traffic' && isCop(v) && dist(v.x, v.y, P.x, P.y) < 900) { startPolice(v); n++; }
-  if (wet && h.level >= (holds('village') ? 4 : 2) && nb < [0, 0, 1, 2, 2, 3][h.level]) {   // harbour patrol
-    for (let k = 0; k < 12; k++) {
-      const a = rnd() * TAU, r = G.viewR + rnd.range(150, 500), x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r;
-      if (!waterAt(x, y) || !waterAt(x + 60, y) || !waterAt(x - 60, y) || !waterAt(x, y + 60) || !waterAt(x, y - 60)) continue;
-      const v = makeVehicle('pboat', x, y, Math.atan2(P.y - y, P.x - x)); v.npc = true; v.siren = true; v.ai = { kind: 'pboat', avT: 0, av: 0, cd: 1.5, stuckT: 0 }; v.vx = Math.cos(v.a) * 150; v.vy = Math.sin(v.a) * 150;
-      break;
-    }
-  }
-  if (n >= (wet ? 2 : [0, 1, 2, 3, 4, 6][h.level])) return;
-  const pv = P.veh;
-  // a roadblock ahead, when you are running down a country road
-  if (h.level >= 3 && G.blockT <= 0 && pv && !pv.t.boat && Math.abs(pv.speed) > 240 && W.districtAt(P.x, P.y) < 0) {
-    const ne = nearestEdge(P.x, P.y, 160, true);
-    if (ne && ne.e.rural) {
-      const q0 = edgeAt(ne.e, ne.s), fwd = q0.tx * pv.vx + q0.ty * pv.vy >= 0, s = ne.s + (fwd ? 1 : -1) * rnd.range(1300, 1700);
-      if (s > 200 && s < ne.e.len - 200) {
-        const q = edgeAt(ne.e, s), bx = q.x, by = q.y, nx = -q.ty, ny = q.tx, ang = Math.atan2(ny, nx);
-        if (!onScreen(bx, by, 200)) {
-          for (const o of [-0.55, 0.55]) { const v = makeVehicle(h.level >= 4 ? 'swat' : 'police', bx + nx * ne.e.hw * TILE * o, by + ny * ne.e.hw * TILE * o, ang + (o > 0 ? 0 : Math.PI)); startPolice(v); v.ai.block = 22; }
-          G.blockT = 16; G.polT = 2;
-          return;
-        }
-      }
-    }
-    G.blockT = 3;
-  }
-  const cands = nodesInRing(P.x, P.y, G.viewR + 120, G.viewR + 700);
-  if (!cands.length) return;
-  const nd = rnd.pick(cands), r = routePts(nd.x, nd.y, P.x, P.y), nx = r && r.pts.length > 2 ? r.pts[2] : W.nodes[nd.adj[0].to];
-  const roll = rnd(), type = h.level >= 4 ? (roll < 0.35 ? 'swat' : roll < 0.7 ? 'pursuit' : 'police') : h.level === 3 && roll < 0.3 ? 'pursuit' : 'police';
-  const v = makeVehicle(type, nd.x, nd.y, Math.atan2(nx.y - nd.y, nx.x - nd.x));
-  startPolice(v); v.vx = Math.cos(v.a) * 200; v.vy = Math.sin(v.a) * 200;
-  G.polT = 3.8 - h.level * 0.4;
 }
 
 function stepCamera(dt) {

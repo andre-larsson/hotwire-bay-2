@@ -6,7 +6,8 @@ const G = {
   state: 'title', paused: false, time: 0, frame: 0, clock: 480, payDay: 0,
   vehicles: [], peds: [], bullets: [], pickups: [], particles: [], decals: [], floaters: [], sprays: [], broken: [],
   cam: { x: 0, y: 0, zoom: 1 }, fast: [], solid: [], shx: 0, shy: 0, shake: 0, quest: null,
-  heat: { v: 0, level: 0, seen: false, unseen: 0, evade: 0, lastX: 0, lastY: 0 }, arrest: 0, polT: 0, blockT: 0, heli: null, heliT: 0,
+  heat: { v: 0, level: 0, seen: false, unseen: 0, evade: 0, lastX: 0, lastY: 0, done: [] },   // the rest is in resetHunt (09-police.js)
+  arrest: 0, polT: 0, blockT: 0, nets: 0, heli: null, heliT: 0,
   night: 0, rain: 0, wet: 0, wx: { t: 200, on: false, k: 0, lock: false }, vw: 800, vh: 600, dpr: 1, rs: 2, dirty: 0, miss: false, maxChunks: 40, roofBudget: 14e6, chunkBudget: 2, warm: 0, depthK: 1, viewR: 800, spawnT: 0, parkT: 0, saveT: 0,
   gps: null, gpsT: 0, nav: null, waypoint: null, boards: {}, hotType: 'sports', downT: 0, god: false, titleA: rnd() * TAU,
 };
