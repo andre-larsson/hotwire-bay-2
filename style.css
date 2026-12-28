@@ -255,7 +255,7 @@ body.touching #dash { pointer-events: none; }   /* on a touch screen it lies in 
 #styleLbl { font: 700 var(--t-md)/1 var(--f-ui); color: var(--navy); }
 #stylePts { font: 700 27px/1 var(--f-ui); letter-spacing: -.01em; }
 #styleMul { font: 700 var(--t-md)/1 var(--f-ui); font-style: normal; color: var(--coral); }
-#prompt { position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--gl) - var(--gr)); text-align: center; font: 700 var(--t-hud)/1.2 var(--f-ui); padding: 10px 16px 11px; border-radius: var(--corner); background: var(--grain), var(--paper); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--coral); }
+#prompt { white-space: pre-line; position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--gl) - var(--gr)); text-align: center; font: 700 var(--t-hud)/1.2 var(--f-ui); padding: 10px 16px 11px; border-radius: var(--corner); background: var(--grain), var(--paper); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--coral); }
 
 /* ---- touch ---- */
 #touch { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); }

@@ -288,6 +288,17 @@ function promptText() {
   return '';
 }
 
+// At a gang's HQ, on foot or driving slowly: the next step towards taking the district (the sign over the HQ says whose
+// it is). There is nothing to press, so it is not part of promptText. Not during a job, when no takeover can start.
+const HQ_R = 95;
+function hqText() {
+  if (P.dead || P.swim || G.quest || (P.veh && (P.veh.t.boat || Math.abs(P.veh.speed) >= 70))) return '';
+  const p = W.pois.find(o => o.type === 'hq' && !hqHidden(o) && dist(P.x, P.y, o.x, o.y) < HQ_R);
+  if (!p) return '';
+  const d = W.districts[p.d];
+  return (takeoverState(d).ready ? '' : 'To take over ' + d.name + '\n') + takeoverNext(d);
+}
+
 function stepPlayer(dt) {
   P.cd -= dt; P.flash = Math.max(0, P.flash - dt * 1.3); P.punch = Math.max(0, P.punch - dt);
   if (P.dead) return;

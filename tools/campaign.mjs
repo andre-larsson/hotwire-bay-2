@@ -76,6 +76,35 @@ export default async ({ evaluate, logs }) => {
       Object.assign(s, { inf: 0, big: 0 }); S.safe[gang.id] = was.safe; S.rank = was.rank; S.xp = was.xp; S.campaign.focus = null; G.leadT = 0;
       check(campaignLead().d === campus, 'Lead back to the Campus');
     }
+    {
+      // the sign over a gang's HQ says whose it is, and a line below names the next step; nothing marks one in a story
+      // district or in one you hold
+      const gang = W.districts.filter(d => !d.campaign).sort((a, b) => a.tier - b.tier)[0], s = S.districts[gang.id], pois = W.pois;
+      const was = { x: P.x, y: P.y, rank: S.rank, safe: S.safe[gang.id], fog: FOG.seen.slice() }, who = firstName(gang);
+      const says = () => { updateHud(0.1); const e = document.getElementById('prompt'); return e.hidden ? '' : e.textContent; };
+      const go = d => { const p = d.pois.hq[0]; P.x = G.cam.x = p.x; P.y = G.cam.y = p.y; W.pois = [p]; FOG.seen.fill(1); };   // that place and no other
+      const marks = d => {   // which of the maps and the street draw it, and what its sign says
+        go(d); UI.mapMode = 'local'; openPanel('status', null, 'map');
+        const seen = [], icon = poiIcon, text = CanvasRenderingContext2D.prototype.fillText; let where = '';
+        poiIcon = (c, type) => { if (type === 'hq') seen.push(where); };
+        CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (where === 'street' && /HQ/.test(t)) seen.push(t); return text.call(this, t, ...a); };
+        try { where = 'map'; drawBigMap(); where = 'radar'; drawRadar(); where = 'street'; render(); }
+        finally { poiIcon = icon; CanvasRenderingContext2D.prototype.fillText = text; closePanel(); UI.mapMode = 'region'; }
+        return seen.join();
+      };
+      const sign = 'map,radar,street,HQ of ' + gang.gang.name, m = marks(gang); check(m === sign, 'A gang’s HQ on the maps and the street, with the gang’s name (' + m + ')');
+      for (const d of [campus, capital, league, exchange]) { const n = marks(d); check(n === '' && !hqText(), 'No HQ in ' + d.campaign + ' ' + n); }
+      go(gang); if (P.veh) exitVehicle(); go(gang);
+      let t = hqText(); check(t.startsWith('To take over ' + gang.name + '\nRun jobs for ' + who + ' · pull '), 'At the HQ, the next step (' + t.replace('\n', ' / ') + ')');
+      check(says() === t || /Pick|Take|Jack/.test(says()), 'on the line at the foot of the screen');
+      const toasts = () => [...document.querySelectorAll('.toast')].filter(e => e.textContent.startsWith('To take over')).length, n = toasts();
+      IN.touch = true; updateHud(0.1); updateHud(0.1); IN.touch = false; check(toasts() === n + 1, 'and one message on a touch screen');
+      Object.assign(s, { inf: 100, big: 1 }); S.safe[gang.id] = true; S.rank = RANKS.length;
+      check(hqText() === 'Launch the takeover from ' + who, 'At the HQ, once the takeover can be launched');
+      G.quest = { markers: [] }; t = hqText(); G.quest = null; check(t === '', 'Quiet during a job');
+      s.owned = true; check(marks(gang) === '' && !hqText(), 'No HQ in a district you hold');
+      W.pois = pois; Object.assign(s, { inf: 0, big: 0, owned: false }); S.safe[gang.id] = was.safe; S.rank = was.rank; P.x = was.x; P.y = was.y; FOG.seen.set(was.fog); updateHud(0.1);
+    }
     offer(campus); let q = retry();
     enterVehicle(q.car); stepQuest(0.1); arrive(q);
     check(S.campaign.rehearsed && !S.districts[campus.id].owned, 'Rehearsal checkpoint');

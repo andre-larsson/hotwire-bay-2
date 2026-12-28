@@ -10,9 +10,17 @@ function setTxt(id, v) { if (UI.last[id] !== v) { UI.last[id] = v; pbText($(id),
 function setVis(id, on) { if (UI.last['v_' + id] !== on) { UI.last['v_' + id] = on; $(id).hidden = !on; } }
 function setW(id, pct) { const v = Math.round(pct); if (UI.last['w_' + id] !== v) { UI.last['w_' + id] = v; $(id).firstElementChild.style.width = v + '%'; } }
 
+// On an upright phone a message is as wide as the screen, so it starts below Map and Pause. How low those are depends on
+// the bars, the length of the rank and the word beside the heat, so it is measured, as a message comes and as that word changes.
+function toastsClear() {
+  const box = $('toasts'); box.style.marginTop = '';
+  if (innerWidth > 570 || innerHeight < 521) return;
+  const low = $('hudBtns').getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().top;
+  if (low > 0) box.style.marginTop = Math.round(low + 2) + 'px';
+}
 function toast(text, long) {
   const box = $('toasts'), el = document.createElement('div');
-  el.className = 'toast'; pbText(el, text); box.appendChild(el);
+  el.className = 'toast'; pbText(el, text); box.appendChild(el); toastsClear();
   while (box.children.length > 3) box.firstElementChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, long ? 7500 : 4600);
 }
@@ -40,7 +48,8 @@ function updateHud(dt) {
     el.className = h.level ? (h.seen ? 'hot' : 'cool') : '';
     [...el.querySelectorAll('i')].forEach((l, i) => l.classList.toggle('on', i < h.level));
     el.style.setProperty('--ev', (h.level && !h.seen ? h.evade * 100 : 0) + '%');
-    setTxt('heatTxt', h.level ? (h.seen ? 'Wanted' : 'Losing them') : '');
+    const word = h.level ? (h.seen ? 'Wanted' : 'Losing them') : '';
+    if (UI.last.heatTxt !== word) { setTxt('heatTxt', word); toastsClear(); }
   }
   const d = W.districtAt(P.x, P.y), mins = Math.floor(G.clock) % 1440;
   UI.placeT = (UI.placeT || 0) - dt;
@@ -78,8 +87,13 @@ function updateHud(dt) {
     setTxt('jobObj', q.obj); setTxt('jobSub', q.hud || ''); setTxt('jobTime', q.timed ? fmtTime(q.timer) : ''); const low = q.timed && q.timer < 10; if (UI.last.low !== low) { UI.last.low = low; $('job').classList.toggle('low', low); } }
   const pr = promptText(), phone = !!nearPayphone(), shot = phone ? null : photoSpot();   // F: the payphone, else a photo spot
   const fk = sayFor('F — ', 'F — ', pb('W') + ' '), fkey = phone ? fk + 'Answer the payphone' : shot ? fk + 'Take a photo of ' + shot.c.name : '';
-  setVis('prompt', (!!fkey || !!pr) && !IN.touch);
-  if (!IN.touch && (fkey || pr)) setTxt('prompt', fkey ? fkey + (pr ? ' · ' + pr : '') : pr);
+  const hq = hqText(), says = IN.touch ? '' : fkey ? fkey + (pr ? ' · ' + pr : '') : pr || hq;   // a touch screen has buttons for what the keys do
+  setVis('prompt', !!says);
+  if (says) setTxt('prompt', says);
+  if (IN.touch && hq) {   // and no room for a line there, over the job card: a message as you come up to the HQ
+    if (UI.hqSaid !== hq || Math.abs(G.time - UI.hqT) > 30) { UI.hqSaid = hq; toast(hq.replace('\n', ': '), true); }
+    UI.hqT = G.time;
+  }
   if (IN.touch) {
     const drive = pr.startsWith('Jack the ') || pr.startsWith('Take the '), pick = pr.startsWith('Pick') || pr.startsWith('Picking');
     setTxt('tbAct', v && !pr ? 'EXIT' : drive ? 'DRIVE' : pick ? 'PICK' : 'USE');
@@ -188,7 +202,7 @@ function drawRadar() {
   drawMapRoute(c, X, Y, 5);
   const edge = (x, y) => { let dx = X(x) - R, dy = Y(y) - R; const m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > R - 12) { dx *= (R - 12) / m; dy *= (R - 12) / m; } return [R + dx, R + dy]; };
   const is = clamp(9 * 1900 / UI.rz, 5.5, 9);
-  for (const p of W.pois) { if ((p.type === 'hq' && S.districts[p.d].owned) || !phoneOpen(p)) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
+  for (const p of W.pois) { if (hqHidden(p) || !phoneOpen(p)) continue; const px = X(p.x), py = Y(p.y); if (px < -10 || py < -10 || px > s + 10 || py > s + 10 || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, px, py, is); }
   for (const r of W.ramps) { const px = X(r.x), py = Y(r.y); if (S.jumps[r.id] || px < 0 || py < 0 || px > s || py > s || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(px, py); c.rotate(r.a); paperPoly(c, INK, 8, 0, -6, -7, -6, 7); paperPoly(c, RAMP_INK, 5, 0, -4, -4.5, -4, 4.5); c.restore(); }
   if (spotsOn()) for (const e of cardsHere()) { if (!e.spot || S.cards[e.c.id]) continue; const px = X(e.spot.x), py = Y(e.spot.y); if (px > -10 && py > -10 && px < s + 10 && py < s + 10) poiIcon(c, 'photo', px, py, is); }   // over the fog too
   if (G.heat.level > 0) {
@@ -724,7 +738,7 @@ function drawBigMap() {
   c.drawImage(fogLayer(true), ox * mk2, oy * mk2, w / m * mk2, hgt / m * mk2, 0, 0, w, hgt);   // where you have not been: faded, and no places marked
   drawMapRoute(c, X, Y, local ? 3 : 2);
   const small = w < 520, is = local ? 8 : small ? 3.6 : 5;
-  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || (p.type === 'hq' && S.districts[p.d].owned) || !phoneOpen(p) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
+  for (const p of W.pois) { if ((!local && (p.type === 'phone' || p.type === 'precinct' || p.type === 'hq')) || hqHidden(p) || !phoneOpen(p) || !fogSeen(p.x, p.y)) continue; poiIcon(c, p.type, X(p.x), Y(p.y), is); }
   for (const r of W.ramps) { if (S.jumps[r.id] || !fogSeen(r.x, r.y)) continue; c.save(); c.translate(X(r.x), Y(r.y)); c.rotate(r.a); paperPoly(c, INK, 7, 0, -5, -6, -5, 6); paperPoly(c, RAMP_INK, 4.5, 0, -3.5, -4, -3.5, 4); c.restore(); }
   if (spotsOn()) for (const e of cardsHere()) if (e.spot && !S.cards[e.c.id]) poiIcon(c, 'photo', X(e.spot.x), Y(e.spot.y), is * (local ? 1 : 1.15));   // the postcards still to take, over the fog too: they are how a player finds them
   const fs = small ? 10 : local ? 15 : 12.5, tag = (txt, tx, ty, bg, fg) => { const tw = c.measureText(txt).width + 10; c.fillStyle = INK + '64'; c.fillRect(tx - tw / 2 + 1, ty - fs * 0.75 + 2, tw, fs * 1.5); c.fillStyle = bg; c.fillRect(tx - tw / 2, ty - fs * 0.75, tw, fs * 1.5); c.fillStyle = fg; c.fillText(txt, tx, ty + 0.5); };

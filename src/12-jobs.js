@@ -249,6 +249,9 @@ function takeoverState(d) {
   const s = S.districts[d.id], need = Math.min(RANKS.length - 1, d.tier + 1);
   return { owned: s.owned, inf: s.inf >= 100, big: !!s.big, safe: !!S.safe[d.id], rank: S.rank >= need, need, ready: !s.owned && s.inf >= 100 && !!s.big && !!S.safe[d.id] && S.rank >= need };
 }
+// A gang's HQ is where its takeover is fought, and nothing else. No map and no sign shows it once the district is
+// yours, nor in the four story districts, where no gang is fought and the place only serves the story.
+const hqHidden = p => p.type === 'hq' && (S.districts[p.d].owned || !!W.districts[p.d].campaign);
 
 // ---- running a job ----------------------------------------------------------
 // `card` shows the job's opening card (the panels pass it). Without it a line of text says the job is on.

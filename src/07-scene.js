@@ -549,7 +549,7 @@ function render() {
   const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
   for (const p of W.pois) {
     if (!vis(p.x, p.y, 60)) continue;
-    if (p.type === 'hq' && S.districts[p.d].owned) continue;
+    if (hqHidden(p)) continue;
     c.fillStyle = POI[p.type].c; c.globalAlpha = 0.2 + 0.1 * pulse; c.beginPath(); c.arc(p.x, p.y, 24, 0, TAU); c.fill();
     c.globalAlpha = 0.9; c.strokeStyle = POI[p.type].c; c.lineWidth = 2.5; c.setLineDash([7, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(p.x, p.y, 24, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
   }
@@ -653,7 +653,7 @@ function render() {
     const gl = glowSprite('rgba(255,190,110,1)');
     eachChunk(W.cL, l => { if (!l.dead && vis(l.x, l.y, 120)) c.drawImage(gl, l.x - 110, l.y - 110, 220, 220); });
     if (W.toll && vis(W.toll.x, W.toll.y, 120)) c.drawImage(gl, W.toll.x - 110, W.toll.y - 110, 220, 220);   // the lamp over the toll booth
-    for (const p of W.pois) if (vis(p.x, p.y, 80)) { c.globalAlpha = 0.22 * sun.night; c.drawImage(glowSprite(p.type === 'hq' ? 'rgba(255,70,60,1)' : p.type === 'safehouse' || p.type === 'motel' ? 'rgba(80,230,150,1)' : p.type === 'contact' || p.type === 'phone' || p.type === 'race' || p.type === 'event' ? 'rgba(255,205,60,1)' : 'rgba(90,150,255,1)'), p.x - 70, p.y - 70, 140, 140); }
+    for (const p of W.pois) if (vis(p.x, p.y, 80) && !hqHidden(p)) { c.globalAlpha = 0.22 * sun.night; c.drawImage(glowSprite(p.type === 'hq' ? 'rgba(255,70,60,1)' : p.type === 'safehouse' || p.type === 'motel' ? 'rgba(80,230,150,1)' : p.type === 'contact' || p.type === 'phone' || p.type === 'race' || p.type === 'event' ? 'rgba(255,205,60,1)' : 'rgba(90,150,255,1)'), p.x - 70, p.y - 70, 140, 140); }
   }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 
@@ -787,11 +787,11 @@ function render() {
 function drawWorldLabels(c, vis) {
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const p of W.pois) {
-    if (!vis(p.x, p.y, 40) || (p.type === 'hq' && S.districts[p.d].owned)) continue;
+    if (!vis(p.x, p.y, 40) || hqHidden(p)) continue;
     const near = dist(p.x, p.y, P.x, P.y) < 260, bob = Math.sin(G.time * 2.4 + p.id) * 2;
     poiIcon(c, p.type, p.x, p.y - 30 + bob, 9);
     if (near) {
-      const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : p.type === 'event' ? p.name : POI[p.type].label;
+      const txt = p.type === 'safehouse' && !S.safe[p.d] ? 'For sale' : p.type === 'event' ? p.name : p.type === 'hq' ? 'HQ of ' + p.name : POI[p.type].label;
       c.font = '700 12px ' + FONT;
       const tw = c.measureText(txt).width + 12, x = p.x - tw / 2, y = p.y - 59 + bob;
       c.fillStyle = INK + 'bf'; c.fillRect(x - 1, y - 1, tw + 4, 21);
