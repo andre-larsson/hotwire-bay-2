@@ -22,7 +22,8 @@ const HELI_R = 520;
 const OTHER_CAR = 0.4, OUT_OF_CAR = 0.7, COVER = 0.35;
 const EYE_NEAR = 0.3, EYE_FAR = 1.4;   // the seconds it takes to be sure of you, close by and at the end of the wedge
 const EYE_FADE = 1.2, HOLD_T = 0.7;    // the seconds until a look is forgotten, and that a chase holds after the last look
-const HOME_IN = 1, SLIP_OUT = 1.6;     // how fast the lights fade inside the circle they search, and outside it
+const CHECK = [1, 0.65, 0.5, 0.4, 0.35, 0.35];   // by heat: how sure one of them must be to come and look (checkOut)
+const HOME_IN = 1, SLIP_OUT = 1.3;     // how fast the lights fade inside the circle they search, and outside it
 
 const eyesOf = u => (u.t && u.t.len ? (u.t.boat ? EYES.boat : EYES.car) : EYES.foot);
 const lookOf = u => (u.ai && u.ai.block > 0 && u.ai.look != null ? u.ai.look : u.a);   // a roadblock stands across the road and looks along it
@@ -122,6 +123,7 @@ function stepHeat(dt) {
     if (d >= 0) {
       const e = u.eye || 0; u.eye = Math.min(1, e + dt / (lerp(EYE_NEAR, EYE_FAR, d / r) * slow * (was ? 0.3 : 1)));
       if (u.eye >= 1) { view = true; if (e < 1 && !was) u.sawT = G.time; }
+      else if (u.eye >= CHECK[h.level] && !was) checkOut(u, e < CHECK[h.level]);
     } else u.eye = Math.max(0, (u.eye || 0) - dt / EYE_FADE);
     top = Math.max(top, u.eye);
   };
@@ -134,7 +136,7 @@ function stepHeat(dt) {
   if (h.seen) sighted(); else if (h.search) stepSearch(dt);
   else { startSearch(); if (was && S.intro) tip('search', 'They lost you. The ring on the radar is where they look for you. Get out of it, or stay clear of the wedges.'); }
   // the lights fade while nobody sees you, faster once you are out of the circle; a look costs a little of it, a chase all of it
-  const need = 7 + h.level * 4.5;
+  const need = 7 + h.level * 5;
   if (h.seen) h.unseen = Math.max(0, h.unseen - dt * need / 1.5);
   else if (top > 0.05) h.unseen = Math.max(0, h.unseen - dt * need * 0.12);
   else h.unseen += dt * (h.out ? SLIP_OUT : HOME_IN) * (1 + 0.2 * S.perks.low + 0.25 * holds('oldtown'));
@@ -150,7 +152,7 @@ function stepHeat(dt) {
 // When they lose you they search a circle round the place, which grows for SEARCH_GROW s to the size a car (or
 // somebody on foot) could have got to: one car drives to the place itself, the others each to a part of the circle
 // nobody has looked at, the way you were going first. From heat 3 roadblocks close the roads out of it (placeNet).
-const SEARCH_R = [0, 700, 850, 1000, 1150, 1300], ON_FOOT_R = 0.6, SEARCH_GROW = 5, SEARCH_SPEED = 230;
+const SEARCH_R = [0, 700, 880, 1050, 1200, 1300], ON_FOOT_R = 0.6, SEARCH_GROW = 5, SEARCH_SPEED = [0, 230, 260, 300, 300, 300], CREEP = 150;
 function startSearch() {
   const h = G.heat;
   Object.assign(h, { search: true, sT: 0, cap: SEARCH_R[h.level] * (h.desc && h.desc.foot ? ON_FOOT_R : 1), done: [], first: true, combed: false, netT: h.level >= 3 ? 1.2 : 0 });
@@ -164,6 +166,19 @@ function startSearch() {
   if (near) takeFirst(near.ai);
 }
 const takeFirst = ai => { const h = G.heat; h.first = false; ai.goalT = 0; ai.goal = { x: h.lastX, y: h.lastY, first: true }; };
+// One who half saw you comes to look at the place where that was (a goal or a point with look), and passes nothing on
+// to the others until sure. now: it has only just seen that much; after that the place follows what it still sees. A car
+// creeps up on something slow, which leaves you the time to step out of its sight.
+function checkOut(u, now) {
+  const ai = u.ai;
+  if (ai && ai.kind === 'traffic' && now) startPolice(u);
+  const foot = isLaw(u), g = foot ? u.sg : u.ai && u.ai.goal;
+  if (!now) { if (g && g.look) { g.x = P.x; g.y = P.y; } return; }
+  const at = { x: P.x, y: P.y, look: true, creep: !P.veh || Math.abs(P.veh.speed) < 60 };
+  if (foot) { if (!u.back) { u.sg = at; u.sgT = 0; u.scan = 0; } }
+  else if (u.ai && (u.ai.kind === 'pboat' || (u.ai.kind === 'police' && !u.ai.deployed && !(u.ai.block > 0)))) { u.ai.goal = at; u.ai.goalT = 0; u.ai.pathT = 0; }
+}
+const checking = u => { const g = isLaw(u) ? !(u.scan > 0) && u.sg : u.ai && u.ai.goal; return !!(g && g.look); };
 function stepSearch(dt) {
   const h = G.heat;
   h.sT += dt; h.r = h.cap * (0.5 + 0.5 * Math.min(1, h.sT / SEARCH_GROW));
@@ -260,7 +275,7 @@ function policeAI(v, dt) {
   const D = h.desc, comb = g.first && !h.combed && ai.crew > 0 && D && (D.foot || (D.v && !D.v.gone && D.v !== P.veh && dist(D.v.x, D.v.y, tx, ty) < 200));
   ai.goalT += dt;
   if (comb && d < 170) { i.thr = v.speed > 40 ? -1 : 0; if (Math.abs(v.speed) < 70) { h.combed = true; h.done.push(g); deployCrew(v); } return; }
-  const lim = g.first && d > 400 ? 460 : SEARCH_SPEED;
+  const lim = g.creep ? CREEP : g.first && d > 400 ? 460 : SEARCH_SPEED[h.level];
   if (v.speed > lim) i.thr = v.speed > lim + 50 ? -0.6 : 0;
   if (d < 130 || ai.goalT > 18) { h.done.push(g); if (h.done.length > 16) h.done.shift(); ai.goal = null; }
 }
@@ -324,7 +339,7 @@ function lawOnFoot(p, dt, d) {
   }
   p.back = false;
   const kd = h.seen ? d : dist(p.x, p.y, h.lastX, h.lastY);
-  if (h.level < 1 || P.dead || (kd > 640 && !home)) { p.sg = null; if (home && h.level < 1 && !onScreen(p.x, p.y, 40)) p.gone = true; pedWander(p, dt); return; }
+  if (h.level < 1 || P.dead || (kd > 640 && !home && !(p.sg && p.sg.look))) { p.sg = null; if (home && h.level < 1 && !onScreen(p.x, p.y, 40)) p.gone = true; pedWander(p, dt); return; }
   if (h.seen) {
     p.sg = null;
     if (h.level >= 2 || p.kind === 'swat') pedCombat(p, dt); else pedMove(p, P.x, P.y, p.run, dt);
@@ -367,16 +382,17 @@ function drawEyes(c, vis) {
   if (hl && !hl.leave && vis(hl.x, hl.y, HELI_R * k)) paint(hl, s => { c.beginPath(); c.arc(hl.x, hl.y, HELI_R * k * s, 0, TAU); });
   c.restore();
 }
-// Over the night: a question mark by an officer who is making sure of you, an exclamation mark by the one who has.
+// Over the night: a question mark by an officer who is making sure of you or on the way to look at what it half saw, an
+// exclamation mark by the one who has.
 function drawNoticed(c, vis) {
   const h = G.heat;
   if (G.state !== 'play' || h.level < 1) return;
   const mark = u => {
     const saw = u.sawT > 0 && G.time - u.sawT < 1.1;
-    if ((!(u.eye > 0.04) || h.seen) && !saw || !vis(u.x, u.y, 60)) return;
+    if ((!(u.eye > 0.04 || checking(u)) || h.seen) && !saw || !vis(u.x, u.y, 60)) return;
     const x = u.x, y = u.y - 40 - (saw ? 5 * Math.abs(Math.sin((G.time - u.sawT) * 9)) : 0);
     c.fillStyle = INK; c.beginPath(); c.arc(x, y, 14, 0, TAU); c.fill();
-    c.strokeStyle = saw ? EYE_COL.seen : EYE_COL.fill; c.lineWidth = 3.5; c.lineCap = 'butt'; c.beginPath(); c.arc(x, y, 11.5, -Math.PI / 2, -Math.PI / 2 + TAU * (saw ? 1 : u.eye)); c.stroke();
+    c.strokeStyle = saw ? EYE_COL.seen : EYE_COL.fill; c.lineWidth = 3.5; c.lineCap = 'butt'; c.beginPath(); c.arc(x, y, 11.5, -Math.PI / 2, -Math.PI / 2 + TAU * (saw ? 1 : u.eye || 0)); c.stroke();
     c.fillStyle = '#fff8ea'; c.font = '700 15px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(saw ? '!' : '?', x, y + 1);
   };
   eachEye(mark); if (G.heli) mark(G.heli);

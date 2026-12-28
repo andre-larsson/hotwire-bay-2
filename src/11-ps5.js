@@ -333,19 +333,19 @@ function dsRoad(live) {
 }
 
 // ---- its panel ----------------------------------------------------------------------------
-// Not connected, it says how to connect one, a tab for each system, open at the player's own. From the title screen
+// Not connected, it says how to enable what only this controller has (it already plays without), a tab for each system, open at the player's own. From the title screen
 // (#btnPs5) and from the pause menu. Connected, it has the settings; on the title there is no game to keep them in yet.
 const DS_RULE = 'echo \'KERNEL=="hidraw*", KERNELS=="*054C:0CE6*|*054C:0DF2*", TAG+="uaccess"\' | sudo tee /etc/udev/rules.d/70-dualsense.rules && sudo udevadm control --reload';
 const DS_WHY = {
-  none: 'No controller was picked. Plug it in and press Connect again.',
-  hand: 'The browser wants this from a mouse or a keyboard. Press Connect with one of them.',
-  open: '<b>The browser could not open the controller.</b> Another program may be using it. Close Steam and DS4Windows, and press Connect again.',
-  linux: '<b>Linux did not let the browser open the controller.</b> Do steps 1 and 2, and press Connect again.',
+  none: 'No controller was picked. Plug it in and press Enable again.',
+  hand: 'The browser wants this from a mouse or a keyboard. Press Enable with one of them.',
+  open: '<b>The browser could not open the controller.</b> Another program may be using it. Close Steam and DS4Windows, and press Enable again.',
+  linux: '<b>Linux did not let the browser open the controller.</b> Do steps 1 and 2, and press Enable again.',
 };
 const DS_SPKWHY = { none: 'No speaker found. It needs a USB cable: over Bluetooth the controller has no sound.', no: 'The browser was not allowed to look for the speaker, so the sounds stay where they were.', ask: 'The browser wants to be asked again. Choose the speaker once more.' };
 const dsOs = () => { const u = navigator.userAgent; return /mac os/i.test(u) ? 'mac' : /linux/i.test(u) && !/android/i.test(u) ? 'linux' : 'win'; };   // a Chromebook (CrOS) connects as Windows does
 const dsPhone = () => /android|iphone|ipad/i.test(navigator.userAgent) || (dsOs() === 'mac' && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
-const DS_CABLE = 'Plug the controller in with a USB cable.', DS_PICK = 'Press Connect, and pick the controller in your browser’s list with the mouse.';
+const DS_CABLE = 'Plug the controller in with a USB cable.', DS_PICK = 'Press Enable, and pick the controller in your browser’s list with the mouse.';
 const DS_NEEDS = 'You need Chrome, Edge or Opera. Firefox and Safari can only use its basic controls.';
 const DS_SPK = 'Its speaker works by cable only, and the browser asks for the microphone.';
 const DS_BLUE = 'Bluetooth should work but is untested. [Sony explains how to pair it](https://www.playstation.com/en-us/support/hardware/pair-dualsense-controller-bluetooth/).';
@@ -364,7 +364,7 @@ function ps5Html(pn) {
       + (note ? '<div class="note">' + note + '</div>' : '')
       + '<ol>' + steps.map(t => '<li>' + t.replace('{rule}', esc(DS_RULE)).replace('{copy}', btn('Copy the command', 'ps5copy', '', false, 'small')) + '</li>').join('') + '</ol>'
       + '<p class="label">Good to know</p><ul>' + know.map(t => '<li>' + mdLinks(t) + '</li>').join('') + '</ul></div>'
-      + '<footer class="tutnav">' + btn('Back', 'close', '', false, 'ghost') + '<span></span>' + btn(DS.busy ? 'Waiting for the browser…' : 'Connect', 'ps5on', '', DS.busy || !can, 'primary go') + '</footer>';
+      + '<footer class="tutnav">' + btn('Back', 'close', '', false, 'ghost') + '<span></span>' + btn(DS.busy ? 'Waiting for the browser…' : 'Enable', 'ps5on', '', DS.busy || !can, 'primary go') + '</footer>';
   }
   if (G.state === 'title') return '<div class="body ps5"><p>The triggers, the lights and the touchpad work from now on. To change them, or to steer by tilting the controller, open PS5 controller in the pause menu.</p><p>Next time the game connects it by itself, if your browser allows it.</p></div><footer class="tutnav">' + btn('Disconnect', 'ps5off', '', false, 'ghost') + '<span></span>' + btn('Done', 'close', '', false, 'primary go') + '</footer>';
   const set = (label, what, ctl) => '<div class="set"><span>' + label + '<small>' + what + '</small></span>' + ctl + '</div>';
@@ -378,7 +378,7 @@ function ps5Html(pn) {
       + '<p class="dim">The speaker needs a USB cable, and your browser asks to use the microphone: it has no other way to let a game pick a speaker. The game closes the microphone at once and records nothing.</p>' : '')
     + '<div class="menu">' + btn('Disconnect', 'ps5off', '', false, 'ghost') + '</div></div>';
 }
-const ps5Head = () => (DS.dev ? head('Controller', 'PS5 controller', 'Connected ' + (DS.bt ? 'over Bluetooth' : 'by USB') + (DS.batt >= 0 ? ' · battery about ' + DS.batt + '%' : '')) : head('Controller', 'Connect a PS5 controller', 'For triggers that push back, its lights, the touchpad and tilting to steer'));
+const ps5Head = () => (DS.dev ? head('Controller', 'PS5 controller', 'Connected ' + (DS.bt ? 'over Bluetooth' : 'by USB') + (DS.batt >= 0 ? ' · battery about ' + DS.batt + '%' : '')) : head('Controller', 'Enable PS5 Controller Features', 'For triggers that push back, its lights, the touchpad and tilting to steer'));
 // The button on the title screen: there once a button of a PS5 controller has been pressed (before that a browser keeps
 // it from the page), in any browser on a computer, and gone once it is connected. Once a frame (stepPad).
 function ps5Button() { const b = $('btnPs5'), on = PAD.ds && !DS.dev && !dsPhone(); if (b.hidden === on) b.hidden = !on; }

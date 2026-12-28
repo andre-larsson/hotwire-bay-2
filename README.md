@@ -73,7 +73,8 @@ browser. There is nothing to install and no build step. It runs on desktop (keyb
   Patrols are rare until you give them a reason.
 - **Police you can read.** They know only what they have seen, and a wedge on
   the street shows what each of them can see. When they lose you they search a
-  ring round the place. Slip out of it, or change cars where nobody sees it.
+  ring round the place, and one who half saw you comes to look. Slip out of
+  the ring, or change cars where nobody sees it.
 - **More to break and find.** Street lamps, hydrants, bins and benches go
   flying. 40 hidden tapes. Grenades and a baseball bat.
 - **Car radio.** Nine stations, and every vehicle has its own on, picked by
@@ -178,7 +179,7 @@ A controller works in any browser that knows its layout (PlayStation, Xbox, Swit
 | `L3` | `LS` | Horn |
 | `Create`, `Options` | `View`, `Menu` | Map, pause |
 
-A PS5 controller can do more in Chrome, Edge or Opera on a computer: connect it from the title screen or the pause menu for triggers that push back, lights that follow the game, the touchpad, tilting to steer, and the sat-nav, small sounds and the road from its speaker (USB only). The game shows the steps for Windows, Mac and Linux. On Linux there is a command to run once, which lets the browser open the controller.
+A PS5 controller can do more in Chrome, Edge or Opera on a computer: choose Enable PS5 Controller Features on the title screen, or Enable features in the pause menu, for triggers that push back, lights that follow the game, the touchpad, tilting to steer, and the sat-nav, small sounds and the road from its speaker (USB only). The game shows the steps for Windows, Mac and Linux. On Linux there is a command to run once, which lets the browser open the controller.
 
 ## Working on it
 
