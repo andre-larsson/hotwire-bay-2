@@ -33,7 +33,7 @@ const POI = {
   motel:     { c: '#347249', ink: '#fff', label: 'Motel' },
   precinct:  { c: '#173a78', ink: '#fff', label: 'Precinct' },
   safehouse: { c: '#347249', ink: '#fff', label: 'Safehouse' },
-  hq:        { c: '#bf4031', ink: '#fff', label: 'Rival HQ' },
+  hq:        { c: '#bf4031', ink: '#fff', label: 'Gang HQ' },
   photo:     { c: COL.white, ink: '#ae3528', label: 'Photo spot' },   // a postcard still to take (13-postcards.js): not a POI of W.pois
 };
 

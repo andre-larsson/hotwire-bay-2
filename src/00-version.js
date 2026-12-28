@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.58.0';
+const VERSION = '0.58.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.58.1', date: '2026-12-28', items: [
+    'The rival HQ is called Gang HQ now, on the map and in How to play. It is the base of the gang you take a district from.'
+  ] },
   { v: '0.58.0', date: '2026-12-28', items: [
     'Walk or drive slowly up to a rival HQ and the game says which gang it belongs to and what your next step is to take it from them.',
     'The four story districts (the Campus, Capital, the League and Downtown) no longer show a rival HQ. There was never a gang to fight there.',

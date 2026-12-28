@@ -92,6 +92,7 @@ export default async ({ evaluate, logs }) => {
         finally { poiIcon = icon; CanvasRenderingContext2D.prototype.fillText = text; closePanel(); UI.mapMode = 'region'; }
         return seen.join();
       };
+      openPanel('status', null, 'map'); const legend = document.querySelector('#panel .legend').textContent; closePanel(); check(legend.includes('Gang HQ') && !/rival/i.test(legend), 'The legend calls it Gang HQ');
       const sign = 'map,radar,street,HQ of ' + gang.gang.name, m = marks(gang); check(m === sign, 'A gang’s HQ on the maps and the street, with the gang’s name (' + m + ')');
       for (const d of [campus, capital, league, exchange]) { const n = marks(d); check(n === '' && !hqText(), 'No HQ in ' + d.campaign + ' ' + n); }
       go(gang); if (P.veh) exitVehicle(); go(gang);

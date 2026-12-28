@@ -713,7 +713,7 @@ function tutorialPages() {
         + item(num(1), 'Earn the contact’s trust', 'Run jobs for its contact until pull reaches 100%. Their own trade pays extra. Then pull off their one big job. The bar on the contact’s card has the four parts and names the one you are on.')
         + item(num(2), 'Own its safehouse ' + ico('safehouse'), 'Yours in ' + home + ' is free. The farther from home, the more they cost.')
         + item(num(3), 'Reach its rank', 'Each district asks for a rank, higher the farther it is from home. Work outward and you will mostly have it already.')
-        + item(num(4), 'Storm the rival HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves. The boss comes with the last one.')
+        + item(num(4), 'Storm the gang HQ ' + ico('hq'), 'Launch the takeover from the contact. Beat three waves. The boss comes with the last one.')
         + '<p>A district you hold pays you each morning, for the hours you spent on the street. Each kind also gives a standing advantage: a bigger garage, cheaper shops, a quieter harbour. You start in ' + home + ', the smallest. Downtown is the last.</p>' },
   ];
 }
