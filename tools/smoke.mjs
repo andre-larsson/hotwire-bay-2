@@ -353,6 +353,16 @@ export default async ({ evaluate, sleep, key, click }) => {
     const b = h.makeVehicle('sedan', s.x, s.y + 400, 0, { parked: true, owned: true }); h.enterVehicle(b); o.mine = !b.taken; h.exitVehicle(); b.gone = true;   // your own car is not
     clearStreets(); G.spawnT = 0;
     if (!o.locked || !o.unlocked || o.eng !== 0 || !(o.first > 0) || !(o.slipped < o.first) || !o.inside || o.presses < o.need || o.presses > o.need + 3 || o.crank !== 2 || o.ran !== 1 || o.again || !o.taken || !o.mine) throw new Error('lock pick: ' + JSON.stringify(o)); return o`));
+  // from a vehicle the pistol and the SMG fire; anything else does not, and says once which button gets a gun that does
+  check('seat guns', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {}; G.heat.v = G.heat.level = 0;
+    const keep = [S.weapons, { ...S.ammo }, S.perks.quick, S.perks.backup, IN.pad, IN.touch], box = document.getElementById('toasts'), o = { fires: [], no: [] };
+    S.perks.quick = S.perks.backup = 0; IN.pad = IN.touch = false; S.weapons = Object.fromEntries(WORDER.map(w => [w, true])); for (const w in S.ammo) S.ammo[w] = 20;
+    const shoot = w => { P.weapon = w; P.cd = 0; G.bullets.length = 0; box.innerHTML = ''; tryFire(0); return G.bullets.length; }, says = w => { P.seatT = -99; shoot(w); return box.textContent; };
+    for (const type of ['sedan', 'bike', 'bicycle', 'speedboat']) { const v = makeVehicle(type, P.x, P.y, 0, { owned: true }); P.veh = v; for (const w of WORDER) (shoot(w) ? o.fires : o.no).push(w); P.veh = null; v.gone = true; }
+    P.veh = makeVehicle('sedan', P.x, P.y, 0, { owned: true }); o.keys = says('fist'); shoot('fist'); o.once = !box.textContent; S.ammo.smg = 0; o.pistol = says('rifle');
+    IN.touch = true; o.touch = says('bat'); IN.touch = false; IN.pad = true; o.pad = says('bat'); IN.pad = false; S.weapons = {}; o.none = says('fist');
+    P.veh.gone = true; P.veh = null; [S.weapons, , S.perks.quick, S.perks.backup, IN.pad, IN.touch] = keep; Object.assign(S.ammo, keep[1]); P.weapon = 'fist'; P.cd = 0; G.bullets.length = 0; box.innerHTML = ''; G.heat.v = G.heat.level = 0;
+    if ([...new Set(o.fires)].join() !== 'pistol,smg' || o.fires.length !== 8 || o.no.length !== 24 || !o.keys.endsWith('Press 4 for your SMG.') || !o.once || !o.pistol.endsWith('Press 3 for your pistol.') || !o.touch.endsWith('Tap SWAP for your pistol.') || !/Press .+ for your pistol\.$/.test(o.pad) || !o.none.endsWith('seat.')) throw new Error('seat guns: ' + JSON.stringify(o)); return o`));
   // a driver you throw out of their car gets up and comes after it: pulls you out if you sit still, or drives off
   // in it; the owner of a parked car may come running while you pick its lock
   check('owners', await ev(`if (P.veh) h.exitVehicle(); clearStreets(); G.spawnT = 1e9; P.swim = false; IN.k = {}; G.heat.v = 0; G.heat.level = 0;

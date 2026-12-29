@@ -83,19 +83,27 @@ function autoTarget() {
   if (!best) for (const v of G.vehicles) if (v.npc && v.ai && v.ai.kind === 'chaser' && !v.wreck && dist(P.x, P.y, v.x, v.y) < 330) best = v;
   return best ? Math.atan2(best.y - P.y, best.x - P.x) : null;
 }
+const SEAT_GUNS = ['smg', 'pistol'];   // the guns that work from a vehicle
 const backupReady = id => id === 'pistol' && S.perks.backup && !ammoFor(id);
 function nextGun() {
-  return ['rifle', 'shotgun', 'smg', 'pistol', 'launcher'].find(id => (!P.veh || id === 'smg' || id === 'pistol') && hasWeapon(id) && ammoFor(id) > 0)
+  return ['rifle', 'shotgun', 'smg', 'pistol', 'launcher'].find(id => (!P.veh || SEAT_GUNS.includes(id)) && hasWeapon(id) && ammoFor(id) > 0)
     || (S.perks.backup ? 'pistol' : null);
+}
+// Anything else in the hand does nothing there, so say what does, and how to get it if you have one with a shot in it.
+function saySeatGun() {
+  if (Math.abs(G.time - (P.seatT ?? -9)) < 4) return;   // not over and over while the button is held
+  P.seatT = G.time;
+  const id = SEAT_GUNS.find(g => hasWeapon(g) && (ammoFor(g) > 0 || backupReady(g))), gun = id === 'smg' ? 'SMG' : 'pistol';
+  toast('Only a pistol or SMG works from the driver’s seat.' + (id ? ' ' + sayFor('Tap SWAP', 'Press ' + (WORDER.indexOf(id) + 1), 'Press ' + pb('E')) + ' for your ' + gun + '.' : ''));
 }
 function tryFire(ang) {
   if (P.cd > 0 || P.swim) return;
   if (G.quest && G.quest.noGuns) { P.cd = 1.5; toast('No guns in the pit.'); return; }
-  if (S.perks.quick && P.veh && !['pistol', 'smg'].includes(P.weapon)) P.weapon = nextGun() || P.weapon;
+  if (S.perks.quick && P.veh && !SEAT_GUNS.includes(P.weapon)) P.weapon = nextGun() || P.weapon;
   const id = P.weapon, wd = WEAPONS[id];
   P.lastAttack = G.time;
+  if (P.veh && !SEAT_GUNS.includes(id)) { P.cd = 0.6; saySeatGun(); return; }
   if (wd.melee) {
-    if (P.veh) return;
     P.cd = wd.rate; P.punch = 0.15; sfx('swing');
     for (const p of G.peds) {
       if (p.dead || dist(P.x, P.y, p.x, p.y) > wd.range || Math.abs(angDiff(P.a, Math.atan2(p.y - P.y, p.x - P.x))) > 1.1) continue;
@@ -103,7 +111,6 @@ function tryFire(ang) {
     }
     return;
   }
-  if (P.veh && id !== 'pistol' && id !== 'smg') { P.cd = 0.6; toast('Only a pistol or SMG works from the driver’s seat.'); return; }
   const backup = backupReady(id);
   if (!backup && ammoFor(id) <= 0) { P.cd = 0.35; sfx('dry'); toast('Out of ' + wd.name.toLowerCase() + '.'); P.weapon = nextGun() || (S.weapons.bat ? 'bat' : 'fist'); return; }
   if (id === 'pistol' && G.quest?.kit?.ammo) G.quest.kit.ammo--;

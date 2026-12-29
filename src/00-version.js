@@ -9,10 +9,13 @@
 // checks the list with `node tools/version.mjs`: the top entry has VERSION, the versions go down, the dates are
 // real dates.
 // ---------------------------------------------------------------------------
-const VERSION = '0.65.0';
+const VERSION = '0.65.1';
 
 // Newest first. `date` is the day it reached main (YYYY-MM-DD). [text](https://...) in an item is a link.
 const CHANGELOG = [
+  { v: '0.65.1', date: '2026-12-29', items: [
+    'You can shoot from any vehicle with a pistol or an SMG, and now the game says so. Try it with your fists, a bat or a bigger gun in hand, and a message names the button that gets your pistol or SMG out. The controls list it too.'
+  ] },
   { v: '0.65.0', date: '2026-12-28', items: [
     'Choose from 21 perks under Driver, Enforcer and Hustler. Keep every rank you already earned. New perks cost two to four points, from picking locks in one press to giving every ride a boost.',
     'Always Armed gives you a backup pistol. Even after a bust or with no ammo, you can get a shot off every second.',

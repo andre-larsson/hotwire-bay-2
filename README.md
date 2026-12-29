@@ -162,7 +162,7 @@ and a night skipped by sleeping pays nothing extra. Hold all of them to win. The
 | Input | Action |
 | --- | --- |
 | `W A S D` or arrows | Walk or swim. In a car or boat: throttle, brake and steer |
-| Mouse | Aim. Left button punches or fires |
+| Mouse | Aim. Left button punches or fires. A pistol or SMG works from a car or boat too |
 | `E` | Get in or out, talk, shop |
 | `F` | Answer a payphone on foot |
 | `Space` | Handbrake in a car, fire on foot |
@@ -190,7 +190,7 @@ A controller works in any browser that knows its layout (PlayStation, Xbox, Swit
 | `✕` | `A` | Sprint, nitro |
 | `□` | `X` | Answer a payphone, take a photo. In a car: the key and the engine |
 | `○` | `B` | Switch weapon |
-| `R1`, `L1` | `RB`, `LB` | Handbrake, fire |
+| `R1`, `L1` | `RB`, `LB` | Handbrake, fire (from a car or boat too, with a pistol or SMG) |
 | D-pad | D-pad | Left and right: radio station, or weapon on foot. Up and down: zoom |
 | `L3` | `LS` | Horn |
 | `Create`, `Options` | `View`, `Menu` | Map, pause |

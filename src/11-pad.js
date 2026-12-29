@@ -312,7 +312,7 @@ function padHint(now) {
 const padKeys = () => [[pb('ls'), 'Walk or swim. In a car or boat: steer'], [pb('R2') + ' ' + pb('L2'), 'Throttle, and brake and reverse. On foot ' + pb('R2') + ' punches or fires'], [pb('rs'), 'Aim. Left alone, you aim at whoever is after you'],
   [pb('N'), 'Get in or out of a car. Tap it fast to pick the lock of a parked one'], [pb('S'), 'Hold it to sprint on foot. Nitro in a car that has it. Pedal hard on a bicycle'],
   [pb('W'), 'Talk, shop, go in, answer a payphone, take a picture: whatever the place is, on foot or in a car. Anywhere else in a car it is the key: once for the ignition and the radio, again for the engine. Standing still it switches the engine off'],
-  [pb('E'), 'Switch weapon'], [pb('R1'), 'Handbrake'], [pb('L1'), 'Fire, from a car too'], [pb('lr'), 'Radio station in a car, weapon on foot'], [pb('ud'), 'Zoom the camera in and out'], [pb('L3'), 'Press the left stick in: horn, or the bell on a bicycle'],
+  [pb('E'), 'Switch weapon'], [pb('R1'), 'Handbrake'], [pb('L1'), 'Fire. From a car or boat too, with a pistol or SMG'], [pb('lr'), 'Radio station in a car, weapon on foot'], [pb('ud'), 'Zoom the camera in and out'], [pb('L3'), 'Press the left stick in: horn, or the bell on a bicycle'],
   ...(DS.dev ? [['Touchpad', 'Swipe it to the side for the radio station in a car, or your weapon on foot. Press it for the map. There it moves the pointer, and a press sets a waypoint']] : []),
   ...(DS.dev && S.tilt ? [['Tilt', 'Tilt the controller like a wheel to steer']] : []),
   [pb('map'), 'Map and status' + (PAD.kind.startsWith('ps') && !DS.dev ? '. On some computers a press on the touchpad opens it too' : '')], [pb('menu'), 'Pause']];
@@ -334,7 +334,7 @@ function padAim() {
 // With a gun in the hand, a small ring shows where the right stick points: there is no cursor to do it.
 function drawPadAim(c) {
   const w = WEAPONS[P.weapon];
-  if (!IN.pad || w.melee || P.dead || P.swim || !(IN.pd.rm > 0.25) || (P.veh && P.weapon !== 'pistol' && P.weapon !== 'smg')) return;
+  if (!IN.pad || w.melee || P.dead || P.swim || !(IN.pd.rm > 0.25) || (P.veh && !SEAT_GUNS.includes(P.weapon))) return;
   const a = padAim(), r = Math.min(w.range * 0.6, 190), x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r;
   c.lineWidth = 5; c.strokeStyle = INK + 'c0'; c.beginPath(); c.arc(x, y, 7, 0, TAU); c.stroke();
   c.lineWidth = 2.4; c.strokeStyle = ROUTE; c.stroke();
